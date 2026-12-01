@@ -108,8 +108,9 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
   title.
 - **The order on a line with everything (call):**
   `- [x] Physio ⭐ 🔚 5x ✔ 2026-11-14 18:05 🔁 every day ⏳ 2026-11-14 ^id`. The title, the star,
-  the end, any `✔` marks, the Tasks fields, a block ID. The star is read only at the end of the
-  title, and `✔` marks only as the run just before the Tasks fields, so the end goes between them.
+  the end, any `✔` marks, a `⏰` reminder, the Tasks fields, a block ID. The star is read only at
+  the end of the title, and `✔` marks only as the run just before the Tasks fields, so the end goes
+  between them. The `⏰` sits right of the marks (calendar reminders' design).
   The line parser takes the end as its own part, so editing the title keeps it.
 - **An end the plugin can't read** (`🔚 soon`) makes the line one it can't repeat.
 

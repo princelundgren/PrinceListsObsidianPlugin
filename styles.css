@@ -1214,6 +1214,20 @@ button.princelists-card-repeat.is-repeating {
 	font-size: var(--font-ui-small);
 }
 
+.princelists-reminder {
+	flex: none;
+	display: flex;
+	align-items: baseline;
+	gap: var(--size-2-1);
+	align-self: baseline;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.princelists-reminder svg {
+	--icon-size: 1em;
+}
+
 /* The star's color, as the settings pick it from the theme's colors, for the stars under a view's root or the settings' preview. */
 .princelists-star-color-none {
 	--princelists-star-color: var(--text-muted);

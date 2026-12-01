@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-11-27
+verified: 2026-12-01
 governs: [src/**, styles.css, manifest.json]
 ---
 
@@ -51,7 +51,7 @@ and data safety, and owner's advocate. Their findings are folded in.
 - **No Obsidian plugin can do these:** home-screen widgets, or quick entry from anywhere on the
   system. Obsidian's own iPhone widgets and Quick Capture may cover part of both, and get tried
   during the two weeks. Reminders while Obsidian is closed are to come through a calendar instead
-  ([calendar reminders](2026-12-01-calendar-reminders-design.md), approved, not built yet).
+  ([calendar reminders](2026-12-01-calendar-reminders-design.md), being built).
 - **Everything from "Technical approach" down is for the builder.** The owner doesn't need to
   review it.
 
@@ -167,7 +167,7 @@ These are wanted later, roughly in this order. The file format already leaves ro
   least of all on the phone.
   - A calendar is to raise them instead: PrinceLists will keep the items with a date in a
     calendar of its own ([calendar reminders](2026-12-01-calendar-reminders-design.md),
-    approved, not built yet, **owner, 2026-12-01**).
+    being built, **owner, 2026-12-01**).
 - **Home-screen widgets and system-wide quick entry.** The API has nothing for either.
   - **Obsidian's app now has some of this itself,** as app features, not plugin APIs. They're on
     the iPhone (obsidian.md/changelog):

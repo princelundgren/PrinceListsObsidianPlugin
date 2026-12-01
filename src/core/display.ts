@@ -10,6 +10,7 @@ import type { Line } from './lines';
 import { isOverdue } from './overdue';
 import type { ItemBlock, ListModel } from './parse';
 import { backDay, repeatOf } from './repeat-line';
+import { reminderOf, reminderText, type Reminder } from './reminder';
 import { splitStar } from './star';
 import { isAnyLit, meetsLitTags, stripTags, type LitTags } from './tags';
 import { whenOf } from './when';
@@ -36,6 +37,8 @@ export interface ItemRow {
 	 * the day.
 	 */
 	repeats: boolean;
+	/** The item's `⏰` field, or null. */
+	reminder: Reminder | null;
 }
 
 /** A block the plugin leaves alone, such as a paragraph, table or code block, as its raw lines. */
@@ -158,10 +161,10 @@ export function isItemVisible(lines: readonly Line[], model: ListModel, now: Dat
 
 function itemMatches(lines: readonly Line[], item: ItemBlock, row: ItemRow, find: Find | null): boolean {
 	if (find === null) return true;
-	return find.matches([row.title, getItemNotes(lines, item)].join('\n')) || whenMatches(row.when, find);
+	return find.matches([row.title, getItemNotes(lines, item)].join('\n')) || whenMatches(row.when, find) || whenMatches(row.reminder && reminderText(row.reminder), find);
 }
 
-/** Whether the typed text is part of `when`, the day as the file writes it, letter for letter. */
+/** Whether the typed text is part of `when`, a day or a reminder as the file writes it, letter for letter. */
 export function whenMatches(when: string | null, find: Find): boolean {
 	return when !== null && when.includes(find.text);
 }
@@ -212,7 +215,7 @@ export function timelessItemRow(text: string, titleLine: number): Omit<ItemRow, 
 	const label = plain === '' ? (parts.end + parts.marks + parts.tail).trim() : plain;
 	const { tags, tailTags } = itemTags(text);
 	const done = isDoneStatus(parts.status);
-	return { kind: 'item', titleLine, title: plain, label, done, starred: star !== '', when: whenOf(text), tags, tailTags, repeats: !done && repeatOf(text) !== null };
+	return { kind: 'item', titleLine, title: plain, label, done, starred: star !== '', when: whenOf(text), tags, tailTags, repeats: !done && repeatOf(text) !== null, reminder: reminderOf(text) };
 }
 
 function firstLine(row: ListRow): number {

@@ -4,6 +4,7 @@ import type { DayColors } from '../../src/core/day-color';
 import { NO_INHERITED_TAGS } from '../../src/core/inherited-tags';
 import { tickLine } from '../../src/core/item-line';
 import { NO_LIT_TAGS } from '../../src/core/tags';
+import type { Reminder } from '../../src/core/reminder';
 import { containing, list, readFixture } from './edit-helpers';
 
 const DAY = 86_400_000;
@@ -21,7 +22,7 @@ const sectionsOf = (
 	return visibleSections(lines, model, now, { showArchived, starredOnly: false, lit: NO_LIT_TAGS, archiveDelayMs, find: containing(query), keepLine, collapsed }, NO_INHERITED_TAGS);
 };
 
-const row = (titleLine: number, title: string, done = false, label = title, archived = false, starred = false, when: string | null = null, tags: string[] = [], tailTags: string[] = tags, repeats = false) => ({
+const row = (titleLine: number, title: string, done = false, label = title, archived = false, starred = false, when: string | null = null, tags: string[] = [], tailTags: string[] = tags, repeats = false, reminder: Reminder | null = null) => ({
 	kind: 'item',
 	titleLine,
 	title,
@@ -33,6 +34,7 @@ const row = (titleLine: number, title: string, done = false, label = title, arch
 	tags,
 	tailTags,
 	repeats,
+	reminder,
 });
 const untouched = (start: number, text: string) => ({ kind: 'untouched', start, text });
 
@@ -125,6 +127,11 @@ describe('visibleSections, content the plugin leaves alone', () => {
 });
 
 describe('itemRow', () => {
+	test('reads the reminder', () => {
+		const line = '- [ ] Call ⏰ 2026-12-04 09:00 📅 2026-12-04';
+		expect(itemRow(line, 0, new Date(), DAY).reminder).toEqual({ day: '2026-12-04', time: '09:00' });
+	});
+
 	test('shows a starred title without its star', () => {
 		expect(itemRow('- [ ] milk ⭐', 0, new Date(), DAY)).toEqual(row(0, 'milk', false, 'milk', false, true));
 	});
@@ -288,6 +295,15 @@ describe('visibleSections, matching the date', () => {
 		const sections = visibleSections(lines, model, now, { showArchived: false, starredOnly: false, lit: NO_LIT_TAGS, archiveDelayMs: DAY, find: anyDay, keepLine: null, collapsed: new Set() }, NO_INHERITED_TAGS);
 		expect(sections[0]?.rows.map((shown) => shown.kind === 'item' && shown.title)).toEqual(['Renew']);
 	});
+});
+
+describe('visibleSections, matching the reminder', () => {
+	const now = new Date(2026, 11, 1, 12, 0);
+	const text = '- [ ] Call ⏰ 2026-12-04 09:00\n';
+	const found = (query: string) => sectionsOf(text, now, false, query)[0]?.rows.length;
+
+	test('matches the reminder as the file writes it', () => expect(found('2026-12-04 09')).toBe(1));
+	test('does not match another day', () => expect(found('2026-12-05')).toBe(0));
 });
 
 describe('visibleSections, collapsed', () => {

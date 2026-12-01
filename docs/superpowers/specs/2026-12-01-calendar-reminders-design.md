@@ -1,5 +1,7 @@
 ---
-status: approved
+status: building
+governs: [src/**, styles.css]
+verified: 2026-12-01
 tracking: ["#321", "#322"]
 ---
 

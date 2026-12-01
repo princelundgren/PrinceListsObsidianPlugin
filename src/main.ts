@@ -5,6 +5,7 @@ import { buttonPlatformsOf } from './core/button-platforms';
 import { DEFAULT_OVERDUE_COLOR, DEFAULT_TODAY_COLOR, DEFAULT_UPCOMING_COLOR } from './core/day-color';
 import { overdueLabelOf } from './core/overdue';
 import { serialQueue } from './core/queue';
+import { DEFAULT_REMINDER_TIME } from './core/reminder';
 import { groupByListOf } from './core/schedule';
 import { DEFAULT_STAR_COLOR } from './core/star';
 import { tagStripModeOf } from './core/tag-strip-mode';
@@ -28,7 +29,7 @@ import { followTagStripMode } from './view/tag-strip';
 export default class PrinceListsPlugin extends Plugin {
 	settings: PrinceListsSettings = { ...DEFAULT_SETTINGS };
 	private readonly archiveDelay = new ArchiveDelay(() => archiveDelayMs(this.settings.archiveDelayHours));
-	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor }));
+	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor, defaultReminderTime: DEFAULT_REMINDER_TIME }));
 	private newListRequests = 0;
 	private readonly enqueueNewList = serialQueue((error) => {
 		console.error('PrinceLists: could not create the list', error);
