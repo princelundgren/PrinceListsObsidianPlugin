@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { splitLines } from '../../src/core/lines';
-import { maskBlocks, parseList, topLevelBlocks } from '../../src/core/parse';
+import { maskBlocks } from '../../src/core/mask';
+import { parseList, topLevelBlocks } from '../../src/core/parse';
 
 const readFixture = (name: string) => readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
 const fixture = (name: string) => splitLines(readFixture(name));
