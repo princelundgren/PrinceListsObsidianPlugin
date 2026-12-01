@@ -59,7 +59,8 @@ export function openDateSelector(view: PrinceListView): void {
 	view.datePopover = { el, controls, modal: null };
 	refreshDateSelector(view);
 	whenButtonOf(view)?.setAttr('aria-expanded', 'true');
-	if (Platform.isDesktop) focusMonthGrid(controls.grid);
+	// Before it's placed it still hangs in the card, where focus would scroll the list to it.
+	if (Platform.isDesktop) focusMonthGrid(controls.grid, { preventScroll: true });
 	placeCardPopover(view, el);
 }
 

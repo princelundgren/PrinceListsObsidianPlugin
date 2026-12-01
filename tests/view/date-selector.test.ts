@@ -370,6 +370,14 @@ test('focuses the grid on desktop only', () => {
 	expect(document.activeElement).toBe(document.body);
 });
 
+// Focus would scroll the list to the grid before the popover is placed, while it still hangs in the card.
+test('focuses the grid without scrolling the list', () => {
+	const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+	openDateSelector(cardOn('- [ ] a ⏳ 2026-12-04').view);
+	expect(focus.mock.contexts).toEqual([dayCell('2026-12-04')]);
+	expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+});
+
 test("shows no time controls for a ⏰ without a When, and keeps their row's place", () => {
 	const { view, line, setLine } = cardOn('- [ ] a ⏰ 2026-12-04 18:00');
 	openDateSelector(view);
@@ -396,14 +404,6 @@ test('Add time on an item with no date sets today and the default time', () => {
 	expect(line()).toBe('- [ ] a ⏰ 2026-12-01 09:00 ⏳ 2026-12-01');
 	expect(view.datePopover).not.toBeNull();
 	expect(document.activeElement).toBe(timeList());
-});
-
-// Focus would scroll the list to the date before the popover is placed, while it still hangs in the card.
-test('focuses the date without scrolling the list', () => {
-	const focus = vi.spyOn(HTMLElement.prototype, 'focus');
-	openDateSelector(cardOn('- [ ] a ⏳ 2026-12-04').view);
-	expect(focus.mock.contexts).toEqual([document.querySelector('input[type="date"]')]);
-	expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
 });
 
 describe('focus leaving the date selector', () => {

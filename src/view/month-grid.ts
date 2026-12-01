@@ -115,8 +115,9 @@ export function monthGridKeyDown(grid: MonthGrid, evt: KeyboardEvent): boolean {
 	return true;
 }
 
-export function focusMonthGrid(grid: MonthGrid): void {
-	focusCell(grid)?.focus();
+/** Focuses the grid's focus day, with `options` as for `HTMLElement.focus`. */
+export function focusMonthGrid(grid: MonthGrid, options?: FocusOptions): void {
+	focusCell(grid)?.focus(options);
 }
 
 function choose(grid: MonthGrid, day: string): void {
