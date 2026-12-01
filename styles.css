@@ -1122,6 +1122,27 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 	min-height: var(--input-height);
 }
 
+/* Obsidian pads a tablet's buttons 4 by 20 px, at a weight that outranks the icon buttons' own padding
+   above. These keep it, as on a phone. */
+.princelists-is-mobile button.princelists-card-actions,
+.princelists-is-mobile button.princelists-card-tag-button,
+.princelists-is-mobile button.princelists-list-tag-button,
+.princelists-is-mobile button.princelists-card-repeat,
+.princelists-is-mobile button.princelists-card-star,
+.princelists-is-mobile button.princelists-archived-toggle,
+.princelists-is-mobile button.princelists-starred-toggle,
+.princelists-is-mobile button.princelists-clear-tags,
+.princelists-is-mobile button.princelists-group-button,
+.princelists-is-mobile button.princelists-find-button,
+.princelists-is-mobile button.princelists-block-trash {
+	padding: var(--size-2-2);
+}
+
+.princelists-is-mobile .princelists-card-buttons button,
+.princelists-is-mobile .princelists-format-bar button {
+	padding: var(--size-2-3);
+}
+
 /* A day's text gets the room on each side that an icon has in its box, so the gaps between the
    card's tools match. */
 .princelists-is-mobile .princelists-when-button.is-dated {

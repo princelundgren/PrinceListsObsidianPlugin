@@ -43,3 +43,13 @@ test('styles.css keeps a desktop card\'s buttons and a popover below them clear 
 	expect(rule?.[1]).toContain('.princelists-repeat-popover.princelists-card-popover-below');
 	expect(rule?.[2]).toContain('scroll-margin-bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));');
 });
+
+test('styles.css keeps every icon button\'s own padding on a tablet, past Obsidian\'s padding for a tablet\'s buttons', () => {
+	const icons = styles.match(/\/\* Icon buttons on the view's own background[^*]*\*\/\n([^{]*)\{/)?.[1] ?? '';
+	const buttons = [...icons.matchAll(/^button\.[\w-]+/gm)].map(([selector]) => selector);
+	const tablet = styles.match(/\n((?:\.princelists-is-mobile button\.[\w-]+(?:,\n| ))+)\{\n\tpadding: var\(--size-2-2\);/)?.[1] ?? '';
+	expect(buttons.length).toBeGreaterThan(0);
+	for (const button of [...buttons, 'button.princelists-block-trash']) expect(tablet).toContain(`.princelists-is-mobile ${button}`);
+	const card = styles.match(/\.princelists-is-mobile \.princelists-card-buttons button,\n\.princelists-is-mobile \.princelists-format-bar button \{([^}]*)\}/)?.[1];
+	expect(card).toContain('padding: var(--size-2-3);');
+});
