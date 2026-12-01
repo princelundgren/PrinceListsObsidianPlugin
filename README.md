@@ -161,6 +161,7 @@ Stuff for the new apartment.
 - **Headings** are sections, **checkboxes** are items, and lines indented under an item are its notes.
 - **An item's date** is the [Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) plugin's scheduled date, ⏳. Other Tasks fields, such as 📅, stay as they are, except that a repeating item's 📅 and 🛫 move with its ⏳ when it comes back. Only the ⏳ date makes an item overdue, not 📅.
 - **`✔` with a time** marks when you ticked an item. Tasks still sees it as done.
+- **`⏰` with a time** is the item's reminder. Tasks has no such field, so it shows `⏰` and its time as part of the item's text.
 - **Only the lines you edit change.** The rest of the note stays as you wrote it. The one exception is a repeating item coming back, which changes its own line and unticks the checklist in its notes.
 
 The full format is in the [design](docs/superpowers/specs/2026-10-20-prince-lists-design.md#file-format).
