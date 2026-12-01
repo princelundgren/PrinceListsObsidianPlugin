@@ -43,7 +43,8 @@ this project.
     [star color](docs/superpowers/plans/2026-11-27-star-color.md),
     [settings sections](docs/superpowers/plans/2026-11-27-settings-sections.md),
     [upcoming color](docs/superpowers/plans/2026-11-27-upcoming-color.md),
-    [find highlight](docs/superpowers/plans/2026-11-27-find-highlight.md) and
+    [find highlight](docs/superpowers/plans/2026-11-27-find-highlight.md),
+    [the reminder field](docs/superpowers/plans/2026-12-01-reminder-field.md) and
     [calendar risk checks](docs/superpowers/plans/2026-12-01-calendar-risk-checks.md), a spike
     that never merges and whose tasks don't each open a pull request, and
     [picture tooling](docs/superpowers/plans/2026-10-30-picture-tooling.md) covers the
