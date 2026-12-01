@@ -23,6 +23,7 @@ import type { PrinceListsSettings } from '../obsidian/settings';
 import { buildNewItemButton } from './add-button';
 import type { Card } from './card';
 import { closeRepeatPopover } from './card-repeat';
+import { refloatCardPopover } from './card-float';
 import { closeTagPopover } from './card-tags';
 import { bringBackInList } from './come-back';
 import { fitHeight } from './dom';
@@ -232,6 +233,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 		super.onResize();
 		for (const field of this.contentEl.querySelectorAll('textarea')) fitHeight(field);
 		placeTagsPopover(this);
+		refloatCardPopover(this);
 	}
 
 	// setViewState records a history entry when the view type changes, so Back would land on the

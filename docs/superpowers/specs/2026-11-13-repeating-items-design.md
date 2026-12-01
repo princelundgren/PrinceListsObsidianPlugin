@@ -224,11 +224,12 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
   the row it opens the card with the popover open.
 - **In the card, its repeat button,** which every card shows ("Showing a repeat"), so the card's ⋯
   menu has no Repeat… **(owner, 2026-11-17)**.
-- **A popover,** as the card's tag button opens one: it hangs over the notes from the card's
-  buttons, its end at theirs, or below them where above would pass the top of the list (filtering
-  by tag's design, "The card"). Opening it from a row's Repeat… first scrolls the buttons into
-  view. The card's date is the platform's own `<input type="date">` picker (step two's
-  design, "When"), which can't hold more controls.
+- **A popover,** as the card's tag button opens one: its end at the card's buttons' end, it floats
+  over the pane above them, or below them where only below has room, and opening it never scrolls
+  the list **(owner, 2026-12-01)**; it follows the buttons while open (filtering by tag's design,
+  "The card"). Opening it from a row's Repeat… first scrolls the buttons into view. The card's
+  date is the platform's own `<input type="date">` picker (step two's design, "When"), which can't
+  hold more controls.
 - **On mobile, Obsidian's `Modal` instead (owner, 2026-11-18),** titled "Repeat", with the same
   form and buttons, as the selection's Set date… opens one (selecting several rows, "The
   actions"). On a phone the popover hung below the buttons under the keyboard, and the scroll that

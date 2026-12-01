@@ -58,7 +58,8 @@ export function openRepeatPopover(view: PrinceListView, kept?: RepeatDraft | 're
 	labelBy(el, el.createDiv({ cls: 'princelists-repeat-title', text: 'Repeat' }));
 	buildRepeatForm(el, text, draft);
 	repeatButtonOf(view)?.setAttr('aria-expanded', 'true');
-	(el.querySelector<HTMLElement>('input, button') ?? el).focus();
+	// Before it's placed it hangs in the card, so focus mustn't scroll the list to it.
+	(el.querySelector<HTMLElement>('input, button') ?? el).focus({ preventScroll: true });
 	placeCardPopover(view, el);
 }
 
