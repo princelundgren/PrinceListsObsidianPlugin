@@ -343,3 +343,24 @@ describe('comeBack', () => {
 	test('a done item with no ✔ given a repeat never', () =>
 		expect(comeBack(setRepeat('- [x] Water', every(1, 'day'), null, '2026-11-14'), at(20))).toBeNull());
 });
+
+describe('the time follows the When', () => {
+	test('removing the When removes the time', () =>
+		expect(removeWhen('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04').line).toBe('- [ ] a'));
+	test('a time with no When stays', () =>
+		expect(removeWhen('- [ ] a ⏰ 2026-12-04 09:00').line).toBe('- [ ] a ⏰ 2026-12-04 09:00'));
+});
+
+describe('comeBack puts the time on the When it comes back with', () => {
+	const now = new Date(2026, 11, 2, 10, 0);
+	test('from its date', () =>
+		expect(comeBack('- [x] Water ✔ 2026-12-01 08:10 ⏰ 2026-12-01 21:00 🔁 every day ⏳ 2026-12-01', now)).toBe('- [ ] Water ⏰ 2026-12-02 21:00 🔁 every day ⏳ 2026-12-02'));
+	test('from another day', () =>
+		expect(comeBack('- [x] Bins ✔ 2026-12-01 08:10 ⏰ 2026-11-30 18:00 🔁 every day ⏳ 2026-12-01', now)).toBe('- [ ] Bins ⏰ 2026-12-02 18:00 🔁 every day ⏳ 2026-12-02'));
+	test('with no date', () =>
+		expect(comeBack('- [x] Stretch ✔ 2026-12-01 08:10 ⏰ 2026-11-20 07:30 🔁 every day', now)).toBe('- [ ] Stretch ⏰ 2026-12-02 07:30 🔁 every day ⏳ 2026-12-02'));
+	test('on the When, not the due date', () =>
+		expect(comeBack('- [x] Pay ✔ 2026-12-01 08:10 ⏰ 2026-11-29 18:00 🔁 every day 📅 2026-12-01 ⏳ 2026-11-29', now)).toBe('- [ ] Pay ⏰ 2026-11-30 18:00 🔁 every day 📅 2026-12-02 ⏳ 2026-11-30'));
+	test('with a due date and no When, by as many days', () =>
+		expect(comeBack('- [x] Pay ✔ 2026-12-01 08:10 ⏰ 2026-12-01 18:00 🔁 every day 📅 2026-12-01', now)).toBe('- [ ] Pay ⏰ 2026-12-02 18:00 🔁 every day 📅 2026-12-02'));
+});

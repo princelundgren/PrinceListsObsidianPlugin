@@ -100,7 +100,8 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 
 - **Format (owner):** `⏰ YYYY-MM-DD HH:mm`, 24-hour, local time, with the optional U+FE0F after `⏰`
   that every Tasks field accepts. A date with no time (`⏰ 2026-12-04`) reminds at the default hour
-  **(call)**; PrinceLists always writes a time. A `⏰` whose date or time doesn't exist
+  **(call)**; PrinceLists always writes a time, except that a move of the When keeps a hand-written
+  date-only `⏰` date-only. A `⏰` whose date or time doesn't exist
   (`2026-02-30`, `25:99`) is no time of its own: the card shows no time for it, and the item alerts
   as one with only a date, or not at all without a When **(call)**.
 - **Where it goes (call):** after the title, its `🔚` and its `✔` marks, at the start of the

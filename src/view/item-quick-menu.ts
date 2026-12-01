@@ -4,7 +4,8 @@ import type { TrackedLine } from '../core/editing';
 import type { Line } from '../core/lines';
 import type { ItemBlock } from '../core/parse';
 import { setStar } from '../core/star';
-import { dayAfter, dayOf, setWhen } from '../core/when';
+import { moveWhen } from '../core/reminder';
+import { dayAfter, dayOf } from '../core/when';
 import { openCard } from './card';
 import { openRepeatPopover } from './card-repeat';
 import { openTagPopover } from './card-tags';
@@ -19,7 +20,7 @@ import { queueTickAt } from './tick';
 // says what the item holds when the menu opens, and does just that.
 export function itemQuickMenu(view: PrinceListView, item: ItemBlock, row: HTMLElement, anchor: TrackedLine, menu: Menu): void {
 	const { done, starred, when } = timelessItemRow((view.lines()[item.titleLine] as Line).text, item.titleLine);
-	const setDay = (day: () => string) => atLine(anchor, (line) => queueLineEdit(view, line, (text) => setWhen(text, day())));
+	const setDay = (day: () => string) => atLine(anchor, (line) => queueLineEdit(view, line, (text) => moveWhen(text, day())));
 	menu.addItem((entry) =>
 		entry
 			.setTitle(done ? 'Untick' : 'Tick')
