@@ -148,6 +148,18 @@ test('showChosen keeps the month paged to unless the chosen day changes', () => 
 	expect(dayCell(grid, '2026-12-05').getAttribute('aria-selected')).toBe('true');
 });
 
+test('showChosen goes to today once the chosen day is removed, and keeps a month paged to after that', () => {
+	const grid = gridOn('2027-03-02');
+	showChosen(grid, null);
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('December 2026');
+	expect(dayCell(grid, '2026-12-01').tabIndex).toBe(0);
+	expect(grid.el.querySelector('[aria-selected="true"]')).toBeNull();
+
+	monthGridClick(grid, step(grid, 'Next month'));
+	showChosen(grid, null);
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('January 2027');
+});
+
 // jsdom fires no focusout on a removed element, so each step checks that the focused element is the
 // same one, still attached: a grid that rebuilt itself and focused the new cell would fail.
 test('keeps focus across a redraw', () => {

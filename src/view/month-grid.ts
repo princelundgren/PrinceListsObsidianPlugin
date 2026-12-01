@@ -60,12 +60,17 @@ export function buildMonthGrid(parent: HTMLElement, options: MonthGridOptions): 
 	return grid;
 }
 
-/** Redraws with `chosen`; moves to its month only when `chosen` differs from the last one and is outside the shown month. */
+/**
+ * Redraws with `chosen`. Only when `chosen` differs from the last one does the focusable day become
+ * `chosen`, or today once there is none, and the grid move to that day's month if it's outside the
+ * shown one.
+ */
 export function showChosen(grid: MonthGrid, chosen: string | null): void {
-	if (chosen !== null && chosen !== grid.options.chosen) {
-		const month = monthOf(chosen);
+	if (chosen !== grid.options.chosen) {
+		const focusDay = chosen ?? grid.options.today;
+		const month = monthOf(focusDay);
 		if (month.year !== grid.shown.year || month.monthIndex !== grid.shown.monthIndex) grid.shown = month;
-		grid.focusDay = chosen;
+		grid.focusDay = focusDay;
 	}
 	grid.options.chosen = chosen;
 	draw(grid);
