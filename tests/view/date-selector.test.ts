@@ -5,10 +5,11 @@ import type { Card } from '../../src/view/card';
 import type { PrinceListView } from '../../src/view/list-view';
 import './obsidian-dom';
 
-const { landing, platform, openedModals } = vi.hoisted(() => ({
+const { landing, platform, openedModals, icons } = vi.hoisted(() => ({
 	landing: { write: (_change: (line: string) => string, _afterWrite?: () => void): void => undefined },
 	platform: { isMobile: false, isPhone: false, isTablet: false, isDesktop: true, isDesktopApp: false },
 	openedModals: [] as unknown[],
+	icons: [] as string[],
 }));
 const DESKTOP = { ...platform };
 
@@ -32,7 +33,7 @@ vi.mock('obsidian', () => ({
 	Keymap: { isModifier: () => false },
 	Platform: platform,
 	getLanguage: () => 'en',
-	setIcon: () => undefined,
+	setIcon: (_el: HTMLElement, icon: string) => icons.push(icon),
 }));
 vi.mock('../../src/view/card-tools', () => ({ CARD_TOOLS_CLASS: 'princelists-card-tools', placeCardPopover: () => undefined }));
 // What the view's key and input handlers need from the rest of the view, with no other popover, field or drawn block open.
@@ -553,5 +554,15 @@ describe("the card's When", () => {
 		if (!button) throw new Error('The card has no When.');
 		expect(button.getAttribute('aria-label')).toBe('Date');
 		expect(description(button)).toBe(described);
+	});
+
+	test('shows a day and a time as text alone, with no icon', () => {
+		const cardEl = document.body.createEl('li');
+		buildWhenButton(cardEl);
+		icons.length = 0;
+
+		showWhen({ el: cardEl } as unknown as Card, '2026-12-04', { day: '2026-12-04', time: '18:30' }, '09:00');
+
+		expect(icons).toEqual([]);
 	});
 });

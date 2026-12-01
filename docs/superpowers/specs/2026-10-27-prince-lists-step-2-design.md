@@ -59,7 +59,7 @@ this met on 2026-10-30 **(owner)**.
 - **In the view it never shows as `⏳`:** a row shows only the day, with no icon **(owner,
   2026-11-05)**: a date reads as one without it, and the icon took room on a phone's row. A
   repeating item's row also shows the `repeat` icon (repeating items' design, "Showing a repeat").
-  An item with a `⏰` shows a `bell` icon and its time after the day (calendar reminders' design).
+  An item with a `⏰` shows its time after the day (calendar reminders' design).
 - **Setting a When (call)** on an item that has one replaces its date in place. A new one goes at
   the end of the trailing Tasks fields and tags, so after any tags, before a block ID (` ^id`)
   and trailing whitespace if the line has them. Clearing it removes the field and the space before it.
@@ -333,8 +333,8 @@ this met on 2026-10-30 **(owner)**.
   **(owner, 2026-11-17)**. Clicking either opens the date selector, a popover on desktop and
   tablet, and a modal on a phone, with Today, Tomorrow and a month grid PrinceLists draws, since
   Obsidian has no date picker API ([calendar reminders](2026-12-01-calendar-reminders-design.md),
-  "Setting it", which says why the platform's own picker went). An item with a `⏰` shows the bell
-  and its time after the day, as its row does.
+  "Setting it", which says why the platform's own picker went). An item with a `⏰` shows its time
+  after the day, as its row does.
   - **The card's buttons sit in a row under its notes (owner, 2026-11-17),** at every width, at the
     row's end, with the item's tags just before them, each with its ×. The buttons keep their
     places whatever tags it has: the tag button, the star, the repeat button, the When and ⋯, in

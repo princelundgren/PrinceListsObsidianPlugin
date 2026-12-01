@@ -43,12 +43,11 @@ export function addWhen(rowEl: HTMLElement, day: string, today: string, done: bo
 }
 
 /**
- * The reminder's time right after the row's day, or at the row's end when it shows none, as a
- * bell icon and `reminderLabel`; a screen reader hears "Reminder" and the label.
+ * The reminder's time right after the row's day, or at the row's end when it shows none, as
+ * `reminderLabel`; a screen reader hears "Reminder" and the label.
  */
 export function addReminder(rowEl: HTMLElement, reminder: Reminder, when: string | null, today: string, defaultTime: string): void {
 	const el = rowEl.createSpan({ cls: 'princelists-reminder' });
-	setIcon(el.createSpan({ attr: { 'aria-hidden': 'true' } }), 'bell');
 	const label = reminderLabel(reminder, when, today, getLanguage(), defaultTime);
 	el.createSpan({ text: label, attr: { 'aria-hidden': 'true' } });
 	el.createSpan({ cls: 'princelists-spoken', text: `Reminder ${label}` });

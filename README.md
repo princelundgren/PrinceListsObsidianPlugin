@@ -90,7 +90,7 @@ Pick colors for overdue, today's and upcoming dates and for the star, and see th
 - **Add** with the floating **+**, or drag the **+** to where the item goes.
 - **Drag** to reorder.
 - **Star** an item and give it a date. Once the date has passed, an item you haven't ticked shows it's late.
-- **A time on its date:** choose **Add time** from the date on an item's card, then set the time; rows and the Schedule show a bell and the time, and the Schedule lists a day's items by time. **Remove time** in the right-click menus takes it off.
+- **A time on its date:** choose **Add time** from the date on an item's card, then set the time; rows and the Schedule show the time after the date, and the Schedule lists a day's items by time. **Remove time** in the right-click menus takes it off.
 - **Repeat** every few days, weeks, months or years; a ticked item comes back open once its date has come and you next open its list or the Schedule.
 - **Tags** on an item, from its card or right-click menu; a tag in a heading (`## Office #work`) counts for its section, and one in the list's `tags` property for every item.
 - **Select several** by holding an item, or with Cmd+click and Shift+click, to move, date, tick, tag, star, duplicate or delete them at once.

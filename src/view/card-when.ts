@@ -13,7 +13,7 @@ export function buildWhenButton(buttons: HTMLElement): void {
 }
 
 /**
- * Shows the item's day on the card's When, or the calendar icon without one, and after it a `⏰`'s bell and time.
+ * Shows the item's day on the card's When, or the calendar icon without one, and after it a `⏰`'s time.
  * Its name, and so its tooltip, is "Date", as the repeat button's is "Repeat"; the day and time it shows describe it.
  */
 export function showWhen(card: Card, day: string | null, reminder: Reminder | null, defaultTime: string): void {

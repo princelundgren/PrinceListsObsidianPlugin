@@ -1215,7 +1215,7 @@ button.princelists-when-button.is-dated {
 	color: var(--text-accent);
 }
 
-/* A `⏰`'s bell and time on the card's When read as part of its day. */
+/* A `⏰`'s time on the card's When reads as part of its day. */
 .princelists-when-button .princelists-reminder {
 	align-self: auto;
 	color: inherit;
@@ -1236,10 +1236,6 @@ button.princelists-when-button.is-dated {
 	align-self: baseline;
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
-}
-
-.princelists-reminder svg {
-	--icon-size: 1em;
 }
 
 /* The star's color, as the settings pick it from the theme's colors, for the stars under a view's root or the settings' preview. */
@@ -1887,7 +1883,7 @@ button.princelists-remove-time {
 		top: calc((1em - 1cap) / 2);
 	}
 
-	/* A day's button holds only text, and a `⏰`'s bell as tall as it, and is as tall as the ⋯. */
+	/* A day's button holds only text, and is as tall as the ⋯. */
 	.princelists-when-button.is-dated {
 		padding-block: calc((var(--icon-size) + 2 * var(--size-2-3) - var(--line-height-normal) * 1em) / 2);
 	}
