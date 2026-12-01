@@ -64,6 +64,11 @@ function openDateModal(view: PrinceListView): void {
 			view.datePopover = { el, controls: buildSelector(el), modal };
 			refreshDateSelector(view);
 			el.addEventListener('change', (evt) => dateSelectorChange(view, evt));
+			el.addEventListener('focusout', (evt) => {
+				const target = targetOf(evt);
+				const focusing = evt.relatedTarget as Node | null;
+				if (target) dateSelectorFocusOut(view, target, focusing?.instanceOf(HTMLElement) ? focusing : null);
+			});
 			el.addEventListener('click', (evt) => {
 				const target = targetOf(evt);
 				if (target) dateSelectorClick(view, target);
@@ -102,15 +107,17 @@ export function isInDateSelector(view: PrinceListView, target: Node | null): boo
 }
 
 /**
- * Handles focus leaving `target`, which was in the date selector. The popover closes once focus is
- * outside it, but not when the window loses focus, which leaves it as it leaves the repeat popover. The
- * date input keeps focus while the browser's picker shows, so its picker doesn't close it. The mobile
- * modal closes on its own.
+ * Handles focus leaving `target`, which was in the date selector. A time input left cleared shows
+ * the line's time again, since a cleared input writes nothing. The popover closes once focus is
+ * outside it, but not when the window loses focus, which leaves it as it leaves the repeat popover.
+ * The date input keeps focus while the browser's picker shows, so its picker doesn't close it. The
+ * mobile modal closes on its own.
  */
 export function dateSelectorFocusOut(view: PrinceListView, target: HTMLElement, focusing: HTMLElement | null): void {
 	const open = view.datePopover;
-	if (!open || open.modal || !isInDateSelector(view, target)) return;
-	if (!isInDateSelector(view, focusing) && target.doc.hasFocus()) closeDateSelector(view);
+	if (!open || !isInDateSelector(view, target) || !target.doc.hasFocus()) return;
+	if (target === open.controls.time) showLineTime(view, open.controls.time);
+	if (!open.modal && !isInDateSelector(view, focusing)) closeDateSelector(view);
 }
 
 /** The open date selector's date input, whose picker may show over it. */
@@ -163,6 +170,13 @@ export function refreshDateSelector(view: PrinceListView): void {
 	controls.timeRow.toggle(reminder !== null);
 	if (reminder !== null) showValue(controls.time, timeOf(reminder, view.overdueLook.style.defaultReminderTime));
 	controls.removeDate.toggle(when !== null);
+}
+
+// What the input shows even with focus, which focus leaving it has just ended.
+function showLineTime(view: PrinceListView, input: HTMLInputElement): void {
+	const text = view.selected === null ? undefined : view.lines()[view.selected]?.text;
+	const reminder = text === undefined ? null : reminderOf(text);
+	if (reminder !== null) input.value = timeOf(reminder, view.overdueLook.style.defaultReminderTime);
 }
 
 function buildSelector(el: HTMLElement): DateControls {

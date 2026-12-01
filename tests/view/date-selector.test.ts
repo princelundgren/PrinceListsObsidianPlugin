@@ -87,12 +87,13 @@ Object.assign(Node.prototype, {
 	},
 });
 
-const { dateSelectorClick, dateSelectorFocusOut, openDateSelector, refreshDateSelector } = await import('../../src/view/date-selector');
+const { dateSelectorChange, dateSelectorClick, dateSelectorFocusOut, openDateSelector, refreshDateSelector } = await import('../../src/view/date-selector');
 const { buildWhenButton, showWhen } = await import('../../src/view/card-when');
 
 afterEach(() => {
 	document.body.replaceChildren();
 	vi.useRealTimers();
+	vi.restoreAllMocks();
 });
 
 // A card holding `text`, whose writes change it, then redraw the card's selector, then run the write's
@@ -175,6 +176,20 @@ describe('focus leaving the date selector', () => {
 		dateSelectorFocusOut(view, day, null);
 
 		expect(view.datePopover).not.toBeNull();
+	});
+
+	test('shows the line\'s time again in a time input left cleared', () => {
+		const { view, line, time, outside } = open('- [ ] a ⏰ 2026-12-04 09:30 ⏳ 2026-12-04');
+		time.focus();
+		time.value = '';
+		time.addEventListener('change', (evt) => dateSelectorChange(view, evt));
+		time.dispatchEvent(new Event('change'));
+		outside.focus();
+
+		dateSelectorFocusOut(view, time, outside);
+
+		expect(time.value).toBe('09:30');
+		expect(line()).toBe('- [ ] a ⏰ 2026-12-04 09:30 ⏳ 2026-12-04');
 	});
 });
 
