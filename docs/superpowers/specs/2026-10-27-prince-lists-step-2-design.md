@@ -362,8 +362,8 @@ this met on 2026-10-30 **(owner)**.
     screen. This replaces the buttons at the title's right, and their line of their own under it in
     a view 480 px wide or narrower **(owner, 2026-11-05)** or too narrow for the title, which left
     half a phone's line empty.
-  - **The date selector's Remove date removes the When (owner, 2026-12-01),** as the item's menu's
-    does. There is no clear button among the card's buttons: it crowded them.
+  - **The date selector's Clear removes the When (owner, 2026-12-01),** as the item's menu's
+    Remove date does. There is no clear button among the card's buttons: it crowded them.
 - **On a row (call):** a short day at the row's end, with no icon of its own: "Today", "Tomorrow", a
   weekday for the rest of the next seven days, or else the date, in the language set in Obsidian.
   A past day shows "Yesterday" for the day before today and the date for any earlier day, ticked or

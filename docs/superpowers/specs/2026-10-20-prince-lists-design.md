@@ -633,8 +633,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   card shows the tail's tags in the row under its notes, just before its buttons, each with an ×
   that takes it off ([filtering by tag](2026-11-07-tag-filter-design.md), "The card").
 - **An item's When (step two):** the calendar icon in the card's buttons under its notes, or the
-  day in its place, opens the date selector, which sets it and its time, and the selector's Remove
-  date removes it ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Setting it").
+  day in its place, opens the date selector, which sets it and its time, and the selector's Clear
+  removes it ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Setting it").
 - **The list title (call):** editing it renames the file when you press Enter or leave the field,
   not on every keystroke. Switching to another window or app doesn't leave the field. The rename
   uses `fileManager.renameFile`, which updates links according to the user's link settings. Escape

@@ -1055,7 +1055,6 @@ button.princelists-remove-time:not(:focus-visible),
 button.princelists-date-today:not(:focus-visible),
 button.princelists-date-tomorrow:not(:focus-visible),
 button.princelists-add-time:not(:focus-visible),
-button.princelists-remove-date:not(:focus-visible),
 button.princelists-card-tag-remove:not(:focus-visible),
 .princelists-format-bar button:not(:focus-visible),
 button.princelists-archived-toggle:not(:focus-visible),
@@ -1721,7 +1720,7 @@ input.princelists-tag-input {
 	font-size: var(--font-ui-small);
 }
 
-/* Today and Tomorrow, then the month grid, then the time, then Remove date, one under the other. */
+/* Today and Tomorrow, then the month grid, then the time, then Clear, one under the other. */
 .princelists-date-selector {
 	display: flex;
 	flex-direction: column;
@@ -1740,7 +1739,7 @@ button.princelists-date-tomorrow,
 
 .princelists-date-selector > .princelists-month-grid,
 .princelists-time-row,
-button.princelists-remove-date {
+button.princelists-date-clear {
 	align-self: stretch;
 }
 
@@ -1753,28 +1752,11 @@ button.princelists-remove-date {
 /* Buttons on the popover's or the modal's background, as the card's icon buttons are on the view's. */
 button.princelists-date-today,
 button.princelists-date-tomorrow,
-button.princelists-remove-time,
-button.princelists-remove-date {
+button.princelists-remove-time {
 	flex: none;
 	border-radius: var(--clickable-icon-radius);
 	background-color: transparent;
 	color: var(--icon-color);
-}
-
-/* Remove date reads as an action in the text's own color, and fainter while there's no date to
-   remove. Obsidian adds its own opacity and cursor to a disabled button. */
-button.princelists-remove-date {
-	color: var(--text-normal);
-}
-
-button.princelists-remove-date:disabled {
-	color: var(--text-faint);
-}
-
-@media (hover: hover) {
-	button.princelists-remove-date:not(:disabled):hover {
-		background-color: var(--background-modifier-hover);
-	}
 }
 
 .princelists-time-label {

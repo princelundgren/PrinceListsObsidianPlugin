@@ -163,16 +163,17 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     never changes the time. A `⏰` on an item with no When shows no time controls, and stays as
     written: the row keeps its place, empty, since an Add time there would change the written `⏰`
     on a click **(call)**;
-  - "Remove date", a full-width button, always shown and disabled while the item has no date, so it
-    never resizes the selector **(owner, 2026-12-01)**. It also removes the time, and the grid takes
-    its focus.
+  - "Clear", a full-width button that looks like Obsidian's other buttons, always shown and
+    disabled while the item has no date, so it never resizes the selector **(owner, 2026-12-01)**.
+    It removes the date and the time, and the grid takes its focus. The item's menu and a
+    selection's keep their "Remove date" **(owner, 2026-12-01)**.
 - **The date and time inputs go (owner, 2026-12-01).** The date selector uses no
   `<input type="date">` or `<input type="time">`: they look different on each platform and like a
   bare form field on desktop, iOS writes today into an empty date input as its picker opens, and
   Obsidian's Android WebView opens no picker from code. This replaces:
   - the When opening the platform's picker (the step two design, owner, 2026-10-27);
   - the picker's own Clear or Reset removing the When (the step two design, owner, 2026-10-27):
-    "Remove date" in the selector and the menus is the control for it;
+    "Clear" in the selector and "Remove date" in the menus are the controls for it;
   - the date picker closing alone and leaving the date selector open (the step one design, owner,
     2026-11-18), with the `:open` check it needed. The time dropdown's list is the platform's own,
     so the view reads `:open` on it instead while it shows **(call)**;
@@ -212,7 +213,7 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   chooses. A month without the day moves to its last day. Each day's name is its full date, each
   weekday heading has its full name for screen readers, and the chosen day is `aria-selected`.
   Today is also `aria-current="date"`, which the example doesn't use. The Tab order is Today,
-  Tomorrow, ‹, ›, the grid, the time's controls and Remove date **(owner, 2026-12-01)**. On
+  Tomorrow, ‹, ›, the grid, the time's controls and Clear **(owner, 2026-12-01)**. On
   desktop focus goes to the chosen day, else today, as it opens, and stays on a day once chosen;
   on a phone or tablet nothing takes focus as it opens. Escape closes the popover and puts focus
   back on the When. The far future takes many taps on ›; a year control waits until someone needs it.
@@ -229,7 +230,7 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   **(owner, 2026-12-01)**.
 - **A selection's "Set date…" opens the same month grid (owner, 2026-12-01),** with Today and
   Tomorrow, in its "Set date" modal (the select-several design, "Set date…"), without Add time or
-  Remove date. Choosing a day sets it on every selected item and closes the modal, on every
+  Clear. Choosing a day sets it on every selected item and closes the modal, on every
   platform: a chosen day is a clear choice, where the platform's picker fired a change per pick,
   and Undo takes it back. This replaces Cancel and Set on iOS and desktop (owner, 2026-11-12). It
   opens on the month of the items' date, shown chosen, when they all have the same one, and else
@@ -560,7 +561,7 @@ Each one gets a test in the plan.
     the CalDAV traffic;
   - AGENTS.md's list of runtime dependencies;
   - the step one design's "At a glance", reminders and privacy passages; its "Editing", where the
-    date selector sets the When and Remove date alone removes it; its clicks outside a popover,
+    date selector sets the When and its Clear removes it; its clicks outside a popover,
     which the date selector joins and where the date picker and its `:open` check go; and
     its "Item actions", whose menu gains "Remove time" and whose "Set date…" opens the date
     selector;

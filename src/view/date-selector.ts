@@ -18,7 +18,7 @@ const TIME_ROW_CLASS = 'princelists-time-row';
 const TIME_ROW_UNUSED_CLASS = 'princelists-time-row-unused';
 const TIME_LIST_CLASS = 'princelists-time-list';
 const REMOVE_TIME_CLASS = 'princelists-remove-time';
-const REMOVE_DATE_CLASS = 'princelists-remove-date';
+const CLEAR_CLASS = 'princelists-date-clear';
 
 /** The date selector's controls, which it shows or hides as the line reads. */
 interface DateControls {
@@ -29,7 +29,7 @@ interface DateControls {
 	addTime: HTMLElement;
 	time: DropdownComponent;
 	removeTime: HTMLElement;
-	removeDate: HTMLButtonElement;
+	clear: HTMLButtonElement;
 }
 
 /** The open date selector: its element, its controls, and on a phone the modal it's in rather than a popover. */
@@ -131,7 +131,7 @@ export function dateSelectorTimeList(view: PrinceListView): HTMLSelectElement | 
 
 /**
  * Handles a click on the card's When, or in the date selector on Today, Tomorrow, the grid, Add time,
- * Remove time or Remove date. Returns whether `target` was on the When or in the selector.
+ * Remove time or Clear. Returns whether `target` was on the When or in the selector.
  */
 export function dateSelectorClick(view: PrinceListView, target: HTMLElement): boolean {
 	if (target.closest(`.${WHEN_BUTTON_CLASS}`)) {
@@ -148,7 +148,7 @@ export function dateSelectorClick(view: PrinceListView, target: HTMLElement): bo
 	else if (target.closest(`.${TOMORROW_CLASS}`)) writeLine(view, (text) => moveWhen(text, dayAfter(new Date())));
 	else if (target.closest(`.${ADD_TIME_CLASS}`)) writeLine(view, (text) => setTime(whenOf(text) === null ? moveWhen(text, dayOf(new Date())) : text, defaultTime), controls.time.selectEl);
 	else if (target.closest(`.${REMOVE_TIME_CLASS}`)) writeLine(view, (text) => setReminder(text, null), controls.addTime);
-	else if (target.closest(`.${REMOVE_DATE_CLASS}`) && view.selected !== null) queueRemoveWhen(view, view.selected);
+	else if (target.closest(`.${CLEAR_CLASS}`) && view.selected !== null) queueRemoveWhen(view, view.selected);
 	return true;
 }
 
@@ -162,7 +162,7 @@ export function dateSelectorChange(view: PrinceListView, evt: Event): void {
 
 /**
  * Shows the open card's line in the date selector: its date in the grid; Add time while it has no
- * `⏰`, its time and × while it has a date, and an empty row for a `⏰` with no date; and Remove date,
+ * `⏰`, its time and × while it has a date, and an empty row for a `⏰` with no date; and Clear,
  * disabled while it has no date. The time list keeps what it shows while it has focus.
  */
 export function refreshDateSelector(view: PrinceListView): void {
@@ -180,8 +180,8 @@ export function refreshDateSelector(view: PrinceListView): void {
 	controls.removeTime.toggle(reminder !== null);
 	if (reminder !== null) showTime(controls.time, timeOf(reminder, view.overdueLook.style.defaultReminderTime));
 	// Disabling what has focus blurs it, which would close the popover, so the grid takes focus first.
-	if (when === null && controls.removeDate.doc.activeElement === controls.removeDate) focusMonthGrid(controls.grid);
-	controls.removeDate.disabled = when === null;
+	if (when === null && controls.clear.doc.activeElement === controls.clear) focusMonthGrid(controls.grid);
+	controls.clear.disabled = when === null;
 }
 
 // Each control takes a finger-sized box on a phone or tablet, the modal's included, which sits outside
@@ -209,8 +209,8 @@ function buildSelector(view: PrinceListView, el: HTMLElement): DateControls {
 	labelBy(time.selectEl, timeLabel);
 	const removeTime = timeBox.createEl('button', { cls: REMOVE_TIME_CLASS, attr: { 'aria-label': 'Remove time' } });
 	setIcon(removeTime, 'x');
-	const removeDate = el.createEl('button', { cls: REMOVE_DATE_CLASS, text: 'Remove date' });
-	return { today, tomorrow, grid, timeRow, addTime, time, removeTime, removeDate };
+	const clear = el.createEl('button', { cls: CLEAR_CLASS, text: 'Clear' });
+	return { today, tomorrow, grid, timeRow, addTime, time, removeTime, clear };
 }
 
 function iconButton(parent: HTMLElement, cls: string, icon: string, text: string): HTMLElement {

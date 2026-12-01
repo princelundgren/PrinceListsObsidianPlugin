@@ -247,12 +247,12 @@ test('a key on a day moves in the grid, and Escape still closes the selector', (
 	expect(document.querySelector('.princelists-date-popover')).toBeNull();
 });
 
-test('tabs through Today, Tomorrow, ‹, ›, the grid, the time, then Remove date', () => {
+test('tabs through Today, Tomorrow, ‹, ›, the grid, the time, then Clear', () => {
 	const { view } = cardOn('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
 	openDateSelector(view);
 	const stops = Array.from(view.datePopover?.el.querySelectorAll<HTMLElement>('button, select, [tabindex="0"]') ?? []).filter((each) => each.isShown() && !each.hidden);
 
-	expect(stops.map(nameOf)).toEqual(['Today', 'Tomorrow', 'Previous month', 'Next month', dayCell('2026-12-04').getAttribute('aria-label'), 'Time', 'Remove time', 'Remove date']);
+	expect(stops.map(nameOf)).toEqual(['Today', 'Tomorrow', 'Previous month', 'Next month', dayCell('2026-12-04').getAttribute('aria-label'), 'Time', 'Remove time', 'Clear']);
 });
 
 test('the time is one box: Add time while the line has no ⏰, else the time list and × at its end', () => {
@@ -297,21 +297,21 @@ test('Remove time removes the time, and Add time takes its focus', () => {
 	expect(document.activeElement).toBe(button('Add time'));
 });
 
-test('Remove date is always shown, and disabled while the line has no date', () => {
+test('Clear is always shown, and disabled while the line has no date', () => {
 	const { view, setLine } = cardOn('- [ ] a');
 	openDateSelector(view);
-	const removeDate = button('Remove date') as HTMLButtonElement;
-	expect(removeDate.isShown()).toBe(true);
-	expect(removeDate.disabled).toBe(true);
+	const clear = button('Clear') as HTMLButtonElement;
+	expect(clear.isShown()).toBe(true);
+	expect(clear.disabled).toBe(true);
 
 	setLine('- [ ] a ⏳ 2026-12-04');
 	refreshDateSelector(view);
 
-	expect(removeDate.isShown()).toBe(true);
-	expect(removeDate.disabled).toBe(false);
+	expect(clear.isShown()).toBe(true);
+	expect(clear.disabled).toBe(false);
 });
 
-test('Remove date empties the grid, which takes focus on today before Remove date is disabled', () => {
+test('Clear empties the date and time, and the grid takes focus on today before Clear is disabled', () => {
 	const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
 	// Disabling the focused button blurs it, as Chromium does and jsdom doesn't, and the view hears the
 	// focusout, which closes the popover when focus went nowhere.
@@ -323,14 +323,14 @@ test('Remove date empties the grid, which takes focus on today before Remove dat
 	vi.spyOn(document, 'hasFocus').mockReturnValue(true);
 	view.card?.el.addEventListener('focusout', (evt) => dateSelectorFocusOut(view, evt.target as HTMLElement, evt.relatedTarget as HTMLElement | null));
 	openDateSelector(view);
-	const removeDate = button('Remove date') as HTMLButtonElement;
+	const clear = button('Clear') as HTMLButtonElement;
 
-	click(removeDate);
+	click(clear);
 
 	expect(line()).toBe('- [ ] a');
 	expect(view.datePopover).not.toBeNull();
 	expect(document.querySelector('[aria-selected="true"]')).toBeNull();
-	expect(removeDate.disabled).toBe(true);
+	expect(clear.disabled).toBe(true);
 	expect(document.activeElement).toBe(dayCell('2026-12-01'));
 });
 
