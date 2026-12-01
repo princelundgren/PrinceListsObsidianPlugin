@@ -25,7 +25,7 @@ this project.
     acts on many items and headings at once, and [tagging a selection](docs/superpowers/specs/2026-11-12-select-tags-design.md)
     adds and removes a tag on all of them. [Repeating items](docs/superpowers/specs/2026-11-13-repeating-items-design.md)
     are done until their next date, then come back. [Highlighting what Find finds](docs/superpowers/specs/2026-11-27-find-highlight-design.md)
-    colors the words Find matches. [Calendar reminders](docs/superpowers/specs/2026-12-01-calendar-reminders-design.md),
+    colors the words Find matches. [Calendar reminders](docs/superpowers/specs/2026-12-01-calendar-reminders-design.md)
     are being built: they put the items with a date in a calendar that alerts you.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
