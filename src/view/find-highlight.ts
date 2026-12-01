@@ -68,7 +68,7 @@ export class FindPaint {
 /** The Find highlight of `el`'s window and its registry, registered the first time, or null where the API is missing. */
 function windowHighlight(el: HTMLElement): { registry: HighlightRegistry; highlight: Highlight } | null {
 	// lib.dom declares CSS and Highlight on the global, not on Window; el.win is the window el is in.
-	const win = el.win as Window & typeof globalThis;
+	const win = el.win as Window & { CSS: typeof CSS; Highlight: typeof Highlight };
 	if (!('highlights' in win.CSS)) return null;
 	let highlight = win.CSS.highlights.get(FIND_HIGHLIGHT);
 	if (!highlight) {
