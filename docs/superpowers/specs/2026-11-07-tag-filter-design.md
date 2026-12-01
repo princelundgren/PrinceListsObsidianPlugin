@@ -204,26 +204,44 @@ every tagged part of a list is done, such as what is left to buy.
   title stays in the title field, where it's edited as text **(call)**. Today the card hides the
   tail while you edit (step one, "Editing"), so a tag typed there can't be seen again in the view;
   showing them fixes that.
-- **The tag button opens a small popover (owner, #340),** over the card's content, so opening it
-  moves nothing. Where it hangs is under "The popover is the plugin's own element" below; this
-  replaces a popover under the button in the card's head. It holds one field with Obsidian's
+- **The tag button opens a small popover (owner, #340),** over the list, so opening it moves
+  nothing. Where it floats is under "Opening it never scrolls the list" below; this replaces a
+  popover under the button in the card's head. It holds one field with Obsidian's
   `AbstractInputSuggest` (`@since` 1.4.10, older than `minAppVersion`). It suggests this
   list's tags **(call)**, the same set the strip shows with no tag lit, less the item's own and
   those it inherits, and `New tag: #<tag>` for anything else. Other lists' tags aren't offered: the
   metadata cache would hold them, but with their notes' tags, which this design doesn't count. A
   leading `#` is optional, and text that isn't a tag (a space, only numbers) isn't offered
   **(call)**.
-  - **The popover is the plugin's own element in the card (call),** over the notes from the card's
-    buttons, with its end edge at the end of their row, so it stays inside the card and clear of a
-    phone's keyboard, and no wider than the card **(owner, 2026-11-17)**. Where above the buttons
-    would pass the top of the list, which can't be scrolled to, it hangs below them instead
-    **(call)**. Opening it from a row's Tag… first scrolls the buttons into view. It uses the card's
+  - **The popover is the plugin's own element in the card's buttons row (call),** with its end edge
+    at the end of their row, and no wider than the card **(owner, 2026-11-17)**. It uses the card's
     border, radius and shadow variables, at `--layer-popover` (30 in Obsidian 1.15). Obsidian adds
     its suggestions to the page's body at z-index 60, above it (checked in 1.15). The HTML `popover`
     attribute would draw it in the browser's top layer, above those suggestions. Of what Obsidian
     documents, a `Menu` can't hold a field, a `Modal` can't sit at a button, `HoverPopover` is a
     hover preview, shown after a wait, and `PopoverSuggest` is the base of the suggestion list
     itself.
+  - **Opening it never scrolls the list (owner, 2026-12-01).** It floats over the pane, as
+    Obsidian's menus float over the window: above the buttons where it fits, else below them, kept
+    inside the pane and clear of desktop's status bar, mobile's navigation bar and, on desktop, the
+    floating "+". Where neither side has room it covers part of the card **(owner, 2026-12-01)**,
+    at the pane's edge on the roomier side **(call)**. Where it's taller than the pane, it's cut to
+    the pane's height and scrolls inside, so none of it is out of reach, where a long desktop menu
+    cuts off its last entries **(call)**. Opening it from a row's Tag… first scrolls the buttons
+    into view **(owner, 2026-11-17)**; that scroll brings its anchor into view, and the popover adds
+    none. Focus goes into it without scrolling, since until it's placed it still hangs in the card.
+  - **It floats over the list's pane, not the whole window (owner, 2026-12-01),** because Obsidian
+    gives each pane, `.workspace-leaf`, `contain: strict` (checked in 1.15.1). That clips everything
+    inside it to the pane and makes the pane the containing block of a fixed element, so nothing in
+    the view can draw past its pane. Only an element moved out of the view could, which would lose
+    the view's delegated listeners and its checks of what's in the card, or the browser's top layer,
+    which would cover Obsidian's suggestions (below). The pane takes in the view's header, so the
+    popover can cover it. The popover is `position: fixed`, so the list's scroller, which isn't in
+    its containing block chain, doesn't clip it, and `card-float.ts` places it from the buttons'
+    `getBoundingClientRect()`, taking its containing block's origin from where it is.
+  - **On a phone it stays inside the card (call),** over the notes from the buttons, or below them
+    where above would pass the top of the list, and is scrolled into view. That place keeps it
+    clear of the keyboard, and the floating one hasn't been checked against a phone's keyboard.
   - **It closes on a pick, on Escape, or on a tap outside it (owner, #340),** and a second press of
     the tag button closes it too **(call)**. A tap in the list outside it only closes it: the card
     stays open, and the tap does nothing else **(owner, 2026-11-18)**; a touch that starts a scroll
@@ -303,9 +321,9 @@ Each in the pull request that makes it untrue:
 6. **A pick by click or tap:** if a press on one of Obsidian's suggestions takes focus from the
    field before the pick lands, closing on focus loss would drop the pick. Checked on macOS and on
    Android before that rule is kept; if it fails, the owner decides how the popover closes.
-7. **The popover near the list's end and on a phone:** opened on the last row, or above a phone's
-   keyboard, it's scrolled into view with the suggestions under it. Checked on macOS and on
-   Android.
+7. **The popover near the list's end and on a phone:** opened on the last row on desktop, it floats
+   inside the pane, and above a phone's keyboard it's scrolled into view, with the suggestions under
+   it. Checked on macOS and on Android.
 8. **The title field's width and height:** an empty, a short and a wrapping title, typing that
    wraps or unwraps it, a done item, and a narrow pane, with the field's height still fitting its
    text.

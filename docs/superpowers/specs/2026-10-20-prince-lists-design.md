@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-11-27
+verified: 2026-12-01
 governs: [src/**, styles.css, manifest.json]
 ---
 
