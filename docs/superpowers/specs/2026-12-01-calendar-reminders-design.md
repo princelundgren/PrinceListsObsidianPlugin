@@ -138,8 +138,9 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   platform's picker directly (the step two design, owner, 2026-10-27); the picker's own Clear still
   removes the When.
 - **The item's menu (owner, 2026-12-01):** "Set date…" opens the card with the date selector, and
-  "Remove time" follows "Remove date" while the item has a `⏰`. **A selection's menu** gains
-  "Remove time" while any selected item has one, and sets no times **(owner, 2026-12-01)**.
+  "Remove time" follows "Remove date" while the item has a `⏰` PrinceLists reads. **A selection's
+  menu** gains "Remove time" while any selected item has one, and sets no times
+  **(owner, 2026-12-01)**.
 - **A list from outside the vault,** which a desktop can open (the step one design): the selector
   still sets the field, and while the calendar is on, the card of an item with a date says such a
   list's items don't reach the calendar **(call)**: its path is a full path on the computer, which
