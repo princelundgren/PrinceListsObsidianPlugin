@@ -344,8 +344,10 @@ this met on 2026-10-30 **(owner)**.
     leaves focus in the notes through the click, since leaving them draws a link on the caret's line
     as its label and could pull the row up mid-press **(call)**; a phone's tap goes to what it
     touched, and lowers the keyboard for the date picker. Brought into view for a popover, a row's
-    Tag…, Set date… or Repeat…, or an item opened from the Schedule, the row stays clear of mobile's
-    navigation bar and desktop's status bar **(call)**; from the Schedule, the card's top shows too
+    Tag…, Set date… or Repeat…, or an item opened from the Schedule, the row, and a popover below it,
+    stays clear of mobile's navigation bar and desktop's status bar, and on desktop of the floating
+    "+" where it shows, since it hides on mobile while a card is open **(call)**; from the Schedule,
+    the card's top shows too
     where the card fits. On a desktop
     card the buttons and the bar's room take two rows more than the title's line did, three on a
     card narrow enough that the bar wraps; with long notes on a phone, the row can be below the
