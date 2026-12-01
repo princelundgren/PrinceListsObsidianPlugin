@@ -53,8 +53,7 @@ export function openDateSelector(view: PrinceListView): void {
 		return;
 	}
 	// Focusable itself, so a press on its gaps keeps focus inside it.
-	const el = tools.createDiv({ cls: POPOVER_CLASS, attr: { role: 'dialog', tabindex: -1 } });
-	labelBy(el, el.createDiv({ cls: 'princelists-date-title', text: 'Date' }));
+	const el = tools.createDiv({ cls: POPOVER_CLASS, attr: { role: 'dialog', 'aria-label': 'Date', tabindex: -1 } });
 	const controls = buildSelector(view, el.createDiv({ cls: SELECTOR_CLASS }));
 	view.datePopover = { el, controls, modal: null };
 	refreshDateSelector(view);
@@ -268,7 +267,6 @@ class DateSelectorModal extends Modal {
 	}
 
 	override onOpen(): void {
-		this.setTitle('Date');
 		this.fill(this.contentEl);
 	}
 
