@@ -398,6 +398,14 @@ test('Add time on an item with no date sets today and the default time', () => {
 	expect(document.activeElement).toBe(timeList());
 });
 
+// Focus would scroll the list to the date before the popover is placed, while it still hangs in the card.
+test('focuses the date without scrolling the list', () => {
+	const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+	openDateSelector(cardOn('- [ ] a ⏳ 2026-12-04').view);
+	expect(focus.mock.contexts).toEqual([document.querySelector('input[type="date"]')]);
+	expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+});
+
 describe('focus leaving the date selector', () => {
 	const open = (text: string) => {
 		const card = cardOn(text);

@@ -4,6 +4,7 @@ import { emptyHint } from '../core/empty-hint';
 import { isListText } from '../obsidian/marker';
 import { hasNoItems, showsAddButton } from './add-button';
 import { dismissCard, refreshCard } from './card';
+import { followCardPopover } from './card-float';
 import { fitHeight, replaceKeeping } from './dom';
 import { buildListNote, buildListTitle, refreshListNote, TITLE_ROW_CLASS } from './fields';
 import { addArchivedToggle, addStarredToggle, buildFilterField, NO_MATCH_CLASS, NO_MATCH_HINT } from './filter';
@@ -98,6 +99,7 @@ export function redraw(view: PrinceListView, focusing: Element | null): void {
 	if (kept && kept === view.listNoteEl) refreshListNote(view);
 	for (const field of contentEl.querySelectorAll('textarea')) fitHeight(field);
 	listScrollEl.scrollTop = scrollTop;
+	followCardPopover(view);
 	drawSelection(view);
 	paintFind(view);
 }
