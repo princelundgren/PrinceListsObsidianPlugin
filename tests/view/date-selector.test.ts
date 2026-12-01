@@ -13,24 +13,6 @@ const { landing, platform, openedModals } = vi.hoisted(() => ({
 const DESKTOP = { ...platform };
 
 vi.mock('obsidian', () => ({
-	DropdownComponent: class {
-		readonly selectEl: HTMLSelectElement;
-		constructor(containerEl: HTMLElement) {
-			this.selectEl = containerEl.createEl('select');
-		}
-		addOption(value: string, display: string): this {
-			const option = this.selectEl.createEl('option', { text: display });
-			option.value = value;
-			return this;
-		}
-		getValue(): string {
-			return this.selectEl.value;
-		}
-		setValue(value: string): this {
-			this.selectEl.value = value;
-			return this;
-		}
-	},
 	Modal: class {
 		readonly contentEl = document.body.createDiv();
 		constructor(readonly app: unknown) {}
@@ -47,15 +29,16 @@ vi.mock('obsidian', () => ({
 		onOpen(): void {}
 		onClose(): void {}
 	},
+	Keymap: { isModifier: () => false },
 	Platform: platform,
 	getLanguage: () => 'en',
 	setIcon: () => undefined,
 }));
 vi.mock('../../src/view/card-tools', () => ({ CARD_TOOLS_CLASS: 'princelists-card-tools', placeCardPopover: () => undefined }));
-// What the view's key handler needs from the rest of the view, with no other popover, field or drawn block open.
+// What the view's key and input handlers need from the rest of the view, with no other popover, field or drawn block open.
 vi.mock('../../src/view/add-button', () => ({}));
 vi.mock('../../src/view/card', () => ({}));
-vi.mock('../../src/view/card-repeat', () => ({ isInRepeatPopover: () => false }));
+vi.mock('../../src/view/card-repeat', () => ({ isInRepeatPopover: () => false, repeatInput: () => undefined }));
 vi.mock('../../src/view/card-tags', () => ({}));
 vi.mock('../../src/view/fields', () => ({}));
 vi.mock('../../src/view/filter', () => ({}));
@@ -73,7 +56,7 @@ vi.mock('../../src/view/line-edit', async () => {
 
 const { dateSelectorChange, dateSelectorClick, dateSelectorFocusOut, openDateSelector, refreshDateSelector } = await import('../../src/view/date-selector');
 const { buildWhenButton, showWhen } = await import('../../src/view/card-when');
-const { onKeyDown } = await import('../../src/view/field-events');
+const { onInput, onKeyDown } = await import('../../src/view/field-events');
 
 // Every test's today is 1 December 2026.
 beforeEach(() => {
@@ -90,13 +73,14 @@ afterEach(() => {
 });
 
 // A card holding `text`, whose writes change it, then redraw the card's selector, then run the write's
-// own follow-up, in the order the view's line edits do. Clicks and changes in the card reach the
-// selector as the view's delegated listeners pass them.
+// own follow-up, in the order the view's line edits do. Clicks, changes, keys and input in the card
+// reach the selector as the view's delegated listeners pass them.
 function cardOn(text: string): { view: PrinceListView; line: () => string; setLine: (changed: string) => void } {
 	const cardEl = document.body.createEl('li');
 	cardEl.createDiv({ cls: 'princelists-card-tools' });
 	const view = {
 		card: { el: cardEl },
+		contentEl: cardEl,
 		selected: 0,
 		datePopover: null,
 		lines: () => [{ text }],
@@ -110,6 +94,7 @@ function cardOn(text: string): { view: PrinceListView; line: () => string; setLi
 	cardEl.addEventListener('click', (evt) => dateSelectorClick(view, evt.target as HTMLElement));
 	cardEl.addEventListener('change', (evt) => dateSelectorChange(view, evt));
 	cardEl.addEventListener('keydown', (evt) => onKeyDown(view, evt));
+	cardEl.addEventListener('input', (evt) => onInput(view, evt));
 	return { view, line: () => text, setLine: (changed) => (text = changed) };
 }
 
@@ -126,7 +111,7 @@ function button(name: string): HTMLElement {
 }
 
 const dayCell = (day: string) => find(`[data-day="${day}"]`);
-const timeList = () => find<HTMLSelectElement>('select');
+const timeField = () => find<HTMLInputElement>('input.princelists-time-field');
 const timeRowUnused = (view: PrinceListView) =>
 	view.datePopover?.controls.timeRow.classList.contains('princelists-time-row-unused');
 const shownMonth = () => find('.princelists-month-grid-title').textContent;
@@ -169,47 +154,133 @@ test('Today and Tomorrow set the date', () => {
 	expect(view.datePopover).not.toBeNull();
 });
 
-test('keeps an off-step time', () => {
+test("shows the time in a text field, in the language's clock", () => {
 	const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 18:05 ⏳ 2026-12-04');
 	openDateSelector(view);
 
-	expect(timeList().value).toBe('18:05');
-	expect(timeList().options).toHaveLength(97);
+	expect(timeField().type).toBe('text');
+	expect(timeField().value).toBe(formatTime('18:05', 'en'));
 	expect(line()).toBe('- [ ] a ⏰ 2026-12-04 18:05 ⏳ 2026-12-04');
 });
 
-test('a time from the list writes it', () => {
-	const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 18:05 ⏳ 2026-12-04');
-	openDateSelector(view);
-	const list = timeList();
-	list.focus();
+describe('typing a time', () => {
+	// Types `text` into the time field, with an input event for each character, as a keyboard does.
+	const type = (field: HTMLInputElement, text: string) => {
+		field.focus();
+		field.value = '';
+		for (const character of text) {
+			field.value += character;
+			field.dispatchEvent(new Event('input', { bubbles: true }));
+		}
+	};
+	const press = (field: HTMLInputElement, key: string) => {
+		const evt = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+		field.dispatchEvent(evt);
+		return evt;
+	};
+	const change = (field: HTMLInputElement) => field.dispatchEvent(new Event('change', { bubbles: true }));
 
-	list.value = '18:30';
-	list.dispatchEvent(new Event('change', { bubbles: true }));
+	test('writes nothing while typing, then the time it reads on a change', () => {
+		const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 09:30 ⏳ 2026-12-04');
+		openDateSelector(view);
+		const field = timeField();
 
-	expect(line()).toBe('- [ ] a ⏰ 2026-12-04 18:30 ⏳ 2026-12-04');
-	expect(list.options).toHaveLength(96);
-	expect(list.value).toBe('18:30');
+		type(field, '6:45pm');
+		expect(line()).toBe('- [ ] a ⏰ 2026-12-04 09:30 ⏳ 2026-12-04');
+
+		change(field);
+		expect(line()).toBe('- [ ] a ⏰ 2026-12-04 18:45 ⏳ 2026-12-04');
+		expect(field.value).toBe(formatTime('18:45', 'en'));
+	});
+
+	test('writes on Enter, and the selector stays open', () => {
+		const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 09:30 ⏳ 2026-12-04');
+		openDateSelector(view);
+		const field = timeField();
+		type(field, '1830');
+
+		const enter = press(field, 'Enter');
+
+		expect(enter.defaultPrevented).toBe(true);
+		expect(line()).toBe('- [ ] a ⏰ 2026-12-04 18:30 ⏳ 2026-12-04');
+		expect(field.value).toBe(formatTime('18:30', 'en'));
+		expect(view.datePopover).not.toBeNull();
+		expect(document.activeElement).toBe(field);
+	});
+
+	test.each(['', 'soon', '25:00'])("writes nothing for %j, and shows the line's time again", (typed) => {
+		const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 09:30 ⏳ 2026-12-04');
+		openDateSelector(view);
+		const field = timeField();
+		type(field, typed);
+
+		change(field);
+
+		expect(line()).toBe('- [ ] a ⏰ 2026-12-04 09:30 ⏳ 2026-12-04');
+		expect(field.value).toBe(formatTime('09:30', 'en'));
+	});
+
+	test('reads back the time the field shows', () => {
+		const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 18:05 ⏳ 2026-12-04');
+		openDateSelector(view);
+		const field = timeField();
+		field.focus();
+
+		change(field);
+
+		expect(line()).toBe('- [ ] a ⏰ 2026-12-04 18:05 ⏳ 2026-12-04');
+		expect(field.value).toBe(formatTime('18:05', 'en'));
+	});
 });
 
-test('a time list with focus keeps what it shows', () => {
+test('a time field with focus keeps what it shows', () => {
 	const { view, setLine } = cardOn('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
 	openDateSelector(view);
-	timeList().focus();
+	timeField().focus();
+	timeField().value = '18';
 
 	setLine('- [ ] a ⏰ 2026-12-04 18:30 ⏳ 2026-12-04');
 	refreshDateSelector(view);
 
-	expect(timeList().value).toBe('09:00');
+	expect(timeField().value).toBe('18');
 });
 
-test("labels each time in the language's clock", () => {
-	const { view } = cardOn('- [ ] a ⏰ 2026-12-04 18:05 ⏳ 2026-12-04');
-	openDateSelector(view);
+describe('on a phone or tablet', () => {
+	const mobile = (isPhone: boolean) => Object.assign(platform, { isMobile: true, isPhone, isTablet: !isPhone, isDesktop: false });
 
-	const option = Array.from(timeList().options).find((each) => each.value === '18:05');
+	test.each([['a tablet', false], ['a phone', true]])("on %s, the time is the platform's time input, and its change writes", (_device, isPhone) => {
+		mobile(isPhone);
+		const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 09:30 ⏳ 2026-12-04');
+		openDateSelector(view);
+		const field = timeField();
+		expect(field.type).toBe('time');
+		expect(field.value).toBe('09:30');
 
-	expect(option?.textContent).toBe(formatTime('18:05', 'en'));
+		field.value = '19:45';
+		field.dispatchEvent(new Event('change', { bubbles: true }));
+
+		expect(line()).toBe('- [ ] a ⏰ 2026-12-04 19:45 ⏳ 2026-12-04');
+	});
+
+	// Chromium empties the time input while a part of it is retyped, so the line's time comes back
+	// only once focus leaves it.
+	test.each([['a tablet', false], ['a phone', true]])("on %s, an emptied time input writes nothing, and shows the line's time once focus leaves it", (_device, isPhone) => {
+		mobile(isPhone);
+		const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 09:30 ⏳ 2026-12-04');
+		vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+		view.card?.el.addEventListener('focusout', (evt) => dateSelectorFocusOut(view, evt.target as HTMLElement, evt.relatedTarget as HTMLElement | null));
+		openDateSelector(view);
+		const field = timeField();
+		field.focus();
+
+		field.value = '';
+		field.dispatchEvent(new Event('change', { bubbles: true }));
+		expect(line()).toBe('- [ ] a ⏰ 2026-12-04 09:30 ⏳ 2026-12-04');
+		expect(field.value).toBe('');
+
+		button('Remove time').focus();
+		expect(field.value).toBe('09:30');
+	});
 });
 
 test('keeps the month paged to', () => {
@@ -250,17 +321,17 @@ test('a key on a day moves in the grid, and Escape still closes the selector', (
 test('tabs through Today, Tomorrow, ‹, ›, the grid, the time, then Clear', () => {
 	const { view } = cardOn('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
 	openDateSelector(view);
-	const stops = Array.from(view.datePopover?.el.querySelectorAll<HTMLElement>('button, select, [tabindex="0"]') ?? []).filter((each) => each.isShown() && !each.hidden);
+	const stops = Array.from(view.datePopover?.el.querySelectorAll<HTMLElement>('button, input, [tabindex="0"]') ?? []).filter((each) => each.isShown() && !each.hidden);
 
 	expect(stops.map(nameOf)).toEqual(['Today', 'Tomorrow', 'Previous month', 'Next month', dayCell('2026-12-04').getAttribute('aria-label'), 'Time', 'Remove time', 'Clear']);
 });
 
-test('the time is one box: Add time while the line has no ⏰, else the time list and × at its end', () => {
+test('the time is one box: Add time while the line has no ⏰, else the time field and × at its end', () => {
 	const { view, setLine } = cardOn('- [ ] a ⏳ 2026-12-04');
 	openDateSelector(view);
 	const box = button('Add time').parentElement;
 	expect(button('Add time').isShown()).toBe(true);
-	expect(timeList().isShown()).toBe(false);
+	expect(timeField().isShown()).toBe(false);
 	expect(button('Remove time').isShown()).toBe(false);
 	expect(timeRowUnused(view)).toBe(false);
 
@@ -269,21 +340,21 @@ test('the time is one box: Add time while the line has no ⏰, else the time lis
 
 	expect(timeRowUnused(view)).toBe(false);
 	expect(button('Add time').isShown()).toBe(false);
-	expect(timeList().isShown()).toBe(true);
+	expect(timeField().isShown()).toBe(true);
 	expect(button('Remove time').isShown()).toBe(true);
-	expect(timeList().parentElement).toBe(box);
+	expect(timeField().parentElement).toBe(box);
 	expect(box?.lastElementChild).toBe(button('Remove time'));
 });
 
-test('names the time list by its visible label', () => {
+test('names the time field by its visible label', () => {
 	const { view } = cardOn('- [ ] a ⏰ 2026-12-04 18:00 ⏳ 2026-12-04');
 	openDateSelector(view);
-	const list = timeList();
-	const label = document.getElementById(list.getAttribute('aria-labelledby') ?? '');
+	const field = timeField();
+	const label = document.getElementById(field.getAttribute('aria-labelledby') ?? '');
 
 	expect(label?.textContent).toBe('Time');
 	expect(label?.isShown()).toBe(true);
-	expect(list.hasAttribute('aria-label')).toBe(false);
+	expect(field.hasAttribute('aria-label')).toBe(false);
 });
 
 test('Remove time removes the time, and Add time takes its focus', () => {
@@ -383,7 +454,7 @@ test("shows no time controls for a ⏰ without a When, and keeps their row's pla
 	openDateSelector(view);
 
 	expect(button('Add time').isShown()).toBe(false);
-	expect(timeList().isShown()).toBe(false);
+	expect(timeField().isShown()).toBe(false);
 	expect(button('Remove time').isShown()).toBe(false);
 	expect(view.datePopover?.controls.timeRow.isShown()).toBe(true);
 	expect(timeRowUnused(view)).toBe(true);
@@ -403,7 +474,7 @@ test('Add time on an item with no date sets today and the default time', () => {
 
 	expect(line()).toBe('- [ ] a ⏰ 2026-12-01 09:00 ⏳ 2026-12-01');
 	expect(view.datePopover).not.toBeNull();
-	expect(document.activeElement).toBe(timeList());
+	expect(document.activeElement).toBe(timeField());
 });
 
 test('is a dialog named "Date" with no title of its own', () => {
@@ -419,7 +490,7 @@ describe('focus leaving the date selector', () => {
 		const card = cardOn(text);
 		openDateSelector(card.view);
 		const outside = document.body.createEl('button');
-		return { ...card, outside, day: dayCell('2026-12-04'), time: timeList() };
+		return { ...card, outside, day: dayCell('2026-12-04'), time: timeField() };
 	};
 
 	test('closes it when focus goes outside it', () => {

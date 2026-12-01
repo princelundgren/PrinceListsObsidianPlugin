@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { firstWeekday, monthWeeks, moveDay, stepMonth, timeChoices } from '../../src/core/month-grid';
+import { firstWeekday, monthWeeks, moveDay, stepMonth } from '../../src/core/month-grid';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -54,13 +54,4 @@ test('stepMonth stops at the format\'s years', () => {
 	expect(stepMonth({ year: 2026, monthIndex: 11 }, 1)).toEqual({ year: 2027, monthIndex: 0 });
 	expect(stepMonth({ year: 1, monthIndex: 0 }, -1)).toBeNull();
 	expect(stepMonth({ year: 9999, monthIndex: 11 }, 1)).toBeNull();
-});
-test('timeChoices lists every 15 minutes, with an off-step time in its place', () => {
-	const steps = timeChoices(null);
-	expect(steps).toHaveLength(96);
-	expect([steps[0], steps[95]]).toEqual(['00:00', '23:45']);
-	expect(timeChoices('18:15')).toEqual(steps);
-	const off = timeChoices('18:05');
-	expect(off).toHaveLength(97);
-	expect(off.slice(72, 75)).toEqual(['18:00', '18:05', '18:15']);
 });

@@ -15,7 +15,6 @@ export type GridKey =
 
 const FIRST_YEAR = 1;
 const LAST_YEAR = 9999;
-const TIME_STEP_MINUTES = 15;
 
 interface WeekInfo { firstDay: number }
 // `lib` is ES2021, which types neither accessor.
@@ -87,16 +86,6 @@ export function moveDay(day: string, key: GridKey, firstDay: Weekday): string {
 	}[key]();
 	const result = new Date(moved).getUTCFullYear();
 	return result >= FIRST_YEAR && result <= LAST_YEAR ? formatDay(moved) : day;
-}
-
-/** Every 15 minutes of a day as HH:MM, with `time` placed among them when it is not on a step. */
-export function timeChoices(time: string | null): string[] {
-	const steps: string[] = [];
-	for (let minutes = 0; minutes < 24 * 60; minutes += TIME_STEP_MINUTES) {
-		steps.push(`${pad(Math.floor(minutes / 60), 2)}:${pad(minutes % 60, 2)}`);
-	}
-	if (time === null || steps.includes(time)) return steps;
-	return [...steps, time].sort();
 }
 
 function isoWeekday(time: number): number {

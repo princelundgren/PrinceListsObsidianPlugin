@@ -1,27 +1,20 @@
 import { escapeRepeatPopover, isInRepeatPopover } from './card-repeat';
 import { escapeTagPopover } from './card-tags';
-import { followPickerShownBy, forgetPicker, pickerShowed } from './card-when';
-import { dateSelectorTimeList, escapeDateSelector, isInDateSelector } from './date-selector';
+import { escapeDateSelector, isInDateSelector } from './date-selector';
 import type { PrinceListView } from './list-view';
 
 /**
- * A primary press in the list outside the open card's tag popover, repeat popover or date selector, or
- * while the date selector's list of times shows, only closes it, as a press while one of the view's
- * menus shows only closes the menu (spec, "Selecting and adding"): it opens, ticks, selects and drags
- * nothing, its click is held back, and the card stays open. Focus goes back to the popover's button,
- * and stays where it was for the list of times, whose press leaves the date selector open. A press on
- * the time list notes the list it shows. Both run in the capture phase, before the view's own
- * listeners.
+ * A primary press in the list outside the open card's tag popover, repeat popover or date selector
+ * only closes it, as a press while one of the view's menus shows only closes the menu (spec,
+ * "Selecting and adding"): it opens, ticks, selects and drags nothing, its click is held back, and the
+ * card stays open. Focus goes back to the popover's button. Both run in the capture phase, before the
+ * view's own listeners.
  */
 export function registerPopoverPress(view: PrinceListView): void {
 	let pressClosedIt = false;
 	view.registerDomEvent(view.containerEl, 'pointerdown', (evt) => {
 		pressClosedIt = evt.isPrimary && evt.button === 0 && closePopoverAt(view, evt.targetNode);
-		if (!pressClosedIt) {
-			const timeList = dateSelectorTimeList(view);
-			if (timeList?.contains(evt.targetNode)) followPickerShownBy(timeList);
-			return;
-		}
+		if (!pressClosedIt) return;
 		view.swallowNextClick = true;
 		evt.stopPropagation();
 	}, { capture: true });
@@ -44,11 +37,6 @@ function closePopoverAt(view: PrinceListView, target: Node | null): boolean {
 	if (view.repeatPopover) {
 		if (isInRepeatPopover(view, target)) return false;
 		escapeRepeatPopover(view);
-		return true;
-	}
-	const timeList = dateSelectorTimeList(view);
-	if (timeList && pickerShowed(timeList)) {
-		forgetPicker(timeList);
 		return true;
 	}
 	if (!view.datePopover || isInDateSelector(view, target)) return false;

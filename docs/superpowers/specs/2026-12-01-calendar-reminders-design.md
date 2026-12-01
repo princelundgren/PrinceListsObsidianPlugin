@@ -156,27 +156,36 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     adding or removing a time never resizes the selector **(owner, 2026-12-01)**. While the item has
     no `⏰`, the box is an "Add time" button that reads like an empty field, in muted text. On an
     item with no date it sets today first. Then it writes `⏰` with the item's date and the default
-    hour, and the box holds a dropdown of times every 15 minutes, named by the label, with an × at
-    its end that removes the field **(owner, 2026-12-01)**. The dropdown is Obsidian's
-    `DropdownComponent`, as the repeat form uses, with the 96 times from 00:00 to 23:45 **(call)**.
-    A time already written that isn't on a 15-minute step is one more entry, so opening the list
-    never changes the time. A `⏰` on an item with no When shows no time controls, and stays as
+    hour, and the box holds the time, named by the label, with an × at its end that removes the
+    `⏰` **(owner, 2026-12-01)**:
+    - **On desktop, a text field (owner, 2026-12-01)** that shows the time as a row's time label
+      does, in the language's clock. It reads loose typing: `18:30`, `1830`, `18.30`, `9`, `930`,
+      `6:30pm`, `6pm`, `6:30 PM`, `6:30 p.m.`, and whatever it shows itself. It writes on Enter and
+      when focus leaves it, never on a keystroke; text it can't read, an empty field included,
+      writes nothing and shows the line's time again.
+    - **On a phone and a tablet (`Platform.isMobile`), the platform's `<input type="time">`
+      (owner, 2026-12-01),** which opens the platform's own wheel or picker. Its change writes the
+      time. Chromium empties it while a part of it is retyped, so an empty one writes nothing, and
+      shows the line's time again once focus leaves it. A tablet takes it as a phone does, though
+      it has the popover and may have a keyboard, so touch has one control **(call)**.
+
+    A `⏰` on an item with no When shows no time controls, and stays as
     written: the row keeps its place, empty, since an Add time there would change the written `⏰`
     on a click **(call)**;
   - "Clear", a full-width button that looks like Obsidian's other buttons, always shown and
     disabled while the item has no date, so it never resizes the selector **(owner, 2026-12-01)**.
     It removes the date and the time, and the grid takes its focus. The item's menu and a
     selection's keep their "Remove date" **(owner, 2026-12-01)**.
-- **The date and time inputs go (owner, 2026-12-01).** The date selector uses no
-  `<input type="date">` or `<input type="time">`: they look different on each platform and like a
-  bare form field on desktop, iOS writes today into an empty date input as its picker opens, and
-  Obsidian's Android WebView opens no picker from code. This replaces:
+- **The date input goes (owner, 2026-12-01).** The date selector uses no `<input type="date">`,
+  and on desktop no `<input type="time">`: they look different on each platform and like a bare
+  form field on desktop, iOS writes today into an empty date input as its picker opens, and
+  Obsidian's Android WebView opens no picker from code. On a phone and a tablet the time input
+  stays (above). This replaces:
   - the When opening the platform's picker (the step two design, owner, 2026-10-27);
   - the picker's own Clear or Reset removing the When (the step two design, owner, 2026-10-27):
     "Clear" in the selector and "Remove date" in the menus are the controls for it;
   - the date picker closing alone and leaving the date selector open (the step one design, owner,
-    2026-11-18), with the `:open` check it needed. The time dropdown's list is the platform's own,
-    so the view reads `:open` on it instead while it shows **(call)**;
+    2026-11-18), with the `:open` check it needed;
   - typing a date on desktop (the select-several design, "Set date…", call): the arrow keys on the
     grid take its place.
 - **One month grid on every device (owner, 2026-12-01),** opened where it suits the screen:
@@ -191,8 +200,8 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     the modal's padding, such as a 320 px phone, the days go below 44 px and share the width that
     is left.
   - **The on-screen keyboard:** tapping the When lowers it, as on a phone now (the step two design,
-    "Setting a When"), and nothing in the selector takes text, so it stays down. The time dropdown
-    shows as the platform's own list or wheel.
+    "Setting a When"). On a phone or tablet nothing in the selector takes text, so it stays down,
+    and the time input shows the platform's own picker; on desktop the time's text field takes text.
   - **The month** changes with ‹ and ›, not a swipe, which could clash with Obsidian's sidebar
     swipes **(call)**.
   - **Right to left (call):** in a right-to-left language the week runs right to left, ‹ and ›
@@ -607,7 +616,7 @@ deleted calendar (19) and a refused event (Requests).
    - whether a build with tsdav bundled (its `debug` reads `localStorage`, and `xml-js`'s `sax`
      asks for Node's `stream`) passes `npm run lint` and the directory's scanner, and loads on both
      phones;
-   - the date selector on an iPhone, an iPad and Android: whether the time dropdown's wheel or
+   - the date selector on an iPhone, an iPad and Android: whether the time input's wheel or
      list fires a `change`, and so a write, on every tick or once; whether the modal and the popover
      stay open while it shows; and whether `navigator.language` names the device's region on each
      platform, desktops included, with `getWeekInfo()` or `weekInfo` there.
@@ -623,7 +632,7 @@ deleted calendar (19) and a refused event (Requests).
    of events that never delete each other's.
 
 **The risk checks come first, before any task that depends on them (call).** The tasks that touch
-neither the network nor a phone's time list (reading and showing `⏰`, the Schedule's order,
+neither the network nor a phone's time input (reading and showing `⏰`, the Schedule's order,
 moving it with the When, the default hour and "Remove time") may be built beside them; the date selector
 waits for risk 1's results on it. The builder prepares each check; risk 1 runs on an iPhone and the
 emulator, its date selector part also on an iPad, and risk 4 on a Nextcloud the builder runs

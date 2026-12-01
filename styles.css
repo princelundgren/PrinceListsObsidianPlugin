@@ -1764,9 +1764,9 @@ button.princelists-remove-time {
 	font-size: var(--font-ui-small);
 }
 
-/* One box with the look of Obsidian's text fields, which holds Add time, or the time list and ×. Its
+/* One box with the look of Obsidian's text fields, which holds Add time, or the time field and ×. Its
    controls stretch to its height and set none of their own, so both are one height and adding or
-   removing a time never resizes the selector; on a phone or tablet Add time's or the list's 44 px
+   removing a time never resizes the selector; on a phone or tablet Add time's or the field's 44 px
    sets it. */
 .princelists-time-box {
 	--princelists-remove-time-width: var(--input-height);
@@ -1795,26 +1795,24 @@ button.princelists-remove-time {
 	height: auto;
 	justify-content: flex-start;
 	padding-block: 0;
-	padding-inline: var(--dropdown-padding-start) 0;
+	padding-inline: var(--size-4-2) 0;
 	border-radius: inherit;
 	background-color: transparent;
 	color: var(--text-muted);
 }
 
-/* × lies over the time list's end, as Obsidian's search field holds its clear button, so the list
-   spans the box and its own focus ring goes round all of it. The list keeps its text and chevron
-   clear of ×: the chevron sits where Obsidian puts it, moved in by ×'s width. */
-.princelists-time-box > select.princelists-time-list {
-	--dropdown-background-position: var(--inset-end) calc(var(--dropdown-icon-inset) + var(--princelists-remove-time-width)) top 50%, var(--inset-end) calc(.15em + var(--princelists-remove-time-width)) top 50%, 0 0;
+/* × lies over the time field's end, as Obsidian's search field holds its clear button, so the field
+   spans the box and its own focus ring goes round all of it. The box draws the border, and the
+   field's text starts where Add time's does and stays clear of ×. */
+.princelists-time-box > input.princelists-time-field {
 	flex: 1 1 0;
 	min-width: 0;
 	height: auto;
-	padding-inline-end: calc(var(--dropdown-padding-end) + var(--princelists-remove-time-width));
+	padding-block: 0;
+	padding-inline: var(--size-4-2) calc(var(--size-4-2) + var(--princelists-remove-time-width));
+	border: none;
+	border-radius: inherit;
 	background-color: transparent;
-}
-
-.princelists-time-box > select.princelists-time-list:not(:focus-visible) {
-	box-shadow: none;
 }
 
 /* Restated for a phone or tablet, whose button padding outranks a plain rule. */
@@ -1832,7 +1830,7 @@ button.princelists-remove-time {
 	--princelists-remove-time-width: 44px;
 }
 
-.princelists-date-selector.princelists-is-mobile .princelists-time-box > select.princelists-time-list {
+.princelists-date-selector.princelists-is-mobile .princelists-time-box > input.princelists-time-field {
 	min-height: 44px;
 }
 

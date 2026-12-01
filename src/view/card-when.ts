@@ -37,47 +37,4 @@ export function showWhen(card: Card, day: string | null, reminder: Reminder | nu
 export function whenClick(input: HTMLInputElement): void {
 	if (!Platform.isDesktopApp) return;
 	input.showPicker();
-	followIfShown(input);
-}
-
-/** A date input, whose picker can show, or a select, whose list can. */
-type PickerField = HTMLInputElement | HTMLSelectElement;
-
-/**
- * Notes a picker that a key or a press on `field` showed. Chromium shows a date picker for Space, F4 or
- * Alt+Down, and a select's list for those or a press, after the event, so its `:open` state is read a
- * frame later.
- */
-export function followPickerShownBy(field: PickerField): void {
-	if (!Platform.isDesktopApp) return;
-	field.win.requestAnimationFrame(() => followIfShown(field));
-}
-
-// The fields whose picker shows. Chromium closes the picker on a press outside it before the page
-// hears the press, and on Escape with no event, so its `:open` state is read each frame while it shows.
-const shownPickers = new WeakSet<PickerField>();
-
-function followIfShown(field: PickerField): void {
-	if (CSS.supports('selector(:open)') && field.matches(':open')) followPicker(field);
-}
-
-function followPicker(field: PickerField): void {
-	if (shownPickers.has(field)) return;
-	shownPickers.add(field);
-	const check = (): void => {
-		if (!shownPickers.has(field)) return;
-		if (field.matches(':open')) field.win.requestAnimationFrame(check);
-		else shownPickers.delete(field);
-	};
-	field.win.requestAnimationFrame(check);
-}
-
-/** Whether `field`'s picker showed until the event being handled, which may have closed it. */
-export function pickerShowed(field: PickerField): boolean {
-	return shownPickers.has(field);
-}
-
-/** Forgets that `field`'s picker shows, once a press has closed it. */
-export function forgetPicker(field: PickerField): void {
-	shownPickers.delete(field);
 }

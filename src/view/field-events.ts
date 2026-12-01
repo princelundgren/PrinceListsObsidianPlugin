@@ -3,8 +3,7 @@ import { addItem, addItemBelowCard, hasNoItems } from './add-button';
 import { CARD_TITLE_CLASS, cardTitleBlur, cardTitleInput, closeCard, dismissCard } from './card';
 import { escapeRepeatPopover, closeRepeatPopover, isInRepeatPopover, repeatInput, saveRepeat } from './card-repeat';
 import { closeTagPopover, escapeTagPopover } from './card-tags';
-import { followPickerShownBy } from './card-when';
-import { dateSelectorChange, dateSelectorFocusOut, dateSelectorTimeList, escapeDateSelector, isInDateSelector } from './date-selector';
+import { dateSelectorChange, dateSelectorFocusOut, escapeDateSelector, isDateSelectorTime, isInDateSelector, writeDateSelectorTime } from './date-selector';
 import { beginListTitle, commitListTitle, keepOneLine, TITLE_CLASS } from './fields';
 import { filterKeyDown } from './filter';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
@@ -52,8 +51,6 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 	// A key that confirms an input method's composition isn't the user's Enter or Escape. One in a list
 	// block in the notes, such as Escape in its title field, is the block's.
 	if (evt.isComposing || !target?.instanceOf(HTMLElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
-	const timeList = dateSelectorTimeList(view);
-	if (timeList && target === timeList) followPickerShownBy(timeList);
 	const grid = view.datePopover?.controls.grid;
 	if (grid?.el.contains(target) && monthGridKeyDown(grid, evt)) return;
 	if (evt.key === 'Escape') {
@@ -86,6 +83,9 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 		if (target.instanceOf(HTMLInputElement) && isInRepeatPopover(view, target)) {
 			evt.preventDefault();
 			saveRepeat(view);
+		} else if (isDateSelectorTime(view, target)) {
+			evt.preventDefault();
+			writeDateSelectorTime(view);
 		} else if (target.hasClass(CARD_TITLE_CLASS)) {
 			evt.preventDefault();
 			if (evt.shiftKey) addItemBelowCard(view);

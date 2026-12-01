@@ -1,6 +1,7 @@
-import { DropdownComponent, getLanguage, Modal, Platform, setIcon, type App } from 'obsidian';
-import { firstWeekday, timeChoices } from '../core/month-grid';
+import { getLanguage, Modal, Platform, setIcon, type App } from 'obsidian';
+import { firstWeekday } from '../core/month-grid';
 import { formatTime, moveWhen, reminderOf, setReminder, setTime, timeOf } from '../core/reminder';
+import { typedTime } from '../core/typed-time';
 import { dayAfter, dayOf, whenOf } from '../core/when';
 import { CARD_TOOLS_CLASS, placeCardPopover } from './card-tools';
 import { WHEN_BUTTON_CLASS } from './card-when';
@@ -16,7 +17,7 @@ const TOMORROW_CLASS = 'princelists-date-tomorrow';
 const ADD_TIME_CLASS = 'princelists-add-time';
 const TIME_ROW_CLASS = 'princelists-time-row';
 const TIME_ROW_UNUSED_CLASS = 'princelists-time-row-unused';
-const TIME_LIST_CLASS = 'princelists-time-list';
+const TIME_FIELD_CLASS = 'princelists-time-field';
 const REMOVE_TIME_CLASS = 'princelists-remove-time';
 const CLEAR_CLASS = 'princelists-date-clear';
 
@@ -27,7 +28,8 @@ interface DateControls {
 	grid: MonthGrid;
 	timeRow: HTMLElement;
 	addTime: HTMLElement;
-	time: DropdownComponent;
+	/** On desktop a text field, on a phone or tablet the platform's time input. */
+	time: HTMLInputElement;
 	removeTime: HTMLElement;
 	clear: HTMLButtonElement;
 }
@@ -74,6 +76,10 @@ function openDateModal(view: PrinceListView): void {
 			view.datePopover = { el, controls, modal };
 			refreshDateSelector(view);
 			el.addEventListener('change', (evt) => dateSelectorChange(view, evt));
+			el.addEventListener('focusout', (evt) => {
+				const target = targetOf(evt);
+				if (target) dateSelectorFocusOut(view, target, null);
+			});
 			el.addEventListener('click', (evt) => {
 				const target = targetOf(evt);
 				if (target) dateSelectorClick(view, target);
@@ -113,20 +119,17 @@ export function isInDateSelector(view: PrinceListView, target: Node | null): boo
 }
 
 /**
- * Handles focus leaving `target`, which was in the date selector. The popover closes once focus is
- * outside it, but not when the window loses focus, which leaves it as it leaves the repeat popover.
- * The time list keeps focus while its list shows, so its list doesn't close it. The modal closes on
- * its own.
+ * Handles focus leaving `target`, which was in the date selector. A time field left empty shows the
+ * line's time again, since an empty one writes nothing. The popover closes once focus is outside it,
+ * but not when the window loses focus, which leaves it as it leaves the repeat popover. The modal
+ * closes on its own.
  */
 export function dateSelectorFocusOut(view: PrinceListView, target: HTMLElement, focusing: HTMLElement | null): void {
 	const open = view.datePopover;
-	if (!open || open.modal || !isInDateSelector(view, target) || !target.doc.hasFocus()) return;
-	if (!isInDateSelector(view, focusing)) closeDateSelector(view);
-}
-
-/** The open date selector's time list, whose list of times may show over it. */
-export function dateSelectorTimeList(view: PrinceListView): HTMLSelectElement | null {
-	return view.datePopover?.controls.time.selectEl ?? null;
+	if (!open || !isInDateSelector(view, target) || !target.doc.hasFocus()) return;
+	const { time } = open.controls;
+	if (target === time && time.value === '') showLineTime(view, time);
+	if (!open.modal && !isInDateSelector(view, focusing)) closeDateSelector(view);
 }
 
 /**
@@ -146,24 +149,43 @@ export function dateSelectorClick(view: PrinceListView, target: HTMLElement): bo
 	const defaultTime = view.overdueLook.style.defaultReminderTime;
 	if (target.closest(`.${TODAY_CLASS}`)) writeLine(view, (text) => moveWhen(text, dayOf(new Date())));
 	else if (target.closest(`.${TOMORROW_CLASS}`)) writeLine(view, (text) => moveWhen(text, dayAfter(new Date())));
-	else if (target.closest(`.${ADD_TIME_CLASS}`)) writeLine(view, (text) => setTime(whenOf(text) === null ? moveWhen(text, dayOf(new Date())) : text, defaultTime), controls.time.selectEl);
+	else if (target.closest(`.${ADD_TIME_CLASS}`)) writeLine(view, (text) => setTime(whenOf(text) === null ? moveWhen(text, dayOf(new Date())) : text, defaultTime), controls.time);
 	else if (target.closest(`.${REMOVE_TIME_CLASS}`)) writeLine(view, (text) => setReminder(text, null), controls.addTime);
 	else if (target.closest(`.${CLEAR_CLASS}`) && view.selected !== null) queueRemoveWhen(view, view.selected);
 	return true;
 }
 
-/** Writes a time chosen from the date selector's time list. */
+/** Writes the date selector's time once its field changes (`writeDateSelectorTime`). */
 export function dateSelectorChange(view: PrinceListView, evt: Event): void {
-	const timeList = dateSelectorTimeList(view);
-	if (!timeList || evt.target !== timeList) return;
-	const chosen = timeList.value;
-	writeLine(view, (text) => setTime(text, chosen));
+	if (isDateSelectorTime(view, evt.target)) writeDateSelectorTime(view);
+}
+
+/** Whether `target` is the open date selector's time field. */
+export function isDateSelectorTime(view: PrinceListView, target: EventTarget | null): boolean {
+	return target !== null && target === view.datePopover?.controls.time;
+}
+
+/**
+ * Writes the time in the date selector's time field: the time the text field's text names, or the
+ * time input's time. Text that names none puts the line's time back. An empty time input writes
+ * nothing, since it is empty while a part of it is retyped.
+ */
+export function writeDateSelectorTime(view: PrinceListView): void {
+	const field = view.datePopover?.controls.time;
+	if (!field) return;
+	const time = field.type === 'time' ? field.value || null : typedTime(field.value, getLanguage());
+	if (time === null) {
+		if (field.type !== 'time') showLineTime(view, field);
+		return;
+	}
+	showTime(field, time);
+	writeLine(view, (text) => setTime(text, time));
 }
 
 /**
  * Shows the open card's line in the date selector: its date in the grid; Add time while it has no
  * `⏰`, its time and × while it has a date, and an empty row for a `⏰` with no date; and Clear,
- * disabled while it has no date. The time list keeps what it shows while it has focus.
+ * disabled while it has no date. The time field keeps what it shows while it has focus.
  */
 export function refreshDateSelector(view: PrinceListView): void {
 	const open = view.datePopover;
@@ -176,9 +198,10 @@ export function refreshDateSelector(view: PrinceListView): void {
 	showChosen(controls.grid, when);
 	controls.timeRow.toggleClass(TIME_ROW_UNUSED_CLASS, written !== null && reminder === null);
 	controls.addTime.toggle(written === null);
-	controls.time.selectEl.toggle(reminder !== null);
+	controls.time.toggle(reminder !== null);
 	controls.removeTime.toggle(reminder !== null);
-	if (reminder !== null) showTime(controls.time, timeOf(reminder, view.overdueLook.style.defaultReminderTime));
+	const typing = controls.time.doc.activeElement === controls.time;
+	if (reminder !== null && !typing) showTime(controls.time, timeOf(reminder, view.overdueLook.style.defaultReminderTime));
 	// Disabling what has focus blurs it, which would close the popover, so the grid takes focus first.
 	if (when === null && controls.clear.doc.activeElement === controls.clear) focusMonthGrid(controls.grid);
 	controls.clear.disabled = when === null;
@@ -199,14 +222,17 @@ function buildSelector(view: PrinceListView, el: HTMLElement): DateControls {
 		firstDay: firstWeekday(navigator.language),
 		onChoose: (day) => writeLine(view, (text) => moveWhen(text, day)),
 	});
-	// One box holds Add time, or the time list and ×, so adding or removing a time resizes nothing.
+	// One box holds Add time, or the time field and ×, so adding or removing a time resizes nothing.
 	const timeRow = el.createDiv({ cls: TIME_ROW_CLASS });
 	const timeLabel = timeRow.createSpan({ cls: 'princelists-time-label', text: 'Time' });
 	const timeBox = timeRow.createDiv({ cls: 'princelists-time-box' });
 	const addTime = timeBox.createEl('button', { cls: ADD_TIME_CLASS, text: 'Add time' });
-	const time = new DropdownComponent(timeBox);
-	time.selectEl.addClass(TIME_LIST_CLASS);
-	labelBy(time.selectEl, timeLabel);
+	const time = timeBox.createEl('input', {
+		cls: TIME_FIELD_CLASS,
+		type: Platform.isMobile ? 'time' : 'text',
+		attr: { autocomplete: 'off', spellcheck: 'false' },
+	});
+	labelBy(time, timeLabel);
 	const removeTime = timeBox.createEl('button', { cls: REMOVE_TIME_CLASS, attr: { 'aria-label': 'Remove time' } });
 	setIcon(removeTime, 'x');
 	const clear = el.createEl('button', { cls: CLEAR_CLASS, text: 'Clear' });
@@ -220,17 +246,15 @@ function iconButton(parent: HTMLElement, cls: string, icon: string, text: string
 	return button;
 }
 
-// Refilled only when the times change, so an off-step time is one more entry, and an open list isn't
-// rebuilt under the user. A list with focus keeps the time it shows while that is still in it.
-function showTime(dropdown: DropdownComponent, time: string): void {
-	const list = dropdown.selectEl;
-	const shown = list.doc.activeElement === list ? list.value : time;
-	const choices = timeChoices(time);
-	if (choices.join() !== Array.from(list.options, (option) => option.value).join()) {
-		list.empty();
-		for (const choice of choices) dropdown.addOption(choice, formatTime(choice, getLanguage()));
-	}
-	dropdown.setValue(choices.includes(shown) ? shown : time);
+// `time`, HH:MM, as the time input holds it, or in the text field as a row's time label writes it.
+function showTime(field: HTMLInputElement, time: string): void {
+	field.value = field.type === 'time' ? time : formatTime(time, getLanguage());
+}
+
+function showLineTime(view: PrinceListView, field: HTMLInputElement): void {
+	const text = view.selected === null ? undefined : view.lines()[view.selected]?.text;
+	const reminder = text === undefined ? null : reminderOf(text);
+	if (reminder !== null) showTime(field, timeOf(reminder, view.overdueLook.style.defaultReminderTime));
 }
 
 // One write on the card's line, after which the selector shows the line as it reads (refreshCard), and
