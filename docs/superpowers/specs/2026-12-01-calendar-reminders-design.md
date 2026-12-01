@@ -96,6 +96,21 @@ CalDAV servers don't send CORS headers, so only `requestUrl` reaches them. If ts
 a `requestUrl`-backed `fetch` (risk 1), the fallback is option 2 for CalDAV, keeping ical.js.
 AGENTS.md's dependency rule: this design names both packages, and the plan's task adds them.
 
+**How the date selector's calendar is built (call; compared 2026-12-01):**
+
+1. **A month grid of PrinceLists' own, on `Intl` (chosen).** One month, a few rows and one
+   dropdown need little code and no dependency. It styles with Obsidian's CSS variables, its
+   listeners go with the view's, and nothing new reaches the directory's bundle scan. The cost is
+   week start, month ends and the grid's keys and names being ours to get right and test.
+2. **[cally](https://github.com/WickyNilliams/cally)** (MIT, maintained, about 10 KB): accessible
+   and small, but built on the Atomico web-component runtime, which AGENTS.md's "no UI framework"
+   rules out, and it registers global custom elements.
+3. **[vanilla-calendar-pro](https://github.com/uvarov-frontend/vanilla-calendar-pro)** (MIT,
+   maintained, about 25 KB, no dependencies): ranges, time and holidays the selector doesn't need,
+   at more than twice cally's size.
+4. **flatpickr, Pikaday and Duet's date picker:** flatpickr's last release was 2022, Pikaday's and
+   Duet's repositories are archived, and flatpickr and Pikaday hard-code their colors.
+
 ## The reminder in the line
 
 - **Format (owner):** `⏰ YYYY-MM-DD HH:mm`, 24-hour, local time, with the optional U+FE0F after `⏰`
@@ -124,27 +139,88 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 
 ## Setting it
 
-- **The date selector (owner, 2026-12-01).** Tapping the When in the open card opens a small
-  popover of PrinceLists', as the repeat button does, instead of the platform's date picker
-  straight away. It holds:
-  - the date, an `<input type="date">` that opens the platform's picker when tapped, since neither
-    phone opens a picker from code (the select-several design, "Set date…");
+- **The date selector (owner, 2026-12-01).** Tapping the When in the open card opens a date
+  selector of PrinceLists' own, as the repeat button opens its popover. It holds, top to bottom:
+  - "Today" (`calendar-check`) and "Tomorrow" (`calendar-plus`), the item menu's icons;
+  - a month grid PrinceLists draws: the month and year between ‹ and › buttons, named "Previous
+    month" and "Next month", the weekdays' short names, and the month's days. It opens on the month
+    of the item's date, else today's. Today is marked, and the item's day is shown chosen. Choosing
+    a day sets the date, and the selector stays open, so a time can follow **(owner, 2026-12-01)**.
+    The grid goes no further back than January 0001 or forward than December 9999, the years the
+    format's four digits hold **(call)**;
   - "Add time" with the `bell` icon, once the item has a date. It writes `⏰` with the item's date
-    and the default hour, and becomes the bell, an `<input type="time">` showing that time, and an
-    × that removes the field **(call)**;
+    and the default hour, and becomes the bell, a dropdown of times every 15 minutes and an × that
+    removes the field **(owner, 2026-12-01)**. The dropdown is Obsidian's `DropdownComponent`, as
+    the repeat form uses, with the 96 times from 00:00 to 23:45 **(call)**. A time already written
+    that isn't on a 15-minute step is one more entry, so opening the list never changes the time.
+    A `⏰` on an item with no When shows no time controls, and stays as written **(call)**;
   - "Remove date", which also removes the time.
-
-  The popover closes once focus is outside it, as the repeat popover does, but not when the window
-  loses focus; on a phone it is a modal and closes as a modal does.
-
-  Each change writes at once, as the When does now **(call)**. A time input emptied while it is
-  retyped writes nothing, and shows the line's time again once focus leaves it. This replaces the
-  When opening the platform's picker directly (the step two design, owner, 2026-10-27); the
-  picker's own Clear still removes the When.
+- **The date and time inputs go (owner, 2026-12-01).** The date selector uses no
+  `<input type="date">` or `<input type="time">`: they look different on each platform and like a
+  bare form field on desktop, iOS writes today into an empty date input as its picker opens, and
+  Obsidian's Android WebView opens no picker from code. This replaces:
+  - the When opening the platform's picker (the step two design, owner, 2026-10-27);
+  - the picker's own Clear or Reset removing the When (the step two design, owner, 2026-10-27):
+    "Remove date" in the selector and the menus is the control for it;
+  - the date picker closing alone and leaving the date selector open (the step one design, owner,
+    2026-11-18), with the `:open` check it needed. The time dropdown's list is the platform's own,
+    so the view reads `:open` on it instead while it shows **(call)**;
+  - typing a date on desktop (the select-several design, "Set date…", call): the arrow keys on the
+    grid take its place.
+- **One month grid on every device (owner, 2026-12-01),** opened where it suits the screen:
+  - **Desktop** (macOS, Windows, Linux): a popover under the When.
+  - **Tablet** (iPadOS, an Android tablet; Obsidian's `Platform.isTablet`): the same popover. The
+    repeat popover stays a modal on a tablet until it follows **(owner, 2026-12-01)**.
+  - **Phone** (iOS, Android; `Platform.isPhone`): Obsidian's `Modal`, as the repeat popover.
+  - **Touch targets (call):** on a phone or tablet each day and button is at least 44 by 44 px,
+    the default control size in Apple's guidelines for iOS and iPadOS. The days sit edge to edge,
+    so Android's 48 dp with 8 between, which the selection bar keeps (the select-several design),
+    would need 384 px, wider than a 360 px phone. On a screen too narrow for seven 44 px days and
+    the modal's padding, such as a 320 px phone, the days go below 44 px and share the width that
+    is left.
+  - **The on-screen keyboard:** tapping the When lowers it, as on a phone now (the step two design,
+    "Setting a When"), and nothing in the selector takes text, so it stays down. The time dropdown
+    shows as the platform's own list or wheel.
+  - **The month** changes with ‹ and ›, not a swipe, which could clash with Obsidian's sidebar
+    swipes **(call)**.
+  - **Right to left (call):** in a right-to-left language the week runs right to left, ‹ and ›
+    keep their meaning, previous and next, and their arrows mirror, and the Left and Right keys move
+    the way they point.
+- **The month grid's words follow the language (owner, 2026-12-01).** Weekday and month names and
+  the times' clock come from `Intl.DateTimeFormat` in the language PrinceLists' date labels already
+  use (`getLanguage()`).
+- **The week starts on the device's region's first day (owner, 2026-12-01).** `getLanguage()`
+  carries a region for only a few languages, such as English (GB), so in plain English it would
+  start every user's week on Sunday. The region comes from `navigator.language`,
+  and its `Intl.Locale`'s week info gives the first day: `getWeekInfo()`, or the older `weekInfo`
+  in WebViews that predate the method, typed in the plugin since the repo's `lib` is ES2021.
+  Monday, ISO 8601's first day, where the device names no region or neither exists **(call)**.
+- **Keys and screen readers (call),** following the WAI-ARIA date picker dialog example: the days
+  are a `grid` with one tab stop; the arrow keys move by a day or a week, Home and End to the
+  week's ends, Page Up and Page Down by a month, Shift with them by a year, and Enter or Space
+  chooses. A month without the day moves to its last day. Each day's name is its full date, each
+  weekday heading has its full name for screen readers, and the chosen day is `aria-selected`.
+  Today is also `aria-current="date"`, which the example doesn't use. The Tab order is Today,
+  Tomorrow, ‹, ›, the grid, the time controls and Remove date. On desktop focus goes to the chosen
+  day, else today, as it opens, and stays on a day once chosen; on a phone or tablet nothing takes
+  focus as it opens. Escape closes the popover and puts focus back on the
+  When. The far future takes many taps on ›; a year control waits until someone needs it.
+- **Closing:** the popover closes on a click or tap outside it, as the step one design's clicks
+  outside a popover say, or on Escape, and on a tablet when a touch outside starts a scroll, as the
+  tag popover does **(call)**; on desktop also once focus moves outside it, but not when the window
+  loses focus. A modal closes as a modal does. Each change writes at once, as the When does now
+  **(call)**.
 - **The item's menu (owner, 2026-12-01):** "Set date…" opens the card with the date selector, and
   "Remove time" follows "Remove date" while the item has a `⏰` PrinceLists reads. **A selection's
   menu** gains "Remove time" while any selected item has one, and sets no times
   **(owner, 2026-12-01)**.
+- **A selection's "Set date…" opens the same month grid (owner, 2026-12-01),** with Today and
+  Tomorrow, in its "Set date" modal (the select-several design, "Set date…"), without Add time or
+  Remove date. Choosing a day sets it on every selected item and closes the modal, on every
+  platform: a chosen day is a clear choice, where the platform's picker fired a change per pick,
+  and Undo takes it back. This replaces Cancel and Set on iOS and desktop (owner, 2026-11-12). It
+  opens on the month of the items' date, shown chosen, when they all have the same one, and else
+  on today's month with no day chosen **(call)**.
 - **A list from outside the vault,** which a desktop can open (the step one design): the selector
   still sets the field, and while the calendar is on, the card of an item with a date says such a
   list's items don't reach the calendar **(call)**: its path is a full path on the computer, which
@@ -471,18 +547,22 @@ Each one gets a test in the plan.
     the CalDAV traffic;
   - AGENTS.md's list of runtime dependencies;
   - the step one design's "At a glance", reminders and privacy passages; its "Editing", where the
-    date selector sets the When; its clicks outside a popover, which the date selector joins; and
+    date selector sets the When and Remove date alone removes it; its clicks outside a popover,
+    which the date selector joins and where the date picker and its `:open` check go; and
     its "Item actions", whose menu gains "Remove time" and whose "Set date…" opens the date
     selector;
   - the select-several design's menu, which gains "Remove time", and its date actions, which move
-    or remove `⏰`;
+    or remove `⏰`, and its "Set date…", whose date input, Cancel and Set give way to the month grid;
   - the step two design: the card's When, which opens the date selector, and the picker's Clear,
-    which the selector's "Remove date" joins; the order of fields on a line, which gains `⏰`; the
-    Schedule's order within a group, which now sorts by reminder time; and Find, which matches `⏰`
+    which goes ("Setting a When" and its risk 5, `<input type="date">`); the order of fields on a
+    line, which gains `⏰`; the Schedule's order within a group, which now sorts by reminder time; and Find, which matches `⏰`
     as written;
-  - the repeating items design's "Coming back", which moves `⏰`; "Setting a repeat", where "Remove
+  - the repeating items design's "Coming back", which moves `⏰`; "A popover", whose reason names
+    the card's date input; "Setting a repeat", where "Remove
     time" comes between Remove date and "Repeat…"; and "The order on a line with everything", which
-    gains `⏰` between the `✔` marks and the Tasks fields.
+    gains `⏰` between the `✔` marks and the Tasks fields;
+  - the `list-desktop` picture scene, which glides to the date input, and the README picture it
+    takes, which shows the date selector.
 
 ## Non-goals
 
@@ -513,8 +593,10 @@ deleted calendar (19) and a refused event (Requests).
    - whether a build with tsdav bundled (its `debug` reads `localStorage`, and `xml-js`'s `sax`
      asks for Node's `stream`) passes `npm run lint` and the directory's scanner, and loads on both
      phones;
-   - the date selector on both phones: its date input opening the platform's picker from inside
-     the popover, the popover staying open while the picker shows, and its time input.
+   - the date selector on an iPhone, an iPad and Android: whether the time dropdown's wheel or
+     list fires a `change`, and so a write, on every tick or once; whether the modal and the popover
+     stay open while it shows; and whether `navigator.language` names the device's region on each
+     platform, desktops included, with `getWeekInfo()` or `weekInfo` there.
 2. **iCloud's storage:** whether it keeps a floating-time event and alerts at local time on the
    phone, and whether Apple's apps keep the alarm's `UID` when the user dismisses or snoozes it.
 3. **Changes written outside Obsidian:** whether iCloud Drive or Syncthing changes reach the
@@ -527,15 +609,17 @@ deleted calendar (19) and a refused event (Requests).
    of events that never delete each other's.
 
 **The risk checks come first, before any task that depends on them (call).** The tasks that touch
-neither the network nor a phone's picker (reading and showing `⏰`, the Schedule's order, moving it
-with the When, the default hour and "Remove time") may be built beside them; the date selector
+neither the network nor a phone's time list (reading and showing `⏰`, the Schedule's order,
+moving it with the When, the default hour and "Remove time") may be built beside them; the date selector
 waits for risk 1's results on it. The builder prepares each check; risk 1 runs on an iPhone and the
-emulator, and risk 4 on a Nextcloud the builder runs locally and on Fastmail where an account is at
-hand.
+emulator, its date selector part also on an iPad, and risk 4 on a Nextcloud the builder runs
+locally and on Fastmail where an account is at hand.
 
 - **Risk 1 fails for tsdav:** CalDAV is written by hand over `requestUrl`. **Fails for
   `requestUrl` itself on a phone, or it forwards the password across hosts or over `http://`:** the
   design stops and goes back to the owner.
+- **Risk 1 finds no region in `navigator.language` on a platform:** the week starts on Monday
+  there, as for a device that names none **(call)**.
 - **Risk 2 or 4 fails on floating time:** each event carries the time zone the calendar was created
   with, stored on the calendar itself (`calendar-timezone`), not in `data.json`, so every device
   writes the same one **(call)**.
