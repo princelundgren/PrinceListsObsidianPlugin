@@ -49,16 +49,17 @@ function addStarEntry(view: PrinceListView, anchor: TrackedLine, menu: Menu, sta
 	);
 }
 
-// The item's card opens with its tag popover open.
+// The item's card opens with its tag popover open. Long notes can put the card's buttons out of
+// sight, and the popover floats against them, so they're brought into view first.
 function tagPopover(view: PrinceListView, line: number): void {
 	openCard(view, line);
-	openTagPopover(view);
+	revealCardTools(view, () => openTagPopover(view));
 }
 
-// The item's card opens with its repeat popover open.
+// The item's card opens with its repeat popover open, its buttons in view first, as for Tag….
 function repeatPopover(view: PrinceListView, line: number): void {
 	openCard(view, line);
-	openRepeatPopover(view);
+	revealCardTools(view, () => openRepeatPopover(view));
 }
 
 // The item's card opens with the platform's date picker, which sets the date as the card's own
