@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { byList, datedItems, groupByListOf, groupSchedule, listFolder, matchesSchedule, scheduleFindsNothing, scheduleGroup, scheduleStripTags, shownSchedule, unarchived, type ScheduledItem, type ScheduleGroup } from '../../src/core/schedule';
 import type { Find } from '../../src/core/display';
+import { DEFAULT_REMINDER_TIME } from '../../src/core/reminder';
 import { NO_LIT_TAGS } from '../../src/core/tags';
 import { containing } from './edit-helpers';
 
@@ -128,6 +129,7 @@ describe('groupSchedule', () => {
 		carried: [],
 		tailTags: [],
 		repeats: false,
+		reminder: null,
 		done: false,
 		day,
 		order,
@@ -136,7 +138,7 @@ describe('groupSchedule', () => {
 
 	test('sorts by day, then list name, then place in the list, and leaves out empty groups', () => {
 		const items = [item('Home', 2, '2026-10-27'), item('Groceries', 5, '2026-10-29'), item('Home', 1, '2026-10-27'), item('Groceries', 9, '2026-10-27'), item('Home', 0, '2026-10-26')];
-		const groups = groupSchedule(items, '2026-10-27');
+		const groups = groupSchedule(items, '2026-10-27', DEFAULT_REMINDER_TIME);
 		expect(groups.map(({ group, items }) => [group, items.map((i) => i.title)])).toEqual([
 			['today', ['Home 0', 'Groceries 9', 'Home 1', 'Home 2']],
 			['week', ['Groceries 5']],
@@ -156,6 +158,7 @@ describe('byList', () => {
 		carried: [],
 		tailTags: [],
 		repeats: false,
+		reminder: null,
 		done: false,
 		day,
 		order: 0,
@@ -167,6 +170,7 @@ describe('byList', () => {
 		const items = groupSchedule(
 			[item('Work.md', 'Book the room', '2026-10-27'), item('Groceries.md', 'Milk', '2026-10-27'), item('Work.md', 'Send the report', '2026-10-26')],
 			'2026-10-27',
+			DEFAULT_REMINDER_TIME,
 		)[0]!.items;
 		expect(lists(items)).toEqual([
 			['Groceries.md', 'Groceries', '', ['Milk']],
@@ -219,6 +223,7 @@ describe('matchesSchedule', () => {
 		carried: [],
 		tailTags: [],
 		repeats: false,
+		reminder: null,
 		done: false,
 		day: '2026-10-28',
 		order: 0,
@@ -259,6 +264,7 @@ describe('shownSchedule', () => {
 		carried: [],
 		tailTags: [],
 		repeats: false,
+		reminder: null,
 		done: false,
 		day,
 		order: 0,
@@ -266,7 +272,7 @@ describe('shownSchedule', () => {
 	});
 	const items = [item('Call Ann', '2026-10-27'), item('Call Bo', '2026-10-28', true), item('Shop', '2026-10-28')];
 	const shown = (query: string, collapsed: ScheduleGroup[], starredOnly = false) =>
-		shownSchedule(items, '2026-10-27', { find: containing(query), starredOnly, lit: NO_LIT_TAGS }, new Set(collapsed)).map(({ group, collapsed, items }) => [
+		shownSchedule(items, '2026-10-27', { find: containing(query), starredOnly, lit: NO_LIT_TAGS }, new Set(collapsed), DEFAULT_REMINDER_TIME).map(({ group, collapsed, items }) => [
 			group,
 			collapsed,
 			items.map((i) => i.title),
@@ -297,7 +303,7 @@ describe('shownSchedule', () => {
 	test('finds nothing only while a filter is on and no item matches it', () => {
 		const findsNothing = (query: string, starredOnly = false) => {
 			const filter = { find: containing(query), starredOnly, lit: NO_LIT_TAGS };
-			return scheduleFindsNothing(items, shownSchedule(items, '2026-10-27', filter, new Set()), filter);
+			return scheduleFindsNothing(items, shownSchedule(items, '2026-10-27', filter, new Set(), DEFAULT_REMINDER_TIME), filter);
 		};
 		expect(findsNothing('nothing like it')).toBe(true);
 		expect(findsNothing('shop', true)).toBe(true);
@@ -312,7 +318,7 @@ describe("a list's and a heading's tags in the Schedule", () => {
 	const text = ['---', 'princelists: true', '---', '- [ ] before ⏳ 2026-10-28', '## Office #work', '- [ ] under ⏳ 2026-10-28 #own', ''].join('\n');
 	const items = datedItems(text, 3, { ...list, tags: ['home'] });
 	const titles = (lit: { tags: string[]; untagged: boolean }) =>
-		shownSchedule(items, '2026-10-27', { find: null, starredOnly: false, lit }, new Set()).flatMap((g) => g.items.map((i) => i.title));
+		shownSchedule(items, '2026-10-27', { find: null, starredOnly: false, lit }, new Set(), DEFAULT_REMINDER_TIME).flatMap((g) => g.items.map((i) => i.title));
 
 	test("carried is the own tags then the section's inherited ones, and tags and tailTags stay the own", () => {
 		expect(items.map((item) => item.carried)).toEqual([['home'], ['own', 'home', 'work']]);
@@ -327,13 +333,13 @@ describe("a list's and a heading's tags in the Schedule", () => {
 	});
 
 	test("scheduleStripTags keeps the list's own tags", () => {
-		expect(scheduleStripTags(items, [])).toEqual(['home', 'own', 'work']);
+		expect(scheduleStripTags(items, [], DEFAULT_REMINDER_TIME)).toEqual(['home', 'own', 'work']);
 	});
 
 	test('a nested list tag lights under its parent', () => {
 		const nested = datedItems(text, 3, { ...list, tags: ['work/acme'] });
 		const filter = { find: null, starredOnly: false, lit: { tags: ['work'], untagged: false } };
-		expect(shownSchedule(nested, '2026-10-27', filter, new Set()).flatMap((g) => g.items)).toHaveLength(2);
+		expect(shownSchedule(nested, '2026-10-27', filter, new Set(), DEFAULT_REMINDER_TIME).flatMap((g) => g.items)).toHaveLength(2);
 	});
 });
 
@@ -349,6 +355,7 @@ describe('tags in the Schedule', () => {
 		carried: tags,
 		tailTags: [],
 		repeats: false,
+		reminder: null,
 		done: false,
 		day,
 		order,
@@ -357,22 +364,41 @@ describe('tags in the Schedule', () => {
 	const items = [item('Later', '2026-10-30', ['Frozen']), item('Soon', '2026-10-27', ['frozen', 'shop/a']), item('Plain', '2026-10-28', [])];
 
 	test('shownSchedule shows only items carrying every lit tag, parents included', () => {
-		const titles = (tags: string[]) => shownSchedule(items, '2026-10-27', { find: null, starredOnly: false, lit: { tags, untagged: false } }, new Set()).flatMap((g) => g.items.map((i) => i.title));
+		const titles = (tags: string[]) => shownSchedule(items, '2026-10-27', { find: null, starredOnly: false, lit: { tags, untagged: false } }, new Set(), DEFAULT_REMINDER_TIME).flatMap((g) => g.items.map((i) => i.title));
 		expect(titles(['frozen'])).toEqual(['Soon', 'Later']);
 		expect(titles(['shop'])).toEqual(['Soon']);
 		expect(titles(['frozen', 'shop'])).toEqual(['Soon']);
 		const filter = { find: null, starredOnly: false, lit: { tags: ['nope'], untagged: false } };
-		expect(scheduleFindsNothing(items, shownSchedule(items, '2026-10-27', filter, new Set()), filter)).toBe(true);
+		expect(scheduleFindsNothing(items, shownSchedule(items, '2026-10-27', filter, new Set(), DEFAULT_REMINDER_TIME), filter)).toBe(true);
 	});
 
 	test('shownSchedule with No tag lit adds the items with no tag', () => {
-		const titles = (tags: string[]) => shownSchedule(items, '2026-10-27', { find: null, starredOnly: false, lit: { tags, untagged: true } }, new Set()).flatMap((g) => g.items.map((i) => i.title));
+		const titles = (tags: string[]) => shownSchedule(items, '2026-10-27', { find: null, starredOnly: false, lit: { tags, untagged: true } }, new Set(), DEFAULT_REMINDER_TIME).flatMap((g) => g.items.map((i) => i.title));
 		expect(titles([])).toEqual(['Plain']);
 		expect(titles(['shop'])).toEqual(['Soon', 'Plain']);
 	});
 
 	test("scheduleStripTags takes the casing of the first item in the Schedule's order, not the file's", () => {
-		expect(scheduleStripTags(items, [])).toEqual(['frozen', 'shop/a']);
-		expect(scheduleStripTags(items, ['Z'])).toEqual(['frozen', 'shop/a', 'Z']);
+		expect(scheduleStripTags(items, [], DEFAULT_REMINDER_TIME)).toEqual(['frozen', 'shop/a']);
+		expect(scheduleStripTags(items, ['Z'], DEFAULT_REMINDER_TIME)).toEqual(['frozen', 'shop/a', 'Z']);
 	});
+});
+
+describe('a day in reminder order', () => {
+	const text = ['- [ ] b ⏳ 2026-12-02', '- [ ] a ⏳ 2026-12-02 ⏰ 2026-12-02 18:00', '- [ ] c ⏰ 2026-12-02 ⏳ 2026-12-02', '- [ ] d ⏰ 2026-12-01 20:00 ⏳ 2026-12-02', '- [ ] e ⏰ 2026-12-02 07:00'].join('\n');
+	const items = datedItems(text, 0, list);
+	test('timed first, by time, then the rest in list order', () => {
+		const [tomorrow] = groupSchedule(items, '2026-12-01', '09:00');
+		expect(tomorrow?.items.map((item) => item.title)).toEqual(['c', 'a', 'b', 'd']);
+	});
+	test('the default time places a date', () => {
+		const [tomorrow] = groupSchedule(items, '2026-12-01', '19:00');
+		expect(tomorrow?.items.map((item) => item.title)).toEqual(['a', 'c', 'b', 'd']);
+	});
+	test('a list group keeps that order', () => {
+		const [tomorrow] = groupSchedule(items, '2026-12-01', '09:00');
+		expect(byList(tomorrow?.items ?? [])[0]?.items.map((item) => item.title)).toEqual(['c', 'a', 'b', 'd']);
+	});
+	test('an item with no When stays out', () => expect(items.map((item) => item.title)).not.toContain('e'));
+	test('Find matches the reminder as written', () => expect(matchesSchedule(items[1] as ScheduledItem, containing('2026-12-02 18') as Find)).toBe(true));
 });
