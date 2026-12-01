@@ -3,7 +3,7 @@ import { addItem, addItemBelowCard, hasNoItems } from './add-button';
 import { CARD_TITLE_CLASS, cardTitleBlur, cardTitleInput, closeCard, dismissCard } from './card';
 import { escapeRepeatPopover, closeRepeatPopover, isInRepeatPopover, repeatInput, saveRepeat } from './card-repeat';
 import { closeTagPopover, escapeTagPopover } from './card-tags';
-import { whenKeyDown, WHEN_INPUT_CLASS } from './card-when';
+import { followPickerShownBy, WHEN_INPUT_CLASS } from './card-when';
 import { dateSelectorChange, dateSelectorFocusOut, escapeDateSelector, isInDateSelector } from './date-selector';
 import { beginListTitle, commitListTitle, keepOneLine, TITLE_CLASS } from './fields';
 import { filterKeyDown } from './filter';
@@ -51,7 +51,7 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 	// A key that confirms an input method's composition isn't the user's Enter or Escape. One in a list
 	// block in the notes, such as Escape in its title field, is the block's.
 	if (evt.isComposing || !target?.instanceOf(HTMLElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
-	if (target.instanceOf(HTMLInputElement) && target.hasClass(WHEN_INPUT_CLASS)) whenKeyDown(target);
+	if (target.instanceOf(HTMLInputElement) && target.hasClass(WHEN_INPUT_CLASS)) followPickerShownBy(target);
 	if (evt.key === 'Escape') {
 		if (target === view.filterField?.inputEl) {
 			filterKeyDown(view, evt);

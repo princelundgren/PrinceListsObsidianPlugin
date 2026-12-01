@@ -42,40 +42,44 @@ export function whenClick(input: HTMLInputElement): void {
 	followIfShown(input);
 }
 
+/** A date input, whose picker can show, or a select, whose list can. */
+type PickerField = HTMLInputElement | HTMLSelectElement;
+
 /**
- * Notes a date picker that a key on `input` showed. Chromium shows one for Space, F4 or Alt+Down, after
- * the keydown, so its `:open` state is read a frame later.
+ * Notes a picker that a key or a press on `field` showed. Chromium shows a date picker for Space, F4 or
+ * Alt+Down, and a select's list for those or a press, after the event, so its `:open` state is read a
+ * frame later.
  */
-export function whenKeyDown(input: HTMLInputElement): void {
+export function followPickerShownBy(field: PickerField): void {
 	if (!Platform.isDesktopApp) return;
-	input.win.requestAnimationFrame(() => followIfShown(input));
+	field.win.requestAnimationFrame(() => followIfShown(field));
 }
 
-// The inputs whose date picker shows. Chromium closes the picker on a press outside it before the page
+// The fields whose picker shows. Chromium closes the picker on a press outside it before the page
 // hears the press, and on Escape with no event, so its `:open` state is read each frame while it shows.
-const shownPickers = new WeakSet<HTMLInputElement>();
+const shownPickers = new WeakSet<PickerField>();
 
-function followIfShown(input: HTMLInputElement): void {
-	if (CSS.supports('selector(:open)') && input.matches(':open')) followPicker(input);
+function followIfShown(field: PickerField): void {
+	if (CSS.supports('selector(:open)') && field.matches(':open')) followPicker(field);
 }
 
-function followPicker(input: HTMLInputElement): void {
-	if (shownPickers.has(input)) return;
-	shownPickers.add(input);
+function followPicker(field: PickerField): void {
+	if (shownPickers.has(field)) return;
+	shownPickers.add(field);
 	const check = (): void => {
-		if (!shownPickers.has(input)) return;
-		if (input.matches(':open')) input.win.requestAnimationFrame(check);
-		else shownPickers.delete(input);
+		if (!shownPickers.has(field)) return;
+		if (field.matches(':open')) field.win.requestAnimationFrame(check);
+		else shownPickers.delete(field);
 	};
-	input.win.requestAnimationFrame(check);
+	field.win.requestAnimationFrame(check);
 }
 
-/** Whether `input`'s date picker showed until the event being handled, which may have closed it. */
-export function pickerShowed(input: HTMLInputElement): boolean {
-	return shownPickers.has(input);
+/** Whether `field`'s picker showed until the event being handled, which may have closed it. */
+export function pickerShowed(field: PickerField): boolean {
+	return shownPickers.has(field);
 }
 
-/** Forgets that `input`'s date picker shows, once a press has closed it. */
-export function forgetPicker(input: HTMLInputElement): void {
-	shownPickers.delete(input);
+/** Forgets that `field`'s picker shows, once a press has closed it. */
+export function forgetPicker(field: PickerField): void {
+	shownPickers.delete(field);
 }
