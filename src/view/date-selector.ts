@@ -101,6 +101,18 @@ export function isInDateSelector(view: PrinceListView, target: Node | null): boo
 	return view.datePopover?.el.contains(target) ?? false;
 }
 
+/**
+ * Handles focus leaving `target`, which was in the date selector. The popover closes once focus is
+ * outside it, but not when the window loses focus, which leaves it as it leaves the repeat popover. The
+ * date input keeps focus while the browser's picker shows, so its picker doesn't close it. The mobile
+ * modal closes on its own.
+ */
+export function dateSelectorFocusOut(view: PrinceListView, target: HTMLElement, focusing: HTMLElement | null): void {
+	const open = view.datePopover;
+	if (!open || open.modal || !isInDateSelector(view, target)) return;
+	if (!isInDateSelector(view, focusing) && target.doc.hasFocus()) closeDateSelector(view);
+}
+
 /** The open date selector's date input, whose picker may show over it. */
 export function dateSelectorInput(view: PrinceListView): HTMLInputElement | null {
 	return view.datePopover?.controls.day ?? null;

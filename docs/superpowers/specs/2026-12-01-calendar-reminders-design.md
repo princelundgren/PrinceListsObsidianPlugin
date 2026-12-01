@@ -134,6 +134,9 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     × that removes the field **(call)**;
   - "Remove date", which also removes the time.
 
+  The popover closes once focus is outside it, as the repeat popover does, but not when the window
+  loses focus; on a phone it is a modal and closes as a modal does.
+
   Each change writes at once, as the When does now **(call)**. This replaces the When opening the
   platform's picker directly (the step two design, owner, 2026-10-27); the picker's own Clear still
   removes the When.

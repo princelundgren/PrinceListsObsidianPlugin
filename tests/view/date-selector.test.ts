@@ -87,7 +87,7 @@ Object.assign(Node.prototype, {
 	},
 });
 
-const { dateSelectorClick, openDateSelector, refreshDateSelector } = await import('../../src/view/date-selector');
+const { dateSelectorClick, dateSelectorFocusOut, openDateSelector, refreshDateSelector } = await import('../../src/view/date-selector');
 const { buildWhenButton, showWhen } = await import('../../src/view/card-when');
 
 afterEach(() => {
@@ -131,6 +131,51 @@ test('Remove date empties the date input, which then has focus', () => {
 	expect(day.value).toBe('');
 	expect(removeDate.isShown()).toBe(false);
 	expect(document.activeElement).toBe(day);
+});
+
+describe('focus leaving the date selector', () => {
+	const open = (text: string) => {
+		const card = cardOn(text);
+		openDateSelector(card.view);
+		const outside = document.body.createEl('button');
+		const control = (selector: string) => {
+			const found = document.querySelector<HTMLInputElement>(selector);
+			if (!found) throw new Error(`The date selector has no ${selector}.`);
+			return found;
+		};
+		return { ...card, outside, day: control('input[type="date"]'), time: control('input[type="time"]') };
+	};
+
+	test('closes it when focus goes outside it', () => {
+		const { view, day, outside } = open('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
+		day.focus();
+		outside.focus();
+
+		dateSelectorFocusOut(view, day, outside);
+
+		expect(view.datePopover).toBeNull();
+		expect(document.querySelector('.princelists-date-popover')).toBeNull();
+	});
+
+	test('keeps it open when focus moves between its controls', () => {
+		const { view, day, time } = open('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
+		day.focus();
+		time.focus();
+
+		dateSelectorFocusOut(view, day, time);
+
+		expect(view.datePopover).not.toBeNull();
+	});
+
+	test("keeps it open when the window loses focus, as for the date input's picker", () => {
+		const { view, day } = open('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
+		day.focus();
+		vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+
+		dateSelectorFocusOut(view, day, null);
+
+		expect(view.datePopover).not.toBeNull();
+	});
 });
 
 describe("the card's When", () => {

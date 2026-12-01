@@ -4,7 +4,7 @@ import { CARD_TITLE_CLASS, cardTitleBlur, cardTitleInput, closeCard, dismissCard
 import { escapeRepeatPopover, closeRepeatPopover, isInRepeatPopover, repeatInput, saveRepeat } from './card-repeat';
 import { closeTagPopover, escapeTagPopover } from './card-tags';
 import { whenKeyDown, WHEN_INPUT_CLASS } from './card-when';
-import { dateSelectorChange, escapeDateSelector, isInDateSelector } from './date-selector';
+import { dateSelectorChange, dateSelectorFocusOut, escapeDateSelector, isInDateSelector } from './date-selector';
 import { beginListTitle, commitListTitle, keepOneLine, TITLE_CLASS } from './fields';
 import { filterKeyDown } from './filter';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
@@ -133,6 +133,7 @@ export function onFocusOut(view: PrinceListView, evt: FocusEvent): void {
 	if (target === view.tagPopover?.input && !view.tagPopover.el.contains(focusing) && target.doc.hasFocus()) closeTagPopover(view);
 	// The same for the repeat popover, which holds several controls.
 	if (isInRepeatPopover(view, target) && !isInRepeatPopover(view, focusing) && target.doc.hasFocus()) closeRepeatPopover(view);
+	dateSelectorFocusOut(view, target, focusing);
 	// A card whose item an outside change took closes once focus leaves it.
 	if (card && inCard && card.lostAt !== null && !card.el.contains(focusing)) dismissCard(view);
 }
