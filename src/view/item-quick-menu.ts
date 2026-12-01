@@ -9,6 +9,7 @@ import { dayAfter, dayOf } from '../core/when';
 import { openCard } from './card';
 import { openRepeatPopover } from './card-repeat';
 import { openTagPopover } from './card-tags';
+import { revealCardTools } from './card-tools';
 import { openDateSelector } from './date-selector';
 import { queueLineEdit, queueRemoveWhen } from './line-edit';
 import type { PrinceListView } from './list-view';
@@ -61,8 +62,8 @@ function repeatPopover(view: PrinceListView, line: number): void {
 	revealCardTools(view, () => openRepeatPopover(view));
 }
 
-// The item's card opens with its date selector open.
+// The item's card opens with its date selector open, its buttons in view first, as for Tag….
 function dateSelector(view: PrinceListView, line: number): void {
 	openCard(view, line);
-	openDateSelector(view);
+	revealCardTools(view, () => openDateSelector(view));
 }
