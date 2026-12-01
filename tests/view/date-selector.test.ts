@@ -142,6 +142,14 @@ test('focuses the date without scrolling the list', () => {
 	expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
 });
 
+test('is a dialog named "Date" with no title of its own', () => {
+	openDateSelector(cardOn('- [ ] a ⏳ 2026-12-04').view);
+	const popover = document.querySelector('.princelists-date-popover');
+	expect(popover?.getAttribute('role')).toBe('dialog');
+	expect(popover?.getAttribute('aria-label')).toBe('Date');
+	expect(popover?.firstElementChild?.textContent).not.toBe('Date');
+});
+
 describe('focus leaving the date selector', () => {
 	const open = (text: string) => {
 		const card = cardOn(text);

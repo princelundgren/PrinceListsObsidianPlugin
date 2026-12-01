@@ -1570,8 +1570,7 @@ button.princelists-selection-tag-remove {
 	container: princelists-repeat / inline-size;
 }
 
-.princelists-repeat-title,
-.princelists-date-title {
+.princelists-repeat-title {
 	margin-block-end: var(--size-4-3);
 	font-size: var(--font-ui-small);
 	font-weight: var(--font-semibold);

@@ -210,6 +210,8 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   tag popover does **(call)**; on desktop also once focus moves outside it, but not when the window
   loses focus. A modal closes as a modal does. Each change writes at once, as the When does now
   **(call)**.
+- **No title (owner, 2026-12-01):** the selector has none, on desktop or a phone, since what it
+  holds says what it is; a screen reader hears the popover named "Date".
 - **The item's menu (owner, 2026-12-01):** "Set date…" opens the card with the date selector, and
   "Remove time" follows "Remove date" while the item has a `⏰` PrinceLists reads. **A selection's
   menu** gains "Remove time" while any selected item has one, and sets no times
