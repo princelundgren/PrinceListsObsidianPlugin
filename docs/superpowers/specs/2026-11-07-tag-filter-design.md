@@ -239,6 +239,16 @@ every tagged part of a list is done, such as what is left to buy.
     popover can cover it. The popover is `position: fixed`, so the list's scroller, which isn't in
     its containing block chain, doesn't clip it, and `card-float.ts` places it from the buttons'
     `getBoundingClientRect()`, taking its containing block's origin from where it is.
+  - **While it's open it follows its buttons (call).** As the list scrolls, by wheel or trackpad, or
+    redraws, it moves with them and keeps the side it opened on, as it did inside the card, so a
+    nudge of the wheel doesn't lose a half-filled repeat form. Where they leave the pane it stops at
+    the pane's edge, within the same bounds it opened in, and comes back with them **(call)**. When
+    the pane resizes, or the popover does, as the repeat form does when a choice shows more fields,
+    it's placed afresh by the rule it opened by, so it may move to the other side where only that
+    side has room now **(call)**: a form that grew over its own buttons would hide them. A
+    `ResizeObserver` watches it, ended when it closes or the view unloads. The selection's popover
+    follows its anchor too, but chooses its side again on each scroll. A touch in the list outside
+    it, which starts any touch scroll, still closes it (below).
   - **On a phone it stays inside the card (call),** over the notes from the buttons, or below them
     where above would pass the top of the list, and is scrolled into view. That place keeps it
     clear of the keyboard, and the floating one hasn't been checked against a phone's keyboard.
