@@ -172,17 +172,18 @@ interface CellState {
 	today: boolean;
 }
 
-const CELL_ATTRIBUTES = ['role', 'data-day', 'aria-label', 'tabindex', 'aria-selected', 'aria-current'];
+const CELL_ATTRIBUTES = ['role', 'data-day', 'aria-label', 'aria-selected', 'aria-current'];
 
 function writeCell(cell: HTMLElement, day: string | null, state: CellState): void {
 	cell.setText(day ? String(Number(day.slice(-2))) : '');
 	for (const name of CELL_ATTRIBUTES) cell.removeAttribute(name);
+	// A cell keeps a tabindex for its life: one that loses it while focused is blurred.
+	cell.setAttr('tabindex', state.focusable ? '0' : '-1');
 	cell.toggleClass('is-today', state.today);
 	if (!day) return;
 	cell.setAttr('role', 'gridcell');
 	cell.setAttr('data-day', day);
 	cell.setAttr('aria-label', state.label);
-	cell.setAttr('tabindex', state.focusable ? '0' : '-1');
 	if (state.chosen) cell.setAttr('aria-selected', 'true');
 	if (state.today) cell.setAttr('aria-current', 'date');
 }

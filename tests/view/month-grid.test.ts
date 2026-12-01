@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { MonthGrid, MonthGridOptions } from '../../src/view/month-grid';
 import './obsidian-dom';
 
@@ -10,7 +10,17 @@ vi.mock('obsidian', () => ({
 
 const { buildMonthGrid, focusMonthGrid, monthGridClick, monthGridKeyDown, showChosen } = await import('../../src/view/month-grid');
 
+// Chromium blurs an element the moment it stops being focusable; jsdom doesn't, so this stands in.
+beforeEach(() => {
+	vi.spyOn(Element.prototype, 'removeAttribute').mockImplementation(function (this: Element, name: string) {
+		const wasFocused = name === 'tabindex' && this === document.activeElement;
+		this.toggleAttribute(name, false);
+		if (wasFocused && this instanceof HTMLElement) this.blur();
+	});
+});
+
 afterEach(() => {
+	vi.restoreAllMocks();
 	document.body.replaceChildren();
 	document.body.removeAttribute('dir');
 });
@@ -65,10 +75,14 @@ test('starts focus on today when nothing is chosen', () => {
 	expect(dayCell(grid, '2026-12-01').tabIndex).toBe(0);
 });
 
-test('a click on a day chooses it, and › shows the next month', () => {
+test('a click on a day chooses it without losing focus, and › shows the next month', () => {
 	const chosen: string[] = [];
 	const grid = gridOn('2026-12-04', (day) => chosen.push(day));
+	const left: (EventTarget | null)[] = [];
+	grid.el.addEventListener('focusout', (evt) => left.push(evt.relatedTarget));
+	dayCell(grid, '2026-12-10').focus();
 	expect(monthGridClick(grid, dayCell(grid, '2026-12-10'))).toBe(true);
+	expect(left).toEqual([]);
 	expect(chosen).toEqual(['2026-12-10']);
 	expect(document.activeElement).toBe(dayCell(grid, '2026-12-10'));
 	expect(monthGridClick(grid, step(grid, 'Next month'))).toBe(true);
