@@ -6,7 +6,7 @@ import { countPhrase } from '../core/group-edits';
 import { planItemMove, planSectionMove, type ItemPlace } from '../core/list-actions';
 import { contentStartLine } from '../obsidian/marker';
 import { followPlace } from './add-button';
-import { expandFor } from './collapse';
+import { expandLanded, landingHeadingFor } from './collapse';
 import { queueGroupAction } from './group-write';
 import type { PrinceListView } from './list-view';
 import { ownElement, ownElements } from './own-rows';
@@ -93,7 +93,8 @@ function queueSelectionDrop(view: PrinceListView, rows: readonly number[], place
 export function queueMove(view: PrinceListView, line: number, place: ItemPlace): void {
 	const file = view.file;
 	if (!file) return;
-	expandFor(view, place);
+	const heading = landingHeadingFor(view, place);
+	const landing = heading === null ? null : view.editing.track(heading);
 	const item = view.editing.track(line);
 	const anchor = place === 'first' ? null : view.editing.track('after' in place ? place.after : place.firstUnder);
 	void view.enqueue(async () => {
@@ -107,11 +108,14 @@ export function queueMove(view: PrinceListView, line: number, place: ItemPlace):
 				const to = followPlace(place, anchor?.line ?? null);
 				return item.line === null || !to ? null : planItemMove(text, contentStartLine(text), item.line, to);
 			});
+			if (!moved) return;
+			expandLanded(view, landing);
 			// Obsidian's echo of the write returns early in setViewData, so the view draws the move.
-			if (moved) view.render();
+			view.render();
 		} finally {
 			view.editing.untrack(item);
 			if (anchor) view.editing.untrack(anchor);
+			if (landing) view.editing.untrack(landing);
 		}
 	});
 }
@@ -142,12 +146,12 @@ export function queueSectionMove(view: PrinceListView, headingLine: number, befo
 
 /**
  * Moves the rows on `rows` to `place` in one write, on the view's write queue, as queueMove does one
- * item: the rows and the place's line follow the edits that land first, and a collapsed section the
- * loose items land in opens. After the move it offers `message` with an Undo button.
+ * item: the rows and the place's line follow the edits that land first, and once the move is written
+ * a collapsed section the loose items land in opens. After the move it offers `message` with an Undo
+ * button.
  */
 export function queueGroupMove(view: PrinceListView, rows: readonly number[], place: GroupPlace, message: string): void {
-	const heading = landingHeading(view.text, contentStartLine(view.text), rows, place);
-	if (heading !== null) view.collapsed.expand(heading);
+	const landing = landingHeading(view.text, contentStartLine(view.text), rows, place);
 	const at = placeLine(place);
 	queueGroupAction(
 		view,
@@ -157,6 +161,7 @@ export function queueGroupMove(view: PrinceListView, rows: readonly number[], pl
 			return planGroupMove(text, contentStart, now.slice(0, -1), placeAt(place, now[now.length - 1] as number));
 		},
 		() => message,
+		landing,
 	);
 }
 

@@ -1,6 +1,7 @@
 import { Notice } from 'obsidian';
 import type { PlannedGroupEdit } from '../core/group-actions';
 import { contentStartLine } from '../obsidian/marker';
+import { expandLanded } from './collapse';
 import { showUndoNotice } from './delete';
 import type { PrinceListView } from './list-view';
 import { CANT_UNDO_NOTICE, undoNow } from './undo';
@@ -26,18 +27,20 @@ export function offerGroupUndo(view: PrinceListView, message: string, before: st
 /**
  * Runs an action on several rows on the view's write queue, as one write. `rows` follow the view's
  * own edits and outside changes while it waits, and `plan` gets them at their lines then; a row that
- * went writes nothing and says so. After a write the view draws it and offers `message(written)`
- * with an Undo button.
+ * went writes nothing and says so. After a write the collapsed section headed on `opens`, which follows
+ * the edits too, opens, and the view draws it and offers `message(written)` with an Undo button.
  */
 export function queueGroupAction<T extends PlannedGroupEdit>(
 	view: PrinceListView,
 	rows: readonly number[],
 	plan: (text: string, contentStart: number, rows: readonly number[]) => T | null,
 	message: (written: T) => string,
+	opens: number | null = null,
 ): void {
 	const file = view.file;
 	if (!file) return;
 	const tracked = rows.map((line) => view.editing.track(line));
+	const landing = opens === null ? null : view.editing.track(opens);
 	const linesNow = () => {
 		const lines = tracked.map((row) => row.line);
 		return lines.includes(null) ? null : (lines as number[]);
@@ -57,11 +60,13 @@ export function queueGroupAction<T extends PlannedGroupEdit>(
 				return lines && plan(text, contentStartLine(text), lines);
 			});
 			if (!written) return;
+			expandLanded(view, landing);
 			// Obsidian's echo of the write returns early in setViewData, so the view draws the change.
 			view.render();
 			offerGroupUndo(view, message(written), before, written.next);
 		} finally {
 			for (const row of tracked) view.editing.untrack(row);
+			if (landing) view.editing.untrack(landing);
 		}
 	});
 }
