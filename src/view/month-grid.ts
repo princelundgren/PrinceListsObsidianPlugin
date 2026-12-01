@@ -1,0 +1,132 @@
+import { Platform, setIcon } from 'obsidian';
+import { monthOf, monthWeeks, stepMonth, type Month, type Weekday } from '../core/month-grid';
+import { utcOf, utcTime } from '../core/when';
+
+export interface MonthGridOptions {
+	chosen: string | null;
+	today: string;
+	language: string;
+	firstDay: Weekday;
+	onChoose: (day: string) => void;
+}
+
+export interface MonthGrid {
+	el: HTMLElement;
+	options: MonthGridOptions;
+	shown: Month;
+	focusDay: string;
+}
+
+const ROWS = 6;
+const COLUMNS = 7;
+const STEP_CLASS = 'princelists-month-grid-step';
+const PREVIOUS_CLASS = 'princelists-month-grid-previous';
+const NEXT_CLASS = 'princelists-month-grid-next';
+
+// The grid keeps one header and six rows of seven cells for its life and rewrites them in place:
+// removing a focused element blurs it (`replaceKeeping`), which closes the date selector.
+export function buildMonthGrid(parent: HTMLElement, options: MonthGridOptions): MonthGrid {
+	const { chosen, today, language, firstDay } = options;
+	const focusDay = chosen ?? today;
+	const el = parent.createDiv({ cls: 'princelists-month-grid' });
+	el.toggleClass('princelists-is-mobile', Platform.isMobile);
+
+	const header = el.createDiv({ cls: 'princelists-month-grid-header' });
+	setIcon(header.createEl('button', { cls: [STEP_CLASS, PREVIOUS_CLASS], attr: { type: 'button', 'aria-label': 'Previous month' } }), 'chevron-left');
+	header.createSpan({ cls: 'princelists-month-grid-title', attr: { 'aria-live': 'polite' } });
+	setIcon(header.createEl('button', { cls: [STEP_CLASS, NEXT_CLASS], attr: { type: 'button', 'aria-label': 'Next month' } }), 'chevron-right');
+
+	const table = el.createEl('table', { attr: { role: 'grid' } });
+	const weekdayRow = table.createEl('thead').createEl('tr');
+	const short = new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' });
+	const long = new Intl.DateTimeFormat(language, { weekday: 'long', timeZone: 'UTC' });
+	for (let column = 0; column < COLUMNS; column++) {
+		// 2024-01-01 is a Monday, so 1 to 7 are the ISO weekdays.
+		const sample = utcTime(2024, 0, (firstDay - 1 + column) % COLUMNS + 1);
+		weekdayRow.createEl('th', { text: short.format(sample), attr: { abbr: long.format(sample) } });
+	}
+	const body = table.createEl('tbody');
+	for (let row = 0; row < ROWS; row++) {
+		const weekRow = body.createEl('tr');
+		for (let column = 0; column < COLUMNS; column++) weekRow.createEl('td');
+	}
+
+	const grid: MonthGrid = { el, options: { ...options }, shown: monthOf(focusDay), focusDay };
+	draw(grid);
+	return grid;
+}
+
+/** Redraws with `chosen`; moves to its month only when `chosen` differs from the last one and is outside the shown month. */
+export function showChosen(grid: MonthGrid, chosen: string | null): void {
+	if (chosen !== null && chosen !== grid.options.chosen) {
+		const month = monthOf(chosen);
+		if (month.year !== grid.shown.year || month.monthIndex !== grid.shown.monthIndex) grid.shown = month;
+		grid.focusDay = chosen;
+	}
+	grid.options.chosen = chosen;
+	draw(grid);
+}
+
+export function focusMonthGrid(grid: MonthGrid): void {
+	focusCell(grid)?.focus();
+}
+
+function focusCell(grid: MonthGrid): HTMLElement | null {
+	return grid.el.querySelector<HTMLElement>(`[data-day="${grid.focusDay}"]`);
+}
+
+function draw(grid: MonthGrid): void {
+	const { chosen, today, language, firstDay } = grid.options;
+	const dayFormat = new Intl.DateTimeFormat(language, { dateStyle: 'full', timeZone: 'UTC' });
+	const monthFormat = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+	grid.el.querySelector('.princelists-month-grid-title')?.setText(monthFormat.format(utcTime(grid.shown.year, grid.shown.monthIndex, 1)));
+
+	const weeks = monthWeeks(grid.shown, firstDay);
+	const rows = Array.from(grid.el.querySelectorAll<HTMLElement>('tbody tr'));
+	rows.forEach((row, index) => {
+		Array.from(row.children).forEach((cell, column) => {
+			const day = weeks[index]?.[column] ?? null;
+			writeCell(cell as HTMLElement, day, {
+				label: day ? dayFormat.format(utcOf(day)) : '',
+				focusable: day === grid.focusDay,
+				chosen: day === chosen,
+				today: day === today,
+			});
+		});
+	});
+
+	const previous = grid.el.querySelector<HTMLElement>(`.${PREVIOUS_CLASS}`);
+	const next = grid.el.querySelector<HTMLElement>(`.${NEXT_CLASS}`);
+	const hidePrevious = stepMonth(grid.shown, -1) === null;
+	const hideNext = stepMonth(grid.shown, 1) === null;
+	// Hiding what holds focus blurs it, so focus moves first.
+	const active = grid.el.ownerDocument.activeElement;
+	const focused = focusCell(grid);
+	const onOtherDay = active !== null && active !== focused && rows.some((row) => row.contains(active));
+	if (onOtherDay || (hidePrevious && previous?.contains(active)) || (hideNext && next?.contains(active))) focused?.focus();
+	rows.forEach((row, index) => row.hidden = index >= weeks.length);
+	if (previous) previous.hidden = hidePrevious;
+	if (next) next.hidden = hideNext;
+}
+
+interface CellState {
+	label: string;
+	focusable: boolean;
+	chosen: boolean;
+	today: boolean;
+}
+
+const CELL_ATTRIBUTES = ['role', 'data-day', 'aria-label', 'tabindex', 'aria-selected', 'aria-current'];
+
+function writeCell(cell: HTMLElement, day: string | null, state: CellState): void {
+	cell.setText(day ? String(Number(day.slice(-2))) : '');
+	for (const name of CELL_ATTRIBUTES) cell.removeAttribute(name);
+	cell.toggleClass('is-today', state.today);
+	if (!day) return;
+	cell.setAttr('role', 'gridcell');
+	cell.setAttr('data-day', day);
+	cell.setAttr('aria-label', state.label);
+	cell.setAttr('tabindex', state.focusable ? '0' : '-1');
+	if (state.chosen) cell.setAttr('aria-selected', 'true');
+	if (state.today) cell.setAttr('aria-current', 'date');
+}
