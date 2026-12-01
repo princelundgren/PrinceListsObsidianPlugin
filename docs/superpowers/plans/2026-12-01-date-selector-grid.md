@@ -195,10 +195,10 @@ export function focusMonthGrid(grid: MonthGrid): void;
 ```
 
 - **Never remove what may hold focus:** the grid keeps one header and a table of six rows of seven
-  cells for its life. Showing a month rewrites the cells' text and attributes in place, and marks the
-  rows it doesn't use `princelists-month-grid-spare`, which keeps their height and can't be seen, so
-  paging never resizes the selector. Removing a focused element blurs it (`src/view/dom.ts`), and the
-  date selector closes when focus leaves it. Before a row that holds focus turns spare, or ‹ or ›
+  cells for its life. Showing a month rewrites the cells' text and attributes in place, and hides
+  the rows it doesn't use, so the grid shows only the weeks the month needs. Removing a focused
+  element blurs it (`src/view/dom.ts`), and the date selector closes when focus leaves it. Before a
+  row that holds focus is hidden, or ‹ or ›
   that holds it is hidden, focus moves to `focusDay`'s cell.
 - **The drawing:** a header with ‹ (`chevron-left`, `aria-label` "Previous month"), the month and
   year (`{ month: 'long', year: 'numeric' }`, `aria-live="polite"`) and › (`chevron-right`, "Next
@@ -213,8 +213,7 @@ export function focusMonthGrid(grid: MonthGrid): void;
   can differ from `focusDay`: a mouse press that ends off a day focuses it without a click. In a
   page whose computed `direction` is `rtl`, ArrowLeft and ArrowRight swap before `moveDay`.
 - **Styles:** seven columns of equal width (`table-layout: fixed`), and every cell `--input-height`
-  high, so a spare row, whose cells are blank, is as high as a row of days; a spare row has
-  `visibility: hidden`. Under `.princelists-is-mobile`, which `buildMonthGrid` sets on its element
+  high. Under `.princelists-is-mobile`, which `buildMonthGrid` sets on its element
   when `Platform.isMobile`, cells take `height: 44px`, since CSS leaves `min-height` on a table cell
   undefined, and no `min-width`, so a modal narrower than 308 px shares its width among them, and
   ‹ › are 44 by 44. ‹ and › mirror under `:dir(rtl)`.
@@ -251,7 +250,7 @@ test('showChosen keeps the month paged to unless the chosen day changes', () => 
 // same one, still attached: a grid that rebuilt itself and focused the new cell would fail.
 test('keeps focus across a redraw', () => { /* onChoose calls showChosen(grid, day); focus 12-10's cell, click it: activeElement toBe that cell, isConnected; PageDown from 12-31: the cell focused before is still connected, and activeElement is 2027-01-31's; ›.focus(), click: activeElement toBe the same ›, isConnected */ });
 test('hides ‹ in January 0001', () => { /* chosen '0001-01-15'; the title is exactly "January 1" */ });
-test('keeps six rows in every month, the ones it doesn\'t need spare', () => { /* none hidden; February 2027: 4 rows of days, then 2 spare rows with no data-day; August 2026: 6 rows of days, none spare */ });
+test('shows only the weeks the month needs', () => { /* February 2027: 4 rows of days, then 2 hidden rows with no data-day; August 2026: 6 rows of days, none hidden */ });
 ```
 
   `dayCell(grid, day)` is the test's own `grid.el.querySelector(`[data-day="${day}"]`)`.
