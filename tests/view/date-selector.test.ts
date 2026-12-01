@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Reminder } from '../../src/core/reminder';
 import type { Card } from '../../src/view/card';
 import type { PrinceListView } from '../../src/view/list-view';
+import './obsidian-dom';
 
 const { landing } = vi.hoisted(() => ({
 	landing: { write: (_change: (line: string) => string, _afterWrite?: () => void): void => undefined },
@@ -32,59 +33,6 @@ vi.mock('../../src/view/line-edit', async () => {
 		queueLineEdit: (_view: unknown, _line: number, change: (line: string) => string, afterWrite?: () => void) => landing.write(change, afterWrite),
 		queueRemoveWhen: (_view: unknown, _line: number, afterWrite?: () => void) => landing.write((text) => removeWhen(text).line, afterWrite),
 	};
-});
-
-// What Obsidian adds to the DOM and these modules use; jsdom has none of it.
-interface ElementOptions {
-	cls?: string | string[];
-	text?: string;
-	type?: string;
-	attr?: Record<string, string | number>;
-}
-function createEl(this: HTMLElement, tag: string, options: ElementOptions = {}): HTMLElement {
-	const el = this.ownerDocument.createElement(tag);
-	if (options.cls) el.classList.add(...[options.cls].flat());
-	if (options.text) el.textContent = options.text;
-	if (options.type) el.setAttribute('type', options.type);
-	for (const [name, value] of Object.entries(options.attr ?? {})) el.setAttribute(name, String(value));
-	this.appendChild(el);
-	return el;
-}
-Object.assign(HTMLElement.prototype, {
-	createEl,
-	createDiv(this: HTMLElement, options?: ElementOptions) {
-		return createEl.call(this, 'div', options);
-	},
-	createSpan(this: HTMLElement, options?: ElementOptions) {
-		return createEl.call(this, 'span', options);
-	},
-	setAttr(this: HTMLElement, name: string, value: string) {
-		this.setAttribute(name, value);
-	},
-	setText(this: HTMLElement, text: string) {
-		this.textContent = text;
-	},
-	addClass(this: HTMLElement, cls: string) {
-		this.classList.add(cls);
-	},
-	toggleClass(this: HTMLElement, cls: string, value: boolean) {
-		this.classList.toggle(cls, value);
-	},
-	empty(this: HTMLElement) {
-		this.replaceChildren();
-	},
-	toggle(this: HTMLElement, show: boolean) {
-		this.style.display = show ? '' : 'none';
-	},
-	isShown(this: HTMLElement) {
-		return this.isConnected && this.closest('[style*="display: none"]') === null;
-	},
-});
-Object.defineProperty(Node.prototype, 'doc', { configurable: true, get(this: Node) { return this.ownerDocument; } });
-Object.assign(Node.prototype, {
-	instanceOf(this: Node, type: new () => unknown) {
-		return this instanceof type;
-	},
 });
 
 const { dateSelectorChange, dateSelectorClick, dateSelectorFocusOut, openDateSelector, refreshDateSelector } = await import('../../src/view/date-selector');
