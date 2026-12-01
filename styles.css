@@ -2139,12 +2139,6 @@ button.princelists-block-new-item {
 	display: none;
 }
 
-/* A month needs four to six weeks; the rows it doesn't need keep their height, so paging never
-   resizes the selector. */
-.princelists-month-grid-spare {
-	visibility: hidden;
-}
-
 .princelists-month-grid-step:dir(rtl) svg {
 	transform: scaleX(-1);
 }
