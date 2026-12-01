@@ -1486,6 +1486,13 @@ button.princelists-selection-tag-remove {
 	scroll-margin-bottom: calc(var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 }
 
+/* Clear of the floating "+" too. It stays over a desktop card, and hides on mobile while one is open. */
+.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-card-tools,
+.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-tag-popover.princelists-card-popover-below,
+.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-repeat-popover.princelists-card-popover-below {
+	scroll-margin-bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
+}
+
 /* A title, the form in a label column and a fields column, then a footer: the next dates and the
    buttons, under a line. 25em fits the widest row, Ends with its date. The form is its own
    container, so one too narrow for that stacks each label above its fields, as a phone or tablet

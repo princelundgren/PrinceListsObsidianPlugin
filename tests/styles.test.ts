@@ -36,3 +36,10 @@ test('styles.css lets a strip tag wider than the strip wrap, past Obsidian\'s no
 	expect(rule).toContain('white-space: normal;');
 	expect(rule).toContain('overflow-wrap: anywhere;');
 });
+
+test('styles.css keeps a desktop card\'s buttons and a popover below them clear of the floating "+"', () => {
+	const rule = styles.match(/\.princelists-has-floating-add:not\(\.princelists-is-mobile\) \.princelists-card-tools,([^{]*)\{([^}]*)\}/);
+	expect(rule?.[1]).toContain('.princelists-tag-popover.princelists-card-popover-below');
+	expect(rule?.[1]).toContain('.princelists-repeat-popover.princelists-card-popover-below');
+	expect(rule?.[2]).toContain('scroll-margin-bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));');
+});
