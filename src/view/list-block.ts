@@ -23,6 +23,7 @@ import type { RowDragHost } from './drag-host';
 import { LIST_BLOCK_CLASS } from './own-rows';
 import { buildHeading, buildRow, ITEMS_CLASS, type RowHost } from './render-list';
 import { showStarColor } from './row-marks';
+import { onTabFocus } from './tab-focus';
 import { onWindowReturn } from './window-return';
 import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE } from './write';
 
@@ -73,11 +74,9 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 	}
 
 	onload(): void {
-		const { metadataCache, vault, workspace } = this.app;
+		const { metadataCache, vault } = this.app;
 		this.registerEvent(metadataCache.on('changed', (file, data) => this.fileChanged(file, data)));
-		this.registerEvent(workspace.on('active-leaf-change', (leaf) => {
-			if (leaf?.view.containerEl.contains(this.rootEl)) this.returned();
-		}));
+		onTabFocus(this, this.app, this.rootEl, () => this.returned());
 		onWindowReturn(this, this.rootEl, () => this.returned());
 		this.registerEvent(vault.on('create', () => void this.resolve()));
 		this.registerEvent(vault.on('rename', () => void this.resolve()));
