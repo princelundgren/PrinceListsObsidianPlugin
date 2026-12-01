@@ -6,8 +6,8 @@ import { stepField } from './field-undo';
 import type { PrinceListView } from './list-view';
 import { enqueueAt, writeAction } from './write';
 
-/** Said when the list's last edit can't be taken back. */
-export const CANT_UNDO_NOTICE = "This list changed elsewhere, so it can't be undone.";
+// Said when a change from outside the view refuses Cmd+Z's write.
+const CANT_UNDO_NOTICE = "This list changed elsewhere, so it can't be undone.";
 
 // Cmd+Z and Cmd+Shift+Z while the view has focus (spec, "Saving, outside changes, sync conflicts,
 // undo"). Each returns false, so Obsidian cancels the key's default, or true to leave the key to a

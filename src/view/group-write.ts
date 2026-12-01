@@ -4,7 +4,7 @@ import { contentStartLine } from '../obsidian/marker';
 import { expandLanded } from './collapse';
 import { showUndoNotice } from './delete';
 import type { PrinceListView } from './list-view';
-import { CANT_UNDO_NOTICE, undoNow } from './undo';
+import { undoNow } from './undo';
 import { CHANGED_ELSEWHERE_NOTICE, writePlanned } from './write';
 
 // Shows `message` with an Undo button that takes the list's last edit back, as Cmd+Z does, while that
@@ -19,7 +19,7 @@ export function offerGroupUndo(view: PrinceListView, message: string, before: st
 			const sameFile = !view.viewClosed && view.file === file;
 			if (sameFile && view.text === before) return;
 			if (sameFile && view.text === after && view.editing.history.undo(after)?.next === before) await undoNow(view);
-			else new Notice(CANT_UNDO_NOTICE);
+			else new Notice("This list changed since then, so it can't be undone.");
 		}),
 	);
 }
