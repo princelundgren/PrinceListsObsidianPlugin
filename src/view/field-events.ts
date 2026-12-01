@@ -1,0 +1,135 @@
+import { Keymap } from 'obsidian';
+import { addItem, addItemBelowCard, hasNoItems } from './add-button';
+import { CARD_TITLE_CLASS, cardTitleBlur, cardTitleInput, closeCard, dismissCard } from './card';
+import { escapeRepeatPopover, closeRepeatPopover, isInRepeatPopover, repeatInput, saveRepeat } from './card-repeat';
+import { closeTagPopover, escapeTagPopover } from './card-tags';
+import { whenChange, whenKeyDown, WHEN_INPUT_CLASS } from './card-when';
+import { beginListTitle, commitListTitle, keepOneLine, TITLE_CLASS } from './fields';
+import { filterKeyDown } from './filter';
+import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
+import { HEADING_FIELD_CLASS, headingFieldBlur, headingFieldKey } from './heading-field';
+import type { PrinceListView } from './list-view';
+import { eventInDrawnListBlock } from './notes-blocks';
+import { pathUnder } from './own-rows';
+
+export function onChange(view: PrinceListView, evt: Event): void {
+	repeatInput(view, evt);
+	const input = view.card?.el.querySelector<HTMLInputElement>(`.${WHEN_INPUT_CLASS}`);
+	if (input && evt.target === input) whenChange(view, input);
+}
+
+// A card field undoes from its own history. Elsewhere the page has one undo history, so Cmd+Z in one
+// field can reach typing in a field without focus, which nothing would save. That undo's beforeinput
+// targets the other field while focus is still in this one (observed in Obsidian 1.14.4 on macOS);
+// focus moves only with its input event.
+export function onBeforeInput(view: PrinceListView, evt: InputEvent): void {
+	const focused = view.contentEl.doc.activeElement;
+	const field = focused?.instanceOf(HTMLTextAreaElement) ? focused : null;
+	const isHistory = evt.inputType === 'historyUndo' || evt.inputType === 'historyRedo';
+	if (!isHistory) {
+		if (field && evt.target === field) beforeFieldInput(field, evt.inputType);
+	} else if (field && stepField(field, evt.inputType === 'historyUndo' ? 'undo' : 'redo')) {
+		evt.preventDefault();
+	} else if (evt.target !== focused) {
+		evt.preventDefault();
+	}
+}
+
+// The `input` event is typed as a plain Event, without Obsidian's targetNode, so the field is found
+// among the view's own few textareas.
+export function onInput(view: PrinceListView, evt: Event): void {
+	repeatInput(view, evt);
+	const target = Array.from(view.contentEl.querySelectorAll('textarea')).find((field) => field === evt.target);
+	if (!target) return;
+	if (target.hasClass(CARD_TITLE_CLASS)) cardTitleInput(view, target);
+	else if (target.hasClass(TITLE_CLASS) || target.hasClass(HEADING_FIELD_CLASS)) keepOneLine(target);
+	afterFieldInput(target);
+}
+
+export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
+	const target = evt.targetNode;
+	// A key that confirms an input method's composition isn't the user's Enter or Escape. One in a list
+	// block in the notes, such as Escape in its title field, is the block's.
+	if (evt.isComposing || !target?.instanceOf(HTMLElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
+	if (target.instanceOf(HTMLInputElement) && target.hasClass(WHEN_INPUT_CLASS)) whenKeyDown(target);
+	if (evt.key === 'Escape') {
+		if (target === view.filterField?.inputEl) {
+			filterKeyDown(view, evt);
+		} else if (target === view.tagPopover?.input) {
+			evt.preventDefault();
+			escapeTagPopover(view);
+		} else if (isInRepeatPopover(view, target)) {
+			evt.preventDefault();
+			escapeRepeatPopover(view);
+		} else if (view.card?.el.contains(target)) {
+			evt.preventDefault();
+			closeCard(view);
+		} else if (target.hasClass(HEADING_FIELD_CLASS)) {
+			evt.preventDefault();
+			headingFieldKey(view, target, 'Escape');
+		} else if (target.instanceOf(HTMLTextAreaElement) && target.hasClass(TITLE_CLASS)) {
+			// Cancels: the blur that follows finds the name unchanged.
+			target.value = view.listTitle?.before ?? target.value;
+			target.blur();
+		}
+	} else if (evt.key === 'Enter') {
+		// Cmd+Enter is the view's own key, which adds an item, so it doesn't also close a card.
+		if (Keymap.isModifier(evt, 'Mod')) return;
+		// A title or heading is one line, so Enter writes no line break.
+		if (target.instanceOf(HTMLInputElement) && isInRepeatPopover(view, target)) {
+			evt.preventDefault();
+			saveRepeat(view);
+		} else if (target.hasClass(CARD_TITLE_CLASS)) {
+			evt.preventDefault();
+			if (evt.shiftKey) addItemBelowCard(view);
+			else closeCard(view);
+		} else if (target.hasClass(HEADING_FIELD_CLASS)) {
+			evt.preventDefault();
+			headingFieldKey(view, target, 'Enter');
+		} else if (target.hasClass(TITLE_CLASS)) {
+			evt.preventDefault();
+			const firstItem = hasNoItems(view);
+			// Renames, and the first item waits for that on the write queue.
+			target.blur();
+			if (firstItem) addItem(view, 'first');
+		}
+	}
+}
+
+// A list block's title field in the notes keeps the browser's undo, as in a note: with no history of
+// its own, the view's beforeinput, input and focusout listeners leave it be.
+export function onFocusIn(view: PrinceListView, evt: FocusEvent): void {
+	const target = evt.targetNode;
+	if (!target?.instanceOf(HTMLTextAreaElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
+	if (view.card?.el.contains(target)) startFieldHistory(target);
+	if (target.hasClass(CARD_TITLE_CLASS) && view.card?.el.contains(target)) view.editing.focusTitle();
+	else if (target.hasClass(TITLE_CLASS)) beginListTitle(view, target);
+}
+
+// Each field ends its session when it loses focus. Removing a focused field may not fire this, so
+// whatever removes one ends its session itself first.
+export function onFocusOut(view: PrinceListView, evt: FocusEvent): void {
+	const target = evt.targetNode;
+	if (!target?.instanceOf(HTMLElement)) return;
+	// FocusEvent types it as an EventTarget; between elements it is an Element or null.
+	const related = evt.relatedTarget as Node | null;
+	const focusing = related?.instanceOf(HTMLElement) ? related : null;
+	const card = view.card;
+	// From the path: closing a list block's title field in the card's notes removes the field first.
+	const inCard = card !== null && pathUnder(view.contentEl, evt).includes(card.el);
+	if (target.instanceOf(HTMLTextAreaElement)) {
+		endFieldHistory(target);
+		// Moving to another window or app doesn't leave the list title or the heading field: they keep
+		// focus, which comes back to them on return, and commit when they lose it in the window.
+		const inWindow = target.doc.hasFocus();
+		if (inCard && target.hasClass(CARD_TITLE_CLASS)) cardTitleBlur(view, target);
+		else if (target.hasClass(TITLE_CLASS) && inWindow) commitListTitle(view, target);
+		else if (target.hasClass(HEADING_FIELD_CLASS) && inWindow) headingFieldBlur(view, target);
+	}
+	// Switching to another app leaves the popover open, as it leaves the list's title field.
+	if (target === view.tagPopover?.input && !view.tagPopover.el.contains(focusing) && target.doc.hasFocus()) closeTagPopover(view);
+	// The same for the repeat popover, which holds several controls.
+	if (isInRepeatPopover(view, target) && !isInRepeatPopover(view, focusing) && target.doc.hasFocus()) closeRepeatPopover(view);
+	// A card whose item an outside change took closes once focus leaves it.
+	if (card && inCard && card.lostAt !== null && !card.el.contains(focusing)) dismissCard(view);
+}
