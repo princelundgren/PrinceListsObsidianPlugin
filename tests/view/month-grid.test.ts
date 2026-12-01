@@ -8,7 +8,7 @@ vi.mock('obsidian', () => ({
 	setIcon: () => undefined,
 }));
 
-const { buildMonthGrid, showChosen } = await import('../../src/view/month-grid');
+const { buildMonthGrid, focusMonthGrid, monthGridClick, monthGridKeyDown, showChosen } = await import('../../src/view/month-grid');
 
 afterEach(() => {
 	document.body.replaceChildren();
@@ -23,6 +23,19 @@ function dayCell(grid: MonthGrid, day: string): HTMLElement {
 	const cell = grid.el.querySelector<HTMLElement>(`[data-day="${day}"]`);
 	if (!cell) throw new Error(`No cell for ${day}`);
 	return cell;
+}
+
+function step(grid: MonthGrid, name: 'Previous month' | 'Next month'): HTMLButtonElement {
+	const button = grid.el.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`);
+	if (!button) throw new Error(`No ${name} button`);
+	return button;
+}
+
+function press(grid: MonthGrid, from: string, key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+	const evt = new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true, ...init });
+	dayCell(grid, from).dispatchEvent(evt);
+	monthGridKeyDown(grid, evt);
+	return evt;
 }
 
 test('draws the chosen month with today and the chosen day marked', () => {
@@ -52,7 +65,108 @@ test('starts focus on today when nothing is chosen', () => {
 	expect(dayCell(grid, '2026-12-01').tabIndex).toBe(0);
 });
 
-test('moves focus into the grid before hiding the row that holds it', () => {
+test('a click on a day chooses it, and › shows the next month', () => {
+	const chosen: string[] = [];
+	const grid = gridOn('2026-12-04', (day) => chosen.push(day));
+	expect(monthGridClick(grid, dayCell(grid, '2026-12-10'))).toBe(true);
+	expect(chosen).toEqual(['2026-12-10']);
+	expect(document.activeElement).toBe(dayCell(grid, '2026-12-10'));
+	expect(monthGridClick(grid, step(grid, 'Next month'))).toBe(true);
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('January 2027');
+	expect(chosen).toEqual(['2026-12-10']);
+	expect(monthGridClick(grid, grid.el)).toBe(false);
+});
+
+test('PageDown moves focus to the same day next month', () => {
+	const grid = gridOn('2026-12-04');
+	focusMonthGrid(grid);
+	const evt = press(grid, '2026-12-04', 'PageDown');
+	expect(evt.defaultPrevented).toBe(true);
+	expect(grid.focusDay).toBe('2027-01-04');
+	expect(document.activeElement).toBe(dayCell(grid, '2027-01-04'));
+});
+
+test('Shift+PageDown moves focus to the same day next year', () => {
+	const grid = gridOn('2026-12-04');
+	press(grid, '2026-12-04', 'PageDown', { shiftKey: true });
+	expect(grid.focusDay).toBe('2027-12-04');
+});
+
+test('Enter and Space choose the focused day', () => {
+	const chosen: string[] = [];
+	const grid = gridOn('2026-12-04', (day) => chosen.push(day));
+	press(grid, '2026-12-04', 'Enter');
+	press(grid, '2026-12-04', ' ');
+	expect(chosen).toEqual(['2026-12-04', '2026-12-04']);
+});
+
+// A mouse press on a day that ends off it focuses the day without a click.
+test('keys act on the day that has focus', () => {
+	const chosen: string[] = [];
+	const grid = gridOn('2026-12-04', (day) => chosen.push(day));
+	press(grid, '2026-12-10', 'ArrowRight');
+	expect(grid.focusDay).toBe('2026-12-11');
+	press(grid, '2026-12-14', 'Enter');
+	expect(chosen).toEqual(['2026-12-14']);
+});
+
+test('leaves keys it does not own to the page', () => {
+	const grid = gridOn('2026-12-04');
+	expect(press(grid, '2026-12-04', 'a').defaultPrevented).toBe(false);
+	expect(press(grid, '2026-12-04', 'ArrowLeft', { altKey: true }).defaultPrevented).toBe(false);
+	expect(grid.focusDay).toBe('2026-12-04');
+});
+
+test('swaps Left and Right in a right-to-left page', () => {
+	document.body.setAttribute('dir', 'rtl');
+	const grid = gridOn('2026-12-04');
+	press(grid, '2026-12-04', 'ArrowLeft');
+	expect(grid.focusDay).toBe('2026-12-05');
+});
+
+test('showChosen keeps the month paged to unless the chosen day changes', () => {
+	const grid = gridOn('2026-12-04');
+	monthGridClick(grid, step(grid, 'Next month'));
+	showChosen(grid, '2026-12-04');
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('January 2027');
+	showChosen(grid, '2026-12-05');
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('December 2026');
+	expect(dayCell(grid, '2026-12-05').getAttribute('aria-selected')).toBe('true');
+});
+
+// jsdom fires no focusout on a removed element, so each step checks that the focused element is the
+// same one, still attached: a grid that rebuilt itself and focused the new cell would fail.
+test('keeps focus across a redraw', () => {
+	const grid = gridOn('2026-12-04', (day) => showChosen(grid, day));
+
+	const tenth = dayCell(grid, '2026-12-10');
+	tenth.focus();
+	monthGridClick(grid, tenth);
+	expect(document.activeElement).toBe(tenth);
+	expect(tenth.isConnected).toBe(true);
+
+	const last = dayCell(grid, '2026-12-31');
+	showChosen(grid, '2026-12-31');
+	last.focus();
+	press(grid, '2026-12-31', 'PageDown');
+	expect(last.isConnected).toBe(true);
+	expect(document.activeElement).toBe(dayCell(grid, '2027-01-31'));
+
+	const next = step(grid, 'Next month');
+	next.focus();
+	monthGridClick(grid, next);
+	expect(document.activeElement).toBe(next);
+	expect(next.isConnected).toBe(true);
+});
+
+test('moves focus into the grid before hiding the row or button that holds it', () => {
+	const grid = gridOn('0001-02-15');
+	const previous = step(grid, 'Previous month');
+	previous.focus();
+	monthGridClick(grid, previous);
+	expect(previous.hidden).toBe(true);
+	expect(document.activeElement).toBe(dayCell(grid, '0001-01-15'));
+
 	const sixRows = gridOn('2026-08-31');
 	sixRows.el.querySelectorAll<HTMLElement>('tbody tr')[5]?.querySelector<HTMLElement>('td')?.focus();
 	showChosen(sixRows, '2026-09-01');
@@ -61,14 +175,16 @@ test('moves focus into the grid before hiding the row that holds it', () => {
 
 test('hides ‹ in January 0001', () => {
 	const grid = gridOn('0001-01-15');
-	expect(grid.el.querySelector<HTMLElement>('[aria-label="Previous month"]')?.hidden).toBe(true);
-	expect(grid.el.querySelector<HTMLElement>('[aria-label="Next month"]')?.hidden).toBe(false);
+	expect(step(grid, 'Previous month').hidden).toBe(true);
+	expect(step(grid, 'Next month').hidden).toBe(false);
 	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('January 1');
 });
 
 test('hides › in December 9999', () => {
 	const grid = gridOn('9999-12-31');
-	expect(grid.el.querySelector<HTMLElement>('[aria-label="Next month"]')?.hidden).toBe(true);
+	expect(step(grid, 'Next month').hidden).toBe(true);
+	expect(press(grid, '9999-12-31', 'ArrowRight').defaultPrevented).toBe(true);
+	expect(grid.focusDay).toBe('9999-12-31');
 });
 
 test('shows only the rows a month needs', () => {

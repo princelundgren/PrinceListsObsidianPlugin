@@ -45,8 +45,10 @@ Object.assign(HTMLElement.prototype, {
 	},
 });
 Object.defineProperty(Node.prototype, 'doc', { configurable: true, get(this: Node) { return this.ownerDocument; } });
+Object.defineProperty(Node.prototype, 'win', { configurable: true, get(this: Node) { return this.ownerDocument?.defaultView; } });
 Object.assign(Node.prototype, {
 	instanceOf(this: Node, type: new () => unknown) {
 		return this instanceof type;
 	},
 });
+Object.defineProperty(Event.prototype, 'targetNode', { configurable: true, get(this: Event) { return this.target; } });

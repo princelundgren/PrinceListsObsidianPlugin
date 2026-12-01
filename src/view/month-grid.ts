@@ -1,5 +1,5 @@
 import { Platform, setIcon } from 'obsidian';
-import { monthOf, monthWeeks, stepMonth, type Month, type Weekday } from '../core/month-grid';
+import { moveDay, monthOf, monthWeeks, stepMonth, type GridKey, type Month, type Weekday } from '../core/month-grid';
 import { utcOf, utcTime } from '../core/when';
 
 export interface MonthGridOptions {
@@ -22,6 +22,9 @@ const COLUMNS = 7;
 const STEP_CLASS = 'princelists-month-grid-step';
 const PREVIOUS_CLASS = 'princelists-month-grid-previous';
 const NEXT_CLASS = 'princelists-month-grid-next';
+const GRID_KEYS: readonly string[] = [
+	'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Shift+PageUp', 'Shift+PageDown',
+];
 
 // The grid keeps one header and six rows of seven cells for its life and rewrites them in place:
 // removing a focused element blurs it (`replaceKeeping`), which closes the date selector.
@@ -67,8 +70,61 @@ export function showChosen(grid: MonthGrid, chosen: string | null): void {
 	draw(grid);
 }
 
+/** Handles a click on ‹, › or a day (focusing the day, then calling `onChoose`); returns whether `target` was on one. */
+export function monthGridClick(grid: MonthGrid, target: HTMLElement): boolean {
+	const stepButton = target.closest(`.${STEP_CLASS}`);
+	if (stepButton) {
+		const forward = stepButton.classList.contains(NEXT_CLASS);
+		const month = stepMonth(grid.shown, forward ? 1 : -1);
+		if (month) {
+			grid.shown = month;
+			grid.focusDay = moveDay(grid.focusDay, forward ? 'PageDown' : 'PageUp', grid.options.firstDay);
+			draw(grid);
+		}
+		return true;
+	}
+	const day = target.closest<HTMLElement>('[data-day]')?.dataset.day;
+	if (!day) return false;
+	choose(grid, day);
+	return true;
+}
+
+/** Handles a key on a day, calling `preventDefault` on it; returns whether it was one of `GridKey`, Enter or Space. */
+export function monthGridKeyDown(grid: MonthGrid, evt: KeyboardEvent): boolean {
+	const target = evt.targetNode;
+	const day = target?.instanceOf(HTMLElement) ? target.closest<HTMLElement>('[data-day]')?.dataset.day : undefined;
+	if (!day || evt.ctrlKey || evt.altKey || evt.metaKey) return false;
+	if (evt.key === 'Enter' || evt.key === ' ') {
+		evt.preventDefault();
+		choose(grid, day);
+		return true;
+	}
+	const key = evt.shiftKey && evt.key.startsWith('Page') ? `Shift+${evt.key}` : evt.key;
+	if (!GRID_KEYS.includes(key)) return false;
+	evt.preventDefault();
+	grid.focusDay = moveDay(day, directed(grid, key as GridKey), grid.options.firstDay);
+	grid.shown = monthOf(grid.focusDay);
+	draw(grid);
+	focusMonthGrid(grid);
+	return true;
+}
+
 export function focusMonthGrid(grid: MonthGrid): void {
 	focusCell(grid)?.focus();
+}
+
+function choose(grid: MonthGrid, day: string): void {
+	grid.focusDay = day;
+	draw(grid);
+	focusMonthGrid(grid);
+	grid.options.onChoose(day);
+}
+
+// In a right-to-left page the arrows follow the screen, so Left is the next day.
+function directed(grid: MonthGrid, key: GridKey): GridKey {
+	if (grid.el.win.getComputedStyle(grid.el).direction !== 'rtl') return key;
+	if (key === 'ArrowLeft') return 'ArrowRight';
+	return key === 'ArrowRight' ? 'ArrowLeft' : key;
 }
 
 function focusCell(grid: MonthGrid): HTMLElement | null {
