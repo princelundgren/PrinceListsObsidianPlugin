@@ -1023,7 +1023,7 @@ button.princelists-list-tag-button,
 button.princelists-card-repeat,
 button.princelists-card-star,
 .princelists-format-bar button,
-.princelists-when-button,
+button.princelists-when-button,
 button.princelists-archived-toggle,
 button.princelists-starred-toggle,
 button.princelists-clear-tags,
@@ -1040,7 +1040,6 @@ button.princelists-find-button {
 /* The card's buttons and every format bar's, the list note's too, are Apple's default macOS control
    size, 28 px, which a phone's finger-sized box already exceeds. */
 .princelists-card-buttons button,
-.princelists-card-buttons .princelists-when-button,
 .princelists-format-bar button {
 	padding: var(--size-2-3);
 }
@@ -1051,6 +1050,8 @@ button.princelists-card-tag-button:not(:focus-visible),
 button.princelists-list-tag-button:not(:focus-visible),
 button.princelists-card-repeat:not(:focus-visible),
 button.princelists-card-star:not(:focus-visible),
+button.princelists-when-button:not(:focus-visible),
+button.princelists-remove-time:not(:focus-visible),
 button.princelists-card-tag-remove:not(:focus-visible),
 .princelists-format-bar button:not(:focus-visible),
 button.princelists-archived-toggle:not(:focus-visible),
@@ -1072,7 +1073,8 @@ button.princelists-schedule-list-label:not(:focus-visible) {
 	button.princelists-card-repeat:hover,
 	button.princelists-card-star:hover,
 	.princelists-format-bar button:hover,
-	.princelists-when-picker:hover .princelists-when-button,
+	button.princelists-when-button:hover,
+	button.princelists-remove-time:hover,
 	button.princelists-archived-toggle:hover,
 	button.princelists-starred-toggle:hover,
 	button.princelists-clear-tags:hover,
@@ -1129,6 +1131,7 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 .princelists-is-mobile button.princelists-list-tag-button,
 .princelists-is-mobile button.princelists-card-repeat,
 .princelists-is-mobile button.princelists-card-star,
+.princelists-is-mobile button.princelists-when-button,
 .princelists-is-mobile button.princelists-archived-toggle,
 .princelists-is-mobile button.princelists-starred-toggle,
 .princelists-is-mobile button.princelists-clear-tags,
@@ -1202,9 +1205,15 @@ button.princelists-card-repeat.is-repeating {
 	color: var(--text-accent);
 }
 
-/* A day, in the repeat button's accent; three classes, to outrank the picker's hover rule. */
-.princelists-when-picker .princelists-when-button.is-dated {
+/* A day, in the repeat button's accent; after the hover rule, so a hover keeps it. */
+button.princelists-when-button.is-dated {
 	color: var(--text-accent);
+}
+
+/* A `⏰`'s bell and time on the card's When read as part of its day. */
+.princelists-when-button .princelists-reminder {
+	align-self: auto;
+	color: inherit;
 }
 
 .princelists-when {
@@ -1483,10 +1492,11 @@ button.princelists-selection-tag-remove {
 	}
 }
 
-/* The card's tag popover, the card's repeat popover and the selection's tag popover look alike.
-   Obsidian's suggestions for their fields draw above them. */
+/* The card's tag popover, repeat popover and date selector, and the selection's tag popover, look
+   alike. Obsidian's suggestions for their fields draw above them. */
 .princelists-tag-popover,
 .princelists-repeat-popover,
+.princelists-date-popover,
 .princelists-selection-tag-popover {
 	z-index: var(--layer-popover);
 	width: 16em;
@@ -1499,6 +1509,7 @@ button.princelists-selection-tag-remove {
 
 .theme-dark .princelists-tag-popover,
 .theme-dark .princelists-repeat-popover,
+.theme-dark .princelists-date-popover,
 .theme-dark .princelists-selection-tag-popover {
 	background-color: var(--background-secondary);
 }
@@ -1507,7 +1518,8 @@ button.princelists-selection-tag-remove {
    moves nothing. Below the buttons instead where above would pass the top of the list. The repeat
    popover's rows are wider than a tag's field, but never wider than the card. */
 .princelists-tag-popover,
-.princelists-repeat-popover {
+.princelists-repeat-popover,
+.princelists-date-popover {
 	position: absolute;
 	bottom: calc(100% + var(--size-2-2));
 	inset-inline-end: 0;
@@ -1515,7 +1527,8 @@ button.princelists-selection-tag-remove {
 }
 
 .princelists-tag-popover.princelists-card-popover-below,
-.princelists-repeat-popover.princelists-card-popover-below {
+.princelists-repeat-popover.princelists-card-popover-below,
+.princelists-date-popover.princelists-card-popover-below {
 	top: calc(100% + var(--size-2-2));
 	bottom: auto;
 	scroll-margin-bottom: calc(var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
@@ -1524,7 +1537,8 @@ button.princelists-selection-tag-remove {
 /* Clear of the floating "+" too. It stays over a desktop card, and hides on mobile while one is open. */
 .princelists-has-floating-add:not(.princelists-is-mobile) .princelists-card-tools,
 .princelists-has-floating-add:not(.princelists-is-mobile) .princelists-tag-popover.princelists-card-popover-below,
-.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-repeat-popover.princelists-card-popover-below {
+.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-repeat-popover.princelists-card-popover-below,
+.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-date-popover.princelists-card-popover-below {
 	scroll-margin-bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 }
 
@@ -1542,7 +1556,8 @@ button.princelists-selection-tag-remove {
 	container: princelists-repeat / inline-size;
 }
 
-.princelists-repeat-title {
+.princelists-repeat-title,
+.princelists-date-title {
 	margin-block-end: var(--size-4-3);
 	font-size: var(--font-ui-small);
 	font-weight: var(--font-semibold);
@@ -1674,37 +1689,57 @@ input.princelists-tag-input {
 	width: 100%;
 }
 
-.princelists-card-when {
-	display: flex;
-	align-items: center;
-	gap: var(--size-4-1);
-}
-
-/* The date input lies over the button, invisible, so a click or tap opens its picker. Safari on iOS
-   keeps a date input at least its native width, so the picker clips it to the button's box and it
-   can't catch taps meant for the button beside it. */
-.princelists-when-picker {
-	position: relative;
-	overflow: hidden;
-}
-
 .princelists-when-button {
 	display: flex;
 	align-items: center;
+	gap: var(--size-4-1);
 	font-size: var(--font-ui-small);
 }
 
+/* The date, then Add time or the time, then Remove date, one under the other. */
+.princelists-date-selector {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--size-4-2);
+}
+
 /* Two classes, to outrank Obsidian's own `input[type="date"]` rule. */
-.princelists-when-picker > .princelists-when-input {
-	position: absolute;
-	inset: 0;
+.princelists-date-selector > .princelists-when-input {
 	box-sizing: border-box;
 	width: 100%;
 	min-width: 0;
-	height: 100%;
-	padding: 0;
-	opacity: 0;
-	cursor: pointer;
+}
+
+button.princelists-add-time,
+.princelists-time-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.princelists-time-row {
+	align-self: stretch;
+}
+
+.princelists-time-row > .princelists-time-input {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+/* An icon button on the popover's or the modal's background, as the card's are on the view's. */
+button.princelists-remove-time {
+	flex: none;
+	height: auto;
+	padding: var(--size-2-2);
+	border-radius: var(--clickable-icon-radius);
+	background-color: transparent;
+	color: var(--icon-color);
+}
+
+.princelists-date-selector-icon {
+	display: flex;
+	color: var(--icon-color);
 }
 
 /* Registered, so the row's 1cap is computed there and an icon in a smaller font inherits the title's. */
@@ -1750,7 +1785,7 @@ input.princelists-tag-input {
 		top: calc((1em - 1cap) / 2);
 	}
 
-	/* A day's button holds only its text, and is as tall as the ⋯. */
+	/* A day's button holds only text, and a `⏰`'s bell as tall as it, and is as tall as the ⋯. */
 	.princelists-when-button.is-dated {
 		padding-block: calc((var(--icon-size) + 2 * var(--size-2-3) - var(--line-height-normal) * 1em) / 2);
 	}

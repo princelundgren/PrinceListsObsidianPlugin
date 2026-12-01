@@ -1,14 +1,16 @@
 import { escapeRepeatPopover, isInRepeatPopover } from './card-repeat';
 import { escapeTagPopover } from './card-tags';
-import { forgetPicker, pickerShowed, WHEN_INPUT_CLASS } from './card-when';
+import { forgetPicker, pickerShowed } from './card-when';
+import { dateSelectorInput, escapeDateSelector, isInDateSelector } from './date-selector';
 import type { PrinceListView } from './list-view';
 
 /**
- * A primary press in the list outside the open card's tag popover, repeat popover or date picker only
- * closes it, as a press while one of the view's menus shows only closes the menu (spec, "Selecting and
- * adding"): it opens, ticks, selects and drags nothing, its click is held back, and the card stays
- * open. Focus goes back to the popover's button, and stays where it was for the date picker. Both
- * run in the capture phase, before the view's own listeners.
+ * A primary press in the list outside the open card's tag popover, repeat popover, date selector or
+ * date picker only closes it, as a press while one of the view's menus shows only closes the menu
+ * (spec, "Selecting and adding"): it opens, ticks, selects and drags nothing, its click is held back,
+ * and the card stays open. Focus goes back to the popover's button, and stays where it was for the
+ * date picker, whose press leaves the date selector open. Both run in the capture phase, before the
+ * view's own listeners.
  */
 export function registerPopoverPress(view: PrinceListView): void {
 	let pressClosedIt = false;
@@ -39,8 +41,12 @@ function closePopoverAt(view: PrinceListView, target: Node | null): boolean {
 		escapeRepeatPopover(view);
 		return true;
 	}
-	const dateInput = view.card?.el.querySelector<HTMLInputElement>(`.${WHEN_INPUT_CLASS}`);
-	if (!dateInput || !pickerShowed(dateInput)) return false;
-	forgetPicker(dateInput);
+	const dateInput = dateSelectorInput(view);
+	if (dateInput && pickerShowed(dateInput)) {
+		forgetPicker(dateInput);
+		return true;
+	}
+	if (!view.datePopover || isInDateSelector(view, target)) return false;
+	escapeDateSelector(view);
 	return true;
 }

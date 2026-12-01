@@ -3,7 +3,8 @@ import { addItem, addItemBelowCard, hasNoItems } from './add-button';
 import { CARD_TITLE_CLASS, cardTitleBlur, cardTitleInput, closeCard, dismissCard } from './card';
 import { escapeRepeatPopover, closeRepeatPopover, isInRepeatPopover, repeatInput, saveRepeat } from './card-repeat';
 import { closeTagPopover, escapeTagPopover } from './card-tags';
-import { whenChange, whenKeyDown, WHEN_INPUT_CLASS } from './card-when';
+import { whenKeyDown, WHEN_INPUT_CLASS } from './card-when';
+import { dateSelectorChange, escapeDateSelector, isInDateSelector } from './date-selector';
 import { beginListTitle, commitListTitle, keepOneLine, TITLE_CLASS } from './fields';
 import { filterKeyDown } from './filter';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
@@ -14,8 +15,7 @@ import { pathUnder } from './own-rows';
 
 export function onChange(view: PrinceListView, evt: Event): void {
 	repeatInput(view, evt);
-	const input = view.card?.el.querySelector<HTMLInputElement>(`.${WHEN_INPUT_CLASS}`);
-	if (input && evt.target === input) whenChange(view, input);
+	dateSelectorChange(view, evt);
 }
 
 // A card field undoes from its own history. Elsewhere the page has one undo history, so Cmd+Z in one
@@ -61,6 +61,9 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 		} else if (isInRepeatPopover(view, target)) {
 			evt.preventDefault();
 			escapeRepeatPopover(view);
+		} else if (isInDateSelector(view, target)) {
+			evt.preventDefault();
+			escapeDateSelector(view);
 		} else if (view.card?.el.contains(target)) {
 			evt.preventDefault();
 			closeCard(view);

@@ -1,39 +1,41 @@
 import { Platform, setIcon } from 'obsidian';
-import { moveWhen } from '../core/reminder';
+import type { Reminder } from '../core/reminder';
 import { dayOf } from '../core/when';
 import type { Card } from './card';
-import { queueLineEdit, queueRemoveWhen } from './line-edit';
-import type { PrinceListView } from './list-view';
-import { fillWhen } from './row-marks';
+import { newLabelId } from './dom';
+import { addReminder, fillWhen } from './row-marks';
 
+/** The date selector's date input. */
 export const WHEN_INPUT_CLASS = 'princelists-when-input';
-const WHEN_BUTTON_CLASS = 'princelists-when-button';
+export const WHEN_BUTTON_CLASS = 'princelists-when-button';
 
-// The date input lies over the button at its size, invisible, so a click or tap lands on the input
-// and opens the platform's own date picker.
-export function buildWhenPicker(buttons: HTMLElement): void {
-	const row = buttons.createDiv({ cls: 'princelists-card-when' });
-	const picker = row.createDiv({ cls: 'princelists-when-picker' });
-	picker.createDiv({ cls: WHEN_BUTTON_CLASS });
-	picker.createEl('input', { cls: WHEN_INPUT_CLASS, type: 'date', attr: { 'aria-label': 'Date' } });
+/** Adds the card's When, which opens the date selector; call it after the repeat button. */
+export function buildWhenButton(buttons: HTMLElement): void {
+	buttons.createEl('button', { cls: WHEN_BUTTON_CLASS, attr: { 'aria-expanded': 'false' } });
 }
 
-export function showWhen(card: Card, day: string | null): void {
+/**
+ * Shows the item's day on the card's When, or the calendar icon without one, and after it a `⏰`'s bell and time.
+ * Its name, and so its tooltip, is "Date", as the repeat button's is "Repeat"; the day and time it shows describe it.
+ */
+export function showWhen(card: Card, day: string | null, reminder: Reminder | null, defaultTime: string): void {
 	const button = card.el.querySelector<HTMLElement>(`.${WHEN_BUTTON_CLASS}`);
-	const input = card.el.querySelector<HTMLInputElement>(`.${WHEN_INPUT_CLASS}`);
-	if (!button || !input) return;
-	if (day === null) {
-		button.empty();
-		setIcon(button, 'calendar');
-	} else {
-		fillWhen(button, day, dayOf(new Date()));
-	}
+	if (!button) return;
+	const today = dayOf(new Date());
+	button.empty();
+	if (day === null) setIcon(button, 'calendar');
+	else fillWhen(button.createSpan(), day, today);
+	if (reminder !== null) addReminder(button, reminder, day, today, defaultTime);
 	button.toggleClass('is-dated', day !== null);
-	if (card.el.doc.activeElement !== input) input.value = day ?? '';
+	button.setAttr('aria-label', 'Date');
+	const shown = Array.from(button.querySelectorAll<HTMLElement>(':scope > span'));
+	for (const el of shown) el.id = newLabelId();
+	if (shown.length > 0) button.setAttr('aria-describedby', shown.map((el) => el.id).join(' '));
+	else button.removeAttribute('aria-describedby');
 }
 
-// Chromium opens a date input's picker only from its own calendar icon, which the input's opacity
-// hides; Safari on iOS opens it on a tap and has no showPicker().
+// Chromium opens a date input's picker only from its own calendar icon, so a click anywhere on the
+// input opens it here; Safari on iOS opens it on a tap and has no showPicker().
 export function whenClick(input: HTMLInputElement): void {
 	if (!Platform.isDesktopApp) return;
 	input.showPicker();
@@ -76,15 +78,4 @@ export function pickerShowed(input: HTMLInputElement): boolean {
 /** Forgets that `input`'s date picker shows, once a press has closed it. */
 export function forgetPicker(input: HTMLInputElement): void {
 	shownPickers.delete(input);
-}
-
-export function whenChange(view: PrinceListView, input: HTMLInputElement): void {
-	setDay(view, input.value || null);
-}
-
-function setDay(view: PrinceListView, day: string | null): void {
-	const line = view.editing.selected;
-	if (line === null) return;
-	if (day === null) queueRemoveWhen(view, line);
-	else queueLineEdit(view, line, (text) => moveWhen(text, day));
 }

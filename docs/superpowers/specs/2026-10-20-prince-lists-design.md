@@ -633,7 +633,9 @@ back only what was typed and leaves the empty line, which can be deleted like an
   card shows the tail's tags in the row under its notes, just before its buttons, each with an ×
   that takes it off ([filtering by tag](2026-11-07-tag-filter-design.md), "The card").
 - **An item's When (step two):** the calendar icon in the card's buttons under its notes, or the
-  day in its place, sets it, and the picker's own Clear or Reset removes it.
+  day in its place, opens the date selector, which sets it and its time, and the picker's own Clear
+  or Reset, or the selector's Remove date, removes it ([calendar
+  reminders](2026-12-01-calendar-reminders-design.md), "Setting it").
 - **The list title (call):** editing it renames the file when you press Enter or leave the field,
   not on every keystroke. Switching to another window or app doesn't leave the field. The rename
   uses `fileManager.renameFile`, which updates links according to the user's link settings. Escape
@@ -710,10 +712,11 @@ back only what was typed and leaves the empty line, which can be deleted like an
     click on a row or heading with Cmd or Shift held starts selecting instead: the card closes, and
     its item stays selected with the clicked row ([selecting several
     rows](2026-11-07-select-several-design.md), "Starting to select").
-  - **While the card's tag popover, repeat popover or date picker is open, a click in the list
-    outside it only closes it (owner, 2026-11-18),** as for the menus below: the card stays open,
-    and a click with Cmd or Shift held starts no selection. Focus goes back to the popover's button,
-    and stays where it was for the date picker. A press while a menu shows over the popover closes
+  - **While the card's tag popover, repeat popover, date selector or date picker is open, a click
+    in the list outside it only closes it (owner, 2026-11-18),** as for the menus below: the card
+    stays open, and a click with Cmd or Shift held starts no selection. Focus goes back to the
+    popover's button, and stays where it was for the date picker, which closes alone, leaving the
+    date selector open. A press while a menu shows over the popover closes
     only the menu. On a phone, a touch that starts a scroll closes the tag popover too
     **(call)**. The date picker is Chromium's own on desktop, which closes before the page hears the
     press and closes on Escape with no event, so after the click or key that shows it the view reads
@@ -840,10 +843,9 @@ back only what was typed and leaves the empty line, which can be deleted like an
   ([repeating items](2026-11-13-repeating-items-design.md), "Setting a repeat"). Each entry says
   what the item holds when the menu opens, and does just that: Tick on an item ticked meanwhile does
   nothing. This replaces keeping the star on the card alone **(owner, 2026-10-27)**.
-  - **Set date… opens the card with the platform's date picker** **(call)**. The picker needs a
-    recent user action, and with Native menus on a menu's click may not count as one; then the
-    card opens without it, and its date button opens the picker. Either way the card's buttons
-    are scrolled into view first, since long notes can push them off-screen **(owner, 2026-11-17)**.
+  - **Set date… opens the card with its date selector** (calendar reminders' design, "Setting
+    it"), as Repeat… opens its repeat popover. On desktop the card's buttons are scrolled into view
+    with it, since long notes can push them off-screen **(owner, 2026-11-17)**.
   - **The card's ⋯ menu, and a right-click on the open card, hold only Edit in Markdown and Delete
     item (owner, 2026-11-17).** The card shows the box and buttons for its tags, date, repeat and
     star (step two's design, "When and the Schedule view"). On desktop "+" or Cmd+Enter adds an
