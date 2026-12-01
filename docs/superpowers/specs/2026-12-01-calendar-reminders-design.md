@@ -134,6 +134,9 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     × that removes the field **(call)**;
   - "Remove date", which also removes the time.
 
+  It has no title, on desktop or a phone, since what it holds says what it is; a screen reader
+  hears the popover named "Date" **(owner, 2026-12-01)**.
+
   The popover closes once focus is outside it, as the repeat popover does, but not when the window
   loses focus; on a phone it is a modal and closes as a modal does.
 
