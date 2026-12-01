@@ -201,8 +201,19 @@ test('hides › in December 9999', () => {
 	expect(grid.focusDay).toBe('9999-12-31');
 });
 
-test('shows only the rows a month needs', () => {
-	const rows = (grid: MonthGrid) => Array.from(grid.el.querySelectorAll<HTMLElement>('tbody tr')).filter((row) => !row.hidden).length;
-	expect(rows(gridOn('2027-02-01'))).toBe(4);
-	expect(rows(gridOn('2026-08-15'))).toBe(6);
+test('keeps six rows in every month, the ones it doesn\'t need spare', () => {
+	const rows = (grid: MonthGrid) => Array.from(grid.el.querySelectorAll<HTMLElement>('tbody tr'));
+	const spare = (row: HTMLElement) => row.classList.contains('princelists-month-grid-spare');
+	const days = (row: HTMLElement) => row.querySelector('[data-day]') !== null;
+
+	const february = rows(gridOn('2027-02-01'));
+	expect(february).toHaveLength(6);
+	expect(february.some((row) => row.hidden)).toBe(false);
+	expect(february.map((row) => [days(row), spare(row)])).toEqual([
+		[true, false], [true, false], [true, false], [true, false], [false, true], [false, true],
+	]);
+
+	const august = rows(gridOn('2026-08-15'));
+	expect(august).toHaveLength(6);
+	expect(august.every((row) => days(row) && !spare(row) && !row.hidden)).toBe(true);
 });

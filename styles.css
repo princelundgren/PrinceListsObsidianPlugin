@@ -2108,8 +2108,8 @@ button.princelists-block-new-item {
 }
 
 /* The date selector's month grid: a header with the month between ‹ and ›, then seven columns of days.
-   Hidden rows and buttons keep their place in the DOM, because removing what has focus closes the
-   selector. */
+   Hidden buttons and spare rows keep their place in the DOM, because removing what has focus closes
+   the selector. */
 .princelists-month-grid-header {
 	display: flex;
 	align-items: center;
@@ -2122,9 +2122,14 @@ button.princelists-block-new-item {
 	font-weight: var(--font-semibold);
 }
 
-.princelists-month-grid-header button[hidden],
-.princelists-month-grid tbody tr[hidden] {
+.princelists-month-grid-header button[hidden] {
 	display: none;
+}
+
+/* A month needs four to six weeks; the rows it doesn't need keep their height, so paging never
+   resizes the selector. */
+.princelists-month-grid-spare {
+	visibility: hidden;
 }
 
 .princelists-month-grid-step:dir(rtl) svg {
@@ -2146,6 +2151,7 @@ button.princelists-block-new-item {
 }
 
 .princelists-month-grid td {
+	height: var(--input-height);
 	padding: var(--size-2-1);
 	border-radius: var(--radius-s);
 	text-align: center;
@@ -2174,7 +2180,7 @@ button.princelists-block-new-item {
 	outline-offset: -2px;
 }
 
-.princelists-month-grid.princelists-is-mobile td[role="gridcell"] {
+.princelists-month-grid.princelists-is-mobile td {
 	height: 44px;
 }
 

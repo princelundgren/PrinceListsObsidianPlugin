@@ -22,6 +22,7 @@ const COLUMNS = 7;
 const STEP_CLASS = 'princelists-month-grid-step';
 const PREVIOUS_CLASS = 'princelists-month-grid-previous';
 const NEXT_CLASS = 'princelists-month-grid-next';
+const SPARE_CLASS = 'princelists-month-grid-spare';
 const GRID_KEYS: readonly string[] = [
 	'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Shift+PageUp', 'Shift+PageDown',
 ];
@@ -160,7 +161,7 @@ function draw(grid: MonthGrid): void {
 	const focused = focusCell(grid);
 	const onOtherDay = active !== null && active !== focused && rows.some((row) => row.contains(active));
 	if (onOtherDay || (hidePrevious && previous?.contains(active)) || (hideNext && next?.contains(active))) focused?.focus();
-	rows.forEach((row, index) => row.hidden = index >= weeks.length);
+	rows.forEach((row, index) => row.toggleClass(SPARE_CLASS, index >= weeks.length));
 	if (previous) previous.hidden = hidePrevious;
 	if (next) next.hidden = hideNext;
 }
