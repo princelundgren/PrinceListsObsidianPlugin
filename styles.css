@@ -1347,7 +1347,8 @@ button.princelists-strip-tag {
 	border-radius: var(--tag-radius);
 	line-height: var(--line-height-tight);
 	max-width: 100%;
-	overflow-wrap: break-word;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 /* WCAG 2.2's minimum target size. */

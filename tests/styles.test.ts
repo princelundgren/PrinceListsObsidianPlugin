@@ -30,3 +30,9 @@ test('styles.css colors what Find matches in the notes editor with the same high
 	const rule = styles.match(/\.princelists-find-match \{([^}]*)\}/)?.[1];
 	expect(rule).toContain('background-color: var(--highlight-background);');
 });
+
+test('styles.css lets a strip tag wider than the strip wrap, past Obsidian\'s nowrap on buttons', () => {
+	const rule = styles.match(/\nbutton\.princelists-strip-tag \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('white-space: normal;');
+	expect(rule).toContain('overflow-wrap: anywhere;');
+});
