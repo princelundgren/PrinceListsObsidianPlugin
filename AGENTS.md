@@ -196,6 +196,8 @@ demo vault on the emulator and end it with `adb forward --remove tcp:<port>`.
 - **In `src/core/`, write the failing test first,** then the code.
 - **Before opening a pull request:**
   - `npm run lint`, `npm run build` and `npm test` pass.
+  - The Obsidian review check, the community directory's own scanner, passes, and a warning it
+    puts on a changed line is fixed where it can be.
   - The docs check passes, on the docs and on the title and description (see Commands).
   - The template's five parts are filled in, in 400 words or fewer.
   - Each commit does one thing, with a message that says what and why. A commit over about 300
