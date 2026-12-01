@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-11-18
+verified: 2026-12-01
 governs: [src/**, styles.css]
 tracking: ["#325", "#340", "#383"]
 ---
@@ -74,7 +74,8 @@ are used.
   not the list's own ([inherited tags](2026-11-15-inherited-tags-design.md)), sorted alphabetically,
   ignoring case **(call)**. Archived items' tags are in it only while "Show archived items" is on
   **(call)**, since their items show only then. A list with no tags shows no strip **(owner)**.
-- **It wraps onto more lines** when the tags don't fit across the pane **(call)**.
+- **It wraps onto more lines** when the tags don't fit across the pane **(call)**, and a tag wider
+  than the pane wraps inside its pill **(call)**.
 - **Each tag is a toggle button,** with `aria-pressed` as the field's toggles have, at least 24 by
   24 CSS pixels, the minimum in WCAG 2.2's "Target Size (Minimum)" **(call)**. It has a tag's
   shape and size from Obsidian's tag CSS variables, but is gray, normal text on a gray pill, and a
