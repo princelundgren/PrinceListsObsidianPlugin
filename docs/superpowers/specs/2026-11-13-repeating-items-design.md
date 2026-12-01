@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-11-27
+verified: 2026-12-01
 governs: [src/**, styles.css]
 tracking: ["#320"]
 ---
@@ -186,6 +186,10 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
     or it gets focus, for every item in the lists it reads, hidden ones included, as a list does.
     The Schedule reads every list in the vault. Not when a list changes, as when Sync brings a
     change in, and not for a tab Obsidian restored at startup that hasn't been shown yet.
+  - **A list inside another note that is off the page when its tab gets focus (call),** as reading
+    view leaves one in a background tab or far down a long note, brings its items back when it
+    next comes on the page in that tab while the tab still has focus, as it does when it first
+    shows there.
   - **A hover preview (owner, 2026-11-14)** of a note that holds a list counts as opening that
     list: the list is shown, so its items come back, though the note isn't open in a tab.
   - **A list nobody opens,** while no Schedule is open either, keeps its items done in the file
@@ -340,7 +344,9 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
 - Two views of one list bringing the same item back: one writes, the other writes nothing and
   shows nothing; the list's undo history is cleared.
 - The Schedule and a list inside another note bring items back when opened and on focus, archived
-  items included, and write nothing when a list changes or for a restored tab not yet shown.
+  items included, and write nothing when a list changes or for a restored tab not yet shown. A list
+  inside another note that is off the page at focus brings them back once it is on the page in that
+  tab.
 - The "Back …" notice, and none for a line that won't come back; the repeat icon on a done row
   that will come back, and none on an ended or history row; a done item given a repeat.
 - Ticking several: repeating items tick, unrepeatable ones are skipped and counted.
