@@ -1,3 +1,5 @@
+import { Platform } from 'obsidian';
+import { floatCardPopover } from './card-float';
 import type { PrinceListView } from './list-view';
 
 /** The open card's row under its notes: its tags, then the tag, star, repeat, day and ⋯ buttons. */
@@ -13,11 +15,20 @@ export function revealCardTools(view: PrinceListView, then: () => void): void {
 }
 
 /**
- * Places `popover`, which hangs from the open card's buttons: above them, or below them where above
- * would reach past the top of the list, which can't be scrolled to. Then scrolls it into view, with the
- * buttons.
+ * Places `popover`, an element in the open card's buttons row, once the notes editor has laid out.
+ * On a phone it hangs from the buttons inside the card: above them, or below them where above would
+ * reach past the top of the list; then it's scrolled into view. Elsewhere it floats over the pane
+ * (`floatCardPopover`) and the list doesn't move.
  */
 export function placeCardPopover(view: PrinceListView, popover: HTMLElement): void {
+	if (Platform.isPhone) {
+		hangCardPopover(view, popover);
+		return;
+	}
+	afterNotesLayout(view, () => null, () => floatCardPopover(view, popover));
+}
+
+function hangCardPopover(view: PrinceListView, popover: HTMLElement): void {
 	afterNotesLayout(
 		view,
 		() => {
@@ -52,6 +63,7 @@ function inReadPhase(view: PrinceListView, read: () => void): void {
 	else read();
 }
 
-function toolsOf(view: PrinceListView): HTMLElement | null {
+/** The open card's buttons row, or null without an open card. */
+export function toolsOf(view: PrinceListView): HTMLElement | null {
 	return view.card?.el.querySelector<HTMLElement>(`.${CARD_TOOLS_CLASS}`) ?? null;
 }

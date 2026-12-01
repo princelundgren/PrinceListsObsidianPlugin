@@ -948,7 +948,7 @@ button.princelists-new-item.princelists-new-item-lifted {
 
 /* The card's row under its notes, at its end: the item's tags, then its buttons, which keep their
    places whatever tags it has. Tags that don't fit beside the buttons take their own line above
-   them. The tag and repeat popovers hang from it. */
+   them. The tag and repeat popovers open from it. */
 .princelists-card-tools {
 	position: relative;
 	display: flex;
@@ -1514,9 +1514,10 @@ button.princelists-selection-tag-remove {
 	background-color: var(--background-secondary);
 }
 
-/* The card's hang over its notes from its buttons, their end at the buttons' end, so opening one
-   moves nothing. Below the buttons instead where above would pass the top of the list. The repeat
-   popover's rows are wider than a tag's field, but never wider than the card. */
+/* The card's popovers hang over its notes from its buttons, their end at the buttons' end, so
+   opening one moves nothing. Below the buttons instead where above would pass the top of the list.
+   The repeat popover's rows are wider than a tag's field, but never wider than the card. A phone
+   keeps this; elsewhere they float (the rule below). */
 .princelists-tag-popover,
 .princelists-repeat-popover,
 .princelists-date-popover {
@@ -1524,6 +1525,21 @@ button.princelists-selection-tag-remove {
 	bottom: calc(100% + var(--size-2-2));
 	inset-inline-end: 0;
 	max-width: 100%;
+}
+
+/* Over the pane, where card-float.ts places them against the buttons, so the list never scrolls to
+   show them. Fixed, so the list's scroller doesn't clip them; Obsidian's pane still does. The margin
+   is their gap from the buttons above and below them, and from the pane's top and bottom. */
+.princelists-card-popover-floating {
+	position: fixed;
+	top: var(--princelists-card-popover-top, 0px);
+	bottom: auto;
+	left: var(--princelists-card-popover-left, 0px);
+	inset-inline-end: auto;
+	max-width: var(--princelists-card-popover-max-width, 100%);
+	max-height: var(--princelists-card-popover-max-height, none);
+	margin-block: var(--size-2-2);
+	overflow-y: auto;
 }
 
 .princelists-tag-popover.princelists-card-popover-below,
@@ -1534,11 +1550,9 @@ button.princelists-selection-tag-remove {
 	scroll-margin-bottom: calc(var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 }
 
-/* Clear of the floating "+" too. It stays over a desktop card, and hides on mobile while one is open. */
-.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-card-tools,
-.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-tag-popover.princelists-card-popover-below,
-.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-repeat-popover.princelists-card-popover-below,
-.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-date-popover.princelists-card-popover-below {
+/* Clear of the floating "+" too. It stays over a desktop card, and hides on mobile while one is open.
+   A floating popover keeps above the same margin. */
+.princelists-has-floating-add:not(.princelists-is-mobile) .princelists-card-tools {
 	scroll-margin-bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 }
 
