@@ -50,7 +50,8 @@ export function openDateSelector(view: PrinceListView): void {
 	view.datePopover = { el, controls, modal: null };
 	refreshDateSelector(view);
 	whenButtonOf(view)?.setAttr('aria-expanded', 'true');
-	controls.day.focus();
+	// Before it's placed it still hangs in the card, where focus would scroll the list to it.
+	controls.day.focus({ preventScroll: true });
 	placeCardPopover(view, el);
 }
 
