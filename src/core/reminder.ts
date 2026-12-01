@@ -11,6 +11,14 @@ export interface Reminder {
 /** The time a reminder with a date only counts at. */
 export const DEFAULT_REMINDER_TIME = '09:00';
 
+/** The hours the default reminder time can be: `00:00` to `23:00`. */
+export const REMINDER_TIMES: readonly string[] = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, '0')}:00`);
+
+/** `stored` when it is one of `REMINDER_TIMES`, else `DEFAULT_REMINDER_TIME`. */
+export function reminderTimeOf(stored: unknown): string {
+	return REMINDER_TIMES.find((time) => time === stored) ?? DEFAULT_REMINDER_TIME;
+}
+
 const MARK = '⏰';
 const REMINDER_FIELD = /^⏰️? *(\d{4}-\d{2}-\d{2})(?: (\d{2}):(\d{2}))?$/;
 

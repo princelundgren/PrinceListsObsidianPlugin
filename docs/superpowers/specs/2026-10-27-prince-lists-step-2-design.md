@@ -729,7 +729,7 @@ docs' way from 1.13 on). Each setting has a reason someone would change it, and 
 the plugin as it was before the page existed, except the Add button's, below, and "Tag strip"'s
 ([filtering by tag](2026-11-07-tag-filter-design.md), "The setting").
 
-- **Three headed sections on one page (owner, 2026-11-27):** Lists, Schedule and Appearance, each
+- **Four headed sections on one page (owner, 2026-11-27):** Lists, Schedule, Reminders and Appearance, each
   a `group` definition with a `heading`, in that order, holding the settings below. Obsidian has no
   tab bar for a plugin's settings, and one the plugin drew would be left out of Obsidian's settings
   search. Sub-pages (`type: 'page'`) were the other choice; the owner chose sections, which show
@@ -784,6 +784,15 @@ the plugin as it was before the page existed, except the Add button's, below, an
 - **Schedule in sidebar:** "Puts the Schedule back in the right sidebar if you closed it." Its
   alias is "Schedule tab". An "Add to sidebar" button that opens the Schedule as the ribbon icon
   does, so a closed tab is easy to get back. A button saves nothing.
+
+#### Reminders
+
+- **Default reminder time (owner, 2026-12-01):** "The time Add time starts at, and the time shown
+  for a reminder with only a date." A `dropdown` control with a value per hour, `00:00` to
+  `23:00`, each shown as `getLanguage()`'s clock writes it, saved as `HH:mm` in
+  `defaultReminderTime`, `09:00` by default. A stored value that is none of them is read as the
+  default, as the delay's is. A change redraws the rows and the Schedule through the look's
+  `Events` object, and again when Sync brings one. It writes nothing to any list.
 
 #### Appearance
 

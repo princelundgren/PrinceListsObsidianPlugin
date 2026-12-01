@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { tickLine, untickLine } from '../../src/core/item-line';
-import { moveWhen, reminderLabel, reminderOf, setReminder, type Reminder } from '../../src/core/reminder';
+import { moveWhen, reminderLabel, reminderOf, reminderTimeOf, setReminder, type Reminder } from '../../src/core/reminder';
 import { setStar, setTitleKeepingStar } from '../../src/core/star';
 import { addTag, removeTag } from '../../src/core/tag-edit';
 
@@ -75,4 +75,9 @@ describe('moveWhen', () => {
 		['- [ ] a ⏰ 2026-02-30 18:00 ⏳ 2026-12-04', '2026-12-10', '- [ ] a ⏰ 2026-02-30 18:00 ⏳ 2026-12-10'],
 		['- [ ] a ⏳ 2026-12-04', '2026-12-10', '- [ ] a ⏳ 2026-12-10'],
 	])('%s to %s', (line, day, moved) => expect(moveWhen(line, day)).toBe(moved));
+});
+
+describe('reminderTimeOf', () => {
+	test.each(['00:00', '09:00', '23:00'])('keeps %s', (time) => expect(reminderTimeOf(time)).toBe(time));
+	test.each([undefined, 9, '9:00', '09:30', '24:00'])('the default for %j', (stored) => expect(reminderTimeOf(stored)).toBe('09:00'));
 });

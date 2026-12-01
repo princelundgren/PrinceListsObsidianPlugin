@@ -836,7 +836,7 @@ back only what was typed and leaves the empty line, which can be deleted like an
 - **A row's right-click menu also does what the item's card does (owner, 2026-10-29),** so an item
   needn't be opened for it: Tick or Untick, Tag…, which opens the card with its tag popover
   **(owner, #448)**, Add star or Remove star, then Set date to today, Set date to tomorrow, Set
-  date…, and Remove date when it has one, then Repeat…, which opens the card with its repeat popover
+  date…, Remove date when it has one, and Remove time while its line has a `⏰`, then Repeat…, which opens the card with its repeat popover
   ([repeating items](2026-11-13-repeating-items-design.md), "Setting a repeat"). Each entry says
   what the item holds when the menu opens, and does just that: Tick on an item ticked meanwhile does
   nothing. This replaces keeping the star on the card alone **(owner, 2026-10-27)**.

@@ -4,7 +4,7 @@ import type { TrackedLine } from '../core/editing';
 import type { Line } from '../core/lines';
 import type { ItemBlock } from '../core/parse';
 import { setStar } from '../core/star';
-import { moveWhen } from '../core/reminder';
+import { moveWhen, reminderOf, setReminder } from '../core/reminder';
 import { dayAfter, dayOf } from '../core/when';
 import { openCard } from './card';
 import { openRepeatPopover } from './card-repeat';
@@ -34,6 +34,7 @@ export function itemQuickMenu(view: PrinceListView, item: ItemBlock, row: HTMLEl
 	menu.addItem((entry) => entry.setTitle('Set date to tomorrow').setIcon('calendar-plus').onClick(setDay(() => dayAfter(new Date()))));
 	menu.addItem((entry) => entry.setTitle('Set date…').setIcon('calendar').onClick(atLine(anchor, (line) => pickDate(view, line))));
 	if (when !== null) menu.addItem((entry) => entry.setTitle('Remove date').setIcon('calendar-x').onClick(atLine(anchor, (line) => queueRemoveWhen(view, line))));
+	if (reminderOf((view.lines()[item.titleLine] as Line).text) !== null) menu.addItem((entry) => entry.setTitle('Remove time').setIcon('bell-off').onClick(atLine(anchor, (line) => queueLineEdit(view, line, (text) => setReminder(text, null)))));
 	menu.addItem((entry) => entry.setTitle('Repeat…').setIcon('repeat').onClick(atLine(anchor, (line) => repeatPopover(view, line))));
 	menu.addSeparator();
 }

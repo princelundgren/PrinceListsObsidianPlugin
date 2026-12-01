@@ -5,7 +5,7 @@ import { countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupT
 import { changeMessage, groupEntries, placesBelow, type EntryGroup, type GroupChange, type GroupEntry, type PlacesBelow } from '../core/group-menu';
 import { removeWhen } from '../core/repeat-line';
 import { setStar } from '../core/star';
-import { moveWhen } from '../core/reminder';
+import { moveWhen, setReminder } from '../core/reminder';
 import { dayAfter, dayOf } from '../core/when';
 import { contentStartLine } from '../obsidian/marker';
 import { addItem } from './add-button';
@@ -95,6 +95,7 @@ const PARTS: Record<GroupEntry, string> = {
 	tomorrow: 'date',
 	pickDate: 'date',
 	removeDate: 'date',
+	removeTime: 'date',
 	newItem: 'new',
 	newHeading: 'new',
 	duplicate: 'new',
@@ -112,6 +113,7 @@ const ENTRY_LOOKS: Record<Exclude<GroupEntry, 'delete'>, { title: string; icon: 
 	tomorrow: { title: 'Set date to tomorrow', icon: 'calendar-plus' },
 	pickDate: { title: 'Set date…', icon: 'calendar' },
 	removeDate: { title: 'Remove date', icon: 'calendar-x' },
+	removeTime: { title: 'Remove time', icon: 'bell-off' },
 	newItem: { title: 'New item below', icon: 'list-plus' },
 	newHeading: { title: 'New heading below', icon: 'heading' },
 	duplicate: { title: 'Duplicate', icon: 'copy' },
@@ -135,6 +137,8 @@ function act(view: PrinceListView, entry: Exclude<GroupEntry, 'delete' | 'tag' |
 			return new DateModal(view.app, (day) => changeSelection(view, 'setDate', lineEdit((line) => moveWhen(line, day)))).open();
 		case 'removeDate':
 			return changeSelection(view, 'removeDate', lineEdit((line) => removeWhen(line).line));
+		case 'removeTime':
+			return changeSelection(view, 'removeTime', lineEdit((line) => setReminder(line, null)));
 		case 'newItem':
 			return addBelowSelection(view, (places) => addItem(view, places.item));
 		case 'newHeading':
