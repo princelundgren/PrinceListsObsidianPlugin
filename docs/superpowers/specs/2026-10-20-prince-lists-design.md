@@ -165,8 +165,8 @@ These are wanted later, roughly in this order. The file format already leaves ro
 - **Reminders.** The only notification the API offers is the in-app `Notice`, and plugin code runs
   only while Obsidian is open. Nothing can fire an alert at a set time while Obsidian is closed,
   least of all on the phone.
-  - A calendar is to raise them instead: PrinceLists will keep the items you mark in a calendar
-    of its own ([calendar reminders](2026-12-01-calendar-reminders-design.md),
+  - A calendar is to raise them instead: PrinceLists will keep the items with a date in a
+    calendar of its own ([calendar reminders](2026-12-01-calendar-reminders-design.md),
     approved, not built yet, **owner, 2026-12-01**).
 - **Home-screen widgets and system-wide quick entry.** The API has nothing for either.
   - **Obsidian's app now has some of this itself,** as app features, not plugin APIs. They're on

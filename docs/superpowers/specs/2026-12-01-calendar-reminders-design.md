@@ -9,7 +9,7 @@ An item's date shows in the Schedule, but nothing tells you when the day comes u
 Obsidian and look (#321). Obsidian gives plugins no system notification that works while
 Obsidian is closed, and none at all on a phone, so the [step one design](2026-10-20-prince-lists-design.md)
 left reminders out of scope. A calendar can raise the alert instead. PrinceLists puts the items
-you ask to be reminded of into a calendar of their own, and your calendar app alerts you on every
+with a date into a calendar of their own, and your calendar app alerts you on every
 device, with Obsidian closed **(owner, 2026-12-01)**. It's for everyone who installs PrinceLists,
 not only the maintainer **(owner, 2026-11-27)**.
 
@@ -20,13 +20,16 @@ and icons, no `:has()`, and nothing from Node.js or Electron.
 
 ## At a glance
 
-- **Opt-in for each item (owner).** A bell in the open card sets a reminder. An item without one
-  never reaches the calendar, whatever its date.
-- **A reminder has its own date and time (owner),** written in the line as `⏰ 2026-12-04 09:00`,
-  the format of the [Reminder plugin](https://github.com/uphy/obsidian-reminder). It starts at the
-  item's When and the default hour, and can be moved, such as to the evening before.
-- **The reminder's time works without the calendar (owner).** The bell, the time on rows and the
-  Schedule's order by time work whether or not the calendar is turned on; turning it on only adds
+- **Every item with a date alerts on it (owner, 2026-12-01),** at the morning hour set in
+  Settings. An item without a date or a `⏰` never reaches the calendar. Each item alerts on its
+  own, so ten items on one day give ten alerts at that hour **(call)**. This replaces opting in
+  item by item.
+- **"Add time" gives an item's alert a time of its own (owner, 2026-12-01),** in the item's date
+  selector, as Things' When popover adds a reminder. It's written in the line as
+  `⏰ 2026-12-04 18:00`, the item's date and the time, in the format of the
+  [Reminder plugin](https://github.com/uphy/obsidian-reminder) **(owner)**.
+- **The reminder's time works without the calendar (owner).** Adding a time, the time on rows and
+  the Schedule's order by time work whether or not the calendar is turned on; turning it on only adds
   the alerts. That answers most of #322; "Reminder times elsewhere" says what it leaves.
 - **CalDAV calendars at launch (owner):** iCloud, Fastmail, Nextcloud and other servers that speak
   CalDAV, signed in with an app password. Google and Outlook later; the calendar code sits behind
@@ -34,7 +37,7 @@ and icons, no `:has()`, and nothing from Node.js or Electron.
 - **Built into PrinceLists, off until turned on (owner).** Someone who never turns the calendar on
   gets no network requests.
 - **The list is the truth; the calendar is a copy (owner).** PrinceLists owns one calendar per
-  vault and keeps it in step with the vault's `⏰` lines, in one direction. An event edited or
+  vault and keeps it in step with the vault's dated items, in one direction. An event edited or
   deleted in the calendar app is put back as the list says when its item next changes, or at once
   with "Send all reminders again" **(owner, 2026-12-01)**.
 - **It catches up when Obsidian opens, and covers every edge case (owner).** Each device sends only
@@ -46,12 +49,12 @@ and icons, no `:has()`, and nothing from Node.js or Electron.
 **How alerts reach the user:**
 
 1. **Built into PrinceLists, off until turned on (chosen, owner).** One plugin to install, release
-   and keep listed, and the bell and the calendar ship together. The plugin now has network code,
+   and keep listed, and reminder times and the calendar ship together. The plugin now has network code,
    which the README discloses and which stays silent unless the user turns it on.
 2. **A companion plugin.** PrinceLists would only write `⏰`, and a second plugin would talk to the
    calendar. PrinceLists would stay free of network code, but there would be two listings,
-   releases and reviews to keep up, the list parsing would be shared or copied, and a bell that
-   does nothing without the other plugin is confusing. Rejected for the upkeep.
+   releases and reviews to keep up, the list parsing would be shared or copied, and an "Add time"
+   that does nothing without the other plugin is confusing. Rejected for the upkeep.
 3. **Only write `⏰` and leave alerts to the Reminder plugin.** That plugin notifies only on desktop
    (its README: mobile system notification isn't available). Rejected: the phone, the main place
    an alert matters, would get nothing.
@@ -95,9 +98,9 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 
 - **Format (owner):** `⏰ YYYY-MM-DD HH:mm`, 24-hour, local time, with the optional U+FE0F after `⏰`
   that every Tasks field accepts. A date with no time (`⏰ 2026-12-04`) reminds at the default hour
-  **(call)**; PrinceLists writes a time whenever it sets one. A `⏰` whose date or time doesn't
-  exist (`2026-02-30`, `25:99`) is no reminder: the card shows no time for it and the check sends
-  nothing **(call)**.
+  **(call)**; PrinceLists always writes a time. A `⏰` whose date or time doesn't exist
+  (`2026-02-30`, `25:99`) is no time of its own: the card shows no time for it, and the item alerts
+  as one with only a date, or not at all without a When **(call)**.
 - **Where it goes (call):** after the title, its `🔚` and its `✔` marks, at the start of the
   trailing fields:
   `- [x] Water 🔚 3x ✔ 2026-12-01 08:10 ⏰ 2026-12-02 09:00 🔁 every day ⏳ 2026-12-02`.
@@ -109,8 +112,8 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     and due date" on, and only when nothing stands between `⏰` and the `📅` after it. Keeping Tasks
     readable comes first, so the Reminder plugin reads PrinceLists' `⏰` only on lines like that.
 - **A hand-written `⏰` elsewhere in the trailing fields** is still read as the reminder, and stays
-  where it is until the bell changes it, which writes it in its place **(call)**. Tasks may then
-  read less of that line than PrinceLists does; that's the line as the person wrote it.
+  where it is until a change of its date or time rewrites it in its place **(call)**. Tasks may
+  then read less of that line than PrinceLists does; that's the line as the person wrote it.
 - **Parsing:** `src/core` learns the field. The title shown in rows, cards and the Schedule leaves
   it out, and an edit that changes it replaces only that field. Every byte elsewhere in the line
   stays (AGENTS.md, "Never rewrite a list file").
@@ -118,45 +121,56 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 
 ## Setting it
 
-- **The bell** is in the open card, always **(owner)**: Obsidian's Lucide `bell` through `setIcon`,
-  right after the When in the card's button row, whose order the step two design gives
-  **(call; the row is the owner's, so the plan confirms the place with the owner)**. It sets a date
-  and a time, starting at the When (or today) and the default hour. Like the When, it's an input
-  the user taps, since neither phone opens a picker from code (the select-several design, "Set
-  date…"). Clearing it removes the field. In a list from outside the vault, which a desktop can
-  open (the step one design), the bell still sets the field, and the card says reminders from such
-  a list don't reach the calendar **(call)**: its path is a full path on the computer, which would
-  go into every event, and no vault event follows it.
-- **On the row and in the Schedule,** an item with a reminder shows the bell icon and its time after
-  the date label, such as `Thu 4 Dec 🔔 09:00`, where `🔔` stands for the Lucide `bell` icon
-  **(owner)**. A reminder on another day than the
-  When shows its day too, `Thu 4 Dec 🔔 Wed 18:00`, and on the row an item with no When shows the
-  reminder alone, `🔔 Wed 18:00` **(call)**. The time is formatted with `Intl.DateTimeFormat` in the language
+- **The date selector (owner, 2026-12-01).** Tapping the When in the open card opens a small
+  popover of PrinceLists', as the repeat button does, instead of the platform's date picker
+  straight away. It holds:
+  - the date, an `<input type="date">` that opens the platform's picker when tapped, since neither
+    phone opens a picker from code (the select-several design, "Set date…");
+  - "Add time" with the `bell` icon, once the item has a date. It writes `⏰` with the item's date
+    and the default hour, and becomes the bell, an `<input type="time">` showing that time, and an
+    × that removes the field **(call)**;
+  - "Remove date", which also removes the time.
+
+  Each change writes at once, as the When does now **(call)**. This replaces the When opening the
+  platform's picker directly (the step two design, owner, 2026-10-27); the picker's own Clear still
+  removes the When.
+- **The item's menu (owner, 2026-12-01):** "Set date…" opens the card with the date selector, and
+  "Remove time" follows "Remove date" while the item has a `⏰`. **A selection's menu** gains
+  "Remove time" while any selected item has one, and sets no times **(owner, 2026-12-01)**.
+- **A list from outside the vault,** which a desktop can open (the step one design): the selector
+  still sets the field, and while the calendar is on, the card of an item with a date says such a
+  list's items don't reach the calendar **(call)**: its path is a full path on the computer, which
+  would go into every event, and no vault event follows it.
+- **On the row and in the Schedule,** an item with a `⏰` shows the bell icon and its time after
+  the date label, such as `Thu 4 Dec 🔔 18:00`, where `🔔` stands for the Lucide `bell` icon
+  **(owner)**; the card's When shows them the same way **(call)**. A hand-written `⏰` on another day
+  than the When shows its day too, `Thu 4 Dec 🔔 Wed 18:00`, and on a row an item with no When shows
+  it alone, `🔔 Wed 18:00` **(call)**: the line as written is what alerts. The time is formatted
+  with `Intl.DateTimeFormat` and `{ hour: 'numeric', minute: '2-digit' }` in the language
   PrinceLists' date labels already use (`getLanguage()`), so it follows that language's clock, not
-  the device's 12- or 24-hour switch **(call)**.
+  the device's 12- or 24-hour switch: `18:00` in German, `6:00 PM` in English **(call)**.
 - **The Schedule sorts a day's items by their reminder's time (owner).** Within a day, or within a
-  list's group when the Schedule groups by list, items whose reminder is that day come first, by
+  list's group when the Schedule groups by list, items with a `⏰` on that day come first, by its
   time; the rest follow in their present order **(call)**. The Schedule still places items by their
   When; an item with a `⏰` and no When isn't in it **(call)**.
-- **A reminder in the past** is written, and the card says it won't alert; with the calendar off,
-  the card says no reminder alerts until the calendar is turned on **(call)**.
-- **Changing the When moves the reminder by the same number of days, keeping its time of day
-  (call),** from the card, the item's menu or a selection, so a reminder never stays behind on the
-  old day. Removing the When keeps the `⏰`, and giving a When to an item that had none leaves its
-  `⏰` where it is.
+- **A time in the past** is written, and the card says it won't alert; with the calendar off, a
+  card with a `⏰` says it alerts only once the calendar is turned on **(call)**.
+- **Changing the When puts the `⏰` on the new date, keeping its time (owner, 2026-12-01),** from
+  the card, the item's menu or a selection. Removing the When removes the `⏰` too
+  **(owner, 2026-12-01)**.
 - **Repeating items:** when an item comes back (the
-  [repeating items design](2026-11-13-repeating-items-design.md), "Coming back"), its `⏰` keeps
-  its distance in days from the anchor date it came back on, and its time of day. A line that had
-  no anchor date gets its `⏰` on the day it comes back, at its own time **(call)**. That write is
-  the one the coming back already makes.
+  [repeating items design](2026-11-13-repeating-items-design.md), "Coming back"), its `⏰` goes to
+  the When it comes back with, keeping its time; on a line with no `⏳`, it moves by as many days
+  as the line's other dates **(call)**. That write is the one the coming back already makes.
 - **The next repeat's reminder goes out while the item is still ticked (call).** An item comes back
   only when a list is shown on or after its next date, so a reminder that waited for that write
   would almost never alert with Obsidian closed. The check reads each line "Coming back" would
-  bring back as asking for one reminder: the `⏰` it would get by coming back on its next date,
-  worked out with the same date logic from the line's text alone, without writing the file. Every
-  device reads the same line the same way, whatever its date, and the line goes on asking for that
-  one event until it comes back, which writes it. When it comes back on its next date, its own `⏰`
-  asks for the same time, and the event is updated, not doubled.
+  bring back as asking for one reminder: the alert it would ask for once back on its next date, at
+  the time of the `⏰` it would get or else the default hour, worked out with the same date logic
+  from the line's text alone, without writing the file. Every device reads the same line the same
+  way, whatever its date, and the line goes on asking for that one event until it comes back,
+  which writes it. When it comes back on its next date, its own line asks for the same time, and
+  the event is updated, not doubled.
 - **A repeating item alerts once per repeat (call).** Once its next date comes, the item is due
   again and alerts like any open item: once. The repeat after that is asked for when it's ticked
   again, so a daily item that stays unticked alerts on its next day and not on the days after. An
@@ -173,20 +187,20 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 
 ## The calendar
 
-- **Settings, in a "Reminders" section:** the default hour (09:00, **call**), which the bell uses
-  with or without the calendar; a toggle for the calendar, off by default; the server (iCloud's
-  `https://caldav.icloud.com/` filled in, editable, `https://` only, since the password goes in
-  every request); the user name; the password through the settings' secret control
-  (`SettingSecretControl`, since 1.13.2, which this repo's declarative settings use; below
-  `minAppVersion` 1.15.0); and a button that signs in and finds or creates the calendar, which
-  does nothing while the toggle is off.
+- **Settings, in a "Reminders" section:** the default hour (09:00, **call**), at which an item with a
+  date and no time of its own alerts, and which "Add time" starts at; a toggle for the calendar,
+  off by default; the server (iCloud's `https://caldav.icloud.com/` filled in, editable,
+  `https://` only, since the password goes in every request); the user name; the password through
+  the settings' secret control (`SettingSecretControl`, since 1.13.2, which this repo's declarative
+  settings use; below `minAppVersion` 1.15.0); and a button that signs in and finds or creates the
+  calendar, which does nothing while the toggle is off.
 - **Where they're kept (call):** the default hour in `data.json`, as the other settings are, since
-  it shapes what the bell writes. The toggle, the server, the user name, the chosen calendar and the name the secret
-  control stores for the password (`obsidian.d.ts`: it persists the secret's key, not the secret)
-  are kept on each device with `app.saveLocalStorage` (1.8.7, per vault), through the controls'
-  `getControlValue` and `setControlValue`: each device signs in on its own, so turning the calendar
-  on or off on one device never turns it on or off on another, and the user name, often an email
-  address, stays out of the vault.
+  every device should alert at the same hour. The toggle, the server, the user name, the chosen
+  calendar and the name the secret control stores for the password (`obsidian.d.ts`: it persists
+  the secret's key, not the secret) are kept on each device with `app.saveLocalStorage` (1.8.7, per
+  vault), through the controls' `getControlValue` and `setControlValue`: each device signs in on its
+  own, so turning the calendar on or off on one device never turns it on or off on another, and the
+  user name, often an email address, stays out of the vault.
 - **The password never goes in `data.json` (owner).** `data.json` lives in the vault and syncs and
   backs up with it. Obsidian's guide "Store secrets" says the secret store is "local storage, keyed
   to the specific vault", so each device signs in once. The guide also says secrets are shared
@@ -202,18 +216,19 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   name can be renamed in any calendar app. The random id also goes into every event's ID.
 - **Each device finds the calendar at sign-in (call).** Sign-in lists the account's `princelists-`
   calendars by display name, and the user picks one or creates a new one; creating one when one
-  exists asks first. Two devices signing in at the same moment can still make two calendars (edge 28).
+  exists asks first. Two devices signing in at the same moment can still make two calendars
+  (edge 29).
 - **Events, not to-dos (call).** A to-do (`VTODO`) lands in an app's task list or nowhere,
   depending on the app; the alert the user asked for is an event's.
 
 ### An event
 
-- **Its parts:** a timed event at the `⏰` time, 15 minutes long, transparent (`TRANSP:TRANSPARENT`,
-  so it never shows the user as busy), with one display alarm at its start whose description is
-  the summary, as RFC 5545 requires one **(call)**. The summary is the item's title, without its star, as plain text,
-  or "Untitled item" when it has none. The description holds an `obsidian://` link to the list,
-  which names the vault as the sending device knows it; a renamed vault's links show the old name
-  until their items change **(call)**.
+- **Its parts:** a timed event at the alert's time, 15 minutes long, transparent
+  (`TRANSP:TRANSPARENT`, so it never shows the user as busy), with one display alarm at its start
+  whose description is the summary, as RFC 5545 requires one **(call)**. The summary is the item's
+  title, without its star, as plain text, or "Untitled item" when it has none. The description
+  holds an `obsidian://` link to the list, which names the vault as the sending device knows it; a
+  renamed vault's links show the old name until their items change **(call)**.
 - **Floating time (call):** the event carries no time zone, so 09:00 is 09:00 wherever the device
   is, and a laptop and a phone in different zones write the same event.
 - **Its ID (call):** `pl1-` and a SHA-256 hash (Web Crypto, which works on mobile) of the
@@ -230,9 +245,10 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   and the trigger of its own alarm, which has a fixed `UID` (RFC 9074). It compares them by value:
   the start as a local date and time, the trigger as a duration. Every comparison, against the
   record, at first sign-in and in "Send all reminders again" as much as against an event read
-  back, takes only the day of a date-only `⏰`, so devices with different default hours leave each
-  other's event as it is. An update keeps everything else a
-  calendar app added, such as an alarm of the user's own. When an update moves the start or the
+  back, takes only the day of an alert at the default hour, so devices with different default hours
+  leave each other's event as it is. The record notes which alerts were at the default hour, so
+  "Add time" at that same hour still counts as a change **(call)**. An update keeps everything else
+  a calendar app added, such as an alarm of the user's own. When an update moves the start or the
   trigger, it also drops the alarm's `ACKNOWLEDGED` and any snooze alarm related to it, so the
   moved reminder alerts once, at its new time.
 
@@ -248,6 +264,9 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   that leaves any event in doubt counts as failed. This runs only after a failure and stops at the
   first success; it isn't a periodic scan. A 401 or a deleted calendar doesn't retry (edges 18
   and 19).
+- **Many events at once:** turning the calendar on sends a create for every dated item, one request
+  at a time. A 429 or 503 ends the check into the retries, waiting longer when its `Retry-After`
+  asks for it **(call)**; the record holds what was sent, so the next check goes on from there.
 - **Writes:** a create carries `If-None-Match: *`; a 412 means the event exists, and the create
   becomes an update. An update reads the event (a `GET` of its `.ics`), changes PrinceLists' parts,
   and writes it back with `If-Match`; a 412 means the event changed since it was read, by another
@@ -279,10 +298,11 @@ asks for now, compares it with the record, and sends only the difference: a crea
 that's new, an update for one that changed, a delete for one the file no longer asks for. When
 the file asks for what the record holds, the check sends nothing.
 
-- **What a file asks for:** an event for every open item with a valid `⏰`, and for every line
-  "Coming back" would bring back, its next reminder, from the vault's lists only. An item that
-  doesn't repeat stops asking when it's ticked or archived; any item stops when it's deleted or
-  moved, or its list stops being a list.
+- **What a file asks for:** an event for every open item with a valid `⏰`, at its time (or the
+  default hour for a date alone), or else with a When, on its day at the default hour; and for
+  every line "Coming back" would bring back, its next reminder, from the vault's lists only. An
+  item that doesn't repeat stops asking when it's ticked or archived; any item stops when it's
+  deleted or moved, or its list stops being a list.
 - **Past reminders (call):** a create is skipped for a reminder more than two days past by this
   device's clock; one just past is sent, so a device in a later time zone still alerts. An event
   already in the record stays and follows its item. A device that has no record of an event never
@@ -326,6 +346,7 @@ the file asks for what the record holds, the check sends nothing.
 | Anything changed while Obsidian was closed or the calendar was off | `onLayoutReady`, or the calendar turned on | every list in the vault and in the record; a file the metadata cache hasn't indexed yet waits for its `changed` |
 | A phone app coming back from the background, or a desktop window restored | the page's `visibilitychange` with `visibilityState` `visible`, through `registerDomEvent` | every list, as at start |
 | Another calendar chosen at sign-in | the setting | a first sign-in to that calendar |
+| The default hour changed in Settings | the setting | every list, as edge 24 says |
 
 - **No timer (owner asked; call).** Every change either fires one of the events above or happens
   while Obsidian is closed, which the start check covers. A periodic scan would add network use and
@@ -354,7 +375,7 @@ Each one gets a test in the plan.
    the calendar, and alerts once.
 9. **A repeating item comes back:** its `⏰` moves with it; on its next date that's the event
    already sent, and later it's an update.
-10. **The When moves:** the `⏰` moves by the same number of days, and the event follows.
+10. **The When moves:** the `⏰` moves to the new date, and the event follows.
 11. **Ticked on A, B starts with an older copy:** B's copy asks for what B's record holds, so B
     sends nothing; when Sync brings A's copy, B's delete finds the event already gone.
 12. **A list deleted on A while B is closed, or a new list made on A before Sync brings it to B:** B
@@ -387,41 +408,46 @@ Each one gets a test in the plan.
     record.
 22. **An alert dismissed or snoozed:** the calendar app writes into the event, and the next update
     keeps what it wrote, unless that update moves the reminder (An event).
-23. **Two devices with different default hours:** a date-only `⏰` is sent at the default hour of the
-    device that sends it first; another device's update finds the same day and leaves the time.
-24. **Turning the calendar off:** PrinceLists offers to delete its calendar, and that request runs
+23. **Two devices with different default hours,** while Sync brings the setting: an alert at the
+    default hour is sent at the hour of the device that sends it first; another device's update
+    finds the same day and leaves the time.
+24. **The default hour changes:** the device where it's changed checks every list, and moves each
+    event its record holds at the default hour to the new hour, comparing their times in full this
+    once **(call)**; other devices leave them, by edge case 23.
+25. **Turning the calendar off:** PrinceLists offers to delete its calendar, and that request runs
     before the toggle takes effect; after it, no request is made. If the delete fails, the toggle
     stays on and a notice says so, so the user can try again or turn it off keeping the calendar.
     The offer says the calendar is
     this vault's on every device, and that declining keeps it, its events going on alerting, ticked
     items included, which is accepted **(call)**. Turning it on again checks every list against the
     record kept meanwhile.
-25. **PrinceLists turned off or uninstalled with the calendar on:** it can't tell this from Obsidian
+26. **PrinceLists turned off or uninstalled with the calendar on:** it can't tell this from Obsidian
     quitting, so the calendar stays and its events go on alerting. Accepted **(call)**: the README
     says to turn the calendar off first.
-26. **A sync conflict copy,** such as Syncthing's `.sync-conflict-` files or iCloud's "Groceries 2":
+27. **A sync conflict copy,** such as Syncthing's `.sync-conflict-` files or iCloud's "Groceries 2":
     a list like any other, so its reminders alert twice until the user removes the copy. Accepted
     **(call)**: the conflict is the user's to settle, and PrinceLists can't know which copy is right.
-27. **A hand-written `⏰` after the Tasks fields:** read as the reminder, and left where it is.
-28. **Two devices turn the calendar on:** the second finds the first's calendar at sign-in.
+28. **A hand-written `⏰` after the Tasks fields:** read as the reminder, and left where it is.
+29. **Two devices turn the calendar on:** the second finds the first's calendar at sign-in.
     **Accepted (call):** signing in on both at the same moment can make two calendars, whose
     reminders alert twice.
-29. **Two plugin versions:** the `pl1-` ID cuts the title the same way in both (An event), so they
+30. **Two plugin versions:** the `pl1-` ID cuts the title the same way in both (An event), so they
     write the same events.
-30. **A repeating item ticked through the Tasks plugin:** Tasks reads `⏰` as part of the description,
+31. **A repeating item ticked through the Tasks plugin:** Tasks reads `⏰` as part of the description,
     so the next line it writes keeps the old, past `⏰`, and that repeat doesn't alert. Accepted
-    **(call)**: the README's Good to know says to tick repeating items that have a reminder in
+    **(call)**: the README's Good to know says to tick repeating items that have a time in
     PrinceLists.
-31. **A list from outside the vault:** asks for nothing, and its card says so.
-32. **A title with commas, semicolons, line breaks or emoji:** escaped and folded by ical.js.
+32. **A list from outside the vault:** asks for nothing, and its card says so.
+33. **A title with commas, semicolons, line breaks or emoji:** escaped and folded by ical.js.
 
 ## Privacy and security
 
 - **The network use this design agrees to (owner, 2026-12-01; as agreed in #321):** while the
   calendar is turned on, PrinceLists talks to the CalDAV server the user entered and the hosts it
   names for that account, and sends:
-  - for each item with a reminder: its title, its reminder's time and a link to its list, which
-    names the vault and the list's path;
+  - for each item that alerts (every open item with a date or a `⏰`, and a ticked repeating
+    item's next repeat): its title, its alert's time and a link to its list, which names the vault
+    and the list's path;
   - the vault's name, in the calendar's name;
   - only if risk 2 or 4 fails on floating time: the device's time zone, on the calendar.
 
@@ -432,17 +458,23 @@ Each one gets a test in the plan.
 - **Docs the build changes:**
   - the README: its "Private" line, the network disclosure, that the alerts need a calendar
     account (the developer policies' "Disclosures"), and "turn the calendar off before turning
-    PrinceLists off" and "tick repeating items with a reminder in PrinceLists" in Good to know;
+    PrinceLists off" and "tick repeating items with a time in PrinceLists" in Good to know;
   - `SECURITY.md`: "it makes no network requests", and its scope gains the stored password and
     the CalDAV traffic;
   - AGENTS.md's list of runtime dependencies;
-  - the step one design's "At a glance", reminders and privacy passages;
-  - the step two design: the card's buttons, which gain the bell; the order of fields on a line,
-    which gains `⏰`; the Schedule's order within a group, which now sorts by reminder time; and
-    Find, which matches `⏰` as written;
-  - the repeating items design's "Coming back" and the select-several design's date actions, which
-    move `⏰`, and the repeating items design's "The order on a line with everything", which gains
-    `⏰` between the `✔` marks and the Tasks fields.
+  - the step one design's "At a glance", reminders and privacy passages; its "Editing", where the
+    date selector sets the When; its clicks outside a popover, which the date selector joins; and
+    its "Item actions", whose menu gains "Remove time" and whose "Set date…" opens the date
+    selector;
+  - the select-several design's menu, which gains "Remove time", and its date actions, which move
+    or remove `⏰`;
+  - the step two design: the card's When, which opens the date selector, and the picker's Clear,
+    which the selector's "Remove date" joins; the order of fields on a line, which gains `⏰`; the
+    Schedule's order within a group, which now sorts by reminder time; and Find, which matches `⏰`
+    as written;
+  - the repeating items design's "Coming back", which moves `⏰`; "Setting a repeat", where "Remove
+    time" comes between Remove date and "Repeat…"; and "The order on a line with everything", which
+    gains `⏰` between the `✔` marks and the Tasks fields.
 
 ## Non-goals
 
@@ -457,7 +489,7 @@ Each one gets a test in the plan.
 A duplicate alert, a missing alert for a reminder the vault holds, an alert for an item ticked on a
 device that reaches the calendar, the password in the vault, or any request while the calendar is
 off. Any of these is a failure even if the rest works, apart from the cases the edge cases accept:
-16, 17, 21, 24, 25, 26, 28 and 30, and the failures a notice reports: a rejected password (18), a
+16, 17, 21, 25, 26, 27, 29 and 31, and the failures a notice reports: a rejected password (18), a
 deleted calendar (19) and a refused event (Requests).
 
 ## Risks to check before building
@@ -473,7 +505,8 @@ deleted calendar (19) and a refused event (Requests).
    - whether a build with tsdav bundled (its `debug` reads `localStorage`, and `xml-js`'s `sax`
      asks for Node's `stream`) passes `npm run lint` and the directory's scanner, and loads on both
      phones;
-   - the bell's date and time input on both phones.
+   - the date selector on both phones: its date input opening the platform's picker from inside
+     the popover, the popover staying open while the picker shows, and its time input.
 2. **iCloud's storage:** whether it keeps a floating-time event and alerts at local time on the
    phone, and whether Apple's apps keep the alarm's `UID` when the user dismisses or snoozes it.
 3. **Changes written outside Obsidian:** whether iCloud Drive or Syncthing changes reach the
@@ -485,9 +518,12 @@ deleted calendar (19) and a refused event (Requests).
    and AGENTS.md forbids `String.prototype.normalize` in `src/`, so two forms would give two sets
    of events that never delete each other's.
 
-**The plan starts with these checks, before any other task (call).** The builder prepares each;
-risk 1 runs on an iPhone and the emulator, and risk 4 on a Nextcloud the builder runs locally and
-on Fastmail where an account is at hand.
+**The risk checks come first, before any task that depends on them (call).** The tasks that touch
+neither the network nor a phone's picker (reading and showing `⏰`, the Schedule's order, moving it
+with the When, the default hour and "Remove time") may be built beside them; the date selector
+waits for risk 1's results on it. The builder prepares each check; risk 1 runs on an iPhone and the
+emulator, and risk 4 on a Nextcloud the builder runs locally and on Fastmail where an account is at
+hand.
 
 - **Risk 1 fails for tsdav:** CalDAV is written by hand over `requestUrl`. **Fails for
   `requestUrl` itself on a phone, or it forwards the password across hosts or over `http://`:** the
@@ -505,6 +541,6 @@ on Fastmail where an account is at hand.
 
 ## Left to the builder
 
-The date and time input's layout, the notices' wording, the record's format, and how the code
+The date selector's layout, the notices' wording, the record's format, and how the code
 splits across `src/core`, `src/obsidian` and `src/view`, with the parsing, the ID, what a file asks
 for and the difference a check sends in `src/core` and unit-tested.
