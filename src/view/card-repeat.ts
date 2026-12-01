@@ -13,7 +13,7 @@ const POPOVER_CLASS = 'princelists-repeat-popover';
 const FORM_CLASS = 'princelists-repeat-form';
 const IN_MODAL_CLASS = 'princelists-repeat-in-modal';
 
-/** Adds the card's `Repeat` button to `buttons`; call it after the star and before the date picker. */
+/** Adds the card's `Repeat` button to `buttons`; call it after the star and before the When, which opens the date selector. */
 export function buildRepeatButton(buttons: HTMLElement): void {
 	const button = buttons.createEl('button', { cls: REPEAT_BUTTON_CLASS, attr: { 'aria-label': 'Repeat', 'aria-expanded': 'false' } });
 	setIcon(button, 'repeat');

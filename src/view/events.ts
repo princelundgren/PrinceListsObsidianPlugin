@@ -7,7 +7,6 @@ import { cardTagsClick } from './card-tags';
 import { toggleCardStar } from './card-star';
 import { CARD_TOOLS_CLASS } from './card-tools';
 import { dateSelectorClick } from './date-selector';
-import { whenClick, WHEN_INPUT_CLASS } from './card-when';
 import { COLLAPSE_CLASS } from './collapse';
 import { targetOf } from './dom';
 import { focusListTitleEnd, TITLE_ROW_CLASS } from './fields';
@@ -102,10 +101,6 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 	if (stripClick(view, target)) return;
 	if (handleLinkClick(view.app, view.sourcePath, evt, target)) return;
 	if (onSelectClick(view, evt, target)) return;
-	if (target.instanceOf(HTMLInputElement) && target.hasClass(WHEN_INPUT_CLASS)) {
-		whenClick(target);
-		return;
-	}
 	// The room the card's hidden format bar keeps is part of its notes.
 	if (target.hasClass(FORMAT_BAR_CLASS) && view.card?.el.contains(target) && !view.card.editor?.hasFocus) {
 		focusCardNotesEnd(view);
@@ -191,7 +186,7 @@ function keepFocusBesideTitle(evt: MouseEvent): void {
 
 // Leaving the notes draws the caret's line as it reads, a link as its label, so a press on the card's
 // buttons that took focus could pull them from under the pointer before the click. The notes keep
-// focus through the click. A phone's tap lowers the keyboard for the date picker.
+// focus through the click. A phone's tap lowers the keyboard for the date selector.
 function keepNotesFocused(view: PrinceListView, evt: MouseEvent): void {
 	if (Platform.isMobile || !view.card?.editor?.hasFocus) return;
 	if (targetOf(evt)?.closest(`.${CARD_TOOLS_CLASS}`)) evt.preventDefault();

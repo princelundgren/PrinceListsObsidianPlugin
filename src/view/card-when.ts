@@ -5,8 +5,6 @@ import type { Card } from './card';
 import { newLabelId } from './dom';
 import { addReminder, fillWhen } from './row-marks';
 
-/** The date selector's date input. */
-export const WHEN_INPUT_CLASS = 'princelists-when-input';
 export const WHEN_BUTTON_CLASS = 'princelists-when-button';
 
 /** Adds the card's When, which opens the date selector; call it after the repeat button. */

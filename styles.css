@@ -1052,6 +1052,10 @@ button.princelists-card-repeat:not(:focus-visible),
 button.princelists-card-star:not(:focus-visible),
 button.princelists-when-button:not(:focus-visible),
 button.princelists-remove-time:not(:focus-visible),
+button.princelists-date-today:not(:focus-visible),
+button.princelists-date-tomorrow:not(:focus-visible),
+button.princelists-add-time:not(:focus-visible),
+button.princelists-remove-date:not(:focus-visible),
 button.princelists-card-tag-remove:not(:focus-visible),
 .princelists-format-bar button:not(:focus-visible),
 button.princelists-archived-toggle:not(:focus-visible),
@@ -1075,6 +1079,8 @@ button.princelists-schedule-list-label:not(:focus-visible) {
 	.princelists-format-bar button:hover,
 	button.princelists-when-button:hover,
 	button.princelists-remove-time:hover,
+	button.princelists-date-today:hover,
+	button.princelists-date-tomorrow:hover,
 	button.princelists-archived-toggle:hover,
 	button.princelists-starred-toggle:hover,
 	button.princelists-clear-tags:hover,
@@ -1526,6 +1532,12 @@ button.princelists-selection-tag-remove {
 	max-width: 100%;
 }
 
+/* On a tablet, wide enough for seven 44 px days; never wider than the card. */
+.princelists-is-mobile .princelists-date-popover {
+	box-sizing: border-box;
+	width: calc(7 * 44px + 2 * var(--size-4-2) + 2 * var(--border-width));
+}
+
 .princelists-tag-popover.princelists-card-popover-below,
 .princelists-repeat-popover.princelists-card-popover-below,
 .princelists-date-popover.princelists-card-popover-below {
@@ -1696,7 +1708,7 @@ input.princelists-tag-input {
 	font-size: var(--font-ui-small);
 }
 
-/* The date, then Add time or the time, then Remove date, one under the other. */
+/* Today and Tomorrow, then the month grid, then the time, then Remove date, one under the other. */
 .princelists-date-selector {
 	display: flex;
 	flex-direction: column;
@@ -1704,37 +1716,134 @@ input.princelists-tag-input {
 	gap: var(--size-4-2);
 }
 
-/* Two classes, to outrank Obsidian's own `input[type="date"]` rule. */
-.princelists-date-selector > .princelists-when-input {
-	box-sizing: border-box;
-	width: 100%;
-	min-width: 0;
-}
-
-button.princelists-add-time,
+.princelists-date-days,
+button.princelists-date-today,
+button.princelists-date-tomorrow,
 .princelists-time-row {
 	display: flex;
 	align-items: center;
 	gap: var(--size-4-2);
 }
 
-.princelists-time-row {
+.princelists-date-selector > .princelists-month-grid,
+.princelists-time-row,
+button.princelists-remove-date {
 	align-self: stretch;
 }
 
-.princelists-time-row > .princelists-time-input {
-	flex: 1 1 0;
-	min-width: 0;
+/* On a phone or tablet each button is at least 44 by 44 px, as the grid's days are. */
+.princelists-date-selector.princelists-is-mobile button {
+	min-width: 44px;
+	min-height: 44px;
 }
 
-/* An icon button on the popover's or the modal's background, as the card's are on the view's. */
-button.princelists-remove-time {
+/* Buttons on the popover's or the modal's background, as the card's icon buttons are on the view's. */
+button.princelists-date-today,
+button.princelists-date-tomorrow,
+button.princelists-remove-time,
+button.princelists-remove-date {
 	flex: none;
-	height: auto;
-	padding: var(--size-2-2);
 	border-radius: var(--clickable-icon-radius);
 	background-color: transparent;
 	color: var(--icon-color);
+}
+
+/* Remove date reads as an action in the text's own color, and fainter while there's no date to
+   remove. Obsidian adds its own opacity and cursor to a disabled button. */
+button.princelists-remove-date {
+	color: var(--text-normal);
+}
+
+button.princelists-remove-date:disabled {
+	color: var(--text-faint);
+}
+
+@media (hover: hover) {
+	button.princelists-remove-date:not(:disabled):hover {
+		background-color: var(--background-modifier-hover);
+	}
+}
+
+.princelists-time-label {
+	flex: none;
+	font-size: var(--font-ui-small);
+}
+
+/* One box with the look of Obsidian's text fields, which holds Add time, or the time list and ×. Its
+   controls stretch to its height and set none of their own, so both are one height and adding or
+   removing a time never resizes the selector; on a phone or tablet Add time's or the list's 44 px
+   sets it. */
+.princelists-time-box {
+	--princelists-remove-time-width: var(--input-height);
+	position: relative;
+	display: flex;
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: var(--input-height);
+	border: var(--input-border-width) solid var(--background-modifier-border);
+	border-radius: var(--input-radius);
+	corner-shape: var(--input-corner-shape);
+	background-color: var(--background-modifier-form-field);
+}
+
+@media (hover: hover) {
+	.princelists-time-box:hover {
+		border-color: var(--background-modifier-border-hover);
+		background-color: var(--background-modifier-form-field-hover);
+	}
+}
+
+/* Add time looks like the empty field: muted text where the time's text starts. */
+.princelists-time-box > button.princelists-add-time {
+	flex: 1 1 0;
+	min-width: 0;
+	height: auto;
+	justify-content: flex-start;
+	padding-block: 0;
+	padding-inline: var(--dropdown-padding-start) 0;
+	border-radius: inherit;
+	background-color: transparent;
+	color: var(--text-muted);
+}
+
+/* × lies over the time list's end, as Obsidian's search field holds its clear button, so the list
+   spans the box and its own focus ring goes round all of it. The list keeps its text and chevron
+   clear of ×: the chevron sits where Obsidian puts it, moved in by ×'s width. */
+.princelists-time-box > select.princelists-time-list {
+	--dropdown-background-position: var(--inset-end) calc(var(--dropdown-icon-inset) + var(--princelists-remove-time-width)) top 50%, var(--inset-end) calc(.15em + var(--princelists-remove-time-width)) top 50%, 0 0;
+	flex: 1 1 0;
+	min-width: 0;
+	height: auto;
+	padding-inline-end: calc(var(--dropdown-padding-end) + var(--princelists-remove-time-width));
+	background-color: transparent;
+}
+
+.princelists-time-box > select.princelists-time-list:not(:focus-visible) {
+	box-shadow: none;
+}
+
+/* Restated for a phone or tablet, whose button padding outranks a plain rule. */
+.princelists-time-box > button.princelists-remove-time,
+.princelists-date-selector.princelists-is-mobile .princelists-time-box > button.princelists-remove-time {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	width: var(--princelists-remove-time-width);
+	height: auto;
+	padding: 0;
+}
+
+.princelists-date-selector.princelists-is-mobile .princelists-time-box {
+	--princelists-remove-time-width: 44px;
+}
+
+.princelists-date-selector.princelists-is-mobile .princelists-time-box > select.princelists-time-list {
+	min-height: 44px;
+}
+
+/* A ⏰ with no date shows no time controls, and its row keeps its place. */
+.princelists-time-row-unused {
+	visibility: hidden;
 }
 
 .princelists-date-selector-icon {
@@ -2130,6 +2239,26 @@ button.princelists-block-new-item {
    resizes the selector. */
 .princelists-month-grid-spare {
 	visibility: hidden;
+}
+
+button.princelists-month-grid-step {
+	flex: none;
+	height: auto;
+	padding: var(--size-2-2);
+	border-radius: var(--clickable-icon-radius);
+	background-color: transparent;
+	color: var(--icon-color);
+}
+
+button.princelists-month-grid-step:not(:focus-visible) {
+	box-shadow: none;
+}
+
+@media (hover: hover) {
+	button.princelists-month-grid-step:hover {
+		background-color: var(--background-modifier-hover);
+		color: var(--icon-color-hover);
+	}
 }
 
 .princelists-month-grid-step:dir(rtl) svg {

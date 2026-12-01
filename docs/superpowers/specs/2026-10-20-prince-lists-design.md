@@ -633,9 +633,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   card shows the tail's tags in the row under its notes, just before its buttons, each with an ×
   that takes it off ([filtering by tag](2026-11-07-tag-filter-design.md), "The card").
 - **An item's When (step two):** the calendar icon in the card's buttons under its notes, or the
-  day in its place, opens the date selector, which sets it and its time, and the picker's own Clear
-  or Reset, or the selector's Remove date, removes it ([calendar
-  reminders](2026-12-01-calendar-reminders-design.md), "Setting it").
+  day in its place, opens the date selector, which sets it and its time, and the selector's Remove
+  date removes it ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Setting it").
 - **The list title (call):** editing it renames the file when you press Enter or leave the field,
   not on every keystroke. Switching to another window or app doesn't leave the field. The rename
   uses `fileManager.renameFile`, which updates links according to the user's link settings. Escape
@@ -712,15 +711,15 @@ back only what was typed and leaves the empty line, which can be deleted like an
     click on a row or heading with Cmd or Shift held starts selecting instead: the card closes, and
     its item stays selected with the clicked row ([selecting several
     rows](2026-11-07-select-several-design.md), "Starting to select").
-  - **While the card's tag popover, repeat popover, date selector or date picker is open, a click
-    in the list outside it only closes it (owner, 2026-11-18),** as for the menus below: the card
-    stays open, and a click with Cmd or Shift held starts no selection. Focus goes back to the
-    popover's button, and stays where it was for the date picker, which closes alone, leaving the
-    date selector open. A press while a menu shows over the popover closes
+  - **While the card's tag popover, repeat popover or date selector is open, or the date selector's
+    list of times shows, a click in the list outside it only closes it (owner, 2026-11-18),** as for
+    the menus below: the card stays open, and a click with Cmd or Shift held starts no selection.
+    Focus goes back to the popover's button, and stays where it was for the list of times, which
+    closes alone, leaving the date selector open. A press while a menu shows over the popover closes
     only the menu. On a phone, a touch that starts a scroll closes the tag popover too
-    **(call)**. The date picker is Chromium's own on desktop, which closes before the page hears the
-    press and closes on Escape with no event, so after the click or key that shows it the view reads
-    its documented `:open` state while it shows **(call)**. Chromium supports `:open` from version
+    **(call)**. The list of times is Chromium's own on desktop, which closes before the page hears
+    the press and closes on Escape with no event, so after the press or key that shows it the view
+    reads its documented `:open` state while it shows **(call)**. Chromium supports `:open` from version
     133; an older Obsidian installer keeps the old behavior, where that click also acts.
   - **While one of the view's menus is open, a click in the list only closes it (owner,
     2026-11-17),** as a click outside an open card only closes the card: it opens, ticks, selects

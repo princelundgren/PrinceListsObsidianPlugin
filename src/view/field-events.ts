@@ -3,13 +3,14 @@ import { addItem, addItemBelowCard, hasNoItems } from './add-button';
 import { CARD_TITLE_CLASS, cardTitleBlur, cardTitleInput, closeCard, dismissCard } from './card';
 import { escapeRepeatPopover, closeRepeatPopover, isInRepeatPopover, repeatInput, saveRepeat } from './card-repeat';
 import { closeTagPopover, escapeTagPopover } from './card-tags';
-import { followPickerShownBy, WHEN_INPUT_CLASS } from './card-when';
-import { dateSelectorChange, dateSelectorFocusOut, escapeDateSelector, isInDateSelector } from './date-selector';
+import { followPickerShownBy } from './card-when';
+import { dateSelectorChange, dateSelectorFocusOut, dateSelectorTimeList, escapeDateSelector, isInDateSelector } from './date-selector';
 import { beginListTitle, commitListTitle, keepOneLine, TITLE_CLASS } from './fields';
 import { filterKeyDown } from './filter';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
 import { HEADING_FIELD_CLASS, headingFieldBlur, headingFieldKey } from './heading-field';
 import type { PrinceListView } from './list-view';
+import { monthGridKeyDown } from './month-grid';
 import { eventInDrawnListBlock } from './notes-blocks';
 import { pathUnder } from './own-rows';
 
@@ -51,7 +52,10 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 	// A key that confirms an input method's composition isn't the user's Enter or Escape. One in a list
 	// block in the notes, such as Escape in its title field, is the block's.
 	if (evt.isComposing || !target?.instanceOf(HTMLElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
-	if (target.instanceOf(HTMLInputElement) && target.hasClass(WHEN_INPUT_CLASS)) followPickerShownBy(target);
+	const timeList = dateSelectorTimeList(view);
+	if (timeList && target === timeList) followPickerShownBy(timeList);
+	const grid = view.datePopover?.controls.grid;
+	if (grid?.el.contains(target) && monthGridKeyDown(grid, evt)) return;
 	if (evt.key === 'Escape') {
 		if (target === view.filterField?.inputEl) {
 			filterKeyDown(view, evt);

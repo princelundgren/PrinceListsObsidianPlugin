@@ -290,28 +290,37 @@ Step 3, then its Task 6). A result the design doesn't cover goes back to the mai
 - Consumes: Task 1's `firstWeekday`, `timeChoices`; Task 2's `buildMonthGrid`, `showChosen`,
   `monthGridClick`, `monthGridKeyDown`, `focusMonthGrid`.
 - Produces: `DateControls` becomes
-  `{ today: HTMLElement; tomorrow: HTMLElement; grid: MonthGrid; addTime: HTMLElement; timeRow: HTMLElement; time: DropdownComponent; removeDate: HTMLElement }`;
+  `{ today: HTMLElement; tomorrow: HTMLElement; grid: MonthGrid; timeRow: HTMLElement; addTime: HTMLElement; time: DropdownComponent; removeTime: HTMLElement; removeDate: HTMLButtonElement }`;
   `dateSelectorInput` is replaced by `dateSelectorTimeList(view): HTMLSelectElement | null`.
   The other exports keep their names and signatures.
 
 - **Opening:** the popover when `!Platform.isPhone`, the modal when `Platform.isPhone`. Focus goes
   to the grid (`focusMonthGrid`) only when `Platform.isDesktop`.
-- **Order, which is also the Tab order:** "Today" (`calendar-check`), "Tomorrow" (`calendar-plus`),
-  the grid, then Add time or the time row (bell, dropdown named "Time", × named "Remove time"),
-  then Remove date. The time controls show only while the line has a When: a `⏰` on an item
-  without one shows none, and stays as written.
+- **Order, which is also the Tab order:** "Today" (`calendar-check`) and "Tomorrow"
+  (`calendar-plus`) in a row of their own; then the grid (‹, ›, the days); then the time row, a
+  visible "Time" label and one box (`princelists-time-box`) holding either a full-width "Add time"
+  button or the dropdown, named by the label through `aria-labelledby`, and the × named "Remove
+  time" over the dropdown's end, as Obsidian's search field holds its clear button, so the
+  dropdown's own focus ring goes round the whole box; then "Remove date", a full-width text
+  `button`, always shown and `disabled` while the line has no When. The time controls show only
+  while the line has a When: a `⏰` on an item without one shows none, and stays as written, while
+  the time row keeps its place, empty.
 - **Writes:** a day, Today (`dayOf(new Date())`) or Tomorrow (`dayAfter(new Date())`) write
   `moveWhen` and keep the selector open; a `change` on the dropdown's select writes `setTime` with
   its value, heard through the view's delegated listener in `dateSelectorChange` (the modal's own
   listener in a modal), never the component's `onChange`; Add time, × and Remove date as now.
-  Remove date's focus goes to the grid (`focusMonthGrid`), as it went to the date input.
+  Add time's focus goes to the dropdown, and ×'s to Add time. Remove date's goes to the grid
+  (`focusMonthGrid`) in `refreshDateSelector`, before it sets `disabled`: Chromium blurs a focused
+  button that turns disabled, and that focusout would close the popover.
 - **Redrawing:** `refreshDateSelector` calls `showChosen` with the line's When. It refills the
   dropdown only when `timeChoices` gives a different list, and sets its value only while it doesn't
   have focus, as `showValue` does now. Each option's value is `HH:mm` and its text
   `formatTime(value, getLanguage())`.
 - **Touch targets:** the selector's element also takes `princelists-is-mobile` when
   `Platform.isMobile`, since the modal sits outside the view's content. Under it Today, Tomorrow,
-  Add time, the dropdown, × and Remove date are at least 44 by 44, and the popover's `width: 16em`
+  Add time, × and Remove date are at least 44 by 44 and the dropdown at least 44 tall, so the time
+  box, which Add time or the dropdown sets, is 44 tall inside its border; on desktop the box is
+  `--input-height`. The popover's `width: 16em`
   (`styles.css`, `.princelists-date-popover`) gives way to one that fits seven 44 px days.
 - **Keys:** `onKeyDown` passes a key on a day in the selector to `monthGridKeyDown`, before its
   Escape handling; the modal's own keydown listener does the same. In `keys.ts`, Shift+ArrowUp and

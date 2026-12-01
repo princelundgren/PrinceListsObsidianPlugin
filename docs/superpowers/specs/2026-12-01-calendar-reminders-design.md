@@ -141,7 +141,8 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 
 - **The date selector (owner, 2026-12-01).** Tapping the When in the open card opens a date
   selector of PrinceLists' own, as the repeat button opens its popover. It holds, top to bottom:
-  - "Today" (`calendar-check`) and "Tomorrow" (`calendar-plus`), the item menu's icons;
+  - "Today" (`calendar-check`) and "Tomorrow" (`calendar-plus`), the item menu's icons, alone in
+    their row **(owner, 2026-12-01)**;
   - a month grid PrinceLists draws: the month and year between ‹ and › buttons, named "Previous
     month" and "Next month", the weekdays' short names, and the month's days. It opens on the month
     of the item's date, else today's. Today is marked, and the item's day is shown chosen. Choosing
@@ -149,13 +150,21 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     The grid keeps six weeks' height in every month, so paging never resizes the selector
     **(owner, 2026-12-01)**. The grid goes no further back than January 0001 or forward than
     December 9999, the years the format's four digits hold **(call)**;
-  - "Add time" with the `bell` icon, once the item has a date. It writes `⏰` with the item's date
-    and the default hour, and becomes the bell, a dropdown of times every 15 minutes and an × that
-    removes the field **(owner, 2026-12-01)**. The dropdown is Obsidian's `DropdownComponent`, as
-    the repeat form uses, with the 96 times from 00:00 to 23:45 **(call)**. A time already written
-    that isn't on a 15-minute step is one more entry, so opening the list never changes the time.
-    A `⏰` on an item with no When shows no time controls, and stays as written **(call)**;
-  - "Remove date", which also removes the time.
+  - the time, one row: a "Time" label, then one box with the look of Obsidian's text fields, as
+    high as a field, and at least 44 px on a phone or tablet. It is one height whatever it holds, so
+    adding or removing a time never resizes the selector **(owner, 2026-12-01)**. While the item has
+    no `⏰`, the box is an "Add time" button that reads like an empty field, in muted text. On an
+    item with no date it sets today first. Then it writes `⏰` with the item's date and the default
+    hour, and the box holds a dropdown of times every 15 minutes, named by the label, with an × at
+    its end that removes the field **(owner, 2026-12-01)**. The dropdown is Obsidian's
+    `DropdownComponent`, as the repeat form uses, with the 96 times from 00:00 to 23:45 **(call)**.
+    A time already written that isn't on a 15-minute step is one more entry, so opening the list
+    never changes the time. A `⏰` on an item with no When shows no time controls, and stays as
+    written: the row keeps its place, empty, since an Add time there would change the written `⏰`
+    on a click **(call)**;
+  - "Remove date", a full-width button, always shown and disabled while the item has no date, so it
+    never resizes the selector **(owner, 2026-12-01)**. It also removes the time, and the grid takes
+    its focus.
 - **The date and time inputs go (owner, 2026-12-01).** The date selector uses no
   `<input type="date">` or `<input type="time">`: they look different on each platform and like a
   bare form field on desktop, iOS writes today into an empty date input as its picker opens, and
@@ -202,10 +211,10 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   chooses. A month without the day moves to its last day. Each day's name is its full date, each
   weekday heading has its full name for screen readers, and the chosen day is `aria-selected`.
   Today is also `aria-current="date"`, which the example doesn't use. The Tab order is Today,
-  Tomorrow, ‹, ›, the grid, the time controls and Remove date. On desktop focus goes to the chosen
-  day, else today, as it opens, and stays on a day once chosen; on a phone or tablet nothing takes
-  focus as it opens. Escape closes the popover and puts focus back on the
-  When. The far future takes many taps on ›; a year control waits until someone needs it.
+  Tomorrow, ‹, ›, the grid, the time's controls and Remove date **(owner, 2026-12-01)**. On
+  desktop focus goes to the chosen day, else today, as it opens, and stays on a day once chosen;
+  on a phone or tablet nothing takes focus as it opens. Escape closes the popover and puts focus
+  back on the When. The far future takes many taps on ›; a year control waits until someone needs it.
 - **Closing:** the popover closes on a click or tap outside it, as the step one design's clicks
   outside a popover say, or on Escape, and on a tablet when a touch outside starts a scroll, as the
   tag popover does **(call)**; on desktop also once focus moves outside it, but not when the window
