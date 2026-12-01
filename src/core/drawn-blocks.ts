@@ -1,8 +1,9 @@
 import { Parser, type Node } from 'commonmark';
 import type { LineRange } from './follow';
 import { splitLines } from './lines';
+import { maskBlocks } from './mask';
 import { pieceText } from './note-pieces';
-import { isBlank, maskBlocks } from './parse';
+import { isBlank } from './parse';
 import { pictureLinks } from './picture-links';
 import { wikiLinks } from './wiki-links';
 

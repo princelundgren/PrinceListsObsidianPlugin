@@ -1,6 +1,7 @@
 import { blockKeys, modelBlockKeys, replaceRun } from './edit-check';
 import { dominantEol, spliceLines, splitLines, type Line } from './lines';
-import { isBlank, maskBlocks, parseList, type ListModel } from './parse';
+import { maskBlocks } from './mask';
+import { isBlank, parseList, type ListModel } from './parse';
 
 export function getListNote(lines: readonly Line[], model: ListModel): string {
 	const { start, end } = model.listNote;

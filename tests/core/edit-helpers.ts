@@ -3,9 +3,10 @@ import { HtmlRenderer, Parser, type Node } from 'commonmark';
 import { expect } from 'vitest';
 import type { ListEditing, Typed } from '../../src/core/editing';
 import { splitLines, type Line } from '../../src/core/lines';
+import { maskBlocks } from '../../src/core/mask';
 import { changedLines, saveListNoteLines, spanLines } from '../../src/core/notes-lines';
 import { openVisit } from '../../src/core/notes-visit';
-import { isBlank, maskBlocks, parseList, type ItemBlock, type ListModel, type Section } from '../../src/core/parse';
+import { isBlank, parseList, type ItemBlock, type ListModel, type Section } from '../../src/core/parse';
 
 // A stand-in for the view's word search, which needs Obsidian: core only calls the one it's given.
 export const containing = (query: string) =>

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { checklistStatusAt, planNotesLineTick, toggleChecklistLine, untickChecklist } from '../../src/core/checklist';
 import { joinLines } from '../../src/core/lines';
-import { maskBlocks } from '../../src/core/parse';
+import { maskBlocks } from '../../src/core/mask';
 import { list } from './edit-helpers';
 
 const TRIP = '- [ ] trip\n\n\tPack:\n\t- [ ] passport\n\t- [x] charger\n\t\t- [ ] cable\n\t1. [?] tickets\n';

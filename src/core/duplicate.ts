@@ -5,7 +5,8 @@ import { moveEdit } from './follow';
 import type { PlannedGroupEdit } from './group-actions';
 import { BARE_BLOCK_ID, BLOCK_ID_PATTERN, joinItemLine, parseItemLine, splitTail, tailFields, untickLine } from './item-line';
 import { dominantEol, joinLines, spliceLines, splitLines, type Line } from './lines';
-import { isBlank, itemAt, maskBlocks, parseList, type ItemBlock } from './parse';
+import { maskBlocks } from './mask';
+import { isBlank, itemAt, parseList, type ItemBlock } from './parse';
 
 export interface PlannedDuplicate extends PlannedGroupEdit {
 	/** How many items it copies. */
