@@ -1,5 +1,6 @@
 import { setIcon } from 'obsidian';
 import { sectionHeadingOf } from '../core/collapsed';
+import type { TrackedLine } from '../core/editing';
 import type { ItemPlace } from '../core/list-actions';
 import { addHiddenLabel } from './dom';
 import type { PrinceListView } from './list-view';
@@ -15,10 +16,19 @@ export function addCollapseArrow(headingEl: HTMLElement, collapsed: boolean): vo
 	headingEl.toggleClass(COLLAPSED_HEADING_CLASS, collapsed);
 }
 
-// A new or moved item lands in the place's section, so that section opens to show it.
+// The heading of the section an item added or moved to `place` lands in, or null before the first heading.
+export function landingHeadingFor(view: PrinceListView, place: ItemPlace): number | null {
+	if (place === 'first') return null;
+	return sectionHeadingOf(view.parse().model, 'after' in place ? place.after : place.firstUnder);
+}
+
+// A new item lands in the place's section, so that section opens to show it.
 export function expandFor(view: PrinceListView, place: ItemPlace): void {
-	if (place === 'first') return;
-	const { model } = view.parse();
-	const heading = sectionHeadingOf(model, 'after' in place ? place.after : place.firstUnder);
+	const heading = landingHeadingFor(view, place);
 	if (heading !== null) view.collapsed.expand(heading);
+}
+
+/** Opens the section whose heading `landing` follows, once a move has landed there. */
+export function expandLanded(view: PrinceListView, landing: TrackedLine | null): void {
+	if (landing && landing.line !== null) view.collapsed.expand(landing.line);
 }
