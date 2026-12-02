@@ -151,7 +151,7 @@ export function renderList(
 		}
 		for (const row of section.rows) {
 			placeField(row.kind === 'item' ? row.titleLine : row.start, false);
-			if (row.kind === 'untouched') {
+			if (row.kind !== 'item') {
 				placeCard(row.start, false);
 				// Plain text, as content the plugin leaves alone (spec, "Content the plugin leaves
 				// alone").
@@ -172,12 +172,12 @@ export function renderList(
 export interface ListDrawn {
 	/** Rows inside `skip` were left out. */
 	heldBack: boolean;
-	/** A filter is on and no item matches it. */
+	/** A filter is on and no item or text matches it. */
 	foundNothing: boolean;
 }
 
 // What hides rows in the view: archived items, Cmd+F's query, "Show starred only", lit tags and
-// collapsed headings, with the item on `keepLine` shown regardless of all but the first.
+// collapsed headings, with the item or text on `keepLine` shown regardless of all but the first.
 export function rowFilter(view: PrinceListView, keepLine: number | null): RowFilter {
 	return { showArchived: view.showArchived, starredOnly: view.starredOnly, lit: view.litTags, archiveDelayMs: view.archiveDelay.ms, find: findOf(view.filter ?? ''), keepLine, collapsed: view.collapsed.lines() };
 }

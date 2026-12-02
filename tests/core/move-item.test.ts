@@ -50,7 +50,7 @@ describe('moveItem', () => {
 		const text = '## G\n- [ ] a\n\n- [ ] b\n\n\t```\n\tx\n\t```\nText\n## K\n- [ ] c\n';
 		const result = move(text, 1, { after: 2 });
 		expect(result).toBe('## G\n- [ ] a\n\nText\n## K\n- [ ] c\n- [ ] b\n\n\t```\n\tx\n\t```\n');
-		expect(list(result).model.untouched).toEqual([{ start: 3, end: 4 }]);
+		expect(list(result).model.texts).toEqual([{ start: 3, end: 4 }]);
 	});
 	test('writes an empty line where text after a boundary the move makes would join the block above', () => {
 		const { setextHeadingTop, fenceThenText, sameSectionFence, hrUnderUntouched } = JOINING_CASES;

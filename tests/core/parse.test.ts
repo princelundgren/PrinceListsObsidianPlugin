@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { splitLines } from '../../src/core/lines';
 import { maskBlocks } from '../../src/core/mask';
-import { parseList, topLevelBlocks } from '../../src/core/parse';
+import { parseList, textBlockAt, topLevelBlocks } from '../../src/core/parse';
 
 const readFixture = (name: string) => readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
 const fixture = (name: string) => splitLines(readFixture(name));
@@ -19,6 +19,7 @@ test('finds the list note, sections and items of the design example', () => {
 			{ headingLine: 7, items: [item(8, 9), item(9, 17, '\t'), item(17, 18)], endLine: 18 },
 			{ headingLine: 19, items: [item(20, 21)], endLine: 21 },
 		],
+		texts: [],
 		untouched: [],
 		blocks: topLevelBlocks(lines, 3),
 	});
@@ -40,6 +41,7 @@ test('keeps every kind of Markdown in the notes inside the item', () => {
 		contentStart: 0,
 		listNote: { start: 0, end: 0 },
 		sections: [{ headingLine: null, items: [item(0, 19, '\t')], endLine: 19 }],
+		texts: [],
 		untouched: [],
 		blocks: topLevelBlocks(lines, 0),
 	});
@@ -153,7 +155,8 @@ test('a section ends after its last content, and an empty top section where the 
 			{ headingLine: 5, items: [item(6, 7)], endLine: 9 },
 			{ headingLine: 10, items: [], endLine: 11 },
 		],
-		untouched: [{ start: 8, end: 9 }],
+		texts: [{ start: 8, end: 9 }],
+		untouched: [],
 	});
 	expect(parse('## H\n- [ ] a\n').sections[0]).toEqual({ headingLine: null, items: [], endLine: 0 });
 	expect(parse('Text\n---\n').sections.map((s) => s.headingLine)).toEqual([null, 0]);
@@ -300,4 +303,30 @@ test('parses 1500 items under 10 headings in under a second', () => {
 	const elapsed = performance.now() - started;
 	expect(model.sections.slice(1).map((s) => s.items.length)).toEqual(Array<number>(10).fill(150));
 	expect(elapsed).toBeLessThan(1000);
+});
+
+test.each<[string, { start: number; end: number }[], { start: number; end: number }[]]>([
+	['## H\nIntro\n\n- [ ] a\n\nSep\n\n- [ ] b\n', [{ start: 1, end: 2 }, { start: 5, end: 6 }], []],
+	['- [ ] a\n\n| x |\n| - |\n', [], [{ start: 2, end: 4 }]],
+	['Note\n\n- [ ] a\n', [], []], // the list note
+	['- [ ] a\nlazy\n', [], []], // the item's lazy line
+	['- [ ] a\n\n[x]: /y\nText\n', [], [{ start: 2, end: 3 }, { start: 3, end: 4 }]], // opened by a definition
+	['## H\n\n    code\n', [], [{ start: 2, end: 3 }]], // indented code
+	['- [ ] a\n\nIntro\n| x |\n| - |\n', [], [{ start: 2, end: 5 }]], // a table under a paragraph line
+	['- [ ] a\n\n^list-a\n\n- [ ] b\n', [], [{ start: 2, end: 3 }]], // a block ID
+	['- [ ] a\n\n^list-a  \n', [], [{ start: 2, end: 3 }]], // a block ID with trailing spaces
+	['- [ ] a\n\n%% note %%\n', [], [{ start: 2, end: 3 }]], // a one-line comment
+	['- [ ] a\n\n$$ x^2 $$\n', [], [{ start: 2, end: 3 }]], // one line of math
+	['- [ ] a\n\nSee %% why %% here\n', [{ start: 2, end: 3 }], []], // a comment inside a paragraph
+	['- [ ] a\n\n![[pic.png]]\n', [{ start: 2, end: 3 }], []], // an embed
+])('%j has texts %j and untouched %j', (text, texts, untouched) => {
+	const model = parse(text);
+	expect(model.texts).toEqual(texts);
+	expect(model.untouched).toEqual(untouched);
+});
+
+test('textBlockAt finds the text that starts on a line, and only there', () => {
+	const model = parse('## H\nIntro\nmore\n\n- [ ] a\n');
+	expect(textBlockAt(model, 1)).toEqual({ start: 1, end: 3 });
+	expect(textBlockAt(model, 2)).toBeUndefined();
 });

@@ -75,7 +75,7 @@ export interface PlacesBelow {
  */
 export function placesBelow(shown: readonly ShownRow[], selected: readonly number[]): PlacesBelow | null {
 	const lines = new Set(selected);
-	const row = shown.filter((row) => row.kind !== 'untouched' && lines.has(row.line)).pop();
+	const row = shown.filter((row) => (row.kind === 'item' || row.kind === 'heading') && lines.has(row.line)).pop();
 	if (!row) return null;
 	if (row.kind === 'item') return { item: { after: row.line }, heading: { afterItem: row.line } };
 	return { item: { firstUnder: row.line }, heading: { afterSection: row.line } };

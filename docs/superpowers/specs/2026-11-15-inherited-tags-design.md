@@ -1,7 +1,7 @@
 ---
 status: live
 governs: [src/**]
-verified: 2026-11-17
+verified: 2026-12-02
 tracking: ["#428"]
 ---
 
@@ -114,10 +114,10 @@ concerns, nothing is written in the background, and only documented Obsidian API
   `#frozen`. It leaves out the list's own tags and their parents, even where an item or heading
   carries one too **(call)**: every item carries them, so lighting one would change nothing. A
   list whose only tags are its own therefore shows no strip, as a list with no tags doesn't.
-- **A strip shows only the tags its shown items carry,** as filtering by tag says, so a tagged
-  heading with no items adds nothing, and an archived item's inherited tags count only while
+- **A strip shows only the tags its shown items and texts carry,** as filtering by tag says, so a
+  tagged heading with no items or texts adds nothing, and an archived item's inherited tags count only while
   archived items show **(call)**.
-- **No tag** shows the items that carry no tag from anywhere **(owner)**. In a list with tags of
+- **No tag** shows the items and texts that carry no tag from anywhere **(owner)**. In a list with tags of
   its own it finds nothing, which the strip already allows ("It stays when every item has a tag;
   lit, it then finds nothing").
 - **Moving an item can change what it carries,** which a move never did before: dragging it, or

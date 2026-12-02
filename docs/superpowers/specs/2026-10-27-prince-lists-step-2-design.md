@@ -168,7 +168,8 @@ this met on 2026-10-30 **(owner)**.
 - **Every heading shows while filtering (owner, 2026-11-07),** whether or not one of its items
   matches, so the list keeps its shape. Headings themselves aren't searched.
 - **Content the plugin leaves alone hides while filtering (call),** since it isn't an item and
-  can't match.
+  can't match. A paragraph between items is a text, which matches as an item does
+  ([text between items](2026-12-02-text-in-lists-design.md), "Filters").
 - **Archived items are searched only while "Show archived items" is on.**
 - **"Show starred only" hides every item that isn't starred (owner, 2026-11-06),** in a list and
   in the Schedule. A star toggle in the field's row, before a list's archived toggle, turns it on
