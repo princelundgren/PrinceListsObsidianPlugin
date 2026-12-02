@@ -1,6 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import type { TrackedLine } from '../core/editing';
-import type { TextPlace } from '../core/text-actions';
+import { placeAnchor, placeOn, type TextPlace } from '../core/text-actions';
 import { closeCard } from './card';
 import { handleTyped } from './list-follow';
 import type { PrinceListView } from './list-view';
@@ -42,12 +42,17 @@ export function openTextEditor(view: PrinceListView, textEl: HTMLElement): void 
  * typed, and closing it empty leaves the file as it was (text design, "Adding and deleting").
  */
 export function openNewText(view: PrinceListView, place: TextPlace): void {
+	// Either close can write, such as an emptied text's editor deleting its text, which moves the place.
+	const anchor = view.editing.track(placeAnchor(place));
 	closeCard(view);
 	closeTextEditor(view, null);
-	const at = view.editing.openNewText(place);
+	view.editing.untrack(anchor);
+	if (anchor.line === null) return;
+	const moved = placeOn(place, anchor.line);
+	const at = view.editing.openNewText(moved);
 	if (!at) return;
 	// Only a heading's place can be in a collapsed section: the other places are rows that show.
-	if ('underHeading' in place) view.collapsed.expand(place.underHeading);
+	if ('underHeading' in moved) view.collapsed.expand(moved.underHeading);
 	const editor = startTextEditor(view, createDiv({ cls: TEXT_EDITOR_CLASS }), at);
 	// The redraw puts the editor at its place, where it can take focus.
 	view.render();

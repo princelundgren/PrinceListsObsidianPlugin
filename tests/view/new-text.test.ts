@@ -7,9 +7,10 @@ import { parseList } from '../../src/core/parse';
 import type { PrinceListView } from '../../src/view/list-view';
 
 // The notes editor is stood in for: what's tested is what opening and closing a new text write.
-const { typed } = vi.hoisted(() => ({ typed: [] as unknown[] }));
+// `closing` stands in for a close that writes, such as an emptied text's editor deleting its text.
+const { typed, closing } = vi.hoisted(() => ({ typed: [] as unknown[], closing: { run: () => {} } }));
 vi.mock('obsidian', () => ({ Notice: class {}, Platform: { isMobile: false, isPhone: false } }));
-vi.mock('../../src/view/card', () => ({ closeCard: () => {} }));
+vi.mock('../../src/view/card', () => ({ closeCard: () => closing.run() }));
 vi.mock('../../src/view/list-follow', () => ({ handleTyped: (_view: unknown, edit: unknown) => typed.push(edit) }));
 vi.mock('../../src/view/fields', () => ({ closeListNote: () => {}, visitListNote: () => null, warnListNote: () => {} }));
 vi.mock('../../src/view/render-list', () => ({ lineOf: () => null }));
@@ -42,6 +43,7 @@ function setUp() {
 
 beforeEach(() => {
 	typed.length = 0;
+	closing.run = () => {};
 });
 
 test('New text below opens an editor at the line after the item, with nothing written', () => {
@@ -81,4 +83,12 @@ test('New text under a collapsed heading opens its section, as New item does', (
 	const { view, expand } = setUp();
 	openNewText(view, { underHeading: 3 });
 	expect(expand).toHaveBeenCalledWith(3);
+});
+
+test('New text below follows its item when closing what was open moves it', () => {
+	const { view } = setUp();
+	// The text Sep and its empty line above go as the open editor closes: b moves from line 8 to 6.
+	closing.run = () => view.editing.outsideChange(LIST.replace('\nSep\n', ''));
+	openNewText(view, { afterItem: 8 });
+	expect(placeTextEditor(view, null)?.line).toBe(7);
 });
