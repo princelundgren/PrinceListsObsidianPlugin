@@ -1,10 +1,11 @@
 import type { GroupPlace } from './group-actions';
 import type { ItemPlace } from './list-actions';
+import type { TextPlace } from './text-actions';
 
 /** A row or heading the view shows, by its first line. Hidden rows aren't shown. */
 export interface ShownRow {
 	line: number;
-	kind: 'heading' | 'item' | 'untouched';
+	kind: 'heading' | 'item' | 'untouched' | 'text';
 }
 
 /** Where a dragged item goes, and the row or heading the drop line shows under, or above when `above`. */
@@ -63,6 +64,13 @@ export function moveFromDrawn(
 	const from = now[drawnAt(dragged)];
 	if (from === null || from === undefined) return null;
 	if (place === 'first') return { from, to: place };
+	if ('afterText' in place || 'beforeText' in place) {
+		// Mapped straight to the text's line now. The path below reads the place again from the rows
+		// above the drop, which would turn a beforeText place into an afterText one.
+		const text = now[drawnAt('afterText' in place ? place.afterText : place.beforeText)];
+		if (text === null || text === undefined) return null;
+		return { from, to: 'afterText' in place ? { afterText: text } : { beforeText: text } };
+	}
 	const at = drawnAt('after' in place ? place.after : place.firstUnder);
 	if (at === -1) return null;
 	const kept = drawn.slice(0, at + 1).flatMap((row, i) => {
@@ -70,6 +78,39 @@ export function moveFromDrawn(
 		return line === null || line === undefined ? [] : [{ ...row, line }];
 	});
 	return { from, to: kept.length === 0 ? 'first' : dropAbove(kept, kept.length).place };
+}
+
+/** Where a dragged text goes, and the row the drop line shows under. */
+export interface TextDrop {
+	place: TextPlace;
+	line: number;
+	above: boolean;
+}
+
+/**
+ * The drop for the pointer over the shown row on `over.line` while the text on `dragged` is dragged,
+ * read without it: after the nearest item or text above the gap, or directly under the nearest
+ * heading, past untouched rows, which a move never moves. null where the text would stay, over the
+ * text itself, or above the first item before any heading, where a paragraph joins the list note.
+ */
+export function textDropAt(shown: readonly ShownRow[], dragged: number, over: { line: number; below: boolean }): TextDrop | null {
+	const from = shown.findIndex((row) => row.kind === 'text' && row.line === dragged);
+	const kept = shown.filter((_, i) => i !== from);
+	const at = kept.findIndex((row) => row.line === over.line);
+	if (from === -1 || at === -1) return null;
+	const drop = textDropAbove(kept, over.below ? at + 1 : at);
+	const here = textDropAbove(kept, from);
+	return drop && drop.line !== here?.line ? drop : null;
+}
+
+function textDropAbove(shown: readonly ShownRow[], gap: number): TextDrop | null {
+	const row = shown
+		.slice(0, gap)
+		.reverse()
+		.find((above) => above.kind !== 'untouched');
+	if (!row) return null;
+	const place = row.kind === 'item' ? { afterItem: row.line } : row.kind === 'text' ? { afterText: row.line } : { underHeading: row.line };
+	return { place, line: row.line, above: false };
 }
 
 /** Where a dragged section goes: before the heading on `before`, or to the end when null. */
@@ -118,13 +159,19 @@ export function groupDropAt(shown: readonly ShownRow[], moving: readonly number[
 	return { place: { beforeSection: null }, line: (kept[kept.length - 1] as ShownRow).line, above: false };
 }
 
-// The drop for the gap before shown[gap]: after the nearest item above it, or first under the nearest
-// heading. A move changes only the order of items, so an untouched row between doesn't count.
+// The drop for the gap before shown[gap]: after the nearest item or text above it, or under the
+// nearest heading, above its first text when that comes before any item. A move never moves an
+// untouched block, so an untouched row between doesn't count.
 function dropAbove(shown: readonly ShownRow[], gap: number): Drop {
 	for (let i = gap - 1; i >= 0; i--) {
 		const row = shown[i] as ShownRow;
 		if (row.kind === 'item') return { place: { after: row.line }, line: row.line, above: false };
-		if (row.kind === 'heading') return { place: { firstUnder: row.line }, line: row.line, above: false };
+		if (row.kind === 'text') return { place: { afterText: row.line }, line: row.line, above: false };
+		if (row.kind === 'heading') {
+			const next = shown.slice(gap).find((below) => below.kind !== 'untouched');
+			const place = next?.kind === 'text' ? { beforeText: next.line } : { firstUnder: row.line };
+			return { place, line: row.line, above: false };
+		}
 	}
 	return { place: 'first', line: (shown[0] as ShownRow).line, above: true };
 }

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { dayInMonth, firstWeekday, monthWeeks, moveDay, stepMonth } from '../../src/core/month-grid';
+import { dayInMonth, firstWeekday, monthOf, monthWeeks, moveDay, stepMonth } from '../../src/core/month-grid';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -59,6 +59,12 @@ test('moveDay stays inside 0001 to 9999', () => {
 	expect(moveDay('9999-12-31', 'ArrowRight', 1)).toBe('9999-12-31');
 	expect(moveDay('9999-12-15', 'PageDown', 1)).toBe('9999-12-15');
 	expect(moveDay('9999-12-28', 'ArrowDown', 1)).toBe('9999-12-28');
+	expect(moveDay('0001-06-01', 'Shift+PageUp', 1)).toBe('0001-06-01');
+	expect(moveDay('9999-06-01', 'Shift+PageDown', 1)).toBe('9999-06-01');
+});
+test('monthOf gives the month a day is in, years before 100 included', () => {
+	expect(monthOf('2026-12-31')).toEqual({ year: 2026, monthIndex: 11 });
+	expect(monthOf('0001-01-01')).toEqual({ year: 1, monthIndex: 0 });
 });
 test('stepMonth stops at the format\'s years', () => {
 	expect(stepMonth({ year: 2026, monthIndex: 11 }, 1)).toEqual({ year: 2027, monthIndex: 0 });
