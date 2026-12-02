@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-01
+verified: 2026-12-02
 governs: [src/**, styles.css, manifest.json]
 ---
 
@@ -340,23 +340,24 @@ this met on 2026-10-30 **(owner)**.
     row's end, with the item's tags just before them, each with its ×. The buttons keep their
     places whatever tags it has: the tag button, the star, the repeat button, the When and ⋯, in
     the order a row shows its tags, star, repeat and day **(owner, 2026-11-17)**. Tags that don't
-    fit beside the buttons take their own line above them, the buttons still at the end, and a tag
-    wider than the card breaks within its text **(call)**, since on a phone the buttons leave
-    little room beside them. The title has its line to itself, at the card's whole width. The format
-    bar sits between the notes and the buttons, shown
-    while the notes have focus and keeping its room while hidden, on a phone too, so the card never
-    changes height and no button moves when the notes take or lose focus **(owner, 2026-11-17)**.
+    fit beside the buttons take their own line above them, from the line's start, the buttons
+    still at the end **(owner, 2026-12-02)**, and a tag wider than the card breaks within its text
+    **(call)**, since on a phone the buttons leave little room beside them. The title has its line
+    to itself, at the card's whole width. The format bar sits between the notes and the buttons,
+    shown while the notes have focus and keeping its room while hidden, on a phone too, so the card
+    never changes height and no button moves when the notes take or lose focus
+    **(owner, 2026-11-17)**.
     While hidden, its room reads as part of the notes: it shows the text cursor, and a click or tap
     there puts the caret at the notes' end **(owner, 2026-11-17)**. This replaces the bar under the
     buttons, which made the card a row taller while the notes had focus. A mouse press on a button
     leaves focus in the notes through the click, since leaving them draws a link on the caret's line
     as its label and could pull the row up mid-press **(call)**; a phone's tap goes to what it
     touched, and lowers the keyboard for the date selector. Brought into view for a row's Tag…, Set
-    date… or Repeat…, or an item opened from the Schedule, or for a popover on a phone, the row, and
-    a popover below it, stays clear of mobile's navigation bar and desktop's status bar, and on
-    desktop of the floating "+" where it shows, since it hides on mobile while a card is open
-    **(call)**; from the Schedule, the card's top shows too where the card fits. Elsewhere a card's
-    popover floats clear of the same, and the list doesn't scroll for it **(owner, 2026-12-01)**
+    date… or Repeat…, or an item opened from the Schedule, the row stays clear of mobile's
+    navigation bar and desktop's status bar, and on desktop of the floating "+" where it shows,
+    since it hides on mobile while a card is open **(call)**; from the Schedule, the card's top
+    shows too where the card fits. A card's popover floats clear of the same, and the list doesn't
+    scroll for it **(owner, 2026-12-01)**
     (filtering by tag's design, "The card"). On a desktop
     card the buttons and the bar's room take two rows more than the title's line did, three on a
     card narrow enough that the bar wraps; with long notes on a phone, the row can be below the

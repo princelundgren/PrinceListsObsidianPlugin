@@ -1,9 +1,9 @@
 import type { HistoryWrite } from '../core/history';
 import { closeCard, isNewEmptyItem } from './card';
-import { TAG_INPUT_CLASS } from './card-tags';
 import { targetOf } from './dom';
 import { stepField } from './field-undo';
 import type { PrinceListView } from './list-view';
+import { TAG_INPUT_CLASS } from './tag-field';
 import { enqueueAt, writeAction } from './write';
 
 // Said when a change from outside the view refuses Cmd+Z's write.

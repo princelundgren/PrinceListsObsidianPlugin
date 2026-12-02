@@ -207,27 +207,26 @@ every tagged part of a list is done, such as what is left to buy.
   title stays in the title field, where it's edited as text **(call)**. Today the card hides the
   tail while you edit (step one, "Editing"), so a tag typed there can't be seen again in the view;
   showing them fixes that.
-- **The tag button opens a field in its own place (owner, 2026-12-02),** as the tag button in the
-  Things to-do app does: the tag icon slides to the start of a text field that widens from the
-  button. The field covers nothing. This replaces the small popover over the buttons from #340.
+- **The tag button opens a field after the item's tags, in place of the button (owner,
+  2026-12-02),** as the tag button in the Things to-do app does: a text field with the tag icon at
+  its start. The field covers nothing. This replaces the small popover over the buttons from #340.
   Opening it from a row's Tag… first scrolls the buttons into view **(owner, 2026-11-17)**.
-  - **Where it opens (owner, 2026-12-02):** on the buttons' line, filling the free room before the
-    star, so the star, repeat, day and ⋯ keep their place. The hidden tag button's room is part of
-    that room.
-  - **Where that room is under 10em (call),** the field takes a line of its own just above the
-    buttons' line, at the row's full width, and the buttons' line keeps the star, repeat, day and ⋯
-    at its end. Chips that shared the buttons' line go on a line of their own above the field. That
-    happens in a narrow pane or split. The field moves between the two as the pane resizes while
-    it's open **(call)**.
+  - **Where it opens (owner, 2026-12-02):** after the item's tags, just before the star while they
+    fit beside the buttons, with the tag button hidden.
+  - **The tags and the field move together; the buttons never do (owner, 2026-12-02).** The star,
+    repeat, When and ⋯ keep the row's last line, at its end. Where the tags and the field don't fit
+    beside them, the two go on lines of their own above the buttons, from the line's start, the
+    field after the tags. This replaces the buttons moving to the line under the field. Where they
+    fit, they stay packed against the buttons at the row's end **(owner, 2026-12-02)**.
+  - **Its width:** set, not the row's free room, at 8.5em **(owner, 2026-12-02)**: room for a short
+    tag after the icon, and no wider than the card.
   - **The field (owner, 2026-12-02):** the tag icon at its start, inside its border, then the
     placeholder "Tags". The rest is **(call)**: it is the buttons' height, so its line keeps its
     height; the tag button hides while the field shows, so it carries no `aria-expanded`; a press on
     the icon or the field's padding keeps focus in the text, as the selection's popover keeps it.
-  - **The slide (call):** on the buttons' line the field widens from the button in 150 ms, and at
-    once where the system asks for reduced motion (`prefers-reduced-motion`); on a line of its own
-    it shows at full width at once. Focus moves to the text as the field reaches its width, so
-    Obsidian's suggestions open against the whole field, and focusing scrolls it into view as any
-    field's focus does. Closing has no slide: the field goes and the tag button is back at once.
+  - **No animation (owner, 2026-12-02):** the field shows at once, and goes at once with the tag
+    button back. Focus moves to the text in the press itself, since on iOS a field brings up the
+    keyboard only then. Focusing scrolls it into view as any field's focus does.
   - **Its suggestions are Obsidian's `AbstractInputSuggest` (owner, 2026-12-02)** (`@since`
     1.4.10, older than `minAppVersion`), at the width and with the highlight Obsidian gives them.
     A list as wide as the field would be the plugin's own, with its own keys, scrolling and roles,
@@ -390,9 +389,10 @@ Each in the pull request that makes it untrue:
 8. **The title field's width and height:** an empty, a short and a wrapping title, typing that
    wraps or unwraps it, a done item, and a narrow pane, with the field's height still fitting its
    text.
-9. **The tag field in its button's place:** with no chips and with chips that leave it less than
-   10em, in a narrow pane, the field opens where the button was, or on its own line where under
-   10em is left, and the star, repeat, day and ⋯ keep their place on their line; Obsidian's
+9. **The tag field in its button's place:** with no chips, with chips that fit beside the buttons
+   and with chips that don't, in a narrow pane, the field opens after the chips, in place of the
+   tag button. Where they don't fit beside the buttons, the chips and the field move together to the line
+   above, from its start, and the star, repeat, day and ⋯ keep the last line; Obsidian's
    suggestions open against the field. Checked on macOS.
 10. **The tag sheet on a phone and a tablet:** it opens with the keyboard down, full screen on a
     phone, a tap in the field raises the keyboard without hiding the tags to tap, a tapped tag goes

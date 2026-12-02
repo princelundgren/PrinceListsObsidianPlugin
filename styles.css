@@ -982,9 +982,8 @@ button.princelists-new-item.princelists-new-item-lifted {
 	height: calc(var(--princelists-selection-bar-height) + var(--size-4-4) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 }
 
-/* The card's row under its notes, at its end: the item's tags, then its buttons, which keep their
-   places whatever tags it has. Tags that don't fit beside the buttons take their own line above
-   them. The tag and repeat popovers open from it. */
+/* The card's row under its notes, at its end: the item's tag line, then its buttons, which keep their
+   places on the last line whatever tags it has. The repeat popover opens from it. */
 .princelists-card-tools {
 	position: relative;
 	display: flex;
@@ -994,6 +993,23 @@ button.princelists-new-item.princelists-new-item-lifted {
 	gap: var(--size-4-1) var(--size-2-1);
 	/* Brought into view clear of mobile's navigation bar and desktop's status bar. */
 	scroll-margin-bottom: calc(var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
+}
+
+/* The card's tags, then the tag field while it's open: packed against the buttons where they fit
+   beside them, and otherwise on lines of their own above the buttons, from the start, which the view
+   marks on the row (card-tag-line.ts). */
+.princelists-card-tag-line {
+	min-width: 0;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.princelists-tags-above > .princelists-card-tag-line {
+	justify-content: flex-start;
+	margin-inline-end: auto;
 }
 
 .princelists-card-buttons {
@@ -1488,12 +1504,9 @@ button.princelists-strip-no-tag.is-lit {
 	}
 }
 
+/* Its chips lie in the tag line beside the field, so the field follows them as one more. */
 .princelists-card-tags {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	align-items: center;
-	gap: var(--size-4-1);
+	display: contents;
 }
 
 .princelists-card-tag,
@@ -1529,9 +1542,8 @@ button.princelists-selection-tag-remove {
 	}
 }
 
-/* The card's tag popover, repeat popover and date selector, and the selection's tag popover, look
-   alike. Obsidian's suggestions for their fields draw above them. */
-.princelists-tag-popover,
+/* The card's repeat popover and date selector, and the selection's tag popover, look alike.
+   Obsidian's suggestions for the selection's tag field draw above it. */
 .princelists-repeat-popover,
 .princelists-date-popover,
 .princelists-selection-tag-popover {
@@ -1544,17 +1556,14 @@ button.princelists-selection-tag-remove {
 	box-shadow: var(--shadow-s);
 }
 
-.theme-dark .princelists-tag-popover,
 .theme-dark .princelists-repeat-popover,
 .theme-dark .princelists-date-popover,
 .theme-dark .princelists-selection-tag-popover {
 	background-color: var(--background-secondary);
 }
 
-/* The card's popovers hang over its notes from its buttons, their end at the buttons' end, so
-   opening one moves nothing. Below the buttons instead where above would pass the top of the list.
-   Never wider than the card. A phone keeps this; elsewhere they float (the rule below). */
-.princelists-tag-popover,
+/* The card's repeat popover and date selector hang over its notes from its buttons, their end at
+   the buttons' end, and never wider than the card, until they float (the rule below). */
 .princelists-repeat-popover,
 .princelists-date-popover {
 	position: absolute;
@@ -1582,14 +1591,6 @@ button.princelists-selection-tag-remove {
 	max-height: var(--princelists-card-popover-max-height, none);
 	margin-block: var(--size-2-2);
 	overflow-y: auto;
-}
-
-.princelists-tag-popover.princelists-card-popover-below,
-.princelists-repeat-popover.princelists-card-popover-below,
-.princelists-date-popover.princelists-card-popover-below {
-	top: calc(100% + var(--size-2-2));
-	bottom: auto;
-	scroll-margin-bottom: calc(var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 }
 
 /* Clear of the floating "+" too. It stays over a desktop card, and hides on mobile while one is open.
@@ -1693,8 +1694,52 @@ input.princelists-repeat-count {
 	overflow-y: auto;
 }
 
+/* A tag field, the card's and the tag popovers': the tag icon lies over the start of its text box,
+   and a press on the icon reaches the box. */
+.princelists-tag-field {
+	position: relative;
+	display: flex;
+}
+
 input.princelists-tag-input {
+	flex: 1 1 auto;
 	width: 100%;
+	min-width: 0;
+	padding-inline-start: calc(var(--icon-size) + 2 * var(--size-2-3));
+}
+
+.princelists-tag-field-icon {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: var(--size-2-3);
+	display: flex;
+	align-items: center;
+	color: var(--text-muted);
+	pointer-events: none;
+}
+
+/* The card's, after its tags: a set width, no wider than the card. As tall as the buttons, so its
+   line keeps its height. */
+.princelists-card-tag-field {
+	flex: none;
+	width: 8.5em;
+	max-width: 100%;
+}
+
+.princelists-card-tag-field input.princelists-tag-input {
+	height: calc(var(--icon-size) + 2 * var(--size-2-3));
+}
+
+.princelists-is-mobile .princelists-card-tag-field input.princelists-tag-input {
+	height: var(--input-height);
+}
+
+/* Before a suggestion's text, in the tag type-ahead. */
+.princelists-tag-suggestion-icon {
+	display: inline-flex;
+	vertical-align: middle;
+	margin-inline-end: var(--size-4-2);
+	color: var(--text-muted);
 }
 
 .princelists-when-button {

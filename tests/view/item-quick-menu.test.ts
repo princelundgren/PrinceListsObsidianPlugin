@@ -9,7 +9,7 @@ const { calls, revealed } = vi.hoisted(() => ({ calls: [] as string[], revealed:
 const TIMED = '- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04';
 vi.mock('obsidian', () => ({ Notice: class {}, Platform: { isMobile: false, isPhone: false } }));
 vi.mock('../../src/view/card', () => ({ openCard: () => calls.push('open card') }));
-vi.mock('../../src/view/card-tags', () => ({ openTagPopover: () => calls.push('open tag popover') }));
+vi.mock('../../src/view/card-tags', () => ({ openTagField: () => calls.push('open tag field') }));
 vi.mock('../../src/view/card-repeat', () => ({ openRepeatPopover: () => calls.push('open repeat popover') }));
 vi.mock('../../src/view/card-tools', () => ({
 	revealCardTools: (_view: unknown, then: () => void) => {
@@ -54,12 +54,12 @@ function choose(title: string, text = '- [ ] a'): string[] {
 	return [...clicks.keys()];
 }
 
-// Long notes can push the card's buttons out of the list's sight, and a popover floats against them.
+// Long notes can push the card's buttons out of the list's sight, and the tag field and the popovers sit at them.
 test.each([
-	['Tag…', 'open tag popover'],
+	['Tag…', 'open tag field'],
 	['Repeat…', 'open repeat popover'],
 	['Set date…', 'open date selector'],
-])('%s brings the card\'s buttons into view before opening its popover', (title, opened) => {
+])('%s brings the card\'s buttons into view before opening its tag field or popover', (title, opened) => {
 	choose(title);
 	expect(calls).toEqual(['open card', 'reveal buttons']);
 	revealed.forEach((then) => then());

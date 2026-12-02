@@ -2,7 +2,7 @@ import { Keymap } from 'obsidian';
 import { addItem, addItemBelowCard, hasNoItems } from './add-button';
 import { CARD_TITLE_CLASS, cardTitleBlur, cardTitleInput, closeCard, dismissCard } from './card';
 import { escapeRepeatPopover, closeRepeatPopover, isInRepeatPopover, repeatInput, saveRepeat } from './card-repeat';
-import { closeTagPopover, escapeTagPopover } from './card-tags';
+import { closeTagField, escapeTagField } from './card-tags';
 import { dateSelectorChange, dateSelectorFocusOut, escapeDateSelector, isDateSelectorTime, isInDateSelector, writeDateSelectorTime } from './date-selector';
 import { beginListTitle, commitListTitle, keepOneLine, TITLE_CLASS } from './fields';
 import { filterKeyDown } from './filter';
@@ -57,9 +57,9 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 	if (evt.key === 'Escape') {
 		if (target === view.filterField?.inputEl) {
 			filterKeyDown(view, evt);
-		} else if (target === view.tagPopover?.input) {
+		} else if (target === view.tagField?.input) {
 			evt.preventDefault();
-			escapeTagPopover(view);
+			escapeTagField(view);
 		} else if (isInRepeatPopover(view, target)) {
 			evt.preventDefault();
 			escapeRepeatPopover(view);
@@ -137,8 +137,8 @@ export function onFocusOut(view: PrinceListView, evt: FocusEvent): void {
 		else if (target.hasClass(TITLE_CLASS) && inWindow) commitListTitle(view, target);
 		else if (target.hasClass(HEADING_FIELD_CLASS) && inWindow) headingFieldBlur(view, target);
 	}
-	// Switching to another app leaves the popover open, as it leaves the list's title field.
-	if (target === view.tagPopover?.input && !view.tagPopover.el.contains(focusing) && target.doc.hasFocus()) closeTagPopover(view);
+	// Switching to another app leaves the tag field open, as it leaves the list's title field.
+	if (target === view.tagField?.input && !view.tagField.el.contains(focusing) && target.doc.hasFocus()) closeTagField(view);
 	// The same for the repeat popover, which holds several controls.
 	if (isInRepeatPopover(view, target) && !isInRepeatPopover(view, focusing) && target.doc.hasFocus()) closeRepeatPopover(view);
 	dateSelectorFocusOut(view, target, focusing);
