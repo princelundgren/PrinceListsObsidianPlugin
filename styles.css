@@ -1553,8 +1553,7 @@ button.princelists-selection-tag-remove {
 
 /* The card's popovers hang over its notes from its buttons, their end at the buttons' end, so
    opening one moves nothing. Below the buttons instead where above would pass the top of the list.
-   The repeat popover's rows are wider than a tag's field, but never wider than the card. A phone
-   keeps this; elsewhere they float (the rule below). */
+   Never wider than the card. A phone keeps this; elsewhere they float (the rule below). */
 .princelists-tag-popover,
 .princelists-repeat-popover,
 .princelists-date-popover {
@@ -1599,47 +1598,42 @@ button.princelists-selection-tag-remove {
 	scroll-margin-bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 }
 
-/* A title, the form in a label column and a fields column, then a footer: the next dates and the
-   buttons, under a line. 25em fits the widest row, Ends with its date. The form is its own
-   container, so one too narrow for that stacks each label above its fields, as a phone or tablet
-   does. The query reads the popover's content box, 25em less the padding and border, so a change to
-   either means checking 23.5em again. */
-.princelists-repeat-popover {
-	box-sizing: border-box;
-	width: 25em;
-}
-
-.princelists-repeat-form {
-	container: princelists-repeat / inline-size;
-}
-
-.princelists-repeat-title {
-	margin-block-end: var(--size-4-3);
-	font-size: var(--font-ui-small);
-	font-weight: var(--font-semibold);
-}
-
-.princelists-repeat-body {
-	display: grid;
-	grid-template-columns: max-content minmax(0, 1fr);
-	align-items: center;
-	gap: var(--size-4-2) var(--size-4-3);
+/* The form, each label above its fields, then the next dates and the buttons, one under the other:
+   as wide as the date selector, which it shares a rule with, and spaced as it is. */
+.princelists-repeat-body,
+.princelists-repeat-footer,
+.princelists-repeat-actions {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
 }
 
 .princelists-repeat-row {
-	display: contents;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+}
+
+.princelists-repeat-label {
+	font-size: var(--font-ui-small);
 }
 
 .princelists-repeat-fields {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--size-4-2);
 	min-width: 0;
 }
 
-.princelists-repeat-fields > select,
-.princelists-repeat-fields > input[type='date'] {
+.princelists-repeat-fields > select {
 	flex: 1 1 0;
+	min-width: 0;
+}
+
+/* The end date takes a line of its own under Ends' dropdown. */
+.princelists-repeat-fields > input[type='date'] {
+	flex: 1 1 100%;
 	min-width: 0;
 }
 
@@ -1654,17 +1648,8 @@ input.princelists-repeat-count {
 	white-space: nowrap;
 }
 
-.princelists-repeat-read-only {
-	grid-column: 1 / -1;
-}
-
 .princelists-repeat-footer {
-	display: flex;
-	flex-direction: column;
-	gap: var(--size-4-3);
-	margin-block-start: var(--size-4-3);
-	padding-block-start: var(--size-4-3);
-	border-top: var(--border-width) solid var(--background-modifier-border);
+	margin-block-start: var(--size-4-2);
 }
 
 .princelists-repeat-next {
@@ -1675,39 +1660,6 @@ input.princelists-repeat-count {
 
 .princelists-repeat-day {
 	white-space: nowrap;
-}
-
-.princelists-repeat-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--size-4-2);
-}
-
-button.princelists-repeat-save {
-	margin-inline-start: auto;
-}
-
-/* The modal mobile opens it in sits outside the view, so it stacks by its own class. */
-.princelists-is-mobile .princelists-repeat-body,
-.princelists-repeat-in-modal .princelists-repeat-body {
-	grid-template-columns: minmax(0, 1fr);
-	row-gap: var(--size-4-1);
-}
-
-.princelists-is-mobile .princelists-repeat-row:not(:first-child) > .princelists-repeat-label,
-.princelists-repeat-in-modal .princelists-repeat-row:not(:first-child) > .princelists-repeat-label {
-	margin-block-start: var(--size-4-2);
-}
-
-@container princelists-repeat (max-width: 23.5em) {
-	.princelists-repeat-body {
-		grid-template-columns: minmax(0, 1fr);
-		row-gap: var(--size-4-1);
-	}
-
-	.princelists-repeat-row:not(:first-child) > .princelists-repeat-label {
-		margin-block-start: var(--size-4-2);
-	}
 }
 
 /* It sits above its anchor, such as the bar's More button, its end at the anchor's, and stays inside
@@ -1783,9 +1735,12 @@ button.princelists-date-tomorrow {
 	justify-content: center;
 }
 
-/* Clear's hover, as Obsidian's buttons have one except on macOS. */
+/* A hover for the date selector's and the repeat form's buttons and dropdowns, as Obsidian's have one
+   except on macOS. */
 @media (hover: hover) {
-	button.princelists-date-clear:enabled:hover {
+	button.princelists-date-clear:enabled:hover,
+	button.princelists-repeat-remove:hover,
+	.princelists-repeat-form select.dropdown:hover {
 		background-color: var(--background-modifier-border-hover);
 	}
 }

@@ -2,7 +2,7 @@ import { Platform, setIcon } from 'obsidian';
 import { anchorOf, canWrite, draftAfterRefusal, draftOf, ensureTickable, removeRepeat, setRepeat, type RepeatDraft } from '../core/repeat-line';
 import { dayOf } from '../core/when';
 import { CARD_TOOLS_CLASS, placeCardPopover } from './card-tools';
-import { labelBy, targetOf } from './dom';
+import { targetOf } from './dom';
 import { queueDraftEdit, type DraftBase } from './line-edit';
 import type { PrinceListView } from './list-view';
 import { buildRepeatForm, readRepeatForm, REMOVE_CLASS, SAVE_CLASS } from './repeat-form';
@@ -11,7 +11,6 @@ import { RepeatModal } from './repeat-modal';
 const REPEAT_BUTTON_CLASS = 'princelists-card-repeat';
 const POPOVER_CLASS = 'princelists-repeat-popover';
 const FORM_CLASS = 'princelists-repeat-form';
-const IN_MODAL_CLASS = 'princelists-repeat-in-modal';
 
 /** Adds the card's `Repeat` button to `buttons`; call it after the star and before the When, which opens the date selector. */
 export function buildRepeatButton(buttons: HTMLElement): void {
@@ -53,9 +52,8 @@ export function openRepeatPopover(view: PrinceListView, kept?: RepeatDraft | 're
 		return;
 	}
 	// Focusable itself, so a press on its labels or gaps keeps focus inside it.
-	const el = tools.createDiv({ cls: [POPOVER_CLASS, FORM_CLASS], attr: { role: 'dialog', tabindex: -1 } });
+	const el = tools.createDiv({ cls: [POPOVER_CLASS, FORM_CLASS], attr: { role: 'dialog', 'aria-label': 'Repeat', tabindex: -1 } });
 	view.repeatPopover = { el, opened, draft, modal: null };
-	labelBy(el, el.createDiv({ cls: 'princelists-repeat-title', text: 'Repeat' }));
 	buildRepeatForm(el, text, draft);
 	repeatButtonOf(view)?.setAttr('aria-expanded', 'true');
 	// Before it's placed it hangs in the card, so focus mustn't scroll the list to it.
@@ -69,7 +67,7 @@ function openRepeatModal(view: PrinceListView, opened: DraftBase, draft: RepeatD
 	const modal = new RepeatModal(
 		view.app,
 		(contentEl) => {
-			const el = contentEl.createDiv({ cls: [FORM_CLASS, IN_MODAL_CLASS], attr: { tabindex: -1 } });
+			const el = contentEl.createDiv({ cls: FORM_CLASS, attr: { tabindex: -1 } });
 			view.repeatPopover = { el, opened, draft, modal };
 			buildRepeatForm(el, opened.text, draft);
 			for (const type of ['input', 'change']) el.addEventListener(type, (evt) => repeatInput(view, evt));
@@ -116,7 +114,7 @@ export function isInRepeatPopover(view: PrinceListView, target: Node | null): bo
 }
 
 /**
- * Handles a click on the repeat button, Save or Remove repeat. Returns whether `target` was on one.
+ * Handles a click on the repeat button, Save or Clear. Returns whether `target` was on one.
  */
 export function repeatClick(view: PrinceListView, target: HTMLElement): boolean {
 	if (target.closest(`.${REPEAT_BUTTON_CLASS}`)) {
