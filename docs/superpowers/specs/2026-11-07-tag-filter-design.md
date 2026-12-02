@@ -268,7 +268,8 @@ every tagged part of a list is done, such as what is left to buy.
   - **No field takes focus as it opens (call),** as the repeat modal's: the keyboard would cover
     the list of tags at once. A tap in the field raises it.
   - **Enter in the field adds the first match, or the typed tag as new, and clears the field
-    (call).** Text that isn't a tag adds nothing.
+    (call).** An empty field, or text that isn't a tag, adds nothing.
+  - **Closing it sends focus to the tag button when focus is nowhere (call),** so the card keeps it.
   - **Every tag, ×, and the field is at least 44 px high (call),** as other touch targets are.
   - **An outside change that takes the item closes it with the notice (call),** as for the repeat
     modal.

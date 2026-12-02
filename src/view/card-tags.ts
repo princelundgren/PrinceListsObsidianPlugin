@@ -1,6 +1,7 @@
-import { setIcon } from 'obsidian';
+import { Platform, setIcon } from 'obsidian';
 import { addTag, removeTag } from '../core/tag-edit';
 import { cardTagsToLeaveOut } from './card-tag-choices';
+import { openTagSheet } from './card-tag-sheet';
 import { CARD_TOOLS_CLASS } from './card-tools';
 import { queueLineEdit } from './line-edit';
 import type { PrinceListView } from './list-view';
@@ -53,9 +54,13 @@ function showsTags(box: HTMLElement, tags: readonly string[]): boolean {
 
 /**
  * Opens the tag field in the tag button's place, before the star, with its type-ahead, and focuses
- * it; leaves it as it is when it's open.
+ * it; leaves it as it is when it's open. On mobile it opens the tag sheet instead.
  */
 export function openTagField(view: PrinceListView): void {
+	if (Platform.isMobile) {
+		openTagSheet(view, () => tagButtonOf(view)?.focus());
+		return;
+	}
 	if (view.tagField) return;
 	const button = tagButtonOf(view);
 	const buttons = button?.parentElement;
