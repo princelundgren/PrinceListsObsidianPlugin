@@ -432,10 +432,10 @@ this met on 2026-10-30 **(owner)**.
     stored value that isn't true or false is read as the default.
   - **No setting (owner, 2026-11-15):** the button is the one place to switch it; a toggle on the
     settings page for the same value was dropped as a second way to do one thing.
-  - **Subheadings go by list name,** then by path, so two lists of one name in different folders get
-    one each **(call)**. Within one, items go by day, then by reminder time as above, then by their order in
-    the list. A list with no
-    item shown gets no subheading, as an empty group gets no heading.
+  - **Subheadings go by list name,** then by path, so two lists of one name in different folders
+    get one each **(call)**. Within one, items go by day, then by reminder time as above, then by
+    their order in the list. A list with no item shown gets no subheading, as an empty group gets
+    no heading.
   - **A subheading shows (owner, 2026-11-15)** the plugin's `list-checks` icon in the checkboxes'
     column, so it doesn't read as an item, the list's name in the text's color, and its folder path
     smaller and gray after it. A list at the vault's root has no folder to show. The folder always
@@ -448,15 +448,15 @@ this met on 2026-10-30 **(owner)**.
     and folder are a button, so Tab reaches it, with Obsidian's focus ring, and Enter opens the
     list too **(owner, 2026-11-15)**; the button is styled as the subheading's text.
 - **Each row shows** a checkbox, the title, the star, the list's name in gray unless grouped by
-  list, the day and its reminder, if it has one. The list's name is smaller, so it doesn't read as part of the title **(owner,
-  2026-10-28)**, and at the row's right edge, since at the title's start it read as part of the
-  item **(owner, 2026-11-15)**. In a pane wider than 480 px it ends the title's line, and takes a
-  line of its own at the right when that line is full; in a narrower one it goes under the day,
-  which already ends the line there **(owner, 2026-11-15)**. It shows the name only, and the list's
-  path in a tooltip on hover, for a list in a folder **(owner, 2026-11-15)**: the folder on every
-  row made the Schedule busy. The star and the day stay right after the title, however long the
-  list's name, and go to the row's right edge in a narrow pane, as in every row ("Where the star
-  and the day sit").
+  list, the day and its reminder, if it has one. The list's name is smaller, so it doesn't read as
+  part of the title **(owner, 2026-10-28)**, and at the row's right edge, since at the title's start
+  it read as part of the item **(owner, 2026-11-15)**. In a pane wider than 480 px it ends the
+  title's line, and takes a line of its own at the right when that line is full; in a narrower one
+  it goes under the day, which already ends the line there **(owner, 2026-11-15)**. It shows the
+  name only, and the list's path in a tooltip on hover, for a list in a folder **(owner,
+  2026-11-15)**: the folder on every row made the Schedule busy. The star and the day stay right
+  after the title, however long the list's name, and go to the row's right edge in a narrow pane, as
+  in every row ("Where the star and the day sit").
   - **Today's items show "Today" too (owner, 2026-10-28),** as in a list. Without it, a row in
     Today with no day read as an item with no date beside the overdue ones, which always show a
     label.
