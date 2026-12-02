@@ -98,9 +98,9 @@ nothing is written in the background, and only documented Obsidian APIs are used
   format bar and checks. The caret goes to the end (call): placing it where the click landed needs
   the click-to-caret lookup the notes design dropped.
 - **One editor at a time (call).** Opening a text closes an open card and any other text's editor,
-  as opening a card closes another card. Clicking elsewhere in the view closes it. Focus leaving the
-  view keeps it open, as moving to another window keeps the list note's visit: Add link's search box
-  takes focus and gives it back to put the link in.
+  as opening a card closes another card. Clicking elsewhere in the view or Escape closes it, as they
+  close a card. Focus leaving the view keeps it open, as moving to another window keeps the list
+  note's visit: Add link's search box takes focus and gives it back to put the link in.
 - **A link in a text** opens on click, as a link in an item's title does, and doesn't start editing.
 - **Saving** replaces only the paragraph's lines, through the same checks as the list note.
 - **No unclosed block (call).** The list note may leave a fence, `%%`, `$$` or HTML block open,
