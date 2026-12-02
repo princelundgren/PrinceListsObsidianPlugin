@@ -1739,6 +1739,13 @@ button.princelists-date-clear {
 	align-self: stretch;
 }
 
+/* Clear's hover, as Obsidian's buttons have one except on macOS. */
+@media (hover: hover) {
+	button.princelists-date-clear:enabled:hover {
+		background-color: var(--background-modifier-border-hover);
+	}
+}
+
 /* On a phone or tablet each button is at least 44 by 44 px, as the grid's days are. */
 .princelists-date-selector.princelists-is-mobile button {
 	min-width: 44px;

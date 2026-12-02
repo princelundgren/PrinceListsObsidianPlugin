@@ -1,7 +1,7 @@
 ---
 status: building
 governs: [src/**, styles.css]
-verified: 2026-12-01
+verified: 2026-12-02
 tracking: ["#321", "#322"]
 ---
 
@@ -174,8 +174,8 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     on a click **(call)**;
   - "Clear", a full-width button that looks like Obsidian's other buttons, always shown and
     disabled while the item has no date, so it never resizes the selector **(owner, 2026-12-01)**.
-    It keeps their hover too, which on macOS is none, as Obsidian draws its buttons there
-    **(owner, 2026-12-02)**. It removes the date and the time, and the grid takes its focus. The item's menu and a
+    Under the pointer it changes a shade, as Obsidian's buttons do except on macOS, where
+    they don't change **(owner, 2026-12-02)**. It removes the date and the time, and the grid takes its focus. The item's menu and a
     selection's keep their "Remove date" **(owner, 2026-12-01)**.
 - **The date input goes (owner, 2026-12-01).** The date selector uses no `<input type="date">`,
   and on desktop no `<input type="time">`: they look different on each platform and like a bare
