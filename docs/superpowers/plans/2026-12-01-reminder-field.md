@@ -121,7 +121,10 @@ describe('reminderOf', () => {
 		['- [x] Water 🔚 3x ✔ 2026-12-01 08:10 ⏰ 2026-12-02 09:00 🔁 every day ⏳ 2026-12-02', { day: '2026-12-02', time: '09:00' }],
 		['- [ ] a ⏰ 2026-12-04 09:00 ⏰ 2026-12-05 10:00', { day: '2026-12-04', time: '09:00' }],
 		['- [ ] a ^id ⏰ 2026-12-04 09:00', { day: '2026-12-04', time: '09:00' }],
+		['- [ ] a ⏳ 2026-12-04⏰ 2026-12-04 09:00', { day: '2026-12-04', time: '09:00' }],
 	])('reads %s', (line, reminder) => expect(reminderOf(line)).toEqual(reminder));
+	test('a glued reminder keeps the When before it from reading', () =>
+		expect(whenOf('- [ ] a ⏳ 2026-12-04⏰ 2026-12-04 09:00')).toBeNull());
 	test.each(['- [ ] a', '- [ ] a ⏰ 2026-02-30 09:00', '- [ ] a ⏰ 2026-12-04 25:99', '- [ ] a ⏰ 2026-12-04 9:00', '- [ ] a ⏰ 2026-02-30 09:00 ⏰ 2026-12-04 09:00', 'a ⏰ 2026-12-04'])(
 		'finds none in %s', (line) => expect(reminderOf(line)).toBeNull());
 });
@@ -346,8 +349,9 @@ describe('comeBack puts the time on the When it comes back with', () => {
 - [ ] **Step 3: Implement.** `removeWhen` ends with `setReminder(…, null)` when the line had a
   When, so the card, the item's menu and a selection's Remove date all remove the time with the
   date; its doc comment says so. `comeBack` puts a valid `⏰` on the line's When once its dates
-  have moved (`whenOf`), keeping its time; on a line with no `⏳`, it moves the `⏰`'s day by the
-  anchor's change, as `moveDates` moves the rest. `due` is the day the anchor moves to, the `📅`'s
+  have moved (`whenOf`), keeping its time. A line with a `📅` or `🛫` and no `⏳` has no When, so
+  its `⏰`'s day moves by the anchor's change, as `moveDates` moves the rest. A line with no date
+  comes back with a `⏳` on its next day (`moveWhen`), and the `⏰` goes on that day. `due` is the day the anchor moves to, the `📅`'s
   when the line has one, so it isn't the When. The card's When, the item's menu ("Set date to
   today", "Set date to tomorrow", "Set date…") and the selection's date actions call `moveWhen`
   where they call `setWhen` now. `setRepeat`, which gives an undated line today's When, leaves its
@@ -454,8 +458,10 @@ it in the issue before building.
   `src/view/card-tools.ts`, and `openRepeatPopover`'s desktop-popover, phone-modal pattern.
 - Produces, in `src/core/reminder.ts`: `timeFromInput(value: string): string | null`, the time
   input's value as `HH:mm`, or null for an empty or unreadable one; `setTime(line: string, time:
-  string): string`, a valid `⏰` keeping its day with `time`, or else a new `⏰` on the When's day,
-  or the line as it is with neither. In `src/view/date-selector.ts`:
+  string): string`, a valid `⏰` keeping its day with `time`, or else a `⏰` on the When's day in
+  the first `⏰`'s place, so an unreadable one is written over (Review Focus 2), or the line as it
+  is with neither. `moveWhen` leaves an unreadable `⏰` alone instead, since moving a date edits no
+  time. In `src/view/date-selector.ts`:
   `openDateSelector(view: PrinceListView): void` and `closeDateSelector(view: PrinceListView): void`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -470,6 +476,7 @@ describe('setTime', () => {
 		['- [ ] a ⏳ 2026-12-04', '09:00', '- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04'],
 		['- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04', '18:30', '- [ ] a ⏰ 2026-12-04 18:30 ⏳ 2026-12-04'],
 		['- [ ] a ⏰ 2026-12-04 ⏳ 2026-12-04', '18:00', '- [ ] a ⏰ 2026-12-04 18:00 ⏳ 2026-12-04'],
+		['- [ ] a ⏰ 2026-02-30 09:00 ⏳ 2026-12-04', '18:30', '- [ ] a ⏰ 2026-12-04 18:30 ⏳ 2026-12-04'],
 		['- [ ] a ⏰ 2026-12-03 18:00', '07:30', '- [ ] a ⏰ 2026-12-03 07:30'],
 		['- [ ] a', '09:00', '- [ ] a'],
 	])('%s at %s', (line, time, set) => expect(setTime(line, time)).toBe(set));

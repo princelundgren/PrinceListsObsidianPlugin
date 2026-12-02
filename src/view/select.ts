@@ -212,7 +212,7 @@ export function closeCardForSelection(view: PrinceListView): number | null {
 // The shown items and headings, in the order they show; the open card counts as its item.
 function selectableLines(view: PrinceListView): number[] {
 	return shownRows(view.listScrollEl)
-		.filter((row) => row.kind !== 'untouched')
+		.filter((row) => row.kind === 'item' || row.kind === 'heading')
 		.map((row) => row.line);
 }
 
