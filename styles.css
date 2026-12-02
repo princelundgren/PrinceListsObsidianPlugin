@@ -1505,7 +1505,7 @@ button.princelists-selection-tag-remove {
 	}
 }
 
-/* The card's repeat popover and the selection's tag popover share a border, shadow and background. Obsidian's suggestions for
+/* The card's repeat popover and the selection's tag popover look alike. Obsidian's suggestions for
    the tag popover's field draw above it. */
 .princelists-repeat-popover,
 .princelists-selection-tag-popover {
