@@ -6,6 +6,7 @@ import { repeatClick } from './card-repeat';
 import { cardTagsClick } from './card-tags';
 import { toggleCardStar } from './card-star';
 import { CARD_TOOLS_CLASS } from './card-tools';
+import { dateSelectorClick } from './date-selector';
 import { whenClick, WHEN_INPUT_CLASS } from './card-when';
 import { COLLAPSE_CLASS } from './collapse';
 import { targetOf } from './dom';
@@ -143,7 +144,7 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 		return;
 	}
 	if (view.card?.el.contains(target)) {
-		if (cardTagsClick(view, target) || repeatClick(view, target)) return;
+		if (cardTagsClick(view, target) || repeatClick(view, target) || dateSelectorClick(view, target)) return;
 		if (target.closest(`.${CARD_STAR_CLASS}`)) {
 			toggleCardStar(view);
 			return;

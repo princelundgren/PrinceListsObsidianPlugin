@@ -10,7 +10,7 @@ import { openCard } from './card';
 import { openRepeatPopover } from './card-repeat';
 import { openTagPopover } from './card-tags';
 import { revealCardTools } from './card-tools';
-import { whenClick, WHEN_INPUT_CLASS } from './card-when';
+import { openDateSelector } from './date-selector';
 import { queueLineEdit, queueRemoveWhen } from './line-edit';
 import type { PrinceListView } from './list-view';
 import { atLine } from './menu-anchor';
@@ -33,7 +33,7 @@ export function itemQuickMenu(view: PrinceListView, item: ItemBlock, row: HTMLEl
 	menu.addSeparator();
 	menu.addItem((entry) => entry.setTitle('Set date to today').setIcon('calendar-check').onClick(setDay(() => dayOf(new Date()))));
 	menu.addItem((entry) => entry.setTitle('Set date to tomorrow').setIcon('calendar-plus').onClick(setDay(() => dayAfter(new Date()))));
-	menu.addItem((entry) => entry.setTitle('Set date…').setIcon('calendar').onClick(atLine(anchor, (line) => pickDate(view, line))));
+	menu.addItem((entry) => entry.setTitle('Set date…').setIcon('calendar').onClick(atLine(anchor, (line) => dateSelector(view, line))));
 	if (when !== null) menu.addItem((entry) => entry.setTitle('Remove date').setIcon('calendar-x').onClick(atLine(anchor, (line) => queueRemoveWhen(view, line))));
 	if (reminderOf(text) !== null) menu.addItem((entry) => entry.setTitle('Remove time').setIcon('bell-off').onClick(atLine(anchor, (line) => queueLineEdit(view, line, (text) => setReminder(text, null)))));
 	menu.addItem((entry) => entry.setTitle('Repeat…').setIcon('repeat').onClick(atLine(anchor, (line) => repeatPopover(view, line))));
@@ -63,14 +63,8 @@ function repeatPopover(view: PrinceListView, line: number): void {
 	revealCardTools(view, () => openRepeatPopover(view));
 }
 
-// The item's card opens with the platform's date picker, which sets the date as the card's own
-// does. The picker needs a recent user action, which a native menu's click may not count as, and
-// without one the card's date button opens it.
-function pickDate(view: PrinceListView, line: number): void {
+// The item's card opens with its date selector open, its buttons in view first, as for Tag….
+function dateSelector(view: PrinceListView, line: number): void {
 	openCard(view, line);
-	// The picker opens at the date button, so the button is in view first.
-	revealCardTools(view, () => {
-		const input = view.card?.el.querySelector<HTMLInputElement>(`.${WHEN_INPUT_CLASS}`);
-		if (input?.win.navigator.userActivation.isActive) whenClick(input);
-	});
+	revealCardTools(view, () => openDateSelector(view));
 }

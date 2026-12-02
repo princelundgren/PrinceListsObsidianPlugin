@@ -17,6 +17,7 @@ vi.mock('../../src/view/card-tools', () => ({
 		revealed.push(then);
 	},
 }));
+vi.mock('../../src/view/date-selector', () => ({ openDateSelector: () => calls.push('open date selector') }));
 vi.mock('../../src/view/card-when', () => ({ whenClick: () => {}, WHEN_INPUT_CLASS: 'when' }));
 vi.mock('../../src/view/line-edit', () => ({
 	queueLineEdit: (_view: unknown, _line: number, change: (text: string) => string) => calls.push(change(TIMED)),
@@ -58,6 +59,7 @@ function choose(title: string, text = '- [ ] a'): string[] {
 test.each([
 	['Tag…', 'open tag popover'],
 	['Repeat…', 'open repeat popover'],
+	['Set date…', 'open date selector'],
 ])('%s brings the card\'s buttons into view before opening its popover', (title, opened) => {
 	choose(title);
 	expect(calls).toEqual(['open card', 'reveal buttons']);

@@ -331,9 +331,11 @@ this met on 2026-10-30 **(owner)**.
 - **Setting a When (owner, 2026-10-27):** the card's buttons under its notes have a calendar
   icon, after the repeat button. Once the item has a When, its day takes the icon's place, with no
   icon of its own, as on the row, in `--text-accent` as the repeat button is while the item repeats
-  **(owner, 2026-11-17)**. Clicking either opens the platform's date picker through an
-  `<input type="date">`. Obsidian has no date picker API, and the HTML input gives each platform's
-  own picker.
+  **(owner, 2026-11-17)**. Clicking either opens the date selector, a popover on desktop and a
+  modal on a phone, whose `<input type="date">` opens the platform's date picker ([calendar
+  reminders](2026-12-01-calendar-reminders-design.md), "Setting it"). Obsidian has no date picker
+  API, and the HTML input gives each platform's own picker. An item with a `⏰` shows the bell and
+  its time after the day, as its row does.
   - **The card's buttons sit in a row under its notes (owner, 2026-11-17),** at every width, at the
     row's end, with the item's tags just before them, each with its ×. The buttons keep their
     places whatever tags it has: the tag button, the star, the repeat button, the When and ⋯, in
@@ -349,7 +351,7 @@ this met on 2026-10-30 **(owner)**.
     buttons, which made the card a row taller while the notes had focus. A mouse press on a button
     leaves focus in the notes through the click, since leaving them draws a link on the caret's line
     as its label and could pull the row up mid-press **(call)**; a phone's tap goes to what it
-    touched, and lowers the keyboard for the date picker. Brought into view for a row's Tag…, Set
+    touched, and lowers the keyboard for the date selector. Brought into view for a row's Tag…, Set
     date… or Repeat…, or an item opened from the Schedule, or for a popover on a phone, the row, and
     a popover below it, stays clear of mobile's navigation bar and desktop's status bar, and on
     desktop of the floating "+" where it shows, since it hides on mobile while a card is open
@@ -361,9 +363,9 @@ this met on 2026-10-30 **(owner)**.
     screen. This replaces the buttons at the title's right, and their line of their own under it in
     a view 480 px wide or narrower **(owner, 2026-11-05)** or too narrow for the title, which left
     half a phone's line empty.
-  - **The picker's own Clear or Reset removes the When (owner, 2026-10-27).** There is no clear
-    button beside the day: it crowded the card's buttons, and every platform's picker can already
-    clear the day.
+  - **The picker's own Clear or Reset removes the When (owner, 2026-10-27),** and so does the date
+    selector's Remove date. There is no clear button among the card's buttons: it crowded them, and
+    every platform's picker can already clear the day.
 - **On a row (call):** a short day at the row's end, with no icon of its own: "Today", "Tomorrow", a
   weekday for the rest of the next seven days, or else the date, in the language set in Obsidian.
   A past day shows "Yesterday" for the day before today and the date for any earlier day, ticked or
@@ -790,12 +792,12 @@ the plugin as it was before the page existed, except the Add button's, below, an
 
 #### Reminders
 
-- **Default reminder time (owner, 2026-12-01):** "The time shown for a reminder with only a date." A
-  `dropdown` control with a value per hour, `00:00` to `23:00`, each shown as `getLanguage()`'s
-  clock writes it, saved as `HH:mm` in `defaultReminderTime`, `09:00` by default. A stored value
-  that is none of them is read as the default, as the delay's is. A change redraws the rows and the
-  Schedule through the look's `Events` object, and again when Sync brings one. It writes nothing to
-  any list.
+- **Default reminder time (owner, 2026-12-01):** "The time Add time starts at, and the time shown
+  for a reminder with only a date." A `dropdown` control with a value per hour, `00:00` to `23:00`,
+  each shown as `getLanguage()`'s clock writes it, saved as `HH:mm` in `defaultReminderTime`,
+  `09:00` by default. A stored value that is none of them is read as the default, as the delay's is.
+  A change redraws the rows and the Schedule through the look's `Events` object, and again when Sync
+  brings one. It writes nothing to any list.
 
 #### Appearance
 

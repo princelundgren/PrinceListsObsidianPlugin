@@ -1,6 +1,6 @@
 import { parseItemLine, splitTail, tailFields } from './item-line';
 import { removeTailFields } from './tag-edit';
-import { dayLabel, isRealDay, setWhen } from './when';
+import { dayLabel, isRealDay, setWhen, whenOf } from './when';
 
 /** An item's `⏰` field: the day as `YYYY-MM-DD`, the time as `HH:mm`, or null for a date-only field. */
 export interface Reminder {
@@ -72,6 +72,21 @@ export function moveWhen(line: string, day: string): string {
 	const reminder = reminderOf(line);
 	const moved = setWhen(line, day);
 	return reminder === null ? moved : setReminder(moved, { ...reminder, day });
+}
+
+/** A time input's value as `HH:mm`, or null for an empty one or one that isn't a time of day. */
+export function timeFromInput(value: string): string | null {
+	const found = /^(\d{2}):(\d{2})$/.exec(value);
+	return found && Number(found[1]) < 24 && Number(found[2]) < 60 ? value : null;
+}
+
+/**
+ * `line` with its `⏰` at `time`: a valid one keeps its day, else a new one goes on the When's day.
+ * A line with neither stays as it is.
+ */
+export function setTime(line: string, time: string): string {
+	const day = reminderOf(line)?.day ?? whenOf(line);
+	return day === null ? line : setReminder(line, { day, time });
 }
 
 /** The value as the file writes it: `2026-12-04 09:00`, or `2026-12-04` with no time. */
