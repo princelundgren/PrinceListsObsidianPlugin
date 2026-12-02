@@ -74,7 +74,8 @@ the community directory's scanner.
   in `src/spike/fetch.ts`. It calls `requestUrl` with `throw: false`, the method, the body, and
   the headers as a record (`Object.fromEntries(new Headers(init.headers))`, since tsdav passes
   `Headers` objects too). It returns a `Response` with the status, the headers and the body text,
-  and a `null` body for 101, 103, 204, 205 and 304, which a `Response` can't carry a body with. It
+  and a `null` body for 204, 205 and 304, which a `Response` can't carry a body with (its
+  constructor takes only 200 to 599, and `requestUrl` returns no 1xx). It
   records each request's method, host, status and duration in milliseconds for the report, and
   any error `requestUrl` throws, with the method and host.
 - Produces: `Report` in `src/spike/report.ts`: appends a line per check (`pass`, `fail` or `skip`,
@@ -84,7 +85,9 @@ the community directory's scanner.
   `localhost` and `127.0.0.1` only, for Task 5's local server), the user name, the password
   through `SettingSecretControl`, and a redirect start URL (Task 4), kept with
   `app.saveLocalStorage` as the design's "Where they're kept" says.
-- Produces: the command "Run calendar checks", which Task 2 fills.
+- Produces: the command "Run calendar checks", which Task 2 fills, and "Delete spike calendars",
+  which deletes only the calendars this device recorded making. Every command that makes a
+  calendar records its URL with `app.saveLocalStorage`, so the list is per device.
 
 - [ ] **Step 1:** On a branch named `spike/calendar-risk-checks` from `main`, add the two packages
   and the files above. "Run calendar checks" builds a `DAVClient` with `fetch: requestUrlFetch`
@@ -148,8 +151,8 @@ on an iPad), and risk 2's alert, alarm `UID` and floating time on the phone.
 **Interfaces:**
 - Consumes: Task 2's checks.
 - Produces: commands "Make alert events", "Read alert events" and "Move the dismissed alert",
-  which keep their calendar's URL and their two event IDs with `app.saveLocalStorage`; and a "Try
-  the date selector" command.
+  which keep their calendar's URL and their two event IDs with `app.saveLocalStorage`, which is
+  per device, so all three run on the Mac; and a "Try the date selector" command.
 
 - [ ] **Step 1:** Add the "Try the date selector" command, run from a list rather than from
   Settings, which is already a modal on a phone. On a phone it opens a `Modal`, as the repeat
@@ -164,7 +167,8 @@ on an iPad), and risk 2's alert, alarm `UID` and floating time on the phone.
   with `If-Match`, its start 10 minutes from now, its alarm's `ACKNOWLEDGED` and any snooze
   alarm related to it dropped.
 - [ ] **Step 2 (maintainer):** Install the build on the Android emulator: make a copy with
-  `demo-vault.mjs`, put it there with `push-vault.mjs`, as AGENTS.md's phone steps do, and remove
+  `scripts/pictures/demo-vault.mjs`, put it there with `scripts/pictures/push-vault.mjs`, as
+  AGENTS.md's phone steps do, and remove
   the forward at the end. On the iPhone, open a test vault kept in iCloud Drive and copy the build
   into its `.obsidian/plugins/princelists/` from the Mac. Enter the test server's sign-in on each
   and run "Run calendar checks".
@@ -182,11 +186,11 @@ on an iPad), and risk 2's alert, alarm `UID` and floating time on the phone.
   Expected: both alert at the wall-clock time written in the events, in the iPhone's zone, about
   75 minutes after they were made.
 - [ ] **Step 5 (maintainer):** Snooze the first alert and dismiss the second in Apple's Calendar
-  app, then run "Read alert events".
+  app, then run "Read alert events" on the Mac, which holds the events' IDs.
   Expected: each still has the alarm with the spike's `UID`, and `DTSTART` still floating. Record
   what Apple added: an `ACKNOWLEDGED`, a snooze alarm and its `RELATED-TO`.
-- [ ] **Step 6 (maintainer):** Run "Move the dismissed alert", close Obsidian on the iPhone and
-  wait.
+- [ ] **Step 6 (maintainer):** Run "Move the dismissed alert" on the Mac, close Obsidian on the
+  iPhone and wait. The command writes "10 minutes from now" by the Mac's wall clock, which floats.
   Expected: the moved event alerts again at its new time, about 70 minutes later by the iPhone's
   zone.
 

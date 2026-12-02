@@ -48,6 +48,7 @@ import { addListPaneItems } from './list-pane-menu';
 import { redraw } from './redraw';
 import { buildSelectionBar } from './selection-bar';
 import { buildTagsPopover, closeTagsPopover, placeTagsPopover } from './tags-popover';
+import { dropTextEditor, type TextEditor } from './text-editor';
 import type { TagSuggest } from './tag-suggest';
 
 // canAcceptExtension stays at its default of false: true would open every note clicked from a
@@ -79,6 +80,8 @@ export class PrinceListView extends TextFileView implements FilterHost {
 	/** The list note's editor, there while the file is a list. */
 	listNoteEditor: EditorView | null = null;
 	headingField: HeadingField | null = null;
+	/** The open text's editor, or null while no text is being edited. */
+	textEditor: TextEditor | null = null;
 	/** Cmd+F's query, or null while its field is closed. Like showArchived, nothing restores it. */
 	filter: string | null = null;
 	readonly collapsed = new CollapsedHeadings(this.editing);
@@ -112,7 +115,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 	private drawnDay: string | null = null;
 	/** How many outside changes the view has taken, so a queued tap can tell one landed. */
 	outsideChanges = 0;
-	/** Whether the last redraw left out rows inside the list note being typed. */
+	/** Whether the last redraw left out rows inside the list note or the text being typed. */
 	rowsHeldBack = false;
 	/** Set once the view closes, so a tap still queued then does nothing. */
 	viewClosed = false;
@@ -218,6 +221,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 		this.redrawFiltered.cancel();
 		this.endListNote();
 		this.dropListNoteEditor();
+		dropTextEditor(this);
 		this.selection.clear();
 		this.findPaint.clear();
 		await super.onClose();

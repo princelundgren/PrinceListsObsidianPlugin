@@ -1,9 +1,10 @@
 import type { ShownRow } from './drop';
 import { countPhrase, type GroupState, type PlannedGroupChange } from './group-edits';
 import type { HeadingPlace, ItemPlace } from './list-actions';
+import type { TextPlace } from './text-actions';
 
 /** An entry of the selection's menu. */
-export type GroupEntry = 'move' | 'tick' | 'untick' | 'tag' | 'addStar' | 'removeStar' | 'today' | 'tomorrow' | 'pickDate' | 'removeDate' | 'removeTime' | 'newItem' | 'newHeading' | 'duplicate' | 'delete';
+export type GroupEntry = 'move' | 'tick' | 'untick' | 'tag' | 'addStar' | 'removeStar' | 'today' | 'tomorrow' | 'pickDate' | 'removeDate' | 'removeTime' | 'newItem' | 'newText' | 'newHeading' | 'duplicate' | 'delete';
 
 /** The entries the bar's Date and More buttons each show in a menu. */
 export type EntryGroup = 'date' | 'more';
@@ -13,7 +14,7 @@ export type GroupChange = 'tick' | 'untick' | 'addStar' | 'removeStar' | 'setDat
 
 const ENTRY_GROUPS: Record<EntryGroup, readonly GroupEntry[]> = {
 	date: ['today', 'tomorrow', 'pickDate', 'removeDate', 'removeTime'],
-	more: ['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newHeading', 'duplicate'],
+	more: ['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'duplicate'],
 };
 
 /**
@@ -35,6 +36,7 @@ export function groupEntries(state: GroupState, listHasHeadings: boolean, only?:
 		removeDate: state.anyDated,
 		removeTime: state.anyTimed,
 		newItem: state.items + state.headings > 0,
+		newText: state.items + state.headings > 0,
 		newHeading: state.items + state.headings > 0,
 		duplicate: state.items > 0 && state.headings === 0,
 		delete: state.items + state.headings > 0,
@@ -62,24 +64,25 @@ export function barButtons(state: GroupState, listHasHeadings: boolean): Record<
 	};
 }
 
-/** Where a new item and a new heading go below the selection. */
+/** Where a new item, a new text and a new heading go below the selection. */
 export interface PlacesBelow {
 	item: ItemPlace;
+	text: TextPlace;
 	heading: HeadingPlace;
 }
 
 /**
- * Where New item below, Cmd+Enter and New heading below add, under the last of the `selected` lines
- * among the `shown` rows, in list order: an item right after a selected item and a heading after it,
- * or an item first under a selected heading and a heading after its section. Null when no selected
- * row is shown.
+ * Where New item below, Cmd+Enter, New text below and New heading below add, under the last of the
+ * `selected` lines among the `shown` rows, in list order: an item or a text right after a selected item
+ * and a heading after it, or an item or a text first under a selected heading and a heading after its
+ * section. Null when no selected row is shown.
  */
 export function placesBelow(shown: readonly ShownRow[], selected: readonly number[]): PlacesBelow | null {
 	const lines = new Set(selected);
-	const row = shown.filter((row) => row.kind !== 'untouched' && lines.has(row.line)).pop();
+	const row = shown.filter((row) => (row.kind === 'item' || row.kind === 'heading') && lines.has(row.line)).pop();
 	if (!row) return null;
-	if (row.kind === 'item') return { item: { after: row.line }, heading: { afterItem: row.line } };
-	return { item: { firstUnder: row.line }, heading: { afterSection: row.line } };
+	if (row.kind === 'item') return { item: { after: row.line }, text: { afterItem: row.line }, heading: { afterItem: row.line } };
+	return { item: { firstUnder: row.line }, text: { underHeading: row.line }, heading: { afterSection: row.line } };
 }
 
 /** The Undo message for `change` on `written.changed` items, naming the items a tick skipped because they can't repeat. */
