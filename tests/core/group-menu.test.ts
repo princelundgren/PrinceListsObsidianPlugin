@@ -125,6 +125,7 @@ describe('changeMessage', () => {
 		expect(changeMessage('addStar', { changed: 2, skipped: 0 })).toBe('2 items starred.');
 		expect(changeMessage('removeStar', { changed: 2, skipped: 0 })).toBe('Star removed from 2 items.');
 		expect(changeMessage('setDate', { changed: 4, skipped: 0 })).toBe('Date set on 4 items.');
+		expect(changeMessage('setTime', { changed: 4, skipped: 0 })).toBe('Time set on 4 items.');
 		expect(changeMessage('removeDate', { changed: 4, skipped: 0 })).toBe('Date removed from 4 items.');
 		expect(changeMessage('removeTime', { changed: 4, skipped: 0 })).toBe('Time removed from 4 items.');
 	});

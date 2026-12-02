@@ -1779,6 +1779,12 @@ button.princelists-remove-time {
 	font-size: var(--font-ui-small);
 }
 
+.princelists-time-mixed {
+	flex: none;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
 /* One box with the look of Obsidian's text fields, which holds Add time, or the time field and ×. Its
    controls stretch to its height and set none of their own, so both are one height and adding or
    removing a time never resizes the selector; on a phone or tablet Add time's or the field's 44 px

@@ -1,24 +1,21 @@
 import { getLanguage, Modal, Platform, setIcon, type App } from 'obsidian';
 import { firstWeekday } from '../core/month-grid';
-import { formatTime, moveWhen, reminderOf, setReminder, setTime, timeOf } from '../core/reminder';
+import { moveWhen, reminderOf, setReminder, setTime, timeOf } from '../core/reminder';
 import { typedTime } from '../core/typed-time';
 import { dayAfter, dayOf, whenOf } from '../core/when';
 import { CARD_TOOLS_CLASS, placeCardPopover } from './card-tools';
 import { WHEN_BUTTON_CLASS } from './card-when';
-import { labelBy, targetOf } from './dom';
+import { targetOf } from './dom';
 import { queueLineEdit, queueRemoveWhen } from './line-edit';
 import type { PrinceListView } from './list-view';
 import { buildMonthGrid, focusMonthGrid, monthGridClick, monthGridKeyDown, showChosen, type MonthGrid } from './month-grid';
+import { ADD_TIME_CLASS, buildTimeRow, REMOVE_TIME_CLASS, showTime } from './time-row';
 
 const POPOVER_CLASS = 'princelists-date-popover';
 export const SELECTOR_CLASS = 'princelists-date-selector';
 const TODAY_CLASS = 'princelists-date-today';
 const TOMORROW_CLASS = 'princelists-date-tomorrow';
-const ADD_TIME_CLASS = 'princelists-add-time';
-const TIME_ROW_CLASS = 'princelists-time-row';
 const TIME_ROW_UNUSED_CLASS = 'princelists-time-row-unused';
-const TIME_FIELD_CLASS = 'princelists-time-field';
-const REMOVE_TIME_CLASS = 'princelists-remove-time';
 const CLEAR_CLASS = 'princelists-date-clear';
 
 /** The date selector's controls, which it shows or hides as the line reads. */
@@ -230,19 +227,7 @@ function buildSelector(view: PrinceListView, el: HTMLElement): DateControls {
 		firstDay: firstWeekday(navigator.language),
 		onChoose: (day) => writeLine(view, (text) => moveWhen(text, day)),
 	});
-	// One box holds Add time, or the time field and ×, so adding or removing a time resizes nothing.
-	const timeRow = el.createDiv({ cls: TIME_ROW_CLASS });
-	const timeLabel = timeRow.createSpan({ cls: 'princelists-time-label', text: 'Time' });
-	const timeBox = timeRow.createDiv({ cls: 'princelists-time-box' });
-	const addTime = timeBox.createEl('button', { cls: ADD_TIME_CLASS, text: 'Add time' });
-	const time = timeBox.createEl('input', {
-		cls: TIME_FIELD_CLASS,
-		type: Platform.isMobile ? 'time' : 'text',
-		attr: { autocomplete: 'off', spellcheck: 'false' },
-	});
-	labelBy(time, timeLabel);
-	const removeTime = timeBox.createEl('button', { cls: REMOVE_TIME_CLASS, attr: { 'aria-label': 'Remove time' } });
-	setIcon(removeTime, 'x');
+	const { row: timeRow, addTime, time, removeTime } = buildTimeRow(el);
 	const clear = el.createEl('button', { cls: CLEAR_CLASS, text: 'Clear' });
 	return { today, tomorrow, grid, timeRow, addTime, time, removeTime, clear };
 }
@@ -261,11 +246,6 @@ function iconButton(parent: HTMLElement, cls: string, icon: string, text: string
 	setIcon(button.createSpan({ cls: 'princelists-date-selector-icon' }), icon);
 	button.createSpan({ text });
 	return button;
-}
-
-// `time`, HH:MM, as the time input holds it, or in the text field as a row's time label writes it.
-function showTime(field: HTMLInputElement, time: string): void {
-	field.value = field.type === 'time' ? time : formatTime(time, getLanguage());
 }
 
 function showLineTime(view: PrinceListView, field: HTMLInputElement): void {
