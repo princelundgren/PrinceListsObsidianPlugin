@@ -1662,7 +1662,6 @@ input.princelists-repeat-count {
 	white-space: nowrap;
 }
 
-
 /* It sits above its anchor, such as the bar's More button, its end at the anchor's, and stays inside
    the view with --size-4-2 to spare each side and above; tags-popover.ts sets where the anchor is.
    The chips wrap above the field, which takes the full width, and scroll once they would reach the
