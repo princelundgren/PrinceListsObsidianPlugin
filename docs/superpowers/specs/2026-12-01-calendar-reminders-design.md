@@ -206,8 +206,8 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   focus as it opens. Escape closes the popover and puts focus back on the
   When. The far future takes many taps on ›; a year control waits until someone needs it.
 - **Closing:** the popover closes on a click or tap outside it, as the step one design's clicks
-  outside a popover say, or on Escape, and on a tablet when a touch outside starts a scroll, as the
-  tag popover does **(call)**; on desktop also once focus moves outside it, but not when the window
+  outside a popover say, or on Escape; on a tablet a touch outside that starts a scroll begins with
+  that press, so it closes the popover too **(call)**; on desktop also once focus moves outside it, but not when the window
   loses focus. A modal closes as a modal does. Each change writes at once, as the When does now
   **(call)**.
 - **No title (owner, 2026-12-01):** the selector has none, on desktop or a phone, since what it
