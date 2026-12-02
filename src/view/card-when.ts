@@ -1,4 +1,4 @@
-import { Platform, setIcon } from 'obsidian';
+import { setIcon } from 'obsidian';
 import type { Reminder } from '../core/reminder';
 import { dayOf } from '../core/when';
 import type { Card } from './card';
@@ -30,11 +30,4 @@ export function showWhen(card: Card, day: string | null, reminder: Reminder | nu
 	for (const el of shown) el.id = newLabelId();
 	if (shown.length > 0) button.setAttr('aria-describedby', shown.map((el) => el.id).join(' '));
 	else button.removeAttribute('aria-describedby');
-}
-
-// Chromium opens a date input's picker only from its own calendar icon, so a click anywhere on the
-// input opens it here; Safari on iOS opens it on a tap and has no showPicker().
-export function whenClick(input: HTMLInputElement): void {
-	if (!Platform.isDesktopApp) return;
-	input.showPicker();
 }

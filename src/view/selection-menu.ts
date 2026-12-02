@@ -1,7 +1,7 @@
 import type { Menu } from 'obsidian';
 import { groupCount } from '../core/group-actions';
 import { planGroupDuplicate } from '../core/duplicate';
-import { countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupTick, type PlannedGroupChange } from '../core/group-edits';
+import { commonWhen, countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupTick, type PlannedGroupChange } from '../core/group-edits';
 import { changeMessage, groupEntries, placesBelow, type EntryGroup, type GroupChange, type GroupEntry, type PlacesBelow } from '../core/group-menu';
 import { removeWhen } from '../core/repeat-line';
 import { setStar } from '../core/star';
@@ -134,7 +134,9 @@ function act(view: PrinceListView, entry: Exclude<GroupEntry, 'delete' | 'tag' |
 		case 'tomorrow':
 			return changeSelection(view, 'setDate', lineEdit((line) => moveWhen(line, dayAfter(new Date()))));
 		case 'pickDate':
-			return new DateModal(view.app, (day) => changeSelection(view, 'setDate', lineEdit((line) => moveWhen(line, day)))).open();
+			return new DateModal(view.app, commonWhen(view.text, contentStartLine(view.text), view.selection.lines()), (day) =>
+				changeSelection(view, 'setDate', lineEdit((line) => moveWhen(line, day))),
+			).open();
 		case 'removeDate':
 			return changeSelection(view, 'removeDate', lineEdit((line) => removeWhen(line).line));
 		case 'removeTime':

@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-01
+verified: 2026-12-02
 governs: [src/**, styles.css]
 tracking: ["#79"]
 ---
@@ -257,15 +257,14 @@ only documented Obsidian APIs are used.
 - **Set date to today, Set date to tomorrow, Set date… and Remove date (call),** as on one item:
   each move puts a valid `⏰` on the new date, keeping its time, and Remove date removes the `⏰`
   too **(owner, 2026-12-01)**. Remove time follows Remove date while any selected item's line has
-  a `⏰` PrinceLists reads, and removes it **(owner, 2026-12-01)**. Set
-  date… can't open a card for several items, so it opens a date picker of its own, titled "Set
-  date" **(call)**. It is a `Modal` with a date input, which opens the platform's own date picker
-  when the user clicks or taps it. Neither phone opens that picker from code: iOS has no
-  `showPicker()` for a date input, and in Obsidian's Android WebView it shows nothing.
-  - **On Android, choosing a day sets it (owner, 2026-11-12),** with no Set or Cancel to tap.
-  - **iOS and desktop keep Cancel and Set (owner, 2026-11-12).** iOS writes today into an empty
-    input as its picker opens, and on an iPad closing the picker leaves the input focused, so no
-    event says a day was chosen. On desktop a date can be typed **(call)**.
+  a `⏰` PrinceLists reads, and removes it **(owner, 2026-12-01)**. Set date… can't open a card
+  for several items, so it opens a `Modal` of its own, titled "Set date" **(call)**, with Today,
+  Tomorrow and the date selector's month grid, without Add time or Clear **(owner, 2026-12-01)**
+  ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Setting it"). Choosing a day
+  sets it on every selected item and closes the modal, on every platform, and Undo takes it back.
+  It opens on the month of the items' date, chosen, when they all have the same one, and else on
+  today's month with none **(call)**. This replaces a date input that set the day on choosing it on
+  Android, and kept Cancel and Set on iOS and desktop (owner, 2026-11-12).
 - **Delete (call)** names what goes, such as "Delete 5 items" or "Delete 4 items and 1 heading". A
   selected heading goes and keeps its items unless they're selected too, as Delete
   heading does.
@@ -344,9 +343,9 @@ Each in the pull request that makes it untrue:
 2. **A date picker without a card:** Set date… for several items needs a date picker opened from a
    menu choice, which may not count as a user action with Native menus on (step one, "Item
    actions"). Find a documented route; if none works, the owner decides.
-   - **Result:** the `Modal` above. It sets the date on macOS with Native menus off, and on Android,
-     where a tap on the input opens Android's own calendar and choosing a day sets it. On an iPhone,
-     with no Set button, opening the picker set today's date. Not checked with Native menus on.
+   - **Result:** the `Modal` above, which draws the date selector's month grid, so no platform
+     picker opens. It sets the date on macOS with Native menus off. The phone and tablet checks are
+     the calendar reminders design's risk 1. Not checked with Native menus on.
 3. **The mobile bar:** it sits above Obsidian's own navigation bar and the on-screen keyboard
    without covering the last rows, on an iPhone, an iPad and Android.
    - **Result:** on Android, the bar sits above the navigation bar and the keyboard, and the last

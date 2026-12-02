@@ -69,6 +69,23 @@ export function groupState(text: string, contentStart: number, rows: readonly nu
 }
 
 /**
+ * The When every item on `rows` has, headings left out; null when there is no item, or one has no
+ * When or another one.
+ */
+export function commonWhen(text: string, contentStart: number, rows: readonly number[]): string | null {
+	const lines = splitLines(text);
+	const model = parseList(lines, contentStart);
+	let shared: string | null = null;
+	for (const row of new Set(rows)) {
+		if (isHeading(model, row) || !itemAt(model, row)) continue;
+		const when = whenOf(lines[row]?.text ?? '');
+		if (when === null || (shared !== null && when !== shared)) return null;
+		shared = when;
+	}
+	return shared;
+}
+
+/**
  * Applies `change` to the title line of each item on `rows` in one write; headings are skipped. The
  * edit changes lines without adding or removing any. Returns null when a row is neither an item nor
  * a heading, or when no line changes.
