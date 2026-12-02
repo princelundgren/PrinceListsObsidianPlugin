@@ -1,6 +1,6 @@
 import { parseItemLine, splitTail, tailFields } from './item-line';
 import { removeTailFields } from './tag-edit';
-import { dayLabel, isRealDay } from './when';
+import { dayLabel, isRealDay, setWhen, whenOf } from './when';
 
 /** An item's `⏰` field: the day as `YYYY-MM-DD`, the time as `HH:mm`, or null for a date-only field. */
 export interface Reminder {
@@ -10,6 +10,14 @@ export interface Reminder {
 
 /** The time a reminder with a date only counts at. */
 export const DEFAULT_REMINDER_TIME = '09:00';
+
+/** The hours the default reminder time can be: `00:00` to `23:00`. */
+export const REMINDER_TIMES: readonly string[] = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, '0')}:00`);
+
+/** `stored` when it is one of `REMINDER_TIMES`, else `DEFAULT_REMINDER_TIME`. */
+export function reminderTimeOf(stored: unknown): string {
+	return REMINDER_TIMES.find((time) => time === stored) ?? DEFAULT_REMINDER_TIME;
+}
 
 const MARK = '⏰';
 const REMINDER_FIELD = /^⏰️? *(\d{4}-\d{2}-\d{2})(?: (\d{2}):(\d{2}))?$/;
@@ -57,6 +65,22 @@ export function setReminder(line: string, reminder: Reminder | null): string {
 	const withField = line.slice(0, line.length - parts.tail.length) + written;
 	let seen = 0;
 	return removeTailFields(withField, (each) => isReminder(each) && ++seen > 1);
+}
+
+/** `setWhen(line, day)`, with a `⏰` that reads put on `day` too, keeping its time or its having none. */
+export function moveWhen(line: string, day: string): string {
+	const reminder = reminderOf(line);
+	const moved = setWhen(line, day);
+	return reminder === null ? moved : setReminder(moved, { ...reminder, day });
+}
+
+/**
+ * `line` with its `⏰` at `time`: a valid one keeps its day, else a new one goes on the When's day.
+ * A line with neither stays as it is.
+ */
+export function setTime(line: string, time: string): string {
+	const day = reminderOf(line)?.day ?? whenOf(line);
+	return day === null ? line : setReminder(line, { day, time });
 }
 
 /** The value as the file writes it: `2026-12-04 09:00`, or `2026-12-04` with no time. */

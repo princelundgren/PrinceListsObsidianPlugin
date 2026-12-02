@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { tickLine, untickLine } from '../../src/core/item-line';
-import { reminderLabel, reminderOf, setReminder, type Reminder } from '../../src/core/reminder';
+import { moveWhen, reminderLabel, reminderOf, reminderTimeOf, setReminder, setTime, type Reminder } from '../../src/core/reminder';
 import { setStar, setTitleKeepingStar } from '../../src/core/star';
 import { addTag, removeTag } from '../../src/core/tag-edit';
 import { whenOf } from '../../src/core/when';
@@ -67,4 +67,33 @@ describe('a line with a reminder keeps the field', () => {
 		expect(tagged).toBe('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04 #shop');
 		expect(removeTag(tagged, 'shop')).toBe(line);
 	});
+});
+
+describe('moveWhen', () => {
+	test.each<[string, string, string]>([
+		['- [ ] a ⏰ 2026-12-04 18:00 ⏳ 2026-12-04', '2026-12-10', '- [ ] a ⏰ 2026-12-10 18:00 ⏳ 2026-12-10'],
+		['- [ ] a ⏰ 2026-12-31 09:00 ⏳ 2026-12-31', '2027-01-02', '- [ ] a ⏰ 2027-01-02 09:00 ⏳ 2027-01-02'],
+		['- [ ] a ⏰ 2026-12-03 18:00 ⏳ 2026-12-04', '2026-12-10', '- [ ] a ⏰ 2026-12-10 18:00 ⏳ 2026-12-10'],
+		['- [ ] a ⏰ 2026-12-04 ⏳ 2026-12-04', '2026-12-05', '- [ ] a ⏰ 2026-12-05 ⏳ 2026-12-05'],
+		['- [ ] a ⏰ 2026-12-03 ⏳ 2026-12-04', '2026-12-10', '- [ ] a ⏰ 2026-12-10 ⏳ 2026-12-10'],
+		['- [ ] a ⏰ 2026-12-03 18:00', '2026-12-10', '- [ ] a ⏰ 2026-12-10 18:00 ⏳ 2026-12-10'],
+		['- [ ] a ⏰ 2026-02-30 18:00 ⏳ 2026-12-04', '2026-12-10', '- [ ] a ⏰ 2026-02-30 18:00 ⏳ 2026-12-10'],
+		['- [ ] a ⏳ 2026-12-04', '2026-12-10', '- [ ] a ⏳ 2026-12-10'],
+	])('%s to %s', (line, day, moved) => expect(moveWhen(line, day)).toBe(moved));
+});
+
+describe('reminderTimeOf', () => {
+	test.each(['00:00', '09:00', '23:00'])('keeps %s', (time) => expect(reminderTimeOf(time)).toBe(time));
+	test.each([undefined, 9, '9:00', '09:30', '24:00'])('the default for %j', (stored) => expect(reminderTimeOf(stored)).toBe('09:00'));
+});
+
+describe('setTime', () => {
+	test.each<[string, string, string]>([
+		['- [ ] a ⏳ 2026-12-04', '09:00', '- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04'],
+		['- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04', '18:30', '- [ ] a ⏰ 2026-12-04 18:30 ⏳ 2026-12-04'],
+		['- [ ] a ⏰ 2026-12-04 ⏳ 2026-12-04', '18:00', '- [ ] a ⏰ 2026-12-04 18:00 ⏳ 2026-12-04'],
+		['- [ ] a ⏰ 2026-02-30 09:00 ⏳ 2026-12-04', '18:30', '- [ ] a ⏰ 2026-12-04 18:30 ⏳ 2026-12-04'],
+		['- [ ] a ⏰ 2026-12-03 18:00', '07:30', '- [ ] a ⏰ 2026-12-03 07:30'],
+		['- [ ] a', '09:00', '- [ ] a'],
+	])('%s at %s', (line, time, set) => expect(setTime(line, time)).toBe(set));
 });

@@ -1059,7 +1059,7 @@ button.princelists-list-tag-button,
 button.princelists-card-repeat,
 button.princelists-card-star,
 .princelists-format-bar button,
-.princelists-when-button,
+button.princelists-when-button,
 button.princelists-archived-toggle,
 button.princelists-starred-toggle,
 button.princelists-clear-tags,
@@ -1076,7 +1076,6 @@ button.princelists-find-button {
 /* The card's buttons and every format bar's, the list note's too, are Apple's default macOS control
    size, 28 px, which a phone's finger-sized box already exceeds. */
 .princelists-card-buttons button,
-.princelists-card-buttons .princelists-when-button,
 .princelists-format-bar button {
 	padding: var(--size-2-3);
 }
@@ -1087,6 +1086,11 @@ button.princelists-card-tag-button:not(:focus-visible),
 button.princelists-list-tag-button:not(:focus-visible),
 button.princelists-card-repeat:not(:focus-visible),
 button.princelists-card-star:not(:focus-visible),
+button.princelists-when-button:not(:focus-visible),
+button.princelists-remove-time:not(:focus-visible),
+button.princelists-date-today:not(:focus-visible),
+button.princelists-date-tomorrow:not(:focus-visible),
+button.princelists-add-time:not(:focus-visible),
 button.princelists-card-tag-remove:not(:focus-visible),
 .princelists-format-bar button:not(:focus-visible),
 button.princelists-archived-toggle:not(:focus-visible),
@@ -1108,7 +1112,10 @@ button.princelists-schedule-list-label:not(:focus-visible) {
 	button.princelists-card-repeat:hover,
 	button.princelists-card-star:hover,
 	.princelists-format-bar button:hover,
-	.princelists-when-picker:hover .princelists-when-button,
+	button.princelists-when-button:hover,
+	button.princelists-remove-time:hover,
+	button.princelists-date-today:hover,
+	button.princelists-date-tomorrow:hover,
 	button.princelists-archived-toggle:hover,
 	button.princelists-starred-toggle:hover,
 	button.princelists-clear-tags:hover,
@@ -1165,6 +1172,7 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 .princelists-is-mobile button.princelists-list-tag-button,
 .princelists-is-mobile button.princelists-card-repeat,
 .princelists-is-mobile button.princelists-card-star,
+.princelists-is-mobile button.princelists-when-button,
 .princelists-is-mobile button.princelists-archived-toggle,
 .princelists-is-mobile button.princelists-starred-toggle,
 .princelists-is-mobile button.princelists-clear-tags,
@@ -1238,9 +1246,15 @@ button.princelists-card-repeat.is-repeating {
 	color: var(--text-accent);
 }
 
-/* A day, in the repeat button's accent; three classes, to outrank the picker's hover rule. */
-.princelists-when-picker .princelists-when-button.is-dated {
+/* A day, in the repeat button's accent; after the hover rule, so a hover keeps it. */
+button.princelists-when-button.is-dated {
 	color: var(--text-accent);
+}
+
+/* A `⏰`'s time on the card's When reads as part of its day. */
+.princelists-when-button .princelists-reminder {
+	align-self: auto;
+	color: inherit;
 }
 
 .princelists-when {
@@ -1258,10 +1272,6 @@ button.princelists-card-repeat.is-repeating {
 	align-self: baseline;
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
-}
-
-.princelists-reminder svg {
-	--icon-size: 1em;
 }
 
 /* The star's color, as the settings pick it from the theme's colors, for the stars under a view's root or the settings' preview. */
@@ -1519,10 +1529,11 @@ button.princelists-selection-tag-remove {
 	}
 }
 
-/* The card's tag popover, the card's repeat popover and the selection's tag popover look alike.
-   Obsidian's suggestions for their fields draw above them. */
+/* The card's tag popover, repeat popover and date selector, and the selection's tag popover, look
+   alike. Obsidian's suggestions for their fields draw above them. */
 .princelists-tag-popover,
 .princelists-repeat-popover,
+.princelists-date-popover,
 .princelists-selection-tag-popover {
 	z-index: var(--layer-popover);
 	width: 16em;
@@ -1535,20 +1546,27 @@ button.princelists-selection-tag-remove {
 
 .theme-dark .princelists-tag-popover,
 .theme-dark .princelists-repeat-popover,
+.theme-dark .princelists-date-popover,
 .theme-dark .princelists-selection-tag-popover {
 	background-color: var(--background-secondary);
 }
 
 /* The card's popovers hang over its notes from its buttons, their end at the buttons' end, so
    opening one moves nothing. Below the buttons instead where above would pass the top of the list.
-   The repeat popover's rows are wider than a tag's field, but never wider than the card. A phone
-   keeps this; elsewhere they float (the rule below). */
+   Never wider than the card. A phone keeps this; elsewhere they float (the rule below). */
 .princelists-tag-popover,
-.princelists-repeat-popover {
+.princelists-repeat-popover,
+.princelists-date-popover {
 	position: absolute;
 	bottom: calc(100% + var(--size-2-2));
 	inset-inline-end: 0;
 	max-width: 100%;
+}
+
+/* On a tablet, wide enough for seven 44 px days; never wider than the card. */
+.princelists-is-mobile .princelists-date-popover {
+	box-sizing: border-box;
+	width: calc(7 * 44px + 2 * var(--size-4-2) + 2 * var(--border-width));
 }
 
 /* Over the pane, where card-float.ts places them against the buttons, so the list never scrolls to
@@ -1567,7 +1585,8 @@ button.princelists-selection-tag-remove {
 }
 
 .princelists-tag-popover.princelists-card-popover-below,
-.princelists-repeat-popover.princelists-card-popover-below {
+.princelists-repeat-popover.princelists-card-popover-below,
+.princelists-date-popover.princelists-card-popover-below {
 	top: calc(100% + var(--size-2-2));
 	bottom: auto;
 	scroll-margin-bottom: calc(var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
@@ -1579,47 +1598,42 @@ button.princelists-selection-tag-remove {
 	scroll-margin-bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 }
 
-/* A title, the form in a label column and a fields column, then a footer: the next dates and the
-   buttons, under a line. 25em fits the widest row, Ends with its date. The form is its own
-   container, so one too narrow for that stacks each label above its fields, as a phone or tablet
-   does. The query reads the popover's content box, 25em less the padding and border, so a change to
-   either means checking 23.5em again. */
-.princelists-repeat-popover {
-	box-sizing: border-box;
-	width: 25em;
-}
-
-.princelists-repeat-form {
-	container: princelists-repeat / inline-size;
-}
-
-.princelists-repeat-title {
-	margin-block-end: var(--size-4-3);
-	font-size: var(--font-ui-small);
-	font-weight: var(--font-semibold);
-}
-
-.princelists-repeat-body {
-	display: grid;
-	grid-template-columns: max-content minmax(0, 1fr);
-	align-items: center;
-	gap: var(--size-4-2) var(--size-4-3);
+/* The form, each label above its fields, then the next dates and the buttons, one under the other:
+   as wide as the date selector, which it shares a rule with, and spaced as it is. */
+.princelists-repeat-body,
+.princelists-repeat-footer,
+.princelists-repeat-actions {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
 }
 
 .princelists-repeat-row {
-	display: contents;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+}
+
+.princelists-repeat-label {
+	font-size: var(--font-ui-small);
 }
 
 .princelists-repeat-fields {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--size-4-2);
 	min-width: 0;
 }
 
-.princelists-repeat-fields > select,
-.princelists-repeat-fields > input[type='date'] {
+.princelists-repeat-fields > select {
 	flex: 1 1 0;
+	min-width: 0;
+}
+
+/* The end date takes a line of its own under Ends' dropdown. */
+.princelists-repeat-fields > input[type='date'] {
+	flex: 1 1 100%;
 	min-width: 0;
 }
 
@@ -1634,17 +1648,8 @@ input.princelists-repeat-count {
 	white-space: nowrap;
 }
 
-.princelists-repeat-read-only {
-	grid-column: 1 / -1;
-}
-
 .princelists-repeat-footer {
-	display: flex;
-	flex-direction: column;
-	gap: var(--size-4-3);
-	margin-block-start: var(--size-4-3);
-	padding-block-start: var(--size-4-3);
-	border-top: var(--border-width) solid var(--background-modifier-border);
+	margin-block-start: var(--size-4-2);
 }
 
 .princelists-repeat-next {
@@ -1655,39 +1660,6 @@ input.princelists-repeat-count {
 
 .princelists-repeat-day {
 	white-space: nowrap;
-}
-
-.princelists-repeat-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--size-4-2);
-}
-
-button.princelists-repeat-save {
-	margin-inline-start: auto;
-}
-
-/* The modal mobile opens it in sits outside the view, so it stacks by its own class. */
-.princelists-is-mobile .princelists-repeat-body,
-.princelists-repeat-in-modal .princelists-repeat-body {
-	grid-template-columns: minmax(0, 1fr);
-	row-gap: var(--size-4-1);
-}
-
-.princelists-is-mobile .princelists-repeat-row:not(:first-child) > .princelists-repeat-label,
-.princelists-repeat-in-modal .princelists-repeat-row:not(:first-child) > .princelists-repeat-label {
-	margin-block-start: var(--size-4-2);
-}
-
-@container princelists-repeat (max-width: 23.5em) {
-	.princelists-repeat-body {
-		grid-template-columns: minmax(0, 1fr);
-		row-gap: var(--size-4-1);
-	}
-
-	.princelists-repeat-row:not(:first-child) > .princelists-repeat-label {
-		margin-block-start: var(--size-4-2);
-	}
 }
 
 /* It sits above its anchor, such as the bar's More button, its end at the anchor's, and stays inside
@@ -1725,37 +1697,172 @@ input.princelists-tag-input {
 	width: 100%;
 }
 
-.princelists-card-when {
-	display: flex;
-	align-items: center;
-	gap: var(--size-4-1);
-}
-
-/* The date input lies over the button, invisible, so a click or tap opens its picker. Safari on iOS
-   keeps a date input at least its native width, so the picker clips it to the button's box and it
-   can't catch taps meant for the button beside it. */
-.princelists-when-picker {
-	position: relative;
-	overflow: hidden;
-}
-
 .princelists-when-button {
 	display: flex;
 	align-items: center;
+	gap: var(--size-4-1);
 	font-size: var(--font-ui-small);
 }
 
-/* Two classes, to outrank Obsidian's own `input[type="date"]` rule. */
-.princelists-when-picker > .princelists-when-input {
-	position: absolute;
-	inset: 0;
-	box-sizing: border-box;
-	width: 100%;
+/* Today and Tomorrow, then the month grid, then the time, then Clear, one under the other. */
+.princelists-date-selector {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--size-4-2);
+}
+
+.princelists-date-days,
+button.princelists-date-today,
+button.princelists-date-tomorrow,
+.princelists-time-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.princelists-date-days,
+.princelists-date-selector > .princelists-month-grid,
+.princelists-time-row,
+button.princelists-date-clear {
+	align-self: stretch;
+}
+
+/* The selection's Set date, off a phone: as wide as the card's date selector, or on a tablet as wide
+   as seven 44 px days, rather than a dialog's own width. */
+.princelists-date-modal {
+	--dialog-width: fit-content;
+}
+
+.princelists-date-modal .princelists-date-selector {
+	width: 16em;
+}
+
+.princelists-date-modal .princelists-date-selector.princelists-is-mobile {
+	width: calc(7 * 44px);
+}
+
+/* Today and Tomorrow share their row's width, half each. */
+button.princelists-date-today,
+button.princelists-date-tomorrow {
+	flex: 1;
+	justify-content: center;
+}
+
+/* A hover for the date selector's and the repeat form's buttons and dropdowns, as Obsidian's have one
+   except on macOS. */
+@media (hover: hover) {
+	button.princelists-date-clear:enabled:hover,
+	button.princelists-repeat-remove:hover,
+	.princelists-repeat-form select.dropdown:hover {
+		background-color: var(--background-modifier-border-hover);
+	}
+}
+
+/* On a phone or tablet each button is at least 44 by 44 px, as the grid's days are. */
+.princelists-date-selector.princelists-is-mobile button {
+	min-width: 44px;
+	min-height: 44px;
+}
+
+/* Buttons on the popover's or the modal's background, as the card's icon buttons are on the view's. */
+button.princelists-date-today,
+button.princelists-date-tomorrow,
+button.princelists-remove-time {
+	border-radius: var(--clickable-icon-radius);
+	background-color: transparent;
+	color: var(--icon-color);
+}
+
+.princelists-time-label {
+	flex: none;
+	font-size: var(--font-ui-small);
+}
+
+.princelists-time-mixed {
+	flex: none;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+/* One box with the look of Obsidian's text fields, which holds Add time, or the time field and ×. Its
+   controls stretch to its height and set none of their own, so both are one height and adding or
+   removing a time never resizes the selector; on a phone or tablet Add time's or the field's 44 px
+   sets it. */
+.princelists-time-box {
+	--princelists-remove-time-width: var(--input-height);
+	position: relative;
+	display: flex;
+	flex: 1 1 0;
 	min-width: 0;
-	height: 100%;
+	min-height: var(--input-height);
+	border: var(--input-border-width) solid var(--background-modifier-border);
+	border-radius: var(--input-radius);
+	corner-shape: var(--input-corner-shape);
+	background-color: var(--background-modifier-form-field);
+}
+
+@media (hover: hover) {
+	.princelists-time-box:hover {
+		border-color: var(--background-modifier-border-hover);
+		background-color: var(--background-modifier-form-field-hover);
+	}
+}
+
+/* Add time looks like the empty field: muted text where the time's text starts. */
+.princelists-time-box > button.princelists-add-time {
+	flex: 1 1 0;
+	min-width: 0;
+	height: auto;
+	justify-content: flex-start;
+	padding-block: 0;
+	padding-inline: var(--size-4-2) 0;
+	border-radius: inherit;
+	background-color: transparent;
+	color: var(--text-muted);
+}
+
+/* × lies over the time field's end, as Obsidian's search field holds its clear button, so the field
+   spans the box and its own focus ring goes round all of it. The box draws the border, and the
+   field's text starts where Add time's does and stays clear of ×. */
+.princelists-time-box > input.princelists-time-field {
+	flex: 1 1 0;
+	min-width: 0;
+	height: auto;
+	padding-block: 0;
+	padding-inline: var(--size-4-2) calc(var(--size-4-2) + var(--princelists-remove-time-width));
+	border: none;
+	border-radius: inherit;
+	background-color: transparent;
+}
+
+/* Restated for a phone or tablet, whose button padding outranks a plain rule. */
+.princelists-time-box > button.princelists-remove-time,
+.princelists-date-selector.princelists-is-mobile .princelists-time-box > button.princelists-remove-time {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	width: var(--princelists-remove-time-width);
+	height: auto;
 	padding: 0;
-	opacity: 0;
-	cursor: pointer;
+}
+
+.princelists-date-selector.princelists-is-mobile .princelists-time-box {
+	--princelists-remove-time-width: 44px;
+}
+
+.princelists-date-selector.princelists-is-mobile .princelists-time-box > input.princelists-time-field {
+	min-height: 44px;
+}
+
+/* A ⏰ with no date shows no time controls, and its row keeps its place. */
+.princelists-time-row-unused {
+	visibility: hidden;
+}
+
+.princelists-date-selector-icon {
+	display: flex;
+	color: var(--icon-color);
 }
 
 /* Registered, so the row's 1cap is computed there and an icon in a smaller font inherits the title's. */
@@ -1801,7 +1908,7 @@ input.princelists-tag-input {
 		top: calc((1em - 1cap) / 2);
 	}
 
-	/* A day's button holds only its text, and is as tall as the ⋯. */
+	/* A day's button holds only text, and is as tall as the ⋯. */
 	.princelists-when-button.is-dated {
 		padding-block: calc((var(--icon-size) + 2 * var(--size-2-3) - var(--line-height-normal) * 1em) / 2);
 	}
@@ -2121,4 +2228,142 @@ button.princelists-block-new-item {
 	border: var(--border-width) solid var(--background-modifier-border);
 	border-radius: var(--radius-m);
 	background-color: var(--background-primary);
+}
+
+/* The date selector's month grid: a header with the month between ‹ and ›, then six weeks of days.
+   Hidden buttons keep their place in the DOM, because removing what has focus closes the selector. */
+.princelists-month-grid-header {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.princelists-month-grid-header button[hidden] {
+	display: none;
+}
+
+button.princelists-month-grid-step,
+button.princelists-month-grid-title,
+button.princelists-month-grid-month {
+	flex: none;
+	height: auto;
+	padding: var(--size-2-2);
+	border-radius: var(--clickable-icon-radius);
+	background-color: transparent;
+	color: var(--icon-color);
+}
+
+/* The title shows the months in the days' place, and back. */
+button.princelists-month-grid-title {
+	flex: 1;
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+button.princelists-month-grid-step:not(:focus-visible),
+button.princelists-month-grid-title:not(:focus-visible),
+button.princelists-month-grid-month:not(:focus-visible) {
+	box-shadow: none;
+}
+
+@media (hover: hover) {
+	button.princelists-month-grid-step:hover,
+	button.princelists-month-grid-title:hover,
+	button.princelists-month-grid-month:hover {
+		background-color: var(--background-modifier-hover);
+		color: var(--icon-color-hover);
+	}
+}
+
+/* The days and the year's months in one place, as large as the larger, so switching keeps the size.
+   The one not shown is invisible rather than hidden, which would take its size away. */
+.princelists-month-grid-pages {
+	display: grid;
+}
+
+.princelists-month-grid-pages > * {
+	grid-area: 1 / 1;
+}
+
+.princelists-month-grid-unshown {
+	visibility: hidden;
+}
+
+.princelists-month-grid-months {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	grid-auto-rows: 1fr;
+	gap: var(--size-4-1);
+}
+
+button.princelists-month-grid-month {
+	color: var(--text-normal);
+}
+
+/* The month the days show, as the chosen day is; after the hover rule, so a hover keeps it. */
+button.princelists-month-grid-month.is-shown {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.princelists-month-grid-step:dir(rtl) svg {
+	transform: scaleX(-1);
+}
+
+.princelists-month-grid table {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.princelists-month-grid th {
+	padding: var(--size-2-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-normal);
+	text-align: center;
+}
+
+.princelists-month-grid td {
+	height: var(--input-height);
+	padding: var(--size-2-1);
+	border-radius: var(--radius-s);
+	text-align: center;
+}
+
+.princelists-month-grid td[role="gridcell"] {
+	cursor: var(--cursor);
+}
+
+.princelists-month-grid td[role="gridcell"]:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+/* The next and last months' days; before today's and the chosen day's, which keep their colors. */
+.princelists-month-grid td.princelists-month-grid-outside {
+	color: var(--text-faint);
+}
+
+.princelists-month-grid td.is-today {
+	color: var(--text-accent);
+	font-weight: var(--font-semibold);
+}
+
+.princelists-month-grid td[aria-selected="true"] {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.princelists-month-grid td:focus-visible {
+	outline: 2px solid var(--background-modifier-border-focus);
+	outline-offset: -2px;
+}
+
+.princelists-month-grid.princelists-is-mobile td {
+	height: 44px;
+}
+
+.princelists-month-grid.princelists-is-mobile .princelists-month-grid-step {
+	width: 44px;
+	height: 44px;
 }
