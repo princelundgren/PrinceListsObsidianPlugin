@@ -2,7 +2,7 @@ import { Notice, type Menu } from 'obsidian';
 import { SCHEDULE_ICON } from '../constants';
 import { collapseChoices } from '../core/collapsed';
 import type { TrackedLine } from '../core/editing';
-import { endOfSection, sectionLastLine } from '../core/list-actions';
+import { endOfSection, itemPlaceLine, sectionLastLine } from '../core/list-actions';
 import type { ListModel, Section } from '../core/parse';
 import { contentStartLine } from '../obsidian/marker';
 import { openSchedule } from '../obsidian/open-schedule';
@@ -68,7 +68,8 @@ export function headingMenu(view: PrinceListView, model: ListModel, section: Sec
 // go at the end of the section clicked in (spec, "Right-click menus").
 export function listMenu(view: PrinceListView, model: ListModel, section: Section, menu: Menu): void {
 	const itemPlace = endOfSection(section);
-	const itemAnchor = itemPlace === 'first' ? null : trackWhileShown(view, 'after' in itemPlace ? itemPlace.after : itemPlace.firstUnder, menu);
+	const itemLine = itemPlaceLine(itemPlace);
+	const itemAnchor = itemLine === null ? null : trackWhileShown(view, itemLine, menu);
 	const headingAnchor = section.headingLine === null ? null : trackWhileShown(view, section.headingLine, menu);
 	const lastLine = trackWhileShown(view, sectionLastLine(view.lines(), section, contentStartLine(view.text)), menu);
 	menu.addItem((entry) =>

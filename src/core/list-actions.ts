@@ -12,6 +12,18 @@ import { itemAt, parseList, type ListModel, type Section } from './parse';
  */
 export type ItemPlace = { after: number } | { firstUnder: number } | 'first';
 
+/** The line an item place hangs on, which edits before the place lands move; null for 'first'. */
+export function itemPlaceLine(place: ItemPlace): number | null {
+	if (place === 'first') return null;
+	return 'after' in place ? place.after : place.firstUnder;
+}
+
+/** The same kind of place, hung on `line`; 'first' stays as it is. */
+export function itemPlaceAt(place: ItemPlace, line: number): ItemPlace {
+	if (place === 'first') return place;
+	return 'after' in place ? { after: line } : { firstUnder: line };
+}
+
 /**
  * Where a new heading goes: after the item whose title is on a line, after the section whose heading is
  * on a line, or after the part before the first heading.

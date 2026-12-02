@@ -1,6 +1,6 @@
 import { followLine, moveEdit, type OwnEdit } from './follow';
 import { joinLines, splitLines } from './lines';
-import { endOfSection, planItemMove, planSectionMove, type ItemPlace, type PlannedMove } from './list-actions';
+import { endOfSection, itemPlaceAt, itemPlaceLine, planItemMove, planSectionMove, type ItemPlace, type PlannedMove } from './list-actions';
 import { itemAt, parseList, type ItemBlock, type ListModel, type Section } from './parse';
 import { reorderChecked } from './reorder';
 
@@ -185,8 +185,8 @@ function inPlace(text: string, contentStart: number, headings: readonly number[]
 }
 
 function placeNow(place: ItemPlace, now: (line: number) => number): ItemPlace {
-	if (place === 'first') return place;
-	return 'after' in place ? { after: now(place.after) } : { firstUnder: now(place.firstUnder) };
+	const line = itemPlaceLine(place);
+	return line === null ? place : itemPlaceAt(place, now(line));
 }
 
 function followAll(line: number, edits: readonly OwnEdit[]): number | null {

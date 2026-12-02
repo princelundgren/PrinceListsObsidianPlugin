@@ -5,6 +5,8 @@ import { headingText } from '../../src/core/display';
 import { EditHistory } from '../../src/core/history';
 import {
 	endOfSection,
+	itemPlaceAt,
+	itemPlaceLine,
 	planHeadingDelete,
 	planHeadingInsert,
 	planItemDelete,
@@ -158,6 +160,16 @@ describe('planHeadingInsert', () => {
 				expectFollowed(text, planned.next, planned.edit);
 			}
 		}
+	});
+});
+
+describe('itemPlaceLine and itemPlaceAt', () => {
+	test('read and move the line a place hangs on, keeping its kind; first has none', () => {
+		const places: ItemPlace[] = [{ after: 2 }, { firstUnder: 2 }];
+		expect(places.map(itemPlaceLine)).toEqual([2, 2]);
+		expect(places.map((place) => itemPlaceAt(place, 5))).toEqual([{ after: 5 }, { firstUnder: 5 }]);
+		expect(itemPlaceLine('first')).toBeNull();
+		expect(itemPlaceAt('first', 5)).toBe('first');
 	});
 });
 
