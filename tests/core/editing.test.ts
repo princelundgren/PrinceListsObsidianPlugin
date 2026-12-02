@@ -393,3 +393,80 @@ describe('a visit to the notes', () => {
 		expect(() => state.saveNotes(stale)).toThrow('Lines 1 to 2 are not in the 1 lines of these notes');
 	});
 });
+
+describe('a visit to a text', () => {
+	const text = `${FRONTMATTER}- [ ] a\n\nSep\n\n- [ ] b\n`;
+
+	test('opens on the paragraph that starts on the line, and on nothing else', () => {
+		const state = editing(text);
+		expect(state.openText(4)).toBeNull();
+		expect(state.openText(5)).toBe('Sep');
+		expect(state.textRange()).toEqual({ start: 5, end: 6 });
+	});
+
+	test('an outside change that removes its paragraph ends it', () => {
+		const state = editing(text);
+		state.openText(5);
+		state.outsideChange(`${FRONTMATTER}- [ ] a\n\n- [ ] b\n`);
+		expect(state.textRange()).toBeNull();
+		expect(state.saveText({ from: 0, to: 1, lines: ['mine'] })).toEqual({ lost: true });
+	});
+
+	test("its saves are one step of the list's undo", () => {
+		const state = editing(text);
+		state.openText(5);
+		state.saveText({ from: 0, to: 1, lines: ['Se'] });
+		state.saveText({ from: 0, to: 1, lines: ['Sea'] });
+		state.closeText();
+		expect(state.text).toBe(`${FRONTMATTER}- [ ] a\n\nSea\n\n- [ ] b\n`);
+		expect(state.history.undo(state.text)?.next).toBe(text);
+	});
+
+	test('closing it empty deletes it with its empty lines, in the same step of the undo', () => {
+		const state = editing(text);
+		state.openText(5);
+		state.saveText({ from: 0, to: 1, lines: [''] });
+		expect(state.text).toBe(`${FRONTMATTER}- [ ] a\n\n\n- [ ] b\n`);
+		state.closeText();
+		expect(state.text).toBe(`${FRONTMATTER}- [ ] a\n- [ ] b\n`);
+		expect(state.textRange()).toBeNull();
+		expect(state.history.undo(state.text)?.next).toBe(text);
+	});
+
+	test.each([
+		[`${FRONTMATTER}- [ ] a\n\nSep\n`, `${FRONTMATTER}- [ ] a\n`],
+		[`${FRONTMATTER}- [ ] a\n\nSep`, `${FRONTMATTER}- [ ] a`],
+	])('a text emptied at the end of %j goes with the empty line above it', (before, after) => {
+		const state = editing(before);
+		state.openText(5);
+		state.saveText({ from: 0, to: 1, lines: [''] });
+		state.closeText();
+		expect(state.text).toBe(after);
+	});
+
+	// The warning shows while what was typed reads as anything but this one text.
+	test.each([
+		['Sea', true],
+		['', true],
+		['- [ ] c', false],
+		['# Sea', false],
+		['Sea\n\nMore', false],
+		['Sea ^id', true],
+		['^id', false],
+	])('a save of %j says whether it stays one text: %s', (typed, staysText) => {
+		const state = editing(text);
+		state.openText(5);
+		const saved = state.saveText({ from: 0, to: 1, lines: typed.split('\n') });
+		expect('edit' in saved && { start: saved.edit.start, staysText: saved.staysText }).toEqual({ start: 4, staysText });
+	});
+
+	test("opening a text ends a card's visit, and opening the card's notes ends the text's", () => {
+		const state = editing(`${FRONTMATTER}- [ ] a\n\tx\n\nSep\n\n- [ ] b\n`);
+		state.open(3);
+		state.openNotes('item');
+		state.openText(6);
+		expect(state.notesPieceRange()).toBeNull();
+		state.openNotes('item');
+		expect(state.textRange()).toBeNull();
+	});
+});

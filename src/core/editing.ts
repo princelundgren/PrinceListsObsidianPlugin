@@ -1,13 +1,14 @@
 import { UnsafeEditError } from './edit-check';
 import { mapPieceRange } from './edit-piece';
-import { followLine, followRange, ownEdit, type LineRange, type OwnEdit, type RunEdit } from './follow';
+import { deleteText } from './edit-texts';
+import { followLine, followRange, moveEdit, ownEdit, type LineRange, type OwnEdit, type RunEdit } from './follow';
 import { mapLine } from './guard';
 import { EditHistory } from './history';
 import { parseItemLine } from './item-line';
 import { joinLines, splitLines, type Line } from './lines';
 import type { NotesChange } from './notes-lines';
-import { fitsInVisit, indentUnitFor, openVisit, saveInVisit, visitText, type NotesVisit } from './notes-visit';
-import { itemAt, parseList, type ItemBlock, type ListModel } from './parse';
+import { fitsInVisit, indentUnitFor, openTextVisit, openVisit, saveInVisit, visitText, type NotesVisit } from './notes-visit';
+import { itemAt, parseList, textBlockAt, type ItemBlock, type ListModel } from './parse';
 import { startTitleField, syncTitleField, typeTitle, type TitleField } from './title-field';
 import { splitStar } from './star';
 
@@ -19,6 +20,8 @@ import { splitStar } from './star';
 export type Typed = { edit: OwnEdit } | { refused: true; firstRefusal: boolean } | { lost: true };
 /** As Typed, with the whole list note as saved, which its warnings check. */
 export type TypedListNote = { edit: OwnEdit; note: string } | Exclude<Typed, { edit: OwnEdit }>;
+/** As Typed, with whether the text as saved still reads as one text, or is empty; its warning shows when not. */
+export type TypedText = { edit: OwnEdit; staysText: boolean } | Exclude<Typed, { edit: OwnEdit }>;
 
 /** A line that follows the view's own edits and outside changes. null once it is gone. */
 export interface TrackedLine {
@@ -102,9 +105,9 @@ export class ListEditing {
 		return this.visit?.notes === 'item' ? this.visit.piece.range : null;
 	}
 
-	/** The unit Tab indents the card's notes or the list note by: the open visit's, else the next one's. */
+	/** The unit Tab indents the card's notes by: the open visit's, else the next one's. The list note's and a text's is the default. */
 	notesIndentUnit(notes: NotesVisit['notes']): string {
-		if (notes === 'listNote') return indentUnitFor('');
+		if (notes !== 'item') return indentUnitFor('');
 		const indent = this.visit?.notes === 'item' ? this.visit.piece.indent : this.selectedItem()?.item.notesIndent;
 		return indentUnitFor(indent ?? '');
 	}
@@ -119,10 +122,63 @@ export class ListEditing {
 	}
 
 	/**
+	 * Starts a visit to the text that starts on line `start`, ending any other visit. It returns the
+	 * text, or null when no text starts there.
+	 */
+	openText(start: number): string | null {
+		this.visit = null;
+		const { lines, model } = this.parse();
+		const text = textBlockAt(model, start);
+		if (!text) return null;
+		this.visit = openTextVisit(text);
+		return visitText(lines, this.visit);
+	}
+
+	/** The lines the visit to a text holds, while one is open. */
+	textRange(): LineRange | null {
+		return this.visit?.notes === 'text' ? this.visit.piece.range : null;
+	}
+
+	/** As saveNotes, for a text. */
+	saveText(change: NotesChange): TypedText {
+		const typed = this.saveVisit('text', change);
+		if (!('edit' in typed)) return typed;
+		const range = this.textRange();
+		const staysText = !range || range.start === range.end || textBlockAt(this.parse().model, range.start)?.end === range.end;
+		return { edit: typed.edit, staysText };
+	}
+
+	/**
+	 * Ends the visit to a text. A text left empty goes, with the empty lines around it, as deleteText
+	 * takes them, in the visit's step of the undo; where the blocks around wouldn't read as they did,
+	 * the empty lines stay. Returns that delete's edit, if any.
+	 */
+	closeText(): OwnEdit | null {
+		const visit = this.visit;
+		if (visit?.notes !== 'text') return null;
+		this.visit = null;
+		const { start, end } = visit.piece.range;
+		if (start !== end) return null;
+		const { lines, model } = this.parse();
+		let deleted;
+		try {
+			deleted = deleteText(lines, model, { start, end });
+		} catch (error) {
+			if (!(error instanceof UnsafeEditError)) throw error;
+			return null;
+		}
+		const next = joinLines(deleted.lines);
+		const edit = moveEdit(deleted.moved);
+		this.history.typed(visit, this.text, next, edit);
+		this.follow(next, edit);
+		return edit;
+	}
+
+	/**
 	 * Starts a visit to the open card's notes or to the list note, ending any other visit. It
 	 * returns the notes as parsed, without their indent, or null when the card's item is gone.
 	 */
-	openNotes(notes: NotesVisit['notes']): string | null {
+	openNotes(notes: 'item' | 'listNote'): string | null {
 		this.visit = null;
 		const found = notes === 'item' ? this.selectedItem() : { ...this.parse(), item: null };
 		if (!found) return null;

@@ -130,7 +130,9 @@ export function renderList(
 	};
 	const sourcePath = view.sourcePath;
 	const today = dayOf(new Date());
-	const filter = rowFilter(view, view.selected);
+	// The open card's item shows whatever the filters say, as its card does. The open text's editor shows
+	// anyway; keeping its line counts it as shown, so "No match" doesn't show beside it.
+	const filter = rowFilter(view, view.selected ?? view.editing.textRange()?.start ?? null);
 	const sections = visibleSections(lines, model, new Date(), filter, view.parse().inherited);
 	const shown = withoutRange(sections, skip);
 	for (const section of shown) {

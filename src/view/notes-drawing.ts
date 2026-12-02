@@ -41,7 +41,7 @@ export function notesDrawing(view: PrinceListView, sourcePath: string, blocks: S
 export function registerFileRedraws(view: PrinceListView): void {
 	const redraw = debounce(
 		() => {
-			for (const editor of [view.listNoteEditor, view.card?.editor]) editor?.dispatch({ effects: filesChanged.of(null) });
+			for (const editor of [view.listNoteEditor, view.card?.editor, view.textEditor?.editor]) editor?.dispatch({ effects: filesChanged.of(null) });
 		},
 		100,
 		true,
