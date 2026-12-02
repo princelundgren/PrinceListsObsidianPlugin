@@ -37,7 +37,7 @@ function dayCell(grid: MonthGrid, day: string): HTMLElement {
 	return cell;
 }
 
-function step(grid: MonthGrid, name: 'Previous month' | 'Next month'): HTMLButtonElement {
+function step(grid: MonthGrid, name: 'Previous month' | 'Next month' | 'Previous year' | 'Next year'): HTMLButtonElement {
 	const button = grid.el.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`);
 	if (!button) throw new Error(`No ${name} button`);
 	return button;
@@ -150,6 +150,18 @@ test('showChosen keeps the month paged to unless the chosen day changes', () => 
 	expect(dayCell(grid, '2026-12-05').getAttribute('aria-selected')).toBe('true');
 });
 
+test('showChosen goes to today once the chosen day is removed, and keeps a month paged to after that', () => {
+	const grid = gridOn('2027-03-02');
+	showChosen(grid, null);
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('December 2026');
+	expect(dayCell(grid, '2026-12-01').tabIndex).toBe(0);
+	expect(grid.el.querySelector('[aria-selected="true"]')).toBeNull();
+
+	monthGridClick(grid, step(grid, 'Next month'));
+	showChosen(grid, null);
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('January 2027');
+});
+
 // jsdom fires no focusout on a removed element, so each step checks that the focused element is the
 // same one, still attached: a grid that rebuilt itself and focused the new cell would fail.
 test('keeps focus across a redraw', () => {
@@ -175,7 +187,7 @@ test('keeps focus across a redraw', () => {
 	expect(next.isConnected).toBe(true);
 });
 
-test('moves focus into the grid before hiding the row or button that holds it', () => {
+test('moves focus into the grid before hiding the button that holds it, or giving its cell another day', () => {
 	const grid = gridOn('0001-02-15');
 	const previous = step(grid, 'Previous month');
 	previous.focus();
@@ -203,17 +215,99 @@ test('hides › in December 9999', () => {
 	expect(grid.focusDay).toBe('9999-12-31');
 });
 
-test('shows only the weeks the month needs', () => {
+test('shows six weeks in every month, with the next and last months\' days dimmed', () => {
 	const rows = (grid: MonthGrid) => Array.from(grid.el.querySelectorAll<HTMLElement>('tbody tr'));
-	const days = (row: HTMLElement) => row.querySelector('[data-day]') !== null;
-
-	const february = rows(gridOn('2027-02-01'));
-	expect(february.map((row) => [days(row), row.hidden])).toEqual([
-		[true, false], [true, false], [true, false], [true, false], [false, true], [false, true],
+	const february = gridOn('2027-02-01');
+	expect(rows(february).map((row) => [row.querySelectorAll('[data-day]').length, row.hidden])).toEqual([
+		[7, false], [7, false], [7, false], [7, false], [7, false], [7, false],
 	]);
+	expect(dayCell(february, '2027-03-01').classList.contains('princelists-month-grid-outside')).toBe(true);
+	expect(dayCell(february, '2027-02-28').classList.contains('princelists-month-grid-outside')).toBe(false);
+});
 
-	const august = rows(gridOn('2026-08-15'));
-	expect(august.every((row) => days(row) && !row.hidden)).toBe(true);
+test('a click on the next month\'s day chooses it and shows its month', () => {
+	const chosen: string[] = [];
+	const grid = gridOn('2026-12-04', (day) => chosen.push(day));
+	monthGridClick(grid, dayCell(grid, '2027-01-02'));
+	expect(chosen).toEqual(['2027-01-02']);
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('January 2027');
+	expect(document.activeElement).toBe(dayCell(grid, '2027-01-02'));
+	expect(dayCell(grid, '2027-01-02').classList.contains('princelists-month-grid-outside')).toBe(false);
+});
+
+function title(grid: MonthGrid): HTMLButtonElement {
+	const button = grid.el.querySelector<HTMLButtonElement>('button.princelists-month-grid-title');
+	if (!button) throw new Error('No title button');
+	return button;
+}
+
+function monthButton(grid: MonthGrid, monthIndex: number): HTMLButtonElement {
+	const button = grid.el.querySelector<HTMLButtonElement>(`[data-month="${monthIndex}"]`);
+	if (!button) throw new Error(`No button for month ${monthIndex}`);
+	return button;
+}
+
+const isShown = (el: Element | null) => el !== null && !el.classList.contains('princelists-month-grid-unshown');
+
+test('a click on the title shows the year\'s months in the days\' place, and ‹ and › step a year', () => {
+	const grid = gridOn('2026-12-04');
+	monthGridClick(grid, title(grid));
+	expect(title(grid).textContent).toBe('2026');
+	expect(isShown(grid.el.querySelector('table'))).toBe(false);
+	expect(isShown(grid.el.querySelector('.princelists-month-grid-months'))).toBe(true);
+	expect(monthButton(grid, 0).textContent).toBe('Jan');
+	expect(monthButton(grid, 11).getAttribute('aria-label')).toBe('December 2026');
+	expect(monthButton(grid, 11).classList.contains('is-shown')).toBe(true);
+
+	monthGridClick(grid, step(grid, 'Previous year'));
+	expect(title(grid).textContent).toBe('2025');
+	expect(monthButton(grid, 11).getAttribute('aria-label')).toBe('December 2025');
+});
+
+test('choosing a month shows its days, on the same day of the month where it has one, without choosing it', () => {
+	const chosen: string[] = [];
+	const grid = gridOn('2026-12-31', (day) => chosen.push(day));
+	monthGridClick(grid, title(grid));
+	monthGridClick(grid, step(grid, 'Next year'));
+	monthButton(grid, 1).focus();
+	monthGridClick(grid, monthButton(grid, 1));
+	expect(title(grid).textContent).toBe('February 2027');
+	expect(isShown(grid.el.querySelector('table'))).toBe(true);
+	expect(isShown(grid.el.querySelector('.princelists-month-grid-months'))).toBe(false);
+	expect(grid.focusDay).toBe('2027-02-28');
+	expect(document.activeElement).toBe(dayCell(grid, '2027-02-28'));
+	expect(step(grid, 'Next month').hidden).toBe(false);
+	expect(chosen).toEqual([]);
+});
+
+test('a click on the title opens the months and another goes back to the days, which the title says', () => {
+	const grid = gridOn('2026-12-04');
+	expect(title(grid).getAttribute('aria-expanded')).toBe('false');
+	monthGridClick(grid, title(grid));
+	expect(title(grid).getAttribute('aria-expanded')).toBe('true');
+	monthGridClick(grid, title(grid));
+	expect(title(grid).textContent).toBe('December 2026');
+	expect(isShown(grid.el.querySelector('table'))).toBe(true);
+	expect(title(grid).getAttribute('aria-expanded')).toBe('false');
+});
+
+test('hides ‹ in year 1 and › in year 9999 while choosing a month', () => {
+	const first = gridOn('0001-06-15');
+	monthGridClick(first, title(first));
+	expect(step(first, 'Previous year').hidden).toBe(true);
+	expect(step(first, 'Next year').hidden).toBe(false);
+
+	const last = gridOn('9999-06-15');
+	monthGridClick(last, title(last));
+	expect(step(last, 'Next year').hidden).toBe(true);
+});
+
+test('a new chosen day goes back to the days', () => {
+	const grid = gridOn('2026-12-04');
+	monthGridClick(grid, title(grid));
+	showChosen(grid, '2026-12-05');
+	expect(title(grid).textContent).toBe('December 2026');
+	expect(isShown(grid.el.querySelector('table'))).toBe(true);
 });
 
 test('marks itself for touch sizes on a phone or tablet only', () => {

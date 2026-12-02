@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { tickLine, untickLine } from '../../src/core/item-line';
-import { moveWhen, reminderLabel, reminderOf, reminderTimeOf, setReminder, setTime, timeFromInput, type Reminder } from '../../src/core/reminder';
+import { moveWhen, reminderLabel, reminderOf, reminderTimeOf, setReminder, setTime, type Reminder } from '../../src/core/reminder';
 import { setStar, setTitleKeepingStar } from '../../src/core/star';
 import { addTag, removeTag } from '../../src/core/tag-edit';
 import { whenOf } from '../../src/core/when';
@@ -84,11 +84,6 @@ describe('moveWhen', () => {
 describe('reminderTimeOf', () => {
 	test.each(['00:00', '09:00', '23:00'])('keeps %s', (time) => expect(reminderTimeOf(time)).toBe(time));
 	test.each([undefined, 9, '9:00', '09:30', '24:00'])('the default for %j', (stored) => expect(reminderTimeOf(stored)).toBe('09:00'));
-});
-
-describe('timeFromInput', () => {
-	test.each(['00:00', '18:05', '23:59'])('reads %s', (value) => expect(timeFromInput(value)).toBe(value));
-	test.each(['', '9:00', '24:00', '18:05:30', '18:60'])('reads none from %j', (value) => expect(timeFromInput(value)).toBeNull());
 });
 
 describe('setTime', () => {

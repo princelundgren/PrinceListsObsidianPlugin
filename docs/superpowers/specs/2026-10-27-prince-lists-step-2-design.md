@@ -59,7 +59,7 @@ this met on 2026-10-30 **(owner)**.
 - **In the view it never shows as `⏳`:** a row shows only the day, with no icon **(owner,
   2026-11-05)**: a date reads as one without it, and the icon took room on a phone's row. A
   repeating item's row also shows the `repeat` icon (repeating items' design, "Showing a repeat").
-  An item with a `⏰` shows a `bell` icon and its time after the day (calendar reminders' design).
+  An item with a `⏰` shows its time after the day (calendar reminders' design).
 - **Setting a When (call)** on an item that has one replaces its date in place. A new one goes at
   the end of the trailing Tasks fields and tags, so after any tags, before a block ID (` ^id`)
   and trailing whitespace if the line has them. Clearing it removes the field and the space before it.
@@ -331,11 +331,11 @@ this met on 2026-10-30 **(owner)**.
 - **Setting a When (owner, 2026-10-27):** the card's buttons under its notes have a calendar
   icon, after the repeat button. Once the item has a When, its day takes the icon's place, with no
   icon of its own, as on the row, in `--text-accent` as the repeat button is while the item repeats
-  **(owner, 2026-11-17)**. Clicking either opens the date selector, a popover on desktop and a
-  modal on a phone, whose `<input type="date">` opens the platform's date picker ([calendar
-  reminders](2026-12-01-calendar-reminders-design.md), "Setting it"). Obsidian has no date picker
-  API, and the HTML input gives each platform's own picker. An item with a `⏰` shows the bell and
-  its time after the day, as its row does.
+  **(owner, 2026-11-17)**. Clicking either opens the date selector, a popover on desktop and
+  tablet, and a modal on a phone, with Today, Tomorrow and a month grid PrinceLists draws, since
+  Obsidian has no date picker API ([calendar reminders](2026-12-01-calendar-reminders-design.md),
+  "Setting it", which says why the platform's own picker went). An item with a `⏰` shows its time
+  after the day, as its row does.
   - **The card's buttons sit in a row under its notes (owner, 2026-11-17),** at every width, at the
     row's end, with the item's tags just before them, each with its ×. The buttons keep their
     places whatever tags it has: the tag button, the star, the repeat button, the When and ⋯, in
@@ -363,9 +363,8 @@ this met on 2026-10-30 **(owner)**.
     screen. This replaces the buttons at the title's right, and their line of their own under it in
     a view 480 px wide or narrower **(owner, 2026-11-05)** or too narrow for the title, which left
     half a phone's line empty.
-  - **The picker's own Clear or Reset removes the When (owner, 2026-10-27),** and so does the date
-    selector's Remove date. There is no clear button among the card's buttons: it crowded them, and
-    every platform's picker can already clear the day.
+  - **The date selector's Clear removes the When (owner, 2026-12-01),** as the item's menu's
+    Remove date does. There is no clear button among the card's buttons: it crowded them.
 - **On a row (call):** a short day at the row's end, with no icon of its own: "Today", "Tomorrow", a
   weekday for the rest of the next seven days, or else the date, in the language set in Obsidian.
   A past day shows "Yesterday" for the day before today and the date for any earlier day, ticked or
@@ -877,7 +876,9 @@ These go into step one's "Not in step one" list:
    background write.
 4. **Live Preview:** a click, a drag or typing inside a rendered block stays in the block and
    doesn't move the cursor into its source.
-5. **`<input type="date">`** opens a picker on desktop and mobile, and returns `YYYY-MM-DD`.
+5. **A date picker on desktop and mobile:** the date selector draws its own month grid, so no
+   platform picker is needed; the calendar reminders design's risk 1 checks the grid on each
+   platform.
 6. **Turn into list from an open editor:** the save and the line reach the file, and the metadata
    cache reports the marker, before the note switches to the list view. Found: an editor edit inside
    the frontmatter is dropped while the properties show, so the line goes in through the vault.

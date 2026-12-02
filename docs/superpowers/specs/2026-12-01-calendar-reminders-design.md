@@ -1,7 +1,7 @@
 ---
 status: building
 governs: [src/**, styles.css]
-verified: 2026-12-01
+verified: 2026-12-02
 tracking: ["#321", "#322"]
 ---
 
@@ -141,32 +141,57 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 
 - **The date selector (owner, 2026-12-01).** Tapping the When in the open card opens a date
   selector of PrinceLists' own, as the repeat button opens its popover. It holds, top to bottom:
-  - "Today" (`calendar-check`) and "Tomorrow" (`calendar-plus`), the item menu's icons;
+  - "Today" (`calendar-check`) and "Tomorrow" (`calendar-plus`), the item menu's icons, alone in
+    their row **(owner, 2026-12-01)**, which they share half and half **(owner, 2026-12-02)**;
   - a month grid PrinceLists draws: the month and year between ‹ and › buttons, named "Previous
     month" and "Next month", the weekdays' short names, and the month's days. It opens on the month
     of the item's date, else today's. Today is marked, and the item's day is shown chosen. Choosing
     a day sets the date, and the selector stays open, so a time can follow **(owner, 2026-12-01)**.
-    The grid shows only the weeks the month needs, four to six, so no empty week sits above the
-    time; paging can change the selector's height by a row, and a floating popover is placed again
-    **(owner, 2026-12-01)**. The grid goes no further back than January 0001 or forward than
+    The grid shows six weeks in every month, so paging never changes the selector's height, and
+    fills the cells around the month with the last and next months' days, dimmed, so no empty week
+    sits above the time. Choosing one of those sets it and shows its month **(owner, 2026-12-02)**.
+    The month and year are a button that shows the year's twelve months in the days' place, the
+    same size, with ‹ and › stepping a year, named "Previous year" and "Next year". The month the
+    days showed is marked. Choosing a month shows its days on the same day of the month, or the
+    month's last day when it's shorter, and chooses nothing; the title again goes back to the days
+    **(owner, 2026-12-02)**. The grid goes no further back than January 0001 or forward than
     December 9999, the years the format's four digits hold **(call)**;
-  - "Add time" with the `bell` icon, once the item has a date. It writes `⏰` with the item's date
-    and the default hour, and becomes the bell, a dropdown of times every 15 minutes and an × that
-    removes the field **(owner, 2026-12-01)**. The dropdown is Obsidian's `DropdownComponent`, as
-    the repeat form uses, with the 96 times from 00:00 to 23:45 **(call)**. A time already written
-    that isn't on a 15-minute step is one more entry, so opening the list never changes the time.
-    A `⏰` on an item with no When shows no time controls, and stays as written **(call)**;
-  - "Remove date", which also removes the time.
-- **The date and time inputs go (owner, 2026-12-01).** The date selector uses no
-  `<input type="date">` or `<input type="time">`: they look different on each platform and like a
-  bare form field on desktop, iOS writes today into an empty date input as its picker opens, and
-  Obsidian's Android WebView opens no picker from code. This replaces:
+  - the time, one row: a "Time" label, then one box with the look of Obsidian's text fields, as
+    high as a field, and at least 44 px on a phone or tablet. It is one height whatever it holds, so
+    adding or removing a time never resizes the selector **(owner, 2026-12-01)**. While the item has
+    no `⏰`, the box is an "Add time" button that reads like an empty field, in muted text. On an
+    item with no date it sets today first. Then it writes `⏰` with the item's date and the default
+    hour, and the box holds the time, named by the label, with an × at its end that removes the
+    `⏰` **(owner, 2026-12-01)**:
+    - **On desktop, a text field (owner, 2026-12-01)** that shows the time as a row's time label
+      does, in the language's clock. It reads loose typing: `18:30`, `1830`, `18.30`, `9`, `930`,
+      `6:30pm`, `6pm`, `6:30 PM`, `6:30 p.m.`, and whatever it shows itself. It writes on Enter and
+      when focus leaves it, never on a keystroke; text it can't read, an empty field included,
+      writes nothing and shows the line's time again.
+    - **On a phone and a tablet (`Platform.isMobile`), the platform's `<input type="time">`
+      (owner, 2026-12-01),** which opens the platform's own wheel or picker. Its change writes the
+      time. Chromium empties it while a part of it is retyped, so an empty one writes nothing, and
+      shows the line's time again once focus leaves it. A tablet takes it as a phone does, though
+      it has the popover and may have a keyboard, so touch has one control **(call)**.
+
+    A `⏰` on an item with no When shows no time controls, and stays as
+    written: the row keeps its place, empty, since an Add time there would change the written `⏰`
+    on a click **(call)**;
+  - "Clear", a full-width button that looks like Obsidian's other buttons, always shown and
+    disabled while the item has no date, so it never resizes the selector **(owner, 2026-12-01)**.
+    Under the pointer it changes a shade, as Obsidian's buttons do except on macOS, where they
+    don't change **(owner, 2026-12-02)**. It removes the date and the time, and the grid takes its
+    focus. The item's menu and a selection's keep their "Remove date" **(owner, 2026-12-01)**.
+- **The date input goes (owner, 2026-12-01).** The date selector uses no `<input type="date">`,
+  and on desktop no `<input type="time">`: they look different on each platform and like a bare
+  form field on desktop, iOS writes today into an empty date input as its picker opens, and
+  Obsidian's Android WebView opens no picker from code. On a phone and a tablet the time input
+  stays (above). This replaces:
   - the When opening the platform's picker (the step two design, owner, 2026-10-27);
   - the picker's own Clear or Reset removing the When (the step two design, owner, 2026-10-27):
-    "Remove date" in the selector and the menus is the control for it;
+    "Clear" in the selector and "Remove date" in the menus are the controls for it;
   - the date picker closing alone and leaving the date selector open (the step one design, owner,
-    2026-11-18), with the `:open` check it needed. The time dropdown's list is the platform's own,
-    so the view reads `:open` on it instead while it shows **(call)**;
+    2026-11-18), with the `:open` check it needed;
   - typing a date on desktop (the select-several design, "Set date…", call): the arrow keys on the
     grid take its place.
 - **One month grid on every device (owner, 2026-12-01),** opened where it suits the screen:
@@ -181,8 +206,8 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     the modal's padding, such as a 320 px phone, the days go below 44 px and share the width that
     is left.
   - **The on-screen keyboard:** tapping the When lowers it, as on a phone now (the step two design,
-    "Setting a When"), and nothing in the selector takes text, so it stays down. The time dropdown
-    shows as the platform's own list or wheel.
+    "Setting a When"). On a phone or tablet nothing in the selector takes text, so it stays down,
+    and the time input shows the platform's own picker; on desktop the time's text field takes text.
   - **The month** changes with ‹ and ›, not a swipe, which could clash with Obsidian's sidebar
     swipes **(call)**.
   - **Right to left (call):** in a right-to-left language the week runs right to left, ‹ and ›
@@ -203,10 +228,11 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   chooses. A month without the day moves to its last day. Each day's name is its full date, each
   weekday heading has its full name for screen readers, and the chosen day is `aria-selected`.
   Today is also `aria-current="date"`, which the example doesn't use. The Tab order is Today,
-  Tomorrow, ‹, ›, the grid, the time controls and Remove date. On desktop focus goes to the chosen
-  day, else today, as it opens, and stays on a day once chosen; on a phone or tablet nothing takes
-  focus as it opens. Escape closes the popover and puts focus back on the
-  When. The far future takes many taps on ›; a year control waits until someone needs it.
+  Tomorrow, ‹, the month and year, ›, the grid, the time's controls and Clear **(owner,
+  2026-12-01)**; while it shows the months, the months take the grid's place. On
+  desktop focus goes to the chosen day, else today, as it opens, and stays on a day once chosen;
+  on a phone or tablet nothing takes focus as it opens. Escape closes the popover and puts focus
+  back on the When.
 - **Closing:** the popover closes on a click or tap outside it, as the step one design's clicks
   outside a popover say, or on Escape; on a tablet a touch outside that starts a scroll begins with
   that press, so it closes the popover too **(call)**; on desktop also once focus moves outside it, but not when the window
@@ -220,7 +246,7 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   **(owner, 2026-12-01)**.
 - **A selection's "Set date…" opens the same month grid (owner, 2026-12-01),** with Today and
   Tomorrow, in its "Set date" modal (the select-several design, "Set date…"), without Add time or
-  Remove date. Choosing a day sets it on every selected item and closes the modal, on every
+  Clear. Choosing a day sets it on every selected item and closes the modal, on every
   platform: a chosen day is a clear choice, where the platform's picker fired a change per pick,
   and Undo takes it back. This replaces Cancel and Set on iOS and desktop (owner, 2026-11-12). It
   opens on the month of the items' date, shown chosen, when they all have the same one, and else
@@ -229,11 +255,11 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   still sets the field, and while the calendar is on, the card of an item with a date says such a
   list's items don't reach the calendar **(call)**: its path is a full path on the computer, which
   would go into every event, and no vault event follows it.
-- **On the row and in the Schedule,** an item with a `⏰` shows the bell icon and its time after
-  the date label, such as `Thu 4 Dec 🔔 18:00`, where `🔔` stands for the Lucide `bell` icon
-  **(owner)**; the card's When shows them the same way **(call)**. A hand-written `⏰` on another day
-  than the When shows its day too, `Thu 4 Dec 🔔 Wed 18:00`, and on a row an item with no When shows
-  it alone, `🔔 Wed 18:00` **(call)**: the line as written is what alerts. The time is formatted
+- **On the row, in the Schedule and on the card's When,** an item with a `⏰` shows its time after
+  the date label, such as `Thu 4 Dec 18:00`, with no icon: the date and time say enough, and a
+  screen reader hears "Reminder" before the time **(owner, 2026-12-01)**. A hand-written `⏰` on another
+  day than the When shows its day too, `Thu 4 Dec Wed 18:00`, and on a row an item with no When
+  shows it alone, `Wed 18:00` **(call)**: the line as written is what alerts. The time is formatted
   with `Intl.DateTimeFormat` and `{ hour: 'numeric', minute: '2-digit' }` in the language
   PrinceLists' date labels already use (`getLanguage()`), so it follows that language's clock, not
   the device's 12- or 24-hour switch: `18:00` in German, `6:00 PM` in English **(call)**.
@@ -556,7 +582,7 @@ Each one gets a test in the plan.
     the CalDAV traffic;
   - AGENTS.md's list of runtime dependencies;
   - the step one design's "At a glance", reminders and privacy passages; its "Editing", where the
-    date selector sets the When and Remove date alone removes it; its clicks outside a popover,
+    date selector sets the When and its Clear removes it; its clicks outside a popover,
     which the date selector joins and where the date picker and its `:open` check go; and
     its "Item actions", whose menu gains "Remove time" and whose "Set date…" opens the date
     selector;
@@ -603,7 +629,7 @@ deleted calendar (19) and a refused event (Requests).
    - whether a build with tsdav bundled (its `debug` reads `localStorage`, and `xml-js`'s `sax`
      asks for Node's `stream`) passes `npm run lint` and the directory's scanner, and loads on both
      phones;
-   - the date selector on an iPhone, an iPad and Android: whether the time dropdown's wheel or
+   - the date selector on an iPhone, an iPad and Android: whether the time input's wheel or
      list fires a `change`, and so a write, on every tick or once; whether the modal and the popover
      stay open while it shows; and whether `navigator.language` names the device's region on each
      platform, desktops included, with `getWeekInfo()` or `weekInfo` there.
@@ -619,7 +645,7 @@ deleted calendar (19) and a refused event (Requests).
    of events that never delete each other's.
 
 **The risk checks come first, before any task that depends on them (call).** The tasks that touch
-neither the network nor a phone's time list (reading and showing `⏰`, the Schedule's order,
+neither the network nor a phone's time input (reading and showing `⏰`, the Schedule's order,
 moving it with the When, the default hour and "Remove time") may be built beside them; the date selector
 waits for risk 1's results on it. The builder prepares each check; risk 1 runs on an iPhone and the
 emulator, its date selector part also on an iPad, and risk 4 on a Nextcloud the builder runs

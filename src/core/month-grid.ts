@@ -15,7 +15,8 @@ export type GridKey =
 
 const FIRST_YEAR = 1;
 const LAST_YEAR = 9999;
-const TIME_STEP_MINUTES = 15;
+/** Enough for any month, so the grid is one height in every month. */
+const WEEKS = 6;
 
 interface WeekInfo { firstDay: number }
 // `lib` is ES2021, which types neither accessor.
@@ -48,16 +49,27 @@ export function stepMonth(month: Month, by: number): Month | null {
 	return { year, monthIndex: index - year * 12 };
 }
 
-/** The month's days in rows of 7 starting on `firstDay`, with null where a row's day is in another month. */
+/**
+ * Six rows of 7 days starting on `firstDay`: the month's days, and the last and next months' days
+ * around them, with null for a day before year 1 or after year 9999.
+ */
 export function monthWeeks(month: Month, firstDay: Weekday): (string | null)[][] {
 	const leading = (isoWeekday(utcTime(month.year, month.monthIndex, 1)) - firstDay + 7) % 7;
-	const length = new Date(utcTime(month.year, month.monthIndex + 1, 0)).getUTCDate();
-	const cells: (string | null)[] = Array.from({ length: leading }, () => null);
-	for (let date = 1; date <= length; date++) cells.push(formatDay(utcTime(month.year, month.monthIndex, date)));
-	while (cells.length % 7 !== 0) cells.push(null);
 	const weeks: (string | null)[][] = [];
-	for (let start = 0; start < cells.length; start += 7) weeks.push(cells.slice(start, start + 7));
+	for (let week = 0; week < WEEKS; week++) {
+		weeks.push(Array.from({ length: 7 }, (_, weekday) => {
+			const time = utcTime(month.year, month.monthIndex, 1 - leading + week * 7 + weekday);
+			const year = new Date(time).getUTCFullYear();
+			return year >= FIRST_YEAR && year <= LAST_YEAR ? formatDay(time) : null;
+		}));
+	}
 	return weeks;
+}
+
+/** `day`'s day of the month in `month`, or the month's last day when it's shorter. */
+export function dayInMonth(day: string, month: Month): string {
+	const last = new Date(utcTime(month.year, month.monthIndex + 1, 0)).getUTCDate();
+	return formatDay(utcTime(month.year, month.monthIndex, Math.min(new Date(utcOf(day)).getUTCDate(), last)));
 }
 
 /** The day a grid key moves to; a move outside years 1 to 9999 stays on `day`. */
@@ -68,9 +80,7 @@ export function moveDay(day: string, key: GridKey, firstDay: Weekday): string {
 	const byDays = (days: number) => utcTime(year, monthIndex, dayOfMonth + days);
 	const byMonths = (months: number) => {
 		const target = stepMonth({ year, monthIndex }, months);
-		if (!target) return NaN;
-		const last = new Date(utcTime(target.year, target.monthIndex + 1, 0)).getUTCDate();
-		return utcTime(target.year, target.monthIndex, Math.min(dayOfMonth, last));
+		return target ? utcOf(dayInMonth(day, target)) : NaN;
 	};
 	const sinceWeekStart = (isoWeekday(time) - firstDay + 7) % 7;
 	const moved = {
@@ -87,16 +97,6 @@ export function moveDay(day: string, key: GridKey, firstDay: Weekday): string {
 	}[key]();
 	const result = new Date(moved).getUTCFullYear();
 	return result >= FIRST_YEAR && result <= LAST_YEAR ? formatDay(moved) : day;
-}
-
-/** Every 15 minutes of a day as HH:MM, with `time` placed among them when it is not on a step. */
-export function timeChoices(time: string | null): string[] {
-	const steps: string[] = [];
-	for (let minutes = 0; minutes < 24 * 60; minutes += TIME_STEP_MINUTES) {
-		steps.push(`${pad(Math.floor(minutes / 60), 2)}:${pad(minutes % 60, 2)}`);
-	}
-	if (time === null || steps.includes(time)) return steps;
-	return [...steps, time].sort();
 }
 
 function isoWeekday(time: number): number {

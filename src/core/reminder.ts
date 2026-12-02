@@ -74,12 +74,6 @@ export function moveWhen(line: string, day: string): string {
 	return reminder === null ? moved : setReminder(moved, { ...reminder, day });
 }
 
-/** A time input's value as `HH:mm`, or null for an empty one or one that isn't a time of day. */
-export function timeFromInput(value: string): string | null {
-	const found = /^(\d{2}):(\d{2})$/.exec(value);
-	return found && Number(found[1]) < 24 && Number(found[2]) < 60 ? value : null;
-}
-
 /**
  * `line` with its `⏰` at `time`: a valid one keeps its day, else a new one goes on the When's day.
  * A line with neither stays as it is.

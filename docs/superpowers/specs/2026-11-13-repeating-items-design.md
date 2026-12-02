@@ -227,9 +227,9 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
 - **A popover,** as the card's tag button opens one: its end at the card's buttons' end, it floats
   over the pane above them, or below them where only below has room, and opening it never scrolls
   the list **(owner, 2026-12-01)**; it follows the buttons while open (filtering by tag's design,
-  "The card"). Opening it from a row's Repeat… first scrolls the buttons into view. The card's
-  date is the platform's own `<input type="date">` picker (step two's design, "When"), which can't
-  hold more controls.
+  "The card"). Opening it from a row's Repeat… first scrolls the buttons into view. The card's date
+  and time have a popover of their own, the date selector (calendar reminders' design, "Setting
+  it"), and a repeat has its own form.
 - **On mobile, Obsidian's `Modal` instead (owner, 2026-11-18),** titled "Repeat", with the same
   form and buttons, as the selection's Set date… opens one (selecting several rows, "The
   actions"). On a phone the popover hung below the buttons under the keyboard, and the scroll that
