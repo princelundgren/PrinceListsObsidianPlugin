@@ -144,7 +144,9 @@ nothing is written in the background, and only documented Obsidian APIs are used
   over it, so the item closes up with the items above (call).
 - **Empty lines an item leaves (call):** its empty lines stay where they were, as in its own section
   today, so a text keeps the ones around it, also when the items above it leave and it then sits
-  under the heading. Only an empty line it would leave at the end of the file goes.
+  under the heading. Only an empty line it would leave at the end of the file goes. An item between
+  two empty lines takes the one below it along, so neither place ends up with two in a row: it goes
+  on the side of the new place that has none.
 - **Several selected items** drag the same way; texts can't be selected (call), as untouched content
   can't today. Everything that walks or counts items skips texts, as it skips untouched content
   today: Shift+arrow and Shift+click ranges, counts, and whether a section has items.

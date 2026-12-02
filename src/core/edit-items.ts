@@ -108,7 +108,22 @@ export function moveItemWithLineMap(
 		const index = from.items.filter((other) => other !== item && other.titleLine < at).length;
 		return reorderChecked(lines, model, reorderInSection(lines.length, from, item, index));
 	}
-	return dropNewBlankEnd(lines, reorderChecked(lines, model, moveAcross(lines, item, at, null, from.endLine)));
+	return dropNewBlankEnd(lines, reorderChecked(lines, model, moveToGroup(lines, item, at)));
+}
+
+// The item to `at`. Between two gaps, it takes the one below it along, so its old place keeps one,
+// and puts it on the side of `at` without an empty line, so its new place doesn't double one.
+function moveToGroup(lines: readonly Line[], item: ItemBlock, at: number): number[] {
+	const gapStop = isBlankAt(lines, item.titleLine - 1) ? gapEnd(lines, item.endLine) : item.endLine;
+	const block = range(item.titleLine, item.endLine);
+	const gap = range(item.endLine, gapStop);
+	const moving = isBlankAt(lines, at - 1) ? [...block, ...gap] : [...gap, ...block];
+	const order: number[] = [];
+	for (let i = 0; i <= lines.length; i++) {
+		if (i === at) order.push(...moving);
+		if (i < lines.length && (i < item.titleLine || i >= gapStop)) order.push(i);
+	}
+	return order;
 }
 
 // The first line of the item's notes, past the blank lines after its title, or its endLine.

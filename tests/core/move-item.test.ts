@@ -48,7 +48,11 @@ describe('moveItem', () => {
 		// Before a text is before the empty lines above it, so the item closes up with its group.
 		[T, 0, { beforeText: 3 }, '- [ ] b\n- [ ] a\n\nSep\n\n- [ ] c\n- [ ] d\n'],
 		// The item's gap stays, not at its section's end as for another section, so Sep keeps its empty line.
-		['## G\n- [ ] a\n\nSep\n- [ ] c\n\n- [ ] d\n## K\n', 1, { after: 0 }, '## G\n- [ ] a\n- [ ] c\n\nSep\n\n- [ ] d\n## K\n'],	])('%j, moving item %i across a text to %j lands on its side', (text, n, to, expected) => {
+		['## G\n- [ ] a\n\nSep\n- [ ] c\n\n- [ ] d\n## K\n', 1, { after: 0 }, '## G\n- [ ] a\n- [ ] c\n\nSep\n\n- [ ] d\n## K\n'],
+		// Between two gaps, the item takes the one below it along, to the side of its place without one.
+		['- [ ] a\n\n- [ ] b\n\nSep\n\n- [ ] c\n', 1, { afterText: 4 }, '- [ ] a\n\nSep\n\n- [ ] b\n\n- [ ] c\n'],
+		['- [ ] x\n\nSep\n\n- [ ] a\n\n- [ ] b\n\n- [ ] c\n', 2, { beforeText: 2 }, '- [ ] x\n\n- [ ] b\n\nSep\n\n- [ ] a\n\n- [ ] c\n'],
+	])('%j, moving item %i across a text to %j lands on its side', (text, n, to, expected) => {
 		expect(move(text, n, to)).toBe(expected);
 	});
 	test('moves the first item of top-level-untouched.md after the last, and changes nothing else', () => {

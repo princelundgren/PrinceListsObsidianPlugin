@@ -516,7 +516,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
 - **A drag moves an item's whole block.** Only items change order: the blank lines between
   items, and content the plugin leaves alone, stay where they were **(call)**. A text between items
   splits its section for this: an item that crosses one moves as into another section, but keeps
-  its own section's blank lines in place ([text between items](2026-12-02-text-in-lists-design.md),
+  its own section's blank lines in place, except one below an item between two, which goes with it
+  ([text between items](2026-12-02-text-in-lists-design.md),
   "Dragging").
   - **Into another section (call),** the item goes without a blank line. In the section it
     leaves, the blank lines after it move to that section's end when they no longer sit directly
