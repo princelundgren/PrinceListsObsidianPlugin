@@ -313,6 +313,8 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
 	['- [ ] a\n\n[x]: /y\nText\n', [], [{ start: 2, end: 3 }, { start: 3, end: 4 }]], // opened by a definition
 	['## H\n\n    code\n', [], [{ start: 2, end: 3 }]], // indented code
 	['- [ ] a\n\nIntro\n| x |\n| - |\n', [], [{ start: 2, end: 5 }]], // a table under a paragraph line
+	['- [ ] a\n\nx | y\n--- | ---\n', [], [{ start: 2, end: 4 }]], // a table without outer pipes
+	['- [ ] a\n\nIntro\n:-\n', [{ start: 2, end: 4 }], []], // a line of dashes with no pipe
 	['- [ ] a\n\n^list-a\n\n- [ ] b\n', [], [{ start: 2, end: 3 }]], // a block ID
 	['- [ ] a\n\n^list-a  \n', [], [{ start: 2, end: 3 }]], // a block ID with trailing spaces
 	['- [ ] a\n\n%% note %%\n', [], [{ start: 2, end: 3 }]], // a one-line comment

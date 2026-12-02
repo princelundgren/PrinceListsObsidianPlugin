@@ -131,7 +131,7 @@ const ONE_LINE_REGION = /^(%%|\$\$)(?:(?!\1).)*\1$/;
 // because it opens and closes on one line.
 function isText(lines: readonly Line[], start: number, end: number): boolean {
 	const own = lines.slice(start, end).map((line) => line.text);
-	if (own.slice(1).some((text) => TABLE_DELIMITER_ROW.test(text))) return false;
+	if (own.slice(1).some((text) => text.includes('|') && TABLE_DELIMITER_ROW.test(text))) return false;
 	if (own.length === 1 && BLOCK_ID.test(own[0] as string)) return false;
 	return !ONE_LINE_REGION.test(own.join('\n').trim());
 }

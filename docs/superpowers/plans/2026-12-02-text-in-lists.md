@@ -21,8 +21,9 @@ row drag hosts.
 ## Global Constraints
 
 - A text is a top-level CommonMark `paragraph` after the first heading or item, not opened by link
-  reference definitions, not a table (a delimiter row on any line after its first), not only a block
-  ID (`^id`) and not a one-line comment or math (`%% … %%`, `$$ … $$`). Every other untouched block stays gray and can't be edited or moved.
+  reference definitions, not a table (a delimiter row with a pipe on any line after its first), not
+  only a block ID (`^id`) and not a one-line comment or math (`%% … %%`, `$$ … $$`). Every other
+  untouched block stays gray and can't be edited or moved.
 - Interface text, verbatim: `New text below`, `New text`, `Delete text`, `Text deleted.`
 - An edit replaces only the lines it concerns, keeps the file's line endings and final newline, and
   goes through `replaceRun` or `reorderChecked`; an edit they refuse throws `UnsafeEditError` and
