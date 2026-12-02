@@ -40,6 +40,15 @@ Object.assign(element, {
 	toggle(this: HTMLElement, show: boolean) {
 		this.style.display = show ? '' : 'none';
 	},
+	show(this: HTMLElement) {
+		this.style.display = '';
+	},
+	hide(this: HTMLElement) {
+		this.style.display = 'none';
+	},
+	empty(this: Element) {
+		this.replaceChildren();
+	},
 	toggleClass(this: Element, cls: string, on: boolean) {
 		this.classList.toggle(cls, on);
 	},

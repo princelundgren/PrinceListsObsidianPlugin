@@ -7,6 +7,7 @@ import { TagSuggest } from './tag-suggest';
 
 const POPOVER_CLASS = 'princelists-selection-tag-popover';
 const BELOW_CLASS = 'princelists-tags-popover-below';
+const ANCHOR_WIDTH_CLASS = 'princelists-tags-popover-anchor-width';
 const CHIPS_CLASS = 'princelists-selection-tags';
 const CHIP_CLASS = 'princelists-selection-tag';
 const REMOVE_CLASS = 'princelists-selection-tag-remove';
@@ -25,6 +26,8 @@ export interface TagsPopoverTarget {
 	anchor(): HTMLElement | null;
 	/** 'above' always opens above the anchor; 'below' opens below it, or above when there is more room above. */
 	side: 'above' | 'below';
+	/** 'anchor' makes it as wide as its anchor, such as the selection bar; otherwise it keeps its own width. */
+	width?: 'anchor';
 	/** The button it opens from, whose aria-expanded follows it and which takes focus back; null for a menu's targets. */
 	button: HTMLElement | null;
 	/** Where Escape or a stale close sends focus when there is no button, such as the bar's More. */
@@ -126,8 +129,11 @@ export function placeTagsPopover(view: PrinceListView): void {
 	const container = view.containerEl.getBoundingClientRect();
 	const anchor = anchorEl.getBoundingClientRect();
 	const below = open.target.side === 'below' && container.bottom - anchor.bottom >= anchor.top - container.top;
+	const anchorWidth = open.target.width === 'anchor';
 	popover.el.toggleClass(BELOW_CLASS, below);
+	popover.el.toggleClass(ANCHOR_WIDTH_CLASS, anchorWidth);
 	popover.el.setCssProps({
+		'--princelists-tag-popover-width': anchorWidth ? `${anchor.width}px` : '',
 		[below ? '--princelists-tag-popover-top' : '--princelists-tag-popover-bottom']: `${below ? anchor.bottom - container.top : container.bottom - anchor.top}px`,
 		'--princelists-tag-popover-end': `${container.right - anchor.right}px`,
 	});
