@@ -1,7 +1,7 @@
 ---
 status: building
 verified: 2026-12-02
-governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts]
+governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/list-find.ts, styles.css]
 ---
 
 # PrinceLists for Obsidian: text between items
@@ -84,6 +84,9 @@ nothing is written in the background, and only documented Obsidian APIs are used
   is the normal text color, not the gray of untouched content, so a text reads as part of the list.
 - **No checkbox, star or date.** The text starts where an item's title starts, so a column of items
   and texts lines up.
+- **A redraw keeps a drawn text that reads the same (call),** as it keeps an item's row, by what it
+  shows and not its line, so an edit above it doesn't render it, or its embeds, again. Two texts that
+  read alike are interchangeable.
 - **Collapse hides it,** with the rest of its section, as today.
 - **The Schedule and a list shown inside another note** leave texts out (call), as they leave out
   untouched content today: neither has an editor.
@@ -220,7 +223,7 @@ moves alone **(owner)**.
 
 ## Left to the builder
 
-- How the view knows a text across redraws, when an edit elsewhere moves its lines (an item's row
+- How the open text's editor knows its text when an edit elsewhere moves its lines (an item's card
   keys on its title line; a text has no title, and two can read alike).
 - Making the notes-visit and undo code take a third kind (`src/core/notes-visit.ts` knows only an
   item's notes and the list note).

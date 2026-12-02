@@ -51,3 +51,9 @@ test('styles.css keeps every icon button\'s own padding on a tablet, past Obsidi
 	const card = styles.match(/\.princelists-is-mobile \.princelists-card-buttons button,\n\.princelists-is-mobile \.princelists-format-bar button \{([^}]*)\}/)?.[1];
 	expect(card).toContain('padding: var(--size-2-3);');
 });
+
+test('styles.css draws a text in the normal color, starting where an item\'s title starts', () => {
+	const rule = styles.match(/\.princelists-text \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('color: var(--text-normal);');
+	expect(rule).toContain('calc(var(--checkbox-size) + var(--size-4-2))');
+});

@@ -126,7 +126,7 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
 **Files:**
 - Modify: `src/view/render-list.ts` (`TEXT_CLASS`, `buildText`)
 - Modify: `src/view/move.ts` (`shownRows` reads `TEXT_CLASS` as `'text'`)
-- Modify: `src/view/find-highlight.ts` (texts take Find's ranges as titles do)
+- Modify: `src/view/list-find.ts` (texts take Find's ranges as titles do)
 - Modify: `styles.css`
 - Test: `tests/view/render-text.test.ts` (jsdom, `vi.mock('obsidian')` as other view tests do)
 
@@ -143,7 +143,7 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
   A second test: with Find on `intro`, the drawn text's rendered `Intro` gets a highlight range once
   its render resolves, as a rendered title's does in the find highlight tests.
 - [ ] **Step 2: Run; expect FAIL.** **Step 3: Implement** `buildText`; a redraw reuses a drawn text
-  whose line and text are unchanged, as `takeRow` reuses rows.
+  whose text is unchanged, setting its new line, as `takeRow` reuses rows.
 - [ ] **Step 4: Style** `.princelists-text`: `color: var(--text-normal)`, its left edge at an item
   title's left edge (the checkbox column's width as padding), the paragraph's own margins zeroed.
   Hands-on: in a demo vault copy, a section with a heading's text and a separator lines up with the
