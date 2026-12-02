@@ -89,7 +89,7 @@ describe('placesBelow', () => {
 	});
 
 	test('passes over a text on a selected line, which can\'t be selected', () => {
-		expect(placesBelow([...shown, { kind: 'text', line: 9 }], [3, 9])).toEqual({ item: { after: 3 }, heading: { afterItem: 3 } });
+		expect(placesBelow([...shown, { kind: 'text', line: 9 }], [3, 9])).toEqual({ item: { after: 3 }, text: { afterItem: 3 }, heading: { afterItem: 3 } });
 	});
 });
 
