@@ -9,6 +9,7 @@ import { showViewMenu } from './menu-press';
 import { clearSelection, focusList } from './select';
 import { addMoveChoices } from './move-menu';
 import { addGroupEntries, deleteSelection, listHasHeadings, moveSelectionTo } from './selection-menu';
+import { refreshSelectionDate } from './selection-date';
 import { openSelectionTagPopover } from './selection-tag-popover';
 import { closeTagsPopover, isInTagsPopover, syncTagsPopover } from './tags-popover';
 
@@ -109,6 +110,7 @@ export function syncSelectionBar(view: PrinceListView): void {
 		for (const [button, buttonEl] of bar.buttons) buttonEl.disabled = !enabled[button];
 	}
 	syncTagsPopover(view);
+	refreshSelectionDate(view);
 	if (!view.selecting && bar.el.contains(bar.el.doc.activeElement)) focusList(view);
 	bar.el.toggle(view.selecting);
 }

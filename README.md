@@ -91,6 +91,7 @@ Pick colors for overdue, today's and upcoming dates and for the star, and see th
 - **Add** with the floating **+**, or drag the **+** to where the item goes.
 - **Drag** to reorder.
 - **Star** an item and give it a date. Once the date has passed, an item you haven't ticked shows it's late.
+- **A time on its date:** choose **Add time** from the date on an item's card, then set the time; rows and the Schedule show the time after the date, and the Schedule lists a day's items by time. **Remove time** in the right-click menus takes it off.
 - **Repeat** every few days, weeks, months or years; a ticked item comes back open once its date has come and you next open its list or the Schedule.
 - **Tags** on an item, from its card or right-click menu; a tag in a heading (`## Office #work`) counts for its section, and one in the list's `tags` property for every item.
 - **Select several** by holding an item, or with Cmd+click and Shift+click, to move, date, tick, tag, star, duplicate or delete them at once.
@@ -119,7 +120,7 @@ Pick colors for overdue, today's and upcoming dates and for the star, and see th
 - **Right-click menus** on items, headings, texts, pictures and the list.
 - **Made for touch:** finger-sized buttons, and hold to select or drag.
 - **Fits your theme,** light or dark.
-- **Settings,** in Lists, Schedule and Appearance sections, with a preview of the colors: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag strip, where the floating **+** shows, a Schedule button in each list's header, and the Schedule back in the sidebar if you closed it.
+- **Settings,** in Lists, Schedule, Reminders and Appearance sections, with a preview of the colors: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, and the time shown for a reminder with only a date.
 
 ## Quick start
 
@@ -161,6 +162,7 @@ Stuff for the new apartment.
 - **Headings** are sections, **checkboxes** are items, lines indented under an item are its notes, and a paragraph between items is a text.
 - **An item's date** is the [Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) plugin's scheduled date, ⏳. Other Tasks fields, such as 📅, stay as they are, except that a repeating item's 📅 and 🛫 move with its ⏳ when it comes back. Only the ⏳ date makes an item overdue, not 📅.
 - **`✔` with a time** marks when you ticked an item. Tasks still sees it as done.
+- **`⏰` with a time** is the item's reminder. Tasks has no such field, so it shows `⏰` and its time as part of the item's text.
 - **Only the lines you edit change.** The rest of the note stays as you wrote it. The one exception is a repeating item coming back, which changes its own line and unticks the checklist in its notes.
 
 The full format is in the [design](docs/superpowers/specs/2026-10-20-prince-lists-design.md#file-format).
@@ -175,7 +177,7 @@ The full format is in the [design](docs/superpowers/specs/2026-10-20-prince-list
 - **Renamed a list?** Update the blocks that show it in other notes.
 - **On iOS,** a picture dropped from Photos may not reach Obsidian; paste it instead.
 - **On iOS and iPadOS before 17.2,** Find colors the words it finds only in a card's notes text, not in titles or in the notes' tables, callouts, code blocks and embeds. It finds them all the same.
-- **Made for** Obsidian on macOS, iOS, Android and Windows. If something looks wrong, [open an issue](https://github.com/princelundgren/PrinceListsObsidianPlugin/issues).
+- **Made for** Obsidian on desktops, tablets and phones: macOS, Windows, Linux, iOS, iPadOS and Android. Each change is designed for all of them. So far it has been tried by hand on macOS and Windows, and on iOS and Android phones. If something looks wrong on yours, [open an issue](https://github.com/princelundgren/PrinceListsObsidianPlugin/issues).
 
 ## Contributing
 

@@ -10,7 +10,7 @@ import { addHiddenLabel } from './dom';
 import { findOf } from './filter';
 import type { PrinceListView } from './list-view';
 import { renderInline, renderNotes, type MarkdownHost } from './notes';
-import { addRepeat, addStar, addTags, addWhen } from './row-marks';
+import { addReminder, addRepeat, addStar, addTags, addWhen } from './row-marks';
 
 export const ITEM_CLASS = 'princelists-item';
 export const CHECKBOX_CLASS = 'princelists-checkbox';
@@ -228,6 +228,7 @@ export function buildRow(host: RowHost, sourcePath: string, row: ItemRow, blocks
 	if (row.starred) addStar(rowEl);
 	if (row.when !== null) addWhen(rowEl, row.when, dayOf(new Date()), row.done, host.overdueStyle());
 	if (row.repeats) addRepeat(rowEl);
+	if (row.reminder !== null) addReminder(rowEl, row.reminder, row.when, dayOf(new Date()), host.overdueStyle().defaultReminderTime);
 	showDone(rowEl, row);
 	return rowEl;
 }
@@ -259,8 +260,8 @@ function takeText(view: PrinceListView, sourcePath: string, row: TextRow, blocks
 // A tick in place leaves a row showing other than its key says, so a moved row shows its row's box again.
 function takeRow(view: PrinceListView, sourcePath: string, row: ItemRow, blocks: Map<HTMLElement, Component>, drawn: DrawnRows, today: string): HTMLLIElement {
 	const { titleLine, ...shown } = row;
-	// Today and the overdue settings only change how a When reads.
-	const key = JSON.stringify(['item', sourcePath, shown.when === null ? null : [today, view.overdueStyle()], shown]);
+	// Today and the overdue settings only change how a When or a reminder reads.
+	const key = JSON.stringify(['item', sourcePath, shown.when === null && shown.reminder === null ? null : [today, view.overdueStyle()], shown]);
 	const moved = drawn.get(key)?.shift();
 	if (moved?.instanceOf(HTMLLIElement)) {
 		setLine(moved, titleLine);

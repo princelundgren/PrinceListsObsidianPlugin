@@ -1,14 +1,14 @@
 import { escapeRepeatPopover, isInRepeatPopover } from './card-repeat';
 import { escapeTagField } from './card-tags';
-import { forgetPicker, pickerShowed, WHEN_INPUT_CLASS } from './card-when';
+import { isInDateSelector, pressOutsideDateSelector } from './date-selector';
 import type { PrinceListView } from './list-view';
 
 /**
- * A primary press in the list outside the open card's tag field, repeat popover or date picker only
+ * A primary press in the list outside the open card's tag field, repeat popover or date selector only
  * closes it, as a press while one of the view's menus shows only closes the menu (spec, "Selecting and
  * adding"): it opens, ticks, selects and drags nothing, its click is held back, and the card stays
- * open. Focus goes back to the button that opened it, and stays where it was for the date picker. Both
- * run in the capture phase, before the view's own listeners.
+ * open. Focus goes back to the button that opened it. Both run in the capture phase, before the view's
+ * own listeners.
  */
 export function registerPopoverPress(view: PrinceListView): void {
 	let pressClosedIt = false;
@@ -39,8 +39,7 @@ function closePopoverAt(view: PrinceListView, target: Node | null): boolean {
 		escapeRepeatPopover(view);
 		return true;
 	}
-	const dateInput = view.card?.el.querySelector<HTMLInputElement>(`.${WHEN_INPUT_CLASS}`);
-	if (!dateInput || !pickerShowed(dateInput)) return false;
-	forgetPicker(dateInput);
+	if (!view.datePopover || isInDateSelector(view, target)) return false;
+	pressOutsideDateSelector(view);
 	return true;
 }

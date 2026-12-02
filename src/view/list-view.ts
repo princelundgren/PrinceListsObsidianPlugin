@@ -25,6 +25,7 @@ import type { Card } from './card';
 import { closeRepeatPopover } from './card-repeat';
 import { refloatCardPopover } from './card-float';
 import { closeTagField } from './card-tags';
+import { closeDateSelector, type DatePopover } from './date-selector';
 import { bringBackInList } from './come-back';
 import { fitHeight } from './dom';
 import { listDragHost } from './drag-host';
@@ -46,6 +47,7 @@ import { outsideChange } from './list-follow';
 import { addListPaneItems } from './list-pane-menu';
 import { redraw } from './redraw';
 import { buildSelectionBar } from './selection-bar';
+import { closeSelectionDate } from './selection-date';
 import { buildTagsPopover, closeTagsPopover, placeTagsPopover } from './tags-popover';
 import { dropTextEditor, type TextEditor } from './text-editor';
 import type { TagSuggest } from './tag-suggest';
@@ -68,6 +70,8 @@ export class PrinceListView extends TextFileView implements FilterHost {
 	tagField: { el: HTMLElement; input: HTMLInputElement; suggest: TagSuggest } | null = null;
 	/** The open card's repeat form, the item's line as it read and the outside changes when it opened, its draft, and on mobile the modal it's in rather than a popover; null while it is closed. */
 	repeatPopover: { el: HTMLElement; opened: DraftBase; draft: RepeatDraft | 'read-only'; modal: Modal | null } | null = null;
+	/** The open card's date selector, null while it is closed. */
+	datePopover: DatePopover | null = null;
 	listTitle: ListTitleSession | null = null;
 	listNote: ListNoteSession | null = null;
 	// Not `titleEl`: ItemView has an undocumented `titleEl`, the pane header's title, which Obsidian
@@ -213,6 +217,8 @@ export class PrinceListView extends TextFileView implements FilterHost {
 		this.viewClosed = true;
 		closeTagField(this);
 		closeRepeatPopover(this);
+		closeDateSelector(this);
+		closeSelectionDate(this);
 		closeTagsPopover(this);
 		this.redrawFiltered.cancel();
 		this.endListNote();

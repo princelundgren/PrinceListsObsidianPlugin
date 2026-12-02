@@ -13,7 +13,8 @@ import { buildRepeatButton, closeRepeatPopover, isInRepeatPopover, showRepeatBut
 import { buildCardTags, buildTagButton, closeTagField, showCardTags } from './card-tags';
 import { CARD_BUTTONS_CLASS, stopCardTagLine, watchCardTagLine } from './card-tag-line';
 import { CARD_TOOLS_CLASS, toolsOf } from './card-tools';
-import { buildWhenPicker, showWhen } from './card-when';
+import { buildWhenButton, showWhen } from './card-when';
+import { closeDateSelector, isInDateSelector, refreshDateSelector } from './date-selector';
 import { addHiddenLabel, fitHeight, HIDDEN_LABEL_CLASS } from './dom';
 import { FIELD_CLASS, keepOneLine } from './fields';
 import { findOf } from './filter';
@@ -144,7 +145,8 @@ export function refreshCard(view: PrinceListView, card: Card): void {
 		setLine(card.el, row.titleLine);
 		card.el.querySelector(`.${HIDDEN_LABEL_CLASS}`)?.setText(row.label);
 		showDone(card.el, row);
-		showWhen(card, row.when);
+		showWhen(card, row.when, row.reminder, view.overdueLook.style.defaultReminderTime);
+		refreshDateSelector(view);
 		showStar(card.el, row.starred);
 		showRepeatButton(card.el, row.repeats);
 		showCardTags(card.el, row.tailTags);
@@ -179,16 +181,19 @@ export function cardTitleBlur(view: PrinceListView, field: HTMLTextAreaElement):
 // fields take no more typing. Typing that the change dropped from the file can be copied.
 export function cardLost(view: PrinceListView, card: Card, line: number): void {
 	const focused = card.el.doc.activeElement;
-	// The repeat popover has nothing left to write to. Closing it with focus inside takes the focus
-	// with it, so no focusout would end the card: it closes with the popover. Mobile's modal holds
-	// the user's attention as much, with or without focus in a field.
-	if (isInRepeatPopover(view, focused) || view.repeatPopover?.modal) {
+	// The repeat popover and the date selector have nothing left to write to. Closing one with focus
+	// inside takes the focus with it, so no focusout would end the card: it closes with the popover.
+	// Mobile's modal holds the user's attention as much, with or without focus in a field.
+	const inPopover = isInRepeatPopover(view, focused) || isInDateSelector(view, focused);
+	if (inPopover || view.repeatPopover?.modal || view.datePopover?.modal) {
 		closeRepeatPopover(view);
+		closeDateSelector(view);
 		new Notice(CHANGED_ELSEWHERE_NOTICE);
 		dismissCard(view);
 		return;
 	}
 	closeRepeatPopover(view);
+	closeDateSelector(view);
 	if (card.el.contains(focused)) {
 		card.lostAt = line;
 		setLine(card.el, null);
@@ -216,6 +221,7 @@ function endCard(view: PrinceListView, card: Card): void {
 	stopCardTagLine(view);
 	closeTagField(view);
 	closeRepeatPopover(view);
+	closeDateSelector(view);
 	view.editing.close();
 	card.editor?.destroy();
 	card.editor = null;
@@ -236,7 +242,7 @@ function createCardElement(): HTMLElement {
 	buildTagButton(buttons);
 	setIcon(buttons.createEl('button', { cls: CARD_STAR_CLASS, attr: { 'aria-label': 'Add star' } }), 'star');
 	buildRepeatButton(buttons);
-	buildWhenPicker(buttons);
+	buildWhenButton(buttons);
 	const actions = buttons.createEl('button', { cls: CARD_ACTIONS_CLASS, attr: { 'aria-label': 'Item actions' } });
 	setIcon(actions, 'more-horizontal');
 	return el;

@@ -1,7 +1,8 @@
 import { tickedAt } from './archive';
 import { END_MARK, endOf, FIELD_END, findRunStart, joinItemLine, parseItemLine, splitTail, tailFields, untickLine, type ItemLineParts } from './item-line';
 import { addDays, nextDay, readEnd, readRule, stepDay, writeEnd, writeRule, type RepeatEnd, type RepeatRule } from './repeat';
-import { dayOf, daysFrom, isRealDay, setWhen } from './when';
+import { moveWhen, reminderOf, setReminder } from './reminder';
+import { dayOf, daysFrom, isRealDay, setWhen, whenOf } from './when';
 
 export type RepeatProblem = 'rule' | 'end' | 'date';
 
@@ -113,10 +114,10 @@ export function comeBack(line: string, now: Date): string | null {
 	const open = parseItemLine(untickLine(line));
 	if (!open) return null;
 	const counted = { ...open, end: countDown(open.end, end) };
-	if (anchor === null) return setWhen(joinItemLine(counted), due);
+	if (anchor === null) return moveWhen(joinItemLine(counted), due);
 	const { fields, end: afterFields } = splitTail(open.tail);
 	const moved = moveDates(fields, daysFrom(anchor, due));
-	return moved === null ? null : joinItemLine({ ...counted, tail: moved + afterFields });
+	return moved === null ? null : withReminderMoved(joinItemLine({ ...counted, tail: moved + afterFields }), line, anchor, due);
 }
 
 /** Whether `draft` can be written to a line and read back, which a rule of `every 0` or an end with no date can't. */
@@ -203,11 +204,24 @@ export function removeRepeat(line: string): string {
 	return joinItemLine({ ...parts, end: '', tail: kept + afterFields });
 }
 
-/** The line without its `⏳` and `⌛` dates, and without its repeat when that leaves it no date to repeat from. */
+/**
+ * The line without its `⏳` and `⌛` dates (its When), and without its `⏰` when it had a When (a
+ * `📅` or `🛫` doesn't count), and without its repeat when that leaves it no date to repeat from.
+ */
 export function removeWhen(line: string): { line: string; repeatRemoved: boolean } {
-	const withoutWhen = setWhen(line, null);
+	const dateless = setWhen(line, null);
+	const withoutWhen = dateless === line ? line : setReminder(dateless, null);
 	if (repeatOf(withoutWhen) === null || hasDate(withoutWhen)) return { line: withoutWhen, repeatRemoved: false };
 	return { line: removeRepeat(withoutWhen), repeatRemoved: true };
+}
+
+// The `⏰` goes to the When the line came back with; with no When it moves by the anchor's change, as the dates do.
+function withReminderMoved(back: string, done: string, anchor: string, due: string): string {
+	const reminder = reminderOf(done);
+	if (reminder === null) return back;
+	const when = whenOf(back);
+	const day = when ?? addDays(reminder.day, daysFrom(anchor, due));
+	return day === null ? back : setReminder(back, { ...reminder, day });
 }
 
 function repeatIn(parts: ItemLineParts, fields: string): LineRepeat | null {
