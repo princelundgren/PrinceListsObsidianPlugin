@@ -63,6 +63,12 @@ export function moveFromDrawn(
 	const from = now[drawnAt(dragged)];
 	if (from === null || from === undefined) return null;
 	if (place === 'first') return { from, to: place };
+	if ('afterText' in place || 'beforeText' in place) {
+		// Straight to the text's line now: read again from the rows above, beforeText would turn afterText.
+		const text = now[drawnAt('afterText' in place ? place.afterText : place.beforeText)];
+		if (text === null || text === undefined) return null;
+		return { from, to: 'afterText' in place ? { afterText: text } : { beforeText: text } };
+	}
 	const at = drawnAt('after' in place ? place.after : place.firstUnder);
 	if (at === -1) return null;
 	const kept = drawn.slice(0, at + 1).flatMap((row, i) => {

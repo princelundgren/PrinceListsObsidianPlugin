@@ -9,6 +9,7 @@ import { contentStartOf } from './edit-helpers';
 const heading = (line: number): ShownRow => ({ kind: 'heading', line });
 const item = (line: number): ShownRow => ({ kind: 'item', line });
 const untouched = (line: number): ShownRow => ({ kind: 'untouched', line });
+const text = (line: number): ShownRow => ({ kind: 'text', line });
 const upper = (line: number) => ({ line, below: false });
 const lower = (line: number) => ({ line, below: true });
 
@@ -105,6 +106,12 @@ describe('moveFromDrawn', () => {
 		expect(moveFromDrawn(drawn, [2, null, 3, 4, 5], 6, { after: 3 })).toEqual({ from: 5, to: { after: 2 } });
 		expect(moveFromDrawn(drawn, [2, 3, 4, null, 5], 6, { after: 5 })).toEqual({ from: 5, to: { firstUnder: 4 } });
 		expect(moveFromDrawn(drawn, [null, 2, 3, 4, 5], 5, { after: 2 })).toEqual({ from: 4, to: 'first' });
+	});
+	test("a place beside a text follows the text's line, keeping its side, or is null once the text went", () => {
+		const withSep = [heading(0), text(1), item(3), item(4)];
+		expect(moveFromDrawn(withSep, [0, 2, 4, 5], 4, { beforeText: 1 })).toEqual({ from: 5, to: { beforeText: 2 } });
+		expect(moveFromDrawn(withSep, [0, 2, 4, 5], 3, { afterText: 1 })).toEqual({ from: 4, to: { afterText: 2 } });
+		expect(moveFromDrawn(withSep, [0, null, 3, 4], 4, { afterText: 1 })).toBeNull();
 	});
 	test('null when the dragged row went, or the dragged row or the place is on a line not drawn', () => {
 		expect(moveFromDrawn(drawn, [2, 3, 4, null, 6], 5, { after: 2 })).toBeNull();

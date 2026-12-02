@@ -86,6 +86,17 @@ describe('planItemInsert', () => {
 		expect(planItemInsert('## H\n- [ ] a\n', 0, { firstUnder: 0 })?.next).toBe('## H\n- [ ] \n- [ ] a\n');
 		expect(planItemInsert('## H\n\nText\n\n## K\n', 0, { firstUnder: 0 })?.next).toBe('## H\n\nText\n- [ ] \n\n## K\n');
 	});
+	test("beside a text goes on its side, with the empty line that keeps the text a paragraph", () => {
+		const sep = '- [ ] a\n\nSep\n\n- [ ] c\n';
+		const before = planItemInsert(sep, 0, { beforeText: 2 });
+		expect(before?.next).toBe('- [ ] a\n- [ ] \n\nSep\n\n- [ ] c\n');
+		expect(before?.line).toBe(1);
+		const after = planItemInsert(sep, 0, { afterText: 2 });
+		expect(after?.next).toBe('- [ ] a\n\nSep\n\n- [ ] \n- [ ] c\n');
+		expect(after?.line).toBe(4);
+		expect(planItemInsert('## H\nIntro\n', 0, { beforeText: 1 })?.next).toBe('## H\n- [ ] \n\nIntro\n');
+		expect(planItemInsert(sep, 0, { afterText: 0 })).toBeNull();
+	});
 	test('writes the file ending and keeps a missing final newline', () => {
 		expect(planItemInsert(crlf('- [ ] a\n'), 0, { after: 0 })?.next).toBe(crlf('- [ ] a\n- [ ] \n'));
 		expect(planItemInsert('- [ ] a', 0, { after: 0 })?.next).toBe('- [ ] a\n- [ ] ');
@@ -101,6 +112,7 @@ describe('planItemInsert', () => {
 				'first',
 				...items.map((item) => ({ after: item.titleLine })),
 				...model.sections.flatMap((s) => (s.headingLine === null ? [] : [{ firstUnder: s.headingLine }])),
+				...model.texts.flatMap((t) => [{ afterText: t.start }, { beforeText: t.start }]),
 			];
 			for (const place of places) {
 				const planned = refusedOrRun(() => planItemInsert(text, start(text), place));
@@ -165,9 +177,9 @@ describe('planHeadingInsert', () => {
 
 describe('itemPlaceLine and itemPlaceAt', () => {
 	test('read and move the line a place hangs on, keeping its kind; first has none', () => {
-		const places: ItemPlace[] = [{ after: 2 }, { firstUnder: 2 }];
-		expect(places.map(itemPlaceLine)).toEqual([2, 2]);
-		expect(places.map((place) => itemPlaceAt(place, 5))).toEqual([{ after: 5 }, { firstUnder: 5 }]);
+		const places: ItemPlace[] = [{ after: 2 }, { firstUnder: 2 }, { afterText: 2 }, { beforeText: 2 }];
+		expect(places.map(itemPlaceLine)).toEqual([2, 2, 2, 2]);
+		expect(places.map((place) => itemPlaceAt(place, 5))).toEqual([{ after: 5 }, { firstUnder: 5 }, { afterText: 5 }, { beforeText: 5 }]);
 		expect(itemPlaceLine('first')).toBeNull();
 		expect(itemPlaceAt('first', 5)).toBe('first');
 	});
@@ -280,6 +292,12 @@ describe('planItemMove', () => {
 		expect(planItemMove(text, 0, 3, { after: 0 })).toBeNull();
 		expect(planItemMove(text, 0, 0, 'first')).toBeNull();
 	});
+	test("beside a text, the item lands on that side of it; null when no text starts on the line", () => {
+		const sep = '- [ ] a\n- [ ] b\n\nSep\n\n- [ ] c\n';
+		expect(planItemMove(sep, 0, 0, { afterText: 3 })?.next).toBe('- [ ] b\n\nSep\n\n- [ ] a\n- [ ] c\n');
+		expect(planItemMove(sep, 0, 5, { beforeText: 3 })?.next).toBe('- [ ] a\n- [ ] b\n- [ ] c\n\nSep\n');
+		expect(planItemMove(sep, 0, 0, { afterText: 1 })).toBeNull();
+	});
 	test('refuses a move that would change how the rest reads', () => {
 		expect(() => planItemMove(REFUSED_CASES.widerColumnMove, 0, 1, { after: 3 })).toThrow(UnsafeEditError);
 	});
@@ -290,6 +308,7 @@ describe('planItemMove', () => {
 				'first',
 				...items.map((item) => ({ after: item.titleLine })),
 				...model.sections.flatMap((s) => (s.headingLine === null ? [] : [{ firstUnder: s.headingLine }])),
+				...model.texts.flatMap((t) => [{ afterText: t.start }, { beforeText: t.start }]),
 			];
 			for (const item of items) {
 				for (const place of places) {

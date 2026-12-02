@@ -55,6 +55,30 @@ describe('planGroupMove', () => {
 		expect(body(planGroupMove(TEXT, 3, [3, 5], { after: 5 })?.next)).toBe('## B\n- [ ] a\n- [ ] b\n## C\n- [ ] c\n');
 	});
 
+	describe('beside a text', () => {
+		const SEP = '## H\n- [ ] a\n- [ ] b\n\nSep\n\n- [ ] c\n- [ ] d\n';
+		// The items' titles in order, and the line each text starts on.
+		const shape = (text: string) => {
+			const { lines, model, items } = list(text);
+			return { items: items.map((it) => lines[it.titleLine]?.text), texts: model.texts.map((t) => t.start) };
+		};
+		const abcd = ['- [ ] a', '- [ ] b', '- [ ] c', '- [ ] d'];
+
+		test('the items land on the side of the text they were dropped on', () => {
+			// The empty line above Sep stays, under the heading.
+			expect(shape(nextOf(SEP, [1, 2], { afterText: 4 }))).toEqual({ items: abcd, texts: [2] });
+			expect(shape(nextOf(SEP, [6, 7], { beforeText: 4 }))).toEqual({ items: abcd, texts: [6] });
+		});
+		test('items moved above the last text drop the empty line they would leave at the end of the file', () => {
+			const plan = planGroupMove(SEP, 0, [6, 7], { beforeText: 4 });
+			expect(plan?.next).toBe('## H\n- [ ] a\n- [ ] b\n- [ ] c\n- [ ] d\n\nSep\n');
+			expect(plan?.edit).toMatchObject({ kind: 'move', moved: [0, 1, 2, 5, 6, null, 3, 4] });
+		});
+		test('a place on a moving item resolves to below a text above it, not past it', () => {
+			expect(planGroupMove(SEP, 0, [6, 7], { after: 6 })).toBeNull();
+		});
+	});
+
 	test("a section place on a moving heading resolves to the next heading below that isn't moving", () => {
 		const text = FRONT + '## B\n- [ ] b\n## C\n- [ ] c\n## D\n- [ ] d\n';
 		expect(planGroupMove(text, 3, [5], { beforeSection: 5 })).toBeNull();

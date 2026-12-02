@@ -1,8 +1,8 @@
 import { followLine, moveEdit, type OwnEdit } from './follow';
 import { joinLines, splitLines } from './lines';
 import { endOfSection, itemPlaceAt, itemPlaceLine, planItemMove, planSectionMove, type ItemPlace, type PlannedMove } from './list-actions';
-import { itemAt, parseList, type ItemBlock, type ListModel, type Section } from './parse';
-import { reorderChecked } from './reorder';
+import { itemAt, parseList, textBlockAt, type ItemBlock, type ListModel, type Section } from './parse';
+import { dropEndLines, reorderChecked } from './reorder';
 
 export interface PlannedGroupEdit {
 	next: string;
@@ -51,7 +51,8 @@ export function planGroupMove(text: string, contentStart: number, rows: readonly
 	kept.sort((a, b) => (ends[a] as number) - (ends[b] as number));
 	// Only empty lines a step dropped from the end go nowhere; last again, the reorder drops them too.
 	const dropped = lines.map((_, line) => line).filter((line) => ends[line] === null);
-	const moved = reorderChecked(lines, model, [...kept, ...dropped]);
+	const reordered = reorderChecked(lines, model, [...kept, ...dropped]);
+	const moved = dropEndLines(reordered, dropped.filter((line) => reordered.moved[line] !== null).length);
 	const next = joinLines(moved.lines);
 	return next === text ? null : { next, edit: moveEdit(moved.moved) };
 }
@@ -110,6 +111,11 @@ function landingOf(model: ListModel, group: Group, place: GroupPlace): Landing |
 		const section = sectionAt(model, place.firstUnder);
 		return section ? stillPlaceFrom(model, group, section, null) : null;
 	}
+	if ('afterText' in place || 'beforeText' in place) {
+		// A text is never selected, so a place beside one never moves.
+		const text = textBlockAt(model, 'afterText' in place ? place.afterText : place.beforeText);
+		return text ? { place, section: sectionHolding(model, text.start) } : null;
+	}
 	const headingLine = 'beforeSection' in place ? place.beforeSection : place.endOf;
 	const named = headingLine === null ? null : sectionAt(model, headingLine);
 	if (named === undefined) return null;
@@ -122,17 +128,33 @@ function landingOf(model: ListModel, group: Group, place: GroupPlace): Landing |
 	return { place: endOfSection(section), section };
 }
 
-// The nearest item place at or above `from` in its section that isn't moving: after an item, first
-// under its heading, first in the list, or, when its heading moves too, the end of the section above.
+// The nearest item place at or above `from` in its section that isn't moving: after an item, below a
+// text, first under its heading, first in the list, or, when its heading moves too, the end of the
+// section above.
 function stillPlaceFrom(model: ListModel, group: Group, section: Section, from: ItemBlock | null): Landing {
-	const above = section.items.slice(0, from ? section.items.indexOf(from) + 1 : 0);
-	const item = above.reverse().find((candidate) => !group.items.includes(candidate));
 	const moves = group.sections.includes(section);
-	if (item && !moves) return { place: { after: item.titleLine }, section };
+	const place = moves ? null : stillRowAbove(model, group, section, from);
+	if (place) return { place, section };
 	if (section.headingLine === null) return { place: 'first', section };
 	if (!moves) return { place: { firstUnder: section.headingLine }, section };
 	const still = stillSectionBefore(model, group, model.sections.indexOf(section));
 	return { place: endOfSection(still), section: still };
+}
+
+// Walking up the section from `from`, the place after the first item that isn't moving or below the
+// first text, whichever comes first. null from the top of the section, or for a null `from`.
+function stillRowAbove(model: ListModel, group: Group, section: Section, from: ItemBlock | null): ItemPlace | null {
+	if (!from) return null;
+	const top = section.headingLine ?? model.contentStart;
+	const item = section.items.filter((it) => it.titleLine <= from.titleLine && !group.items.includes(it)).pop();
+	const text = model.texts.filter((it) => it.start > top && it.start < from.titleLine).pop();
+	if (text && (!item || text.start > item.titleLine)) return { afterText: text.start };
+	return item ? { after: item.titleLine } : null;
+}
+
+// The section the line is in.
+function sectionHolding(model: ListModel, line: number): Section {
+	return model.sections.filter((section) => (section.headingLine ?? -1) < line).pop() as Section;
 }
 
 // The first section from `index` on that isn't moving, or null.
