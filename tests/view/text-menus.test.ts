@@ -155,6 +155,19 @@ describe('New text', () => {
 		menu.clicks.get('New text')?.();
 		expect(opened).toEqual([{ underHeading: 3 }]);
 	});
+
+	test("the list's menu has New text right after New item, adding the text after the section's last row", () => {
+		const { view } = setUp();
+		const menu = rightClick(view, view.contentEl);
+		expect(menu.titles.slice(menu.titles.indexOf('New item'), menu.titles.indexOf('New item') + 2)).toEqual(['New item', 'New text']);
+		menu.clicks.get('New text')?.();
+		expect(opened).toEqual([{ afterItem: 8 }]);
+	});
+
+	test("the list's menu has no New text before the first heading while there are no items, where a paragraph is the list note", () => {
+		const { view } = setUp('---\nprincelists: true\n---\nNote\n');
+		expect(rightClick(view, view.contentEl).titles).not.toContain('New text');
+	});
 });
 
 describe("a text's menu", () => {

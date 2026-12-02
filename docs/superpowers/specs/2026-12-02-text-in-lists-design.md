@@ -131,6 +131,11 @@ nothing is written in the background, and only documented Obsidian APIs are used
 - **New text** in a heading's menu, next to New item, puts the text directly under the heading,
   above any text and items already there (call). Under a collapsed heading it opens the section
   first, as New item does (call).
+- **New text in the list's menu (owner, 2026-12-02),** the right-click on its background, follows
+  New item and goes at the end of the section the click is in: after its last row, an item or a
+  text, or under its heading when it has none, and opens a collapsed section first, as New item
+  does. Before the first heading, while there are no items, it doesn't show: a paragraph there is
+  the list note.
 - **A text's right-click menu has an item's entries that fit a text (owner, 2026-12-02):** New item
   below, New text below, New heading below and Duplicate, then Edit in Markdown, then Delete text.
   Each new row goes after the text. Duplicate copies the text right below itself, dropping its block
@@ -242,8 +247,8 @@ moves alone **(owner)**.
   alone; the rest of that section holds for every other block. Its "never silently reordered" still
   holds: only a drag or a menu moves a text.
 - **Notes in one editor:** a third kind of notes beside a card's and the list note's.
-- **Step one's menus, and selecting several's More menu:** New text below follows New item below,
-  and the heading menu's New text follows New item.
+- **Step one's menus, step two's list menu, and selecting several's More menu:** New text below
+  follows New item below, and the heading menu's and the list menu's New text follows New item.
 - **Step one, dragging:** the drop line includes texts, and an item lands on its side of one.
 - **The filter, find highlight and inherited tags designs:** texts count as above.
 

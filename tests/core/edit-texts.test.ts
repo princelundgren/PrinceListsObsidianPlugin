@@ -3,7 +3,8 @@ import { UnsafeEditError } from '../../src/core/edit-check';
 import { planTextDuplicate } from '../../src/core/duplicate';
 import { followLine } from '../../src/core/follow';
 import { splitLines } from '../../src/core/lines';
-import { planTextDelete, planTextInsert, planTextMove, type TextPlace } from '../../src/core/text-actions';
+import { parseList, type Section } from '../../src/core/parse';
+import { planTextDelete, planTextInsert, planTextMove, textEndOfSection, type TextPlace } from '../../src/core/text-actions';
 import { contentStartOf, crlf } from './edit-helpers';
 
 const start = (text: string) => contentStartOf(splitLines(text));
@@ -122,6 +123,26 @@ describe('planTextMove', () => {
 	});
 	test('directly above a thematic break, with an empty line between, so the text never becomes a setext heading', () => {
 		expect(move('- [ ] a\n\nSep\n\n- [ ] b\n---\n', 2, { afterItem: 4 })?.next).toBe('- [ ] a\n- [ ] b\n\nSep\n\n---\n');
+	});
+});
+
+describe('textEndOfSection', () => {
+	const endOf = (text: string, section = 0) => {
+		const model = parseList(splitLines(text), start(text));
+		return textEndOfSection(model, model.sections[section] as Section);
+	};
+	test("after the section's last row, an item or a text", () => {
+		expect(endOf('- [ ] a\n- [ ] b\n')).toEqual({ afterItem: 1 });
+		expect(endOf('- [ ] a\n\nT\n')).toEqual({ afterText: 2 });
+		expect(endOf('- [ ] a\n\nT\n\n- [ ] b\n')).toEqual({ afterItem: 4 });
+		expect(endOf('## H\n- [ ] a\n\nT\n## K\n', 1)).toEqual({ afterText: 3 });
+	});
+	test('under the heading of a section with no rows', () => {
+		expect(endOf('- [ ] a\n## H\n## K\n', 1)).toEqual({ underHeading: 1 });
+	});
+	test('null for the part before the first heading with no items, where a paragraph is the list note', () => {
+		expect(endOf('Note\n\n## H\n- [ ] a\n')).toBeNull();
+		expect(endOf('')).toBeNull();
 	});
 });
 
