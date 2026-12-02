@@ -1,7 +1,7 @@
 ---
 status: building
-verified: 2026-11-25
-governs: [.github/workflows/claude-code-review.yml]
+verified: 2026-12-02
+governs: [.github/workflows/claude-code-review.yml, .github/workflows/gemini-code-review.yml]
 ---
 
 # PrinceLists: the pull request review agent
@@ -34,6 +34,11 @@ Decisions are marked **(owner)** and **(call)** as in the main design.
     thread is resolved.
   - The shared workflow's job skips drafts, a fork's pull request, and anything a bot opened or
     sent. The caller's `concurrency` lets a person's new push cancel a review that is still running.
+- **A Gemini second opinion on chosen pull requests.** `gemini-code-review.yml` calls
+  [prince-gemini-pr-review-workflow](https://github.com/princelundgren/prince-gemini-pr-review-workflow)
+  at `v1` when the maintainer adds the `gemini-review` label. The called job runs only for the
+  maintainer's account (id 4346800), and skips a fork's, a draft and a bot's pull request. It never
+  runs on its own and never gates a merge.
 - **No `@claude` (owner, 2026-11-25).** The mention workflow, `claude.yml`, was removed: from
   2026-10-21 nobody asked it anything, and replies that only named it started runs that spent
   subscription usage.
@@ -142,7 +147,8 @@ The review's settings below are the shared workflow's, at whatever `v2` points t
   `oven-sh/setup-bun` it uses, the shared review's repository
   (`princelundgren/prince-claude-pr-review-workflow/*`), and the token reader it runs,
   `princelundgren/prince-ssm-secrets-action` with the `aws-actions/configure-aws-credentials` it
-  uses. Runs from outside contributors' fork pull requests wait for approval.
+  uses, and `princelundgren/prince-gemini-pr-review-workflow/*` for the Gemini review. Runs from
+  outside contributors' fork pull requests wait for approval.
 
 ## Verified on the first runs (2026-10-21)
 

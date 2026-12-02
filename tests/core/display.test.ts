@@ -115,11 +115,11 @@ describe('visibleSections, content the plugin leaves alone', () => {
 	});
 
 	test('keeps a block in its own section, and shows it when the items around it are hidden', () => {
-		const text = '## A\n- [x] old\n\nText under A\n\n## B\nPara\n\n- [ ] b\n';
+		const text = '## A\n- [x] old\n\n> Quote under A\n\n## B\n> Quote\n\n- [ ] b\n';
 		expect(sectionsOf(text, new Date(2026, 9, 21), false)).toEqual([
 			{ heading: null, rows: [], collapsed: false },
-			{ heading: { line: 0, text: 'A' }, rows: [untouched(3, 'Text under A')], collapsed: false },
-			{ heading: { line: 5, text: 'B' }, rows: [untouched(6, 'Para'), row(8, 'b')], collapsed: false },
+			{ heading: { line: 0, text: 'A' }, rows: [untouched(3, '> Quote under A')], collapsed: false },
+			{ heading: { line: 5, text: 'B' }, rows: [untouched(6, '> Quote'), row(8, 'b')], collapsed: false },
 		]);
 	});
 });
@@ -211,9 +211,9 @@ describe('visibleSections, filtered', () => {
 	});
 
 	test('hides content the plugin leaves alone while the query is not empty', () => {
-		const garden = '## Garden\nA note on rakes\n\n- [ ] Rake\n';
+		const garden = '## Garden\n> A note on rakes\n\n- [ ] Rake\n';
 		expect(sectionsOf(garden, now, false, 'rake')[1]?.rows).toEqual([row(3, 'Rake')]);
-		expect(sectionsOf(garden, now, false, '')[1]?.rows[0]).toEqual(untouched(1, 'A note on rakes'));
+		expect(sectionsOf(garden, now, false, '')[1]?.rows[0]).toEqual(untouched(1, '> A note on rakes'));
 	});
 
 	test('keeps a matching archived item hidden unless archived items are shown', () => {
@@ -530,5 +530,63 @@ describe('tickRedraws', () => {
 	test('is true for a tick that changes the repeat icon', () => {
 		const was = { ...open('2026-11-27'), repeats: true };
 		expect(tickRedraws(was, { ...was, done: true, repeats: false }, today, false, colors)).toBe(true);
+	});
+});
+
+describe('texts', () => {
+	const now = new Date(2026, 9, 21, 12, 0);
+	const source = '## H #shop\nIntro\n\n- [ ] a\n\nSep #frozen\n\n- [ ] b ⭐\n';
+	const text = (start: number, body: string, tags: string[] = []) => ({ kind: 'text', start, text: body, tags });
+	const filter = (over: Partial<RowFilter> = {}): RowFilter => ({ showArchived: false, starredOnly: false, lit: NO_LIT_TAGS, archiveDelayMs: DAY, find: null, keepLine: null, collapsed: new Set(), ...over });
+	const rowsOf = (src: string, rowFilter: RowFilter) => {
+		const { lines, model } = list(src);
+		const rows = visibleSections(lines, model, now, rowFilter, listInheritedTags(lines, model, []))[1]?.rows ?? [];
+		return rows.map((r) => (r.kind === 'item' ? `item(${r.titleLine})` : `${r.kind}(${r.start})`));
+	};
+
+	test('a text is a row in its slot among the items, with its own tags', () => {
+		const { lines, model } = list(source);
+		const rows = visibleSections(lines, model, now, filter(), listInheritedTags(lines, model, []))[1]?.rows;
+		expect(rows?.[0]).toEqual(text(1, 'Intro'));
+		expect(rows?.[2]).toEqual(text(5, 'Sep #frozen', ['frozen']));
+		expect(rowsOf(source, filter())).toEqual(['text(1)', 'item(3)', 'text(5)', 'item(7)']);
+	});
+
+	test('Find shows a text whose Markdown holds the query', () => {
+		expect(rowsOf(source, filter({ find: containing('sep') }))).toEqual(['text(5)']);
+	});
+
+	test('Show starred only hides every text', () => {
+		expect(rowsOf(source, filter({ starredOnly: true }))).toEqual(['item(7)']);
+	});
+
+	test("a lit tag shows a text that carries it, its own or its heading's", () => {
+		expect(rowsOf(source, filter({ lit: { tags: ['frozen'], untagged: false } }))).toEqual(['text(5)']);
+		expect(rowsOf(source, filter({ lit: { tags: ['shop'], untagged: false } }))).toEqual(['text(1)', 'item(3)', 'text(5)', 'item(7)']);
+	});
+
+	test('No tag shows a text only when it carries no tag from anywhere', () => {
+		expect(rowsOf(source, filter({ lit: { tags: [], untagged: true } }))).toEqual([]);
+		expect(rowsOf('## K\nPlain\n\n- [ ] c #x\n', filter({ lit: { tags: [], untagged: true } }))).toEqual(['text(1)']);
+	});
+
+	test('a collapsed heading hides its texts', () => {
+		expect(rowsOf(source, filter({ collapsed: new Set([0]) }))).toEqual([]);
+	});
+
+	test('the open text shows on keepLine whether or not it matches', () => {
+		expect(rowsOf(source, filter({ find: containing('zzz'), keepLine: 5 }))).toEqual(['text(5)']);
+	});
+
+	test('the strip offers a tag written only in a text', () => {
+		const { lines, model } = list(source);
+		const inherited = listInheritedTags(lines, model, []);
+		expect(listStripTags(lines, model, now, { showArchived: false, archiveDelayMs: DAY }, [], inherited)).toContain('frozen');
+	});
+
+	test("a text above the first heading carries none of that heading's tags in the strip", () => {
+		const { lines, model } = list('- [ ] a\n\nT #zed\n\n## H #shop\n');
+		const inherited = listInheritedTags(lines, model, []);
+		expect(listStripTags(lines, model, now, { showArchived: false, archiveDelayMs: DAY }, [], inherited)).toEqual(['zed']);
 	});
 });

@@ -6,7 +6,8 @@ import type { PlannedGroupEdit } from './group-actions';
 import { BARE_BLOCK_ID, BLOCK_ID_PATTERN, joinItemLine, parseItemLine, splitTail, tailFields, untickLine } from './item-line';
 import { dominantEol, joinLines, spliceLines, splitLines, type Line } from './lines';
 import { maskBlocks } from './mask';
-import { isBlank, itemAt, parseList, type ItemBlock } from './parse';
+import { isBlank, itemAt, parseList, textBlockAt, type ItemBlock } from './parse';
+import { planTextInsert } from './text-actions';
 
 export interface PlannedDuplicate extends PlannedGroupEdit {
 	/** How many items it copies. */
@@ -47,6 +48,23 @@ export function planGroupDuplicate(text: string, contentStart: number, rows: rea
 	for (const { end, copy } of [...blocks].reverse()) next = spliceLines(next, end, 0, copy);
 	const addedBefore = (line: number) => blocks.filter((block) => block.end <= line).reduce((sum, block) => sum + block.copy.length, 0);
 	return { next: joinLines(next), edit: moveEdit(lines.map((_, line) => line + addedBefore(line))), copied: blocks.length };
+}
+
+/**
+ * Copies the text that starts on `start` right below itself, written as a new text is. The copy loses
+ * its block id, as an item's copy does. null when no text starts there; throws UnsafeEditError as
+ * insertText does.
+ */
+export function planTextDuplicate(text: string, contentStart: number, start: number): PlannedDuplicate | null {
+	const lines = splitLines(text);
+	const block = textBlockAt(parseList(lines, contentStart), start);
+	if (!block) return null;
+	const copy = lines.slice(block.start, block.end).map((line) => line.text);
+	const last = copy.length - 1;
+	if (last > 0 && BARE_BLOCK_ID.test((copy[last] as string).trim())) copy.pop();
+	else copy[last] = withoutParagraphBlockId(copy[last] as string);
+	const planned = planTextInsert(text, contentStart, { afterText: start }, copy);
+	return planned && { next: planned.next, edit: planned.edit, copied: 1 };
 }
 
 function copyOf(original: readonly Line[], item: ItemBlock, eol: '\n' | '\r\n'): Line[] {
