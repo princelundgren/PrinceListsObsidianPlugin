@@ -47,6 +47,7 @@ import { outsideChange } from './list-follow';
 import { addListPaneItems } from './list-pane-menu';
 import { redraw } from './redraw';
 import { buildSelectionBar } from './selection-bar';
+import { closeSelectionDate } from './selection-date';
 import { buildTagsPopover, closeTagsPopover, placeTagsPopover } from './tags-popover';
 import type { TagSuggest } from './tag-suggest';
 
@@ -214,6 +215,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 		closeTagPopover(this);
 		closeRepeatPopover(this);
 		closeDateSelector(this);
+		closeSelectionDate(this);
 		closeTagsPopover(this);
 		this.redrawFiltered.cancel();
 		this.endListNote();

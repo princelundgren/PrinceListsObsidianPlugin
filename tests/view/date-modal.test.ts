@@ -46,7 +46,7 @@ vi.mock('../../src/view/group-write', () => ({
 	},
 }));
 
-const { openSelectionDate, refreshSelectionDate } = await import('../../src/view/selection-date');
+const { closeSelectionDate, openSelectionDate, refreshSelectionDate } = await import('../../src/view/selection-date');
 
 interface FakeView {
 	app: object;
@@ -207,6 +207,14 @@ test('closes once nothing is selected', () => {
 
 	view.selecting = false;
 	refreshSelectionDate(view as never);
+
+	expect(modalState.open).toBe(false);
+});
+
+test('closes with the view', () => {
+	const { view } = openOn(['- [ ] a']);
+
+	closeSelectionDate(view as never);
 
 	expect(modalState.open).toBe(false);
 });

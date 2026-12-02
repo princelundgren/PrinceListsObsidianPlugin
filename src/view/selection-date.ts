@@ -43,6 +43,11 @@ export function refreshSelectionDate(view: PrinceListView): void {
 	else modal.close();
 }
 
+/** Closes an open "Set date", as the view closes. */
+export function closeSelectionDate(view: PrinceListView): void {
+	openModals.get(view)?.close();
+}
+
 // A time goes on the item's date, and on today for an item with none, as Add time does on one item.
 function dated(line: string): string {
 	return whenOf(line) === null ? moveWhen(line, dayOf(new Date())) : line;
