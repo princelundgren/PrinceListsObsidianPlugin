@@ -179,9 +179,9 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     on a click **(call)**;
   - "Clear", a full-width button that looks like Obsidian's other buttons, always shown and
     disabled while the item has no date, so it never resizes the selector **(owner, 2026-12-01)**.
-    Under the pointer it changes a shade, as Obsidian's buttons do except on macOS, where
-    they don't change **(owner, 2026-12-02)**. It removes the date and the time, and the grid takes its focus. The item's menu and a
-    selection's keep their "Remove date" **(owner, 2026-12-01)**.
+    Under the pointer it changes a shade, as Obsidian's buttons do except on macOS, where they
+    don't change **(owner, 2026-12-02)**. It removes the date and the time, and the grid takes its
+    focus. The item's menu and a selection's keep their "Remove date" **(owner, 2026-12-01)**.
 - **The date input goes (owner, 2026-12-01).** The date selector uses no `<input type="date">`,
   and on desktop no `<input type="time">`: they look different on each platform and like a bare
   form field on desktop, iOS writes today into an empty date input as its picker opens, and
@@ -257,7 +257,7 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   would go into every event, and no vault event follows it.
 - **On the row, in the Schedule and on the card's When,** an item with a `⏰` shows its time after
   the date label, such as `Thu 4 Dec 18:00`, with no icon: the date and time say enough, and a
-  screen reader hears "Reminder" before the time (owner, 2026-12-01). A hand-written `⏰` on another
+  screen reader hears "Reminder" before the time **(owner, 2026-12-01)**. A hand-written `⏰` on another
   day than the When shows its day too, `Thu 4 Dec Wed 18:00`, and on a row an item with no When
   shows it alone, `Wed 18:00` **(call)**: the line as written is what alerts. The time is formatted
   with `Intl.DateTimeFormat` and `{ hour: 'numeric', minute: '2-digit' }` in the language

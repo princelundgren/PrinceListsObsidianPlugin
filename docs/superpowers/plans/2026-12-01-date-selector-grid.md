@@ -2,17 +2,18 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the date selector's and the selection's "Set date" date and time inputs with a
-month grid of PrinceLists' own and a 15-minute time dropdown, on every device.
+**Goal:** Replace the date selector's and the selection's "Set date" date inputs with a month grid
+of PrinceLists' own, and its time with a text field on desktop and the platform's time input on a
+phone or tablet, on every device.
 
-**Architecture:** The grid's arithmetic (weeks, key moves, week start, the time list) is pure
-TypeScript in `src/core/month-grid.ts`. One view module, `src/view/month-grid.ts`, draws the grid
+**Architecture:** The grid's arithmetic (weeks, key moves, week start) is pure TypeScript in
+`src/core/month-grid.ts`, and reading a typed time in `src/core/typed-time.ts`. One view module, `src/view/month-grid.ts`, draws the grid
 and handles its clicks and keys through functions its owner calls: the view's delegated listeners
 for the popover, and a modal's own listeners for a modal. The date selector and the selection's
 "Set date" modal each embed it.
 
-**Tech Stack:** TypeScript, Obsidian's API (`Modal`, `DropdownComponent`, `Platform`, `setIcon`,
-`getLanguage`), `Intl`, vitest with jsdom.
+**Tech Stack:** TypeScript, Obsidian's API (`Modal`, `Platform`, `setIcon`, `getLanguage`), `Intl`,
+vitest with jsdom.
 
 **Spec:** [calendar reminders](../specs/2026-12-01-calendar-reminders-design.md), "Setting it",
 risk 1 and "Docs the build changes".
@@ -22,8 +23,8 @@ risk 1 and "Docs the build changes".
 - Documented Obsidian APIs only; no Node.js or Electron APIs in `src/`; no new dependency.
 - Styling with Obsidian's CSS variables and Lucide icons only; no `:has()` (`tests/styles.test.ts`
   checks).
-- Interface text in sentence case: "Today", "Tomorrow", "Add time", "Remove date", "Previous
-  month", "Next month", "Date", "Time", "Remove time", "Set date".
+- Interface text in sentence case: "Today", "Tomorrow", "Add time", "Clear", "Previous month",
+  "Next month", "Date", "Time", "Remove time", "Set date".
 - The view's own elements use one delegated listener per container; a modal's content takes its
   own listeners, as `DateSelectorModal` does now.
 - Writes only through `moveWhen`, `setTime`, `setReminder`, `queueLineEdit` and `queueRemoveWhen`,
@@ -39,8 +40,9 @@ risk 1 and "Docs the build changes".
 
 ## Review Focus
 
-- A time written off the 15-minute steps, such as `⏰ 2026-12-04 18:05`: the dropdown shows 18:05
-  and opening it writes nothing (Task 1 `timeChoices`, Task 3 test "keeps an off-step time").
+- A time typed loosely, such as `1830` or `6:30pm`, or text that names no time: the field writes
+  the time it reads, and else writes nothing and shows the line's time again (Task 3's
+  `typedTime` tests and "typing a time").
 - Moving by a month from the 31st, and by a year from 29 February: the last day of the shorter
   month (Task 1 `moveDay` tests).
 - The line changing under the selector (a write from another device, an undo, Add time): the grid
@@ -278,57 +280,61 @@ Expected: PASS, no warnings.
 - Modify: `src/view/date-selector.ts`, `src/view/events.ts`, `src/view/field-events.ts`,
   `src/view/popover-press.ts`, `src/view/card-when.ts`, `src/view/keys.ts`, `src/core/reminder.ts`,
   `styles.css`, `scripts/pictures/scenes/list-desktop.mjs`
+- Create: `src/core/typed-time.ts`
 - Docs: the step two design ("Setting a When" and its risk 5), the step one design (the When in
   "Editing", and clicks outside a popover), and the repeating items design ("A popover")
-- Test: `tests/view/date-selector.test.ts`, `tests/core/reminder.test.ts`
+- Test: `tests/view/date-selector.test.ts`, `tests/core/reminder.test.ts`,
+  `tests/core/typed-time.test.ts`
 
 **Starts once risk 1's date selector results are in the design** (the risk-check plan's Task 3,
 Step 3, then its Task 6). A result the design doesn't cover goes back to the maintainer first.
 
 **Interfaces:**
-- Consumes: Task 1's `firstWeekday`, `timeChoices`; Task 2's `buildMonthGrid`, `showChosen`,
-  `monthGridClick`, `monthGridKeyDown`, `focusMonthGrid`.
+- Consumes: Task 1's `firstWeekday`; Task 2's `buildMonthGrid`, `showChosen`, `monthGridClick`,
+  `monthGridKeyDown`, `focusMonthGrid`. Task 1's `timeChoices` goes, with nothing left to use it.
 - Produces: `DateControls` becomes
-  `{ today: HTMLElement; tomorrow: HTMLElement; grid: MonthGrid; timeRow: HTMLElement; addTime: HTMLElement; time: DropdownComponent; removeTime: HTMLElement; removeDate: HTMLButtonElement }`;
-  `dateSelectorInput` is replaced by `dateSelectorTimeList(view): HTMLSelectElement | null`.
-  The other exports keep their names and signatures.
+  `{ today: HTMLElement; tomorrow: HTMLElement; grid: MonthGrid; timeRow: HTMLElement; addTime: HTMLElement; time: HTMLInputElement; removeTime: HTMLElement; clear: HTMLButtonElement }`;
+  `typedTime(typed: string, language: string): string | null` in `src/core/typed-time.ts`;
+  `isDateSelectorTime(view, target)`, `writeDateSelectorTime(view)` and
+  `pressOutsideDateSelector(view)`. `dateSelectorInput` goes; the other exports keep their names
+  and signatures.
 
 - **Opening:** the popover when `!Platform.isPhone`, the modal when `Platform.isPhone`. Focus goes
   to the grid (`focusMonthGrid`) only when `Platform.isDesktop`.
 - **Order, which is also the Tab order:** "Today" (`calendar-check`) and "Tomorrow"
   (`calendar-plus`) in a row of their own; then the grid (‹, ›, the days); then the time row, a
   visible "Time" label and one box (`princelists-time-box`) holding either a full-width "Add time"
-  button or the dropdown, named by the label through `aria-labelledby`, and the × named "Remove
-  time" over the dropdown's end, as Obsidian's search field holds its clear button, so the
-  dropdown's own focus ring goes round the whole box; then "Remove date", a full-width text
-  `button`, always shown and `disabled` while the line has no When. The time controls show only
+  button or the time field, named by the label through `aria-labelledby`, and the × named "Remove
+  time" over the field's end, as Obsidian's search field holds its clear button, so the field's
+  own focus ring goes round the whole box; then "Clear", an ordinary Obsidian `button`, always
+  shown and `disabled` while the line has no When. The time field is a text field on desktop and
+  `<input type="time">` when `Platform.isMobile`. The time controls show only
   while the line has a When: a `⏰` on an item without one shows none, and stays as written, while
   the time row keeps its place, empty.
 - **Writes:** a day, Today (`dayOf(new Date())`) or Tomorrow (`dayAfter(new Date())`) write
-  `moveWhen` and keep the selector open; a `change` on the dropdown's select writes `setTime` with
-  its value, heard through the view's delegated listener in `dateSelectorChange` (the modal's own
-  listener in a modal), never the component's `onChange`; Add time, × and Remove date as now.
-  Add time's focus goes to the dropdown, and ×'s to Add time. Remove date's goes to the grid
+  `moveWhen` and keep the selector open. The text field writes `setTime` with what `typedTime`
+  reads on its `change` and on Enter (`onKeyDown`), and the time input with its value on its
+  `change`, heard in `dateSelectorChange` (the modal's own listener in a modal); text that names no
+  time, and an empty time input, write nothing and show the line's time again. A press in the list
+  outside the selector writes the text field's time, if it has focus, before closing it
+  (`pressOutsideDateSelector`); Escape doesn't. Add time, × and Clear as Remove date was. Add
+  time's focus goes to the field, and ×'s to Add time. Clear's goes to the grid
   (`focusMonthGrid`) in `refreshDateSelector`, before it sets `disabled`: Chromium blurs a focused
   button that turns disabled, and that focusout would close the popover.
-- **Redrawing:** `refreshDateSelector` calls `showChosen` with the line's When. It refills the
-  dropdown only when `timeChoices` gives a different list, and sets its value only while it doesn't
-  have focus, as `showValue` does now. Each option's value is `HH:mm` and its text
-  `formatTime(value, getLanguage())`.
+- **Redrawing:** `refreshDateSelector` calls `showChosen` with the line's When, and shows the
+  line's time in the field only while it doesn't have focus: `HH:mm` in the time input, and
+  `formatTime(time, getLanguage())` in the text field.
 - **Touch targets:** the selector's element also takes `princelists-is-mobile` when
   `Platform.isMobile`, since the modal sits outside the view's content. Under it Today, Tomorrow,
-  Add time, × and Remove date are at least 44 by 44 and the dropdown at least 44 tall, so the time
-  box, which Add time or the dropdown sets, is 44 tall inside its border; on desktop the box is
+  Add time, × and Clear are at least 44 by 44 and the time input at least 44 tall, so the time
+  box, which Add time or the field sets, is 44 tall inside its border; on desktop the box is
   `--input-height`. The popover's `width: 16em`
   (`styles.css`, `.princelists-date-popover`) gives way to one that fits seven 44 px days.
 - **Keys:** `onKeyDown` passes a key on a day in the selector to `monthGridKeyDown`, before its
   Escape handling; the modal's own keydown listener does the same. In `keys.ts`, Shift+ArrowUp and
   Shift+ArrowDown also return true when `isInDateSelector(view, targetOf(evt))`, leaving the key.
-- **The time list:** `followPicker` and `pickerShowed` in `card-when.ts` take
-  `HTMLInputElement | HTMLSelectElement`, and `closePopoverAt` treats a showing time list as it
-  treats the date picker now, through `dateSelectorTimeList`. A `pointerdown` on the time list,
-  heard by `registerPopoverPress`'s capture listener, and a key on it, through `onKeyDown`, start
-  following it a frame later: `whenKeyDown` takes the select too, under a name that says so. `buildMonthGrid` gets
+- **No picker to follow:** the date input's `followPicker`, `pickerShowed` and `whenKeyDown` go
+  from `card-when.ts`, with `closePopoverAt`'s case for a showing picker. `buildMonthGrid` gets
   `firstWeekday(navigator.language)`.
 - **The scene:** `list-desktop` no longer clicks the date input: focus is on today as the
   selector opens, so its two ArrowRight presses and Enter stay; its comment says so.
@@ -339,11 +345,11 @@ Step 3, then its Task 6). A result the design doesn't cover goes back to the mai
 ```ts
 test('a day sets the date and the selector stays open', () => { /* focus [data-day="2026-12-10"], click it: line has ⏳ 2026-12-10, view.datePopover not null, activeElement toBe that same cell, isConnected */ });
 test('Today and Tomorrow set the date', () => { /* fake timers at 2026-12-01T12:00 local: ⏳ 2026-12-01, then ⏳ 2026-12-02 */ });
-test('keeps an off-step time', () => { /* line ⏰ 2026-12-04 18:05: select value '18:05', 97 options, no write */ });
-test('a time from the list writes it', () => { /* select '18:30' + change: ⏰ 2026-12-04 18:30 */ });
-test('labels each time in the language\'s clock', () => { /* the 18:05 option's text is formatTime('18:05', 'en') */ });
+test("shows the time in a text field, in the language's clock", () => { /* line ⏰ 2026-12-04 18:05: field type 'text', value formatTime('18:05', 'en') */ });
+test('writes on Enter, and the selector stays open', () => { /* type '1830', Enter: ⏰ 2026-12-04 18:30 */ });
+test('a press outside writes the time typed in the field, then closes', () => { /* focused field '1830', pressOutsideDateSelector: 18:30, view.datePopover null */ });
 test('keeps the month paged to', () => { /* › to January, Add time, refresh: grid still shows January 2027 */ });
-test('Remove date focuses the grid', () => { /* replaces the date input's test: activeElement is today's cell */ });
+test('Clear empties the date and time, and the grid takes focus on today before Clear is disabled', () => { /* replaces the date input's test: activeElement is today's cell */ });
 test('follows the line', () => { /* line changes to ⏳ 2027-03-02, refresh: grid shows March 2027 */ });
 test('opens as a popover on a tablet and a modal on a phone', () => { /* Platform { isPhone: false, isTablet: true } → .princelists-date-popover; { isPhone: true } → Modal opened */ });
 test('focuses the grid on desktop only', () => { /* isDesktop false: activeElement is body */ });
@@ -356,8 +362,8 @@ Run: `npx vitest run tests/view/date-selector.test.ts`
 Expected: FAIL on the new tests.
 
 - [ ] **Step 3: Implement the selector, its wiring and styles**, and remove the `<input
-  type="date">` and `<input type="time">` with their CSS, `timeFromInput` with its tests,
-  and `WHEN_INPUT_CLASS`'s uses in `events.ts` and `field-events.ts`. `whenClick`
+  type="date">` with its CSS, `timeFromInput` with its tests, and `WHEN_INPUT_CLASS`'s uses in
+  `events.ts` and `field-events.ts`. `typedTime` comes with tests of its own, written first. `whenClick`
   stays while `DateModal` uses it (Task 4).
 
 - [ ] **Step 4: Run every check**
@@ -372,14 +378,14 @@ Expected: all pass.
 
 ```bash
 git add -A src tests styles.css scripts/pictures/scenes/list-desktop.mjs docs
-git commit -m "Set an item's date and time with the month grid and a time list"
+git commit -m "Set an item's date and time with the month grid and a time field"
 ```
 
 - [ ] **Step 7: Check by hand** on macOS, an iPhone, an iPad and the Android emulator, in a test
   vault. On each: where it opens; days and buttons at least 44 px on the phone and tablet; no
-  on-screen keyboard; the popover or modal open while the time list shows; the week's first day.
-  On macOS also the keys, Shift+Down on a day, Escape, and a click outside while the time list
-  shows. The pull request names the targets checked and those left.
+  on-screen keyboard; the popover or modal open while the time input's picker shows; the week's
+  first day. On macOS also the keys, Shift+Down on a day, Escape, and a click outside while a typed
+  time waits in the field. The pull request names the targets checked and those left.
 
 ### Task 4: The selection's "Set date" uses the grid
 
