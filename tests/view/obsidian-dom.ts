@@ -63,6 +63,7 @@ Object.assign(Node.prototype, {
 });
 Object.defineProperty(Node.prototype, 'doc', { configurable: true, get(this: Node) { return this.ownerDocument; } });
 Object.defineProperty(Node.prototype, 'win', { configurable: true, get(this: Node) { return this.ownerDocument?.defaultView; } });
+Object.defineProperty(UIEvent.prototype, 'targetNode', { configurable: true, get(this: UIEvent) { return this.target instanceof Node ? this.target : null; } });
 Object.assign(globalThis, {
 	createDiv: (info?: ElInfo) => make('div', info),
 	createEl: (tag: keyof HTMLElementTagNameMap, info?: ElInfo) => make(tag, info),

@@ -138,6 +138,12 @@ describe('drawing a text', () => {
 		expect(editor.nextElementSibling).toBe(heading);
 	});
 
+	test('drags with the mouse, as a row does', () => {
+		const view = viewOf(null);
+		draw(view, '## H\nIntro\n');
+		expect(view.listSizerEl.querySelector<HTMLElement>(`.${TEXT_CLASS}`)?.draggable).toBe(true);
+	});
+
 	test('is a text among the rows a drag aims between', () => {
 		const view = viewOf(null);
 		draw(view, '## H\nIntro\n');

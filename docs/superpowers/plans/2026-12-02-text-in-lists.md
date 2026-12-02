@@ -350,10 +350,13 @@ test.each<[string, number, Target, string]>([
 
 **Files:**
 - Modify: `src/view/drag-mouse.ts`, `src/view/drag-touch.ts` (a `TEXT_CLASS` row starts a drag),
-  `src/view/move.ts` (`aimDrop` and the write for a text), `src/view/drag-host.ts` if its kinds need it
+  `src/view/move.ts` (`aimDrop` and the write for a text), `src/view/render-list.ts` (a drawn text is
+  `draggable`), `styles.css` and `src/view/menus.ts` (a hold on a text selects no word and opens no
+  menu, as on a row)
 - Modify: `README.md` (Full feature list), `docs/superpowers/specs/2026-12-02-text-in-lists-design.md`
   (`status: live`, `governs` the files the tasks changed, `verified` today)
-- Test: `tests/view/move.test.ts`
+- Test: `tests/view/move.test.ts`, `tests/view/render-text.test.ts`, `tests/styles.test.ts`,
+  `tests/view/text-menus.test.ts`, `tests/view/drag-mouse.test.ts`
 
 **Interfaces:**
 - Consumes: `textDropAt`, `planTextMove` (Task 4); `TEXT_CLASS` (Task 2).

@@ -273,12 +273,14 @@ textarea.princelists-heading-field {
 	--tag-color-hover: var(--checklist-done-color);
 }
 
-/* A hold on a row or heading selects nothing and shows no callout, as in spike 2 (spec, "Touch on
-   mobile"). The open card is a row too, and its text stays selectable. A hold in the gaps between a
-   list block's rows selects nothing either: a lift that closes a title field moves the rows, so the
-   phone's own long press can land in a gap, and a selection there cancels the drag. */
+/* A hold on a row, heading or text selects nothing and shows no callout, as in spike 2 (spec, "Touch
+   on mobile"). The open card is a row too, and its text stays selectable, as a text's editor does in
+   the text's place. A hold in the gaps between a list block's rows selects nothing either: a lift that
+   closes a title field moves the rows, so the phone's own long press can land in a gap, and a
+   selection there cancels the drag. */
 .princelists-item:not(.princelists-card),
 .princelists-heading,
+.princelists-text,
 .princelists-block-rows {
 	-webkit-user-select: none;
 	user-select: none;

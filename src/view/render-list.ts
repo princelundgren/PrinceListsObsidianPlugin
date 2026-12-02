@@ -232,9 +232,13 @@ export function buildRow(host: RowHost, sourcePath: string, row: ItemRow, blocks
 	return rowEl;
 }
 
-/** A text as Obsidian renders a paragraph, its `Component` recorded in `blocks` as a row's title's is. */
+/**
+ * A text as Obsidian renders a paragraph, its `Component` recorded in `blocks` as a row's title's is,
+ * and dragging as a row does.
+ */
 export function buildText(host: RowHost, sourcePath: string, row: TextRow, blocks: Map<HTMLElement, Component>): HTMLElement {
 	const el = createDiv({ cls: TEXT_CLASS, attr: { [LINE_ATTR]: row.start } });
+	if (ROWS_DRAG && host.dragsRows) el.draggable = true;
 	record(blocks, el, renderNotes(host, sourcePath, el, row.text));
 	return el;
 }

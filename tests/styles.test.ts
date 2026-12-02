@@ -58,6 +58,12 @@ test('styles.css draws a text and its editor in the normal color, starting where
 	expect(rule).toContain('calc(var(--checkbox-size) + var(--size-4-2))');
 });
 
+// A phone's long press would select a word in a text, which cancels the drag a hold starts.
+test('styles.css lets a hold on a text select nothing, as on a row', () => {
+	const selectors = styles.match(/\n([^{}]*)\{\n\t-webkit-user-select: none;/)?.[1];
+	expect(selectors?.split(',').map((selector) => selector.trim())).toContain('.princelists-text');
+});
+
 // Obsidian styles its editors and rendered blocks only inside its own views; without these a text's
 // editor takes CodeMirror's monospace font and padding, and a table or code in a text is drawn bare.
 test('styles.css gives a text\'s editor the notes editors\' look, and a text the notes\' tables and code', () => {
