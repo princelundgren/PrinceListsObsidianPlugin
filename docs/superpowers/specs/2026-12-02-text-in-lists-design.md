@@ -1,7 +1,7 @@
 ---
 status: building
 verified: 2026-12-02
-governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/list-find.ts, styles.css]
+governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/list-find.ts, styles.css]
 ---
 
 # PrinceLists for Obsidian: text between items
@@ -137,10 +137,16 @@ nothing is written in the background, and only documented Obsidian APIs are used
   gap above the first item of the part before the first heading, since a paragraph there joins the
   list note. Moving or deleting every item above a text there makes it the list note, as Markdown
   reads it (call): the view shows it in the list note's place.
-- **An item lands on the side of a text it's dropped on (owner).** Today's drop skips untouched rows
-  (`src/core/drop.ts`, `dropAbove`), and today's move keeps untouched blocks in their slots while
-  items trade places (`src/core/edit-items.ts`, `reorderInSection`). So dragging D just under B in
-  A, B, *text*, C, D gives A, B, *text*, D, C. Both change (Approaches).
+- **An item lands on the side of a text it's dropped on (owner).** Dragging D just under B in A, B,
+  *text*, C, D gives A, B, D, *text*, C. The drop reads a text as a row (`src/core/drop.ts`,
+  `dropAbove`), and a move between texts goes as Approaches' first option says
+  (`src/core/edit-items.ts`, `moveItemWithLineMap`). Above a text means above the empty lines
+  over it, so the item closes up with the items above (call).
+- **Empty lines an item leaves (call):** its empty lines stay where they were, as in its own section
+  today, so a text keeps the ones around it, also when the items above it leave and it then sits
+  under the heading. Only an empty line it would leave at the end of the file goes. An item between
+  two empty lines takes the one below it along, so neither place ends up with two in a row: it goes
+  on the side of the new place that has none.
 - **Several selected items** drag the same way; texts can't be selected (call), as untouched content
   can't today. Everything that walks or counts items skips texts, as it skips untouched content
   today: Shift+arrow and Shift+click ranges, counts, and whether a section has items.
@@ -218,7 +224,7 @@ moves alone **(owner)**.
   alone; the rest of that section holds for every other block. Its "never silently reordered" still
   holds: only a drag or a menu moves a text.
 - **Notes in one editor:** a third kind of notes beside a card's and the list note's.
-- **Step two, dragging:** the drop line includes texts, and an item lands on its side of one.
+- **Step one, dragging:** the drop line includes texts, and an item lands on its side of one.
 - **The filter, find highlight and inherited tags designs:** texts count as above.
 
 ## Left to the builder

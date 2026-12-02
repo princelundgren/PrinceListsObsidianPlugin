@@ -9,6 +9,7 @@ import { contentStartOf } from './edit-helpers';
 const heading = (line: number): ShownRow => ({ kind: 'heading', line });
 const item = (line: number): ShownRow => ({ kind: 'item', line });
 const untouched = (line: number): ShownRow => ({ kind: 'untouched', line });
+const text = (line: number): ShownRow => ({ kind: 'text', line });
 const upper = (line: number) => ({ line, below: false });
 const lower = (line: number) => ({ line, below: true });
 
@@ -43,6 +44,21 @@ describe('dropAt', () => {
 		expect(dropAt(withText, 9, upper(3))).toEqual({ place: { after: 1 }, line: 1, above: false });
 		expect(dropAt(withText, 9, lower(3))).toEqual({ place: { after: 1 }, line: 1, above: false });
 		expect(dropAt([heading(0), untouched(1), item(3)], 3, upper(1))).toBeNull();
+	});
+	test('a text is a row the item lands beside: under it below the text, under the item above it above the text', () => {
+		// a and b, the text Sep, then c and d.
+		const withSep = [item(0), item(1), text(3), item(5), item(6)];
+		expect(dropAt(withSep, 6, upper(3))).toEqual({ place: { after: 1 }, line: 1, above: false });
+		expect(dropAt(withSep, 0, lower(3))).toEqual({ place: { afterText: 3 }, line: 3, above: false });
+		expect(dropAt(withSep, 5, lower(3))).toBeNull();
+	});
+	test('under a heading with a text first, the item goes above the text', () => {
+		expect(dropAt([heading(0), text(1), item(3)], 3, lower(0))).toEqual({ place: { beforeText: 1 }, line: 0, above: false });
+		expect(dropAt([heading(0), untouched(1), text(3), item(5)], 5, lower(0))).toEqual({
+			place: { beforeText: 3 },
+			line: 0,
+			above: false,
+		});
 	});
 	test('at the top of a list whose first item is hidden, the drop line goes above the untouched row first shown', () => {
 		expect(dropAt([untouched(3), item(5), heading(7), item(8)], 8, upper(3))).toEqual({ place: 'first', line: 3, above: true });
@@ -106,6 +122,12 @@ describe('moveFromDrawn', () => {
 		expect(moveFromDrawn(drawn, [2, 3, 4, null, 5], 6, { after: 5 })).toEqual({ from: 5, to: { firstUnder: 4 } });
 		expect(moveFromDrawn(drawn, [null, 2, 3, 4, 5], 5, { after: 2 })).toEqual({ from: 4, to: 'first' });
 	});
+	test("a place beside a text follows the text's line, keeping its side, or is null once the text went", () => {
+		const withSep = [heading(0), text(1), item(3), item(4)];
+		expect(moveFromDrawn(withSep, [0, 2, 4, 5], 4, { beforeText: 1 })).toEqual({ from: 5, to: { beforeText: 2 } });
+		expect(moveFromDrawn(withSep, [0, 2, 4, 5], 3, { afterText: 1 })).toEqual({ from: 4, to: { afterText: 2 } });
+		expect(moveFromDrawn(withSep, [0, null, 3, 4], 4, { afterText: 1 })).toBeNull();
+	});
 	test('null when the dragged row went, or the dragged row or the place is on a line not drawn', () => {
 		expect(moveFromDrawn(drawn, [2, 3, 4, null, 6], 5, { after: 2 })).toBeNull();
 		expect(moveFromDrawn(drawn, [2, 3, 4, 5, 6], 9, { after: 2 })).toBeNull();
@@ -167,6 +189,10 @@ describe('groupDropAt', () => {
 	test('skips an untouched row as an item drop does', () => {
 		expect(groupDropAt([item(3), untouched(4), item(5)], [5], lower(4))).toEqual({ place: { after: 3 }, line: 3, above: false });
 	});
+	test('aims below a text as a single item does', () => {
+		const withSep = [item(0), item(1), text(3), item(5), item(6)];
+		expect(groupDropAt(withSep, [0, 6], lower(3))).toEqual({ place: { afterText: 3 }, line: 3, above: false });
+	});
 	test('aims a selection with a heading as a section', () => {
 		expect(groupDropAt(shown, [3, 6], upper(4))).toEqual({ place: { beforeSection: 4 }, line: 4, above: true });
 	});
@@ -192,6 +218,9 @@ describe('newItemDropAt', () => {
 	});
 	test('passes over an untouched block to the item above it', () => {
 		expect(newItemDropAt(shown, upper(6))).toEqual({ place: { after: 4 }, line: 4, above: false });
+	});
+	test('goes below a text, among the texts of a section with no items', () => {
+		expect(newItemDropAt([heading(0), text(1), text(3)], lower(1))).toEqual({ place: { afterText: 1 }, line: 1, above: false });
 	});
 	test('goes first in the list above the first row', () => {
 		expect(newItemDropAt(shown, upper(2))).toEqual({ place: 'first', line: 2, above: true });

@@ -1,16 +1,32 @@
 import { deleteHeading, insertHeading } from './edit-headings';
-import { deleteItem, insertItem, insertItemInSection, moveItemWithLineMap, type MoveTarget } from './edit-items';
+import { deleteItem, insertItem, insertItemBesideText, insertItemInSection, moveItemWithLineMap, type MoveTarget } from './edit-items';
 import type { InsertedItem } from './empty-item';
 import { moveEdit, ownEdit, type OwnEdit } from './follow';
 import { joinLines, spliceLines, splitLines, type Line } from './lines';
 import { moveSectionWithLineMap } from './move-section';
-import { itemAt, parseList, type ListModel, type Section } from './parse';
+import { itemAt, parseList, textBlockAt, type ListModel, type Section } from './parse';
 
 /**
  * Where a new or dragged item goes: after the item whose title is on a line, first under the heading
- * on a line, or first in the list.
+ * on a line, first in the list, or below or above the text that starts on a line.
  */
-export type ItemPlace = { after: number } | { firstUnder: number } | 'first';
+export type ItemPlace = { after: number } | { firstUnder: number } | 'first' | { afterText: number } | { beforeText: number };
+
+/** The line an item place hangs on, which edits before the place lands move; null for 'first'. */
+export function itemPlaceLine(place: ItemPlace): number | null {
+	if (place === 'first') return null;
+	if ('after' in place) return place.after;
+	if ('firstUnder' in place) return place.firstUnder;
+	return 'afterText' in place ? place.afterText : place.beforeText;
+}
+
+/** The same kind of place, hung on `line`; 'first' stays as it is. */
+export function itemPlaceAt(place: ItemPlace, line: number): ItemPlace {
+	if (place === 'first') return place;
+	if ('after' in place) return { after: line };
+	if ('firstUnder' in place) return { firstUnder: line };
+	return 'afterText' in place ? { afterText: line } : { beforeText: line };
+}
 
 /**
  * Where a new heading goes: after the item whose title is on a line, after the section whose heading is
@@ -47,18 +63,14 @@ export interface PlannedDelete {
 // null when nothing is on the place's line any more, and throws UnsafeEditError as the edit does.
 export function planItemInsert(text: string, contentStart: number, place: ItemPlace): PlannedInsert | null {
 	const { lines, model } = parse(text, contentStart);
-	let result: { lines: Line[]; titleLine: number };
-	if (place === 'first') {
-		result = insertItem(lines, model, null, '');
-	} else if ('after' in place) {
-		const item = itemAt(model, place.after);
-		if (!item) return null;
-		result = insertItem(lines, model, item, '');
-	} else {
-		const section = sectionAt(model, place.firstUnder);
-		if (!section) return null;
-		result = insertItemInSection(lines, model, section, '');
-	}
+	const target = moveTarget(model, place);
+	if (!target) return null;
+	const result =
+		'after' in target
+			? insertItem(lines, model, target.after, '')
+			: 'firstIn' in target
+				? insertItemInSection(lines, model, target.firstIn, '')
+				: insertItemBesideText(lines, model, target, '');
 	return insertPlan(text, result.lines, result.titleLine);
 }
 
@@ -165,8 +177,13 @@ function moveTarget(model: ListModel, place: ItemPlace): MoveTarget | null {
 		const item = itemAt(model, place.after);
 		return item ? { after: item } : null;
 	}
-	const section = sectionAt(model, place.firstUnder);
-	return section ? { firstIn: section } : null;
+	if ('firstUnder' in place) {
+		const section = sectionAt(model, place.firstUnder);
+		return section ? { firstIn: section } : null;
+	}
+	const text = textBlockAt(model, 'afterText' in place ? place.afterText : place.beforeText);
+	if (!text) return null;
+	return 'afterText' in place ? { afterText: text } : { beforeText: text };
 }
 
 function insertPlan(text: string, lines: readonly Line[], line: number): PlannedInsert {

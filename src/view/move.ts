@@ -3,7 +3,7 @@ import { dropAt, groupDropAt, sectionDropAt, type Drop, type GroupDrop, type Sec
 import type { TrackedLine } from '../core/editing';
 import { groupCount, landingHeading, planGroupMove, type GroupPlace } from '../core/group-actions';
 import { countPhrase } from '../core/group-edits';
-import { planItemMove, planSectionMove, type ItemPlace } from '../core/list-actions';
+import { itemPlaceAt, itemPlaceLine, planItemMove, planSectionMove, type ItemPlace } from '../core/list-actions';
 import { contentStartLine } from '../obsidian/marker';
 import { followPlace } from './add-button';
 import { expandLanded, landingHeadingFor } from './collapse';
@@ -96,7 +96,8 @@ export function queueMove(view: PrinceListView, line: number, place: ItemPlace):
 	const heading = landingHeadingFor(view, place);
 	const landing = heading === null ? null : view.editing.track(heading);
 	const item = view.editing.track(line);
-	const anchor = place === 'first' ? null : view.editing.track('after' in place ? place.after : place.firstUnder);
+	const at = itemPlaceLine(place);
+	const anchor = at === null ? null : view.editing.track(at);
 	void view.enqueue(async () => {
 		try {
 			if (view.viewClosed || view.file !== file) return;
@@ -168,16 +169,15 @@ export function queueGroupMove(view: PrinceListView, rows: readonly number[], pl
 // The line a place is on, or null for one on none.
 function placeLine(place: GroupPlace): number | null {
 	if (place === 'first') return null;
-	if ('after' in place) return place.after;
-	if ('firstUnder' in place) return place.firstUnder;
-	return 'beforeSection' in place ? place.beforeSection : place.endOf;
+	if ('beforeSection' in place) return place.beforeSection;
+	if ('endOf' in place) return place.endOf;
+	return itemPlaceLine(place);
 }
 
 // The place on `line` instead of its own; a place on no line stays as it is.
 function placeAt(place: GroupPlace, line: number): GroupPlace {
 	if (place === 'first') return place;
-	if ('after' in place) return { after: line };
-	if ('firstUnder' in place) return { firstUnder: line };
 	if ('beforeSection' in place) return place.beforeSection === null ? place : { beforeSection: line };
-	return place.endOf === null ? place : { endOf: line };
+	if ('endOf' in place) return place.endOf === null ? place : { endOf: line };
+	return itemPlaceAt(place, line);
 }

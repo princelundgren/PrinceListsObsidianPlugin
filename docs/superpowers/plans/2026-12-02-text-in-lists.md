@@ -167,7 +167,8 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
 **Interfaces:**
 - Produces: `ItemPlace = { after: number } | { firstUnder: number } | 'first' | { afterText: number } | { beforeText: number }`;
   `MoveTarget = { after: ItemBlock } | { firstIn: Section } | { afterText: TextBlock } | { beforeText: TextBlock }`.
-  `afterText` lands at the first non-blank line after the text; `beforeText` at the text's start.
+  `afterText` lands at the first non-blank line after the text; `beforeText` at the first of the
+  empty lines above the text, or its start when it has none.
 
 - [ ] **Step 1: Write the failing move tests.** The `move` helper's item number and `{ after }` stay
   item indexes, as today; `{ afterText }` and `{ beforeText }` take the text's first line, which
@@ -213,18 +214,19 @@ test.each<[string, number, Target, string]>([
     `{ afterText: 3 }`, as a single item's drop does
 - [ ] **Step 5b: Write the failing group tests** on `'## H\n- [ ] a\n- [ ] b\n\nSep\n\n- [ ] c\n- [ ] d\n'`,
   asserting the parsed result's item titles in order and its text's line:
-  - a and b selected, dropped `{ afterText: 4 }`: `Sep` directly under the heading, items `a, b, c, d`
+  - a and b selected, dropped `{ afterText: 4 }`: `Sep` under the heading after the empty line that
+    stays above it, items `a, b, c, d`
   - c and d selected, dropped `{ beforeText: 4 }`: `Sep` below `d`, items `a, b, c, d`
   - c and d selected, dropped `{ after: c's line }`: the file is unchanged, since `stillPlaceFrom`
     stops at `Sep` and lands `{ afterText: 4 }`, never `{ after: b }`
   `landingOf` resolves the new places in the text's section; `stillPlaceFrom` walking up stops at a
   text between it and the nearest still item; `placeNow` follows both kinds through `now`.
 - [ ] **Step 5: Run; FAIL. Step 6: Implement** `dropAbove`: the nearest shown row above the gap
-  that is an item gives `after`, a text `afterText`; a heading gives `beforeText` when the row at
-  the gap is a text, else `firstUnder`.
+  that is an item gives `after`, a text `afterText`; a heading gives `beforeText` when the first
+  row at or after the gap that isn't untouched is a text, else `firstUnder`.
 - [ ] **Step 7:** a `planItemInsert` test: `afterText` and `beforeText` places insert the empty
   item there, with the empty line the safety check needs. Implement.
-- [ ] **Step 8: Run all checks; PASS.** Update step two's design, "Dragging", for texts.
+- [ ] **Step 8: Run all checks; PASS.** Update step one's design, "Dragging", for texts.
   **Commit:** `Land a dropped item on its side of a text`
 
 ### Task 4: Insert, delete and move a text
