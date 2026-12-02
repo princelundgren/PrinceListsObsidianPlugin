@@ -15,11 +15,12 @@ import type { PrinceListView } from './list-view';
 import { drawnRows, END_CLASS, OPEN_AS_MARKDOWN_CLASS, renderList, type CardPlace, type FieldPlace } from './render-list';
 import { drawSelection, focusList } from './select';
 import { buildTagStrip, showsTagStrip } from './tag-strip';
+import { dropTextEditor, placeTextEditor } from './text-editor';
 
-// Draws everything again from the view's text, except the title, list note, card, heading field or
-// title's tag button that holds focus, or is about to (`focusing`): those stay in place and update
-// after blur. The list note, the card, and rows and headings that show the same move into the new
-// drawing, so what they render isn't loaded again.
+// Draws everything again from the view's text, except the title, list note, card, heading field, text
+// editor or title's tag button that holds focus, or is about to (`focusing`): those stay in place and update
+// after blur. The list note, the card, and rows, headings and texts that show the same move into the
+// new drawing, so what they render isn't loaded again.
 export function redraw(view: PrinceListView, focusing: Element | null): void {
 	const { contentEl, listScrollEl, listSizerEl } = view;
 	const { scrollTop } = listScrollEl;
@@ -61,9 +62,11 @@ export function redraw(view: PrinceListView, focusing: Element | null): void {
 		}
 		const card = placeCard(view, kept);
 		if (card?.keeps) slot = card.el;
-		const field = placeField(view, kept);
+		// Opening a text's editor takes focus from the heading field, which closes it, so one at most is open.
+		const field = placeField(view, kept) ?? placeTextEditor(view, kept);
 		if (field?.keeps) slot = field.el;
-		const listDrawn = renderList(view, fresh, lines, model, card, view.blocks, view.editing.listNoteRange(), field, drawn);
+		const skip = view.editing.listNoteRange() ?? view.editing.textRange();
+		const listDrawn = renderList(view, fresh, lines, model, card, view.blocks, skip, field, drawn);
 		view.rowsHeldBack = listDrawn.heldBack;
 		if (isEmpty) fresh.createDiv({ cls: 'princelists-empty-hint', text: emptyHint(ADD_KEY_NAME, showsAddButton(view)) });
 		if (listDrawn.foundNothing) fresh.createDiv({ cls: NO_MATCH_CLASS, text: NO_MATCH_HINT });
@@ -71,6 +74,7 @@ export function redraw(view: PrinceListView, focusing: Element | null): void {
 		fresh.createDiv({ cls: END_CLASS });
 	} else {
 		dismissCard(view);
+		dropTextEditor(view);
 		view.endListNote();
 		view.dropListNoteEditor();
 		view.headingField = null;
@@ -124,7 +128,7 @@ function placeField(view: PrinceListView, kept: HTMLElement | null): (FieldPlace
 	const field = view.headingField;
 	if (!field) return null;
 	const keeps = kept === field.el;
-	return { el: keeps ? createDiv() : field.el, line: field.heading.line ?? field.openedAt, keeps };
+	return { el: keeps ? createDiv() : field.el, line: field.heading.line ?? field.openedAt, replaces: true, keeps };
 }
 
 function keptElement(view: PrinceListView, focusing: Element | null): HTMLElement | null {
@@ -134,5 +138,5 @@ function keptElement(view: PrinceListView, focusing: Element | null): HTMLElemen
 	const note = view.listNote ? view.listNoteEl : null;
 	// The tag button shows only while the title row holds focus, so a new one couldn't take it.
 	const tagButton = view.listSizerEl.querySelector<HTMLElement>(`.${LIST_TAG_BUTTON_CLASS}`);
-	return [view.listTitleEl, note, view.filterField?.rowEl, view.card?.el, view.headingField?.el, tagButton].find((el) => el?.contains(focused)) ?? null;
+	return [view.listTitleEl, note, view.filterField?.rowEl, view.card?.el, view.headingField?.el, view.textEditor?.el, tagButton].find((el) => el?.contains(focused)) ?? null;
 }

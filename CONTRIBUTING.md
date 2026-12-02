@@ -48,7 +48,8 @@ request that breaks one won't be merged; to change a rule, open an issue first.
   signs the merged commit.
 - **Claude gives pull requests from branches in this repository an automated first review.** It
   comments, but it doesn't approve or merge. Pull requests from forks are reviewed by the
-  maintainer.
+  maintainer. The maintainer can also ask Gemini for a second opinion on a pull request by adding the
+  `gemini-review` label.
 
 ### Development setup
 

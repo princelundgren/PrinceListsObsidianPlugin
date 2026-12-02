@@ -32,10 +32,18 @@ export interface Block {
 	end: number;
 }
 
+/** A top-level paragraph after the first heading or item, which the view draws and edits as a text. */
+export interface TextBlock {
+	start: number;
+	end: number;
+}
+
 export interface ListModel {
 	contentStart: number;
 	listNote: { start: number; end: number };
 	sections: Section[];
+	/** In file order, and never also in `untouched`. */
+	texts: TextBlock[];
 	untouched: { start: number; end: number }[];
 	/** The top-level blocks it was read from, so an edit's check needn't parse the same lines again. */
 	blocks: Block[];
@@ -48,6 +56,11 @@ export function itemAt(model: ListModel, titleLine: number): ItemBlock | undefin
 		if (item) return item;
 	}
 	return undefined;
+}
+
+/** The text that starts on `start`, if one does. */
+export function textBlockAt(model: ListModel, start: number): TextBlock | undefined {
+	return model.texts.find((text) => text.start === start);
 }
 
 export function topLevelBlocks(lines: readonly Line[], contentStart: number): Block[] {
@@ -71,6 +84,7 @@ function blocksOf(lines: readonly Line[], contentStart: number, partsOf: (doc: N
 export function parseList(lines: readonly Line[], contentStart: number): ListModel {
 	const sections: Section[] = [{ headingLine: null, items: [], endLine: contentStart }];
 	const untouched: ListModel['untouched'] = [];
+	const texts: TextBlock[] = [];
 	// Before the first heading or item, everything is part of the list note.
 	let firstHeadingOrItem: number | null = null;
 	let covered = contentStart;
@@ -82,6 +96,7 @@ export function parseList(lines: readonly Line[], contentStart: number): ListMod
 		// Non-blank lines no node covers, such as link reference definitions that commonmark drops from
 		// the tree, are untouched content too.
 		if (firstHeadingOrItem !== null) untouched.push(...nonBlankRuns(lines, covered, start));
+		const follows = start === covered || isBlank((lines[start - 1] as Line).text);
 		covered = end;
 		const parts = type === 'item' ? parseItemLine((lines[start] as Line).text) : null;
 		if (type === 'heading') {
@@ -90,7 +105,9 @@ export function parseList(lines: readonly Line[], contentStart: number): ListMod
 			const notesIndent = indentForNotes(lines, start, end, columnOf(parts.before.slice(0, -1)));
 			(sections[sections.length - 1] as Section).items.push({ titleLine: start, endLine: end, notesIndent });
 		} else {
-			if (firstHeadingOrItem !== null) untouched.push({ start, end });
+			if (firstHeadingOrItem === null) continue;
+			if (type === 'paragraph' && follows && isText(lines, start, end)) texts.push({ start, end });
+			else untouched.push({ start, end });
 			continue;
 		}
 		firstHeadingOrItem ??= start;
@@ -102,7 +119,21 @@ export function parseList(lines: readonly Line[], contentStart: number): ListMod
 		section.endLine = trimBlankEnd(lines, section.headingLine ?? contentStart, next);
 	});
 	const listNoteEnd = trimBlankEnd(lines, contentStart, firstHeadingOrItem ?? lines.length);
-	return { contentStart, listNote: { start: contentStart, end: listNoteEnd }, sections, untouched, blocks };
+	return { contentStart, listNote: { start: contentStart, end: listNoteEnd }, sections, texts, untouched, blocks };
+}
+
+const TABLE_DELIMITER_ROW = /^ {0,3}\|?[ \t]*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const BLOCK_ID = /^ {0,3}\^[A-Za-z0-9-]+[ \t]*$/;
+const ONE_LINE_REGION = /^(%%|\$\$)(?:(?!\1).)*\1$/;
+
+// A paragraph is a text unless CommonMark, which has no tables, read a table as one, it is only a
+// block ID, which names the block above it, or it is a comment or math that the mask left alone
+// because it opens and closes on one line.
+function isText(lines: readonly Line[], start: number, end: number): boolean {
+	const own = lines.slice(start, end).map((line) => line.text);
+	if (own.slice(1).some((text) => text.includes('|') && TABLE_DELIMITER_ROW.test(text))) return false;
+	if (own.length === 1 && BLOCK_ID.test(own[0] as string)) return false;
+	return !ONE_LINE_REGION.test(own.join('\n').trim());
 }
 
 // Top-level blocks, with each list split into its items.
