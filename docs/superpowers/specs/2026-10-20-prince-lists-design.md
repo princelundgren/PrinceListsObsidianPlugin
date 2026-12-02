@@ -220,7 +220,8 @@ These are wanted later, roughly in this order. The file format already leaves ro
   Obsidian's developer policies require. Rendered notes show a picture linked from the web, because
   Obsidian's renderer loads it, as in any note, and the README says so **(owner, 2026-10-21)**.
   Once built, calendar reminders will talk to the CalDAV server the user enters and the hosts it
-  names for that account, only while the calendar is turned on, as agreed in #321
+  names for that account, only while the calendar is turned on **(owner, 2026-12-01)**, which a
+  comment on #321 records before it is built
   ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Privacy and security").
 
 ## Words used here
