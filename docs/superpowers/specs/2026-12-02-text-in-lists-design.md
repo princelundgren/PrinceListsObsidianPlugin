@@ -1,7 +1,7 @@
 ---
 status: building
 verified: 2026-12-02
-governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/list-find.ts, styles.css]
+governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/text-actions.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/list-find.ts, styles.css]
 ---
 
 # PrinceLists for Obsidian: text between items
@@ -160,8 +160,9 @@ nothing is written in the background, and only documented Obsidian APIs are used
   file, where the file's last line keeps its ending (step one, "Never rewrite a list file"). A text
   needs the one above it, or Markdown makes it part of the item above; the one below keeps it
   readable in Markdown. A drop or a new text writes them. Moving or deleting a text takes it out
-  with the empty lines around it, and keeps one only where the rows on either side need it to read
-  as they did, so items that were tight close up again (right to left below):
+  with the empty lines around it, and keeps one only beside another text, which has its own, or
+  where the rows on either side need it to read as they did, so items that were tight close up
+  again (right to left below):
 
   ```
   - [ ] Milk               - [ ] Milk

@@ -191,8 +191,8 @@ function insertPlan(text: string, lines: readonly Line[], line: number): Planned
 	return { next, line, edit: { ...ownEdit(line, text, next, 'insert'), history: 'new' }, inserted: { textBefore: text, textAfter: next } };
 }
 
-// Both run from the line where the deleted lines started.
-function deletePlan(text: string, lines: readonly Line[], start: number): PlannedDelete {
+/** A delete that left `lines`, and its undo, both run from `start`, where the deleted lines started. */
+export function deletePlan(text: string, lines: readonly Line[], start: number): PlannedDelete {
 	const next = joinLines(lines);
 	return {
 		next,

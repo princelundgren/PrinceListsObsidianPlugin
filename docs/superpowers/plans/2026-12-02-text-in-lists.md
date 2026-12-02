@@ -26,8 +26,9 @@ row drag hosts.
   untouched block stays gray and can't be edited or moved.
 - Interface text, verbatim: `New text below`, `New text`, `Delete text`, `Text deleted.`
 - An edit replaces only the lines it concerns, keeps the file's line endings and final newline, and
-  goes through `replaceRun` or `reorderChecked`; an edit they refuse throws `UnsafeEditError` and
-  writes nothing.
+  goes through `replaceRun` or `reorderChecked`, or, for a text's delete and move, which add and drop
+  empty lines, their own check that every other block parses as it did; an edit they refuse throws
+  `UnsafeEditError` and writes nothing.
 - Nothing is written until the user acts; a new text writes nothing until something is typed.
 - Documented Obsidian APIs only (`MarkdownRenderer.render`, `Component`, `Menu`); no `:has()`; only
   Obsidian's CSS variables; listeners through `registerDomEvent` or the view's delegated ones.
@@ -263,9 +264,9 @@ test.each<[string, number, Target, string]>([
     dragging 2 above 0 gives null
 - [ ] **Step 2: Run; FAIL. Step 3: Implement** in `edit-texts.ts`: `insertText` writes the
   paragraph with an empty line above and below (none below at the file's end); `deleteText` removes
-  it with the empty lines around it, through `replaceRun`, which keeps one where the neighbors need
-  it; `moveText` is a delete then an insert, checked as one edit against the blocks before, with a
-  line map for `moveEdit`. `text-actions.ts` parses and plans, as `list-actions.ts` does.
+  it with the empty lines around it, keeping one beside another text or where the neighbors need it;
+  `moveText` is a delete then an insert, checked as one edit against the blocks before. Both give a
+  line map for `moveEdit`, since a delete's lines start at the empty line above the text. `text-actions.ts` parses and plans, as `list-actions.ts` does.
 - [ ] **Step 4: Run all checks; PASS. Commit:** `Add, delete and move texts in a list file`
 
 ### Task 5: Edit a text in the notes editor
