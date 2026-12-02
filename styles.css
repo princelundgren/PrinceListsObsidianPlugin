@@ -2219,9 +2219,8 @@ button.princelists-block-new-item {
 	background-color: var(--background-primary);
 }
 
-/* The date selector's month grid: a header with the month between ‹ and ›, then seven columns of days.
-   Hidden buttons and rows keep their place in the DOM, because removing what has focus closes the
-   selector. */
+/* The date selector's month grid: a header with the month between ‹ and ›, then six weeks of days.
+   Hidden buttons keep their place in the DOM, because removing what has focus closes the selector. */
 .princelists-month-grid-header {
 	display: flex;
 	align-items: center;
@@ -2289,6 +2288,11 @@ button.princelists-month-grid-step:not(:focus-visible) {
 
 .princelists-month-grid td[role="gridcell"]:hover {
 	background-color: var(--background-modifier-hover);
+}
+
+/* The next and last months' days; before today's and the chosen day's, which keep their colors. */
+.princelists-month-grid td.princelists-month-grid-outside {
+	color: var(--text-faint);
 }
 
 .princelists-month-grid td.is-today {

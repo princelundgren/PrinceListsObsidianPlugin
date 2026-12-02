@@ -185,7 +185,7 @@ test('keeps focus across a redraw', () => {
 	expect(next.isConnected).toBe(true);
 });
 
-test('moves focus into the grid before hiding the row or button that holds it', () => {
+test('moves focus into the grid before hiding the button that holds it, or giving its cell another day', () => {
 	const grid = gridOn('0001-02-15');
 	const previous = step(grid, 'Previous month');
 	previous.focus();
@@ -213,15 +213,22 @@ test('hides › in December 9999', () => {
 	expect(grid.focusDay).toBe('9999-12-31');
 });
 
-test('shows only the weeks the month needs', () => {
+test('shows six weeks in every month, with the next and last months\' days dimmed', () => {
 	const rows = (grid: MonthGrid) => Array.from(grid.el.querySelectorAll<HTMLElement>('tbody tr'));
-	const days = (row: HTMLElement) => row.querySelector('[data-day]') !== null;
-
-	const february = rows(gridOn('2027-02-01'));
-	expect(february.map((row) => [days(row), row.hidden])).toEqual([
-		[true, false], [true, false], [true, false], [true, false], [false, true], [false, true],
+	const february = gridOn('2027-02-01');
+	expect(rows(february).map((row) => [row.querySelectorAll('[data-day]').length, row.hidden])).toEqual([
+		[7, false], [7, false], [7, false], [7, false], [7, false], [7, false],
 	]);
+	expect(dayCell(february, '2027-03-01').classList.contains('princelists-month-grid-outside')).toBe(true);
+	expect(dayCell(february, '2027-02-28').classList.contains('princelists-month-grid-outside')).toBe(false);
+});
 
-	const august = rows(gridOn('2026-08-15'));
-	expect(august.every((row) => days(row) && !row.hidden)).toBe(true);
+test('a click on the next month\'s day chooses it and shows its month', () => {
+	const chosen: string[] = [];
+	const grid = gridOn('2026-12-04', (day) => chosen.push(day));
+	monthGridClick(grid, dayCell(grid, '2027-01-02'));
+	expect(chosen).toEqual(['2027-01-02']);
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('January 2027');
+	expect(document.activeElement).toBe(dayCell(grid, '2027-01-02'));
+	expect(dayCell(grid, '2027-01-02').classList.contains('princelists-month-grid-outside')).toBe(false);
 });

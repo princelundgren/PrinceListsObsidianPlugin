@@ -22,6 +22,7 @@ const COLUMNS = 7;
 const STEP_CLASS = 'princelists-month-grid-step';
 const PREVIOUS_CLASS = 'princelists-month-grid-previous';
 const NEXT_CLASS = 'princelists-month-grid-next';
+const OUTSIDE_CLASS = 'princelists-month-grid-outside';
 const GRID_KEYS: readonly string[] = [
 	'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Shift+PageUp', 'Shift+PageDown',
 ];
@@ -121,6 +122,7 @@ export function focusMonthGrid(grid: MonthGrid, options?: FocusOptions): void {
 
 function choose(grid: MonthGrid, day: string): void {
 	grid.focusDay = day;
+	grid.shown = monthOf(day);
 	draw(grid);
 	focusMonthGrid(grid);
 	grid.options.onChoose(day);
@@ -131,6 +133,11 @@ function directed(grid: MonthGrid, key: GridKey): GridKey {
 	if (grid.el.win.getComputedStyle(grid.el).direction !== 'rtl') return key;
 	if (key === 'ArrowLeft') return 'ArrowRight';
 	return key === 'ArrowRight' ? 'ArrowLeft' : key;
+}
+
+function inMonth(day: string, month: Month): boolean {
+	const { year, monthIndex } = monthOf(day);
+	return year === month.year && monthIndex === month.monthIndex;
 }
 
 function focusCell(grid: MonthGrid): HTMLElement | null {
@@ -153,6 +160,7 @@ function draw(grid: MonthGrid): void {
 				focusable: day === grid.focusDay,
 				chosen: day === chosen,
 				today: day === today,
+				outside: day !== null && !inMonth(day, grid.shown),
 			});
 		});
 	});
@@ -166,7 +174,6 @@ function draw(grid: MonthGrid): void {
 	const focused = focusCell(grid);
 	const onOtherDay = active !== null && active !== focused && rows.some((row) => row.contains(active));
 	if (onOtherDay || (hidePrevious && previous?.contains(active)) || (hideNext && next?.contains(active))) focused?.focus();
-	rows.forEach((row, index) => (row.hidden = index >= weeks.length));
 	if (previous) previous.hidden = hidePrevious;
 	if (next) next.hidden = hideNext;
 }
@@ -176,6 +183,7 @@ interface CellState {
 	focusable: boolean;
 	chosen: boolean;
 	today: boolean;
+	outside: boolean;
 }
 
 const CELL_ATTRIBUTES = ['role', 'data-day', 'aria-label', 'aria-selected', 'aria-current'];
@@ -186,6 +194,7 @@ function writeCell(cell: HTMLElement, day: string | null, state: CellState): voi
 	// A cell keeps a tabindex for its life: one that loses it while focused is blurred.
 	cell.setAttr('tabindex', state.focusable ? '0' : '-1');
 	cell.toggleClass('is-today', state.today);
+	cell.toggleClass(OUTSIDE_CLASS, state.outside);
 	if (!day) return;
 	cell.setAttr('role', 'gridcell');
 	cell.setAttr('data-day', day);

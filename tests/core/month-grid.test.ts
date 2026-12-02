@@ -19,14 +19,24 @@ test('firstWeekday reads the older weekInfo, and is Monday with neither', () => 
 	vi.stubGlobal('Intl', { Locale: class { region = 'US'; } });
 	expect(firstWeekday('en-US')).toBe(1);
 });
-test('monthWeeks starts each row on the first weekday', () => {
+test('monthWeeks gives six weeks from the first weekday, the next and last months\' days filling them', () => {
 	const december = monthWeeks({ year: 2026, monthIndex: 11 }, 1);
-	expect(december).toHaveLength(5);
-	expect(december[0]).toEqual([null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
-	expect(december[4]).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', null, null, null]);
-	expect(monthWeeks({ year: 2027, monthIndex: 1 }, 1)).toHaveLength(4);
-	expect(monthWeeks({ year: 2027, monthIndex: 1 }, 7)).toHaveLength(5);
+	expect(december).toHaveLength(6);
+	expect(december[0]).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+	expect(december[4]).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
+	expect(december[5]?.[6]).toBe('2027-01-10');
+	const february = monthWeeks({ year: 2027, monthIndex: 1 }, 1);
+	expect(february).toHaveLength(6);
+	expect(february[0]?.[0]).toBe('2027-02-01');
+	expect(february[5]).toEqual(['2027-03-08', '2027-03-09', '2027-03-10', '2027-03-11', '2027-03-12', '2027-03-13', '2027-03-14']);
+	expect(monthWeeks({ year: 2027, monthIndex: 1 }, 7)[0]?.[0]).toBe('2027-01-31');
+});
+
+test('monthWeeks leaves out days before year 1 and after year 9999', () => {
 	expect(monthWeeks({ year: 1, monthIndex: 0 }, 1)[0]?.[0]).toBe('0001-01-01');
+	expect(monthWeeks({ year: 1, monthIndex: 0 }, 7)[0]?.slice(0, 2)).toEqual([null, '0001-01-01']);
+	expect(monthWeeks({ year: 9999, monthIndex: 11 }, 1)[4]).toEqual(['9999-12-27', '9999-12-28', '9999-12-29', '9999-12-30', '9999-12-31', null, null]);
+	expect(monthWeeks({ year: 9999, monthIndex: 11 }, 1)[5]?.every((day) => day === null)).toBe(true);
 });
 test('moveDay moves by a day, a week and to the week\'s ends', () => {
 	expect(moveDay('2026-12-01', 'ArrowRight', 1)).toBe('2026-12-02');
