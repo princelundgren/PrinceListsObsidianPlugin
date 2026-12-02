@@ -58,6 +58,7 @@ function viewOf(filter: string | null) {
 		app: {},
 		sourcePath: 'List.md',
 		selected: null,
+		editing: { textRange: () => null },
 		showArchived: false,
 		starredOnly: false,
 		litTags: NO_LIT_TAGS,

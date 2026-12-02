@@ -272,20 +272,24 @@ test.each<[string, number, Target, string]>([
 
 **Files:**
 - Create: `src/core/text-lines.ts` (`saveTextLines`), `src/view/text-editor.ts`
-- Modify: `src/core/notes-visit.ts`, `src/core/editing.ts`, `src/view/notes-source.ts`,
-  `src/view/events.ts`, `src/view/render-list.ts`, `src/view/fields.ts`
-- Test: `tests/core/text-lines.test.ts`, `tests/core/editing.test.ts`
+- Modify: `src/core/notes-lines.ts`, `src/core/notes-visit.ts`, `src/core/edit-texts.ts`,
+  `src/core/editing.ts`, `src/view/notes-source.ts`, `src/view/notes-drawing.ts`, `src/view/events.ts`,
+  `src/view/render-list.ts`, `src/view/redraw.ts`, `src/view/list-view.ts`, `src/view/list-clear.ts`,
+  `styles.css`
+- Test: `tests/core/text-lines.test.ts`, `tests/core/editing.test.ts`, `tests/view/text-source.test.ts`,
+  `tests/view/render-text.test.ts`, `tests/styles.test.ts`
 
 **Interfaces:**
-- Consumes: `TextBlock`, `textBlockAt` (Task 1); `buildText` (Task 2); `planTextDelete` (Task 4).
-- Produces: `NotesVisit.notes: 'item' | 'listNote' | 'text'`; `openTextVisit(lines: readonly Line[], text: TextBlock): NotesVisit`;
-  `saveTextLines(lines: readonly Line[], model: ListModel, span: NotesSpan, change: NotesChange): { lines: Line[]; span: NotesSpan; from: number; text: string }`,
-  `text` the saved paragraph(s) for the warning. Emptying the span removes the paragraph's lines
-  and keeps the empty lines around it; `closeText` on an empty span deletes those through
-  `planTextDelete`'s rule, as part of the same visit.
-- Produces on `ListEditing`: `openText(start: number): string | null`, `saveText(change: NotesChange): TypedListNote`,
-  `closeText(): void`, `textRange(): LineRange | null`.
-- Produces: `textSource(view: PrinceListView, start: number): NotesSource` with `kind: 'text'`;
+- Consumes: `TextBlock`, `textBlockAt` (Task 1); `deleteText` (Task 4).
+- Produces: `NotesVisit.notes: 'item' | 'listNote' | 'text'`; `openTextVisit(text: TextBlock): NotesVisit`;
+  `saveTextLines(lines: readonly Line[], model: ListModel, span: NotesSpan, change: NotesChange): { lines: Line[]; span: NotesSpan; from: number }`.
+  Emptying the span removes the paragraph's lines and keeps the empty lines around it; `closeText`
+  on an empty span deletes those through `deleteText`'s rule, as part of the same visit.
+- Produces on `ListEditing`: `openText(start: number): string | null`,
+  `saveText(change: NotesChange): TypedText`, with `staysText` false while the saved lines don't read
+  as one text, for the warning; `closeText(): OwnEdit | null`, the delete's edit for the view to save;
+  `textRange(): LineRange | null`.
+- Produces: `textSource(view: PrinceListView, at: TrackedLine): NotesSource` with `kind: 'text'`;
   `openTextEditor(view: PrinceListView, textEl: HTMLElement): void`, which closes an open card and
   any open text's editor first and puts the caret at the end.
 
@@ -293,14 +297,14 @@ test.each<[string, number, Target, string]>([
   - a change in `'- [ ] a\n\nSep\n\n- [ ] b\n'`'s text to `'Frozen'` gives `'- [ ] a\n\nFrozen\n\n- [ ] b\n'`
   - emptying it gives `'- [ ] a\n\n\n- [ ] b\n'`, then typing `'X'` gives `'- [ ] a\n\nX\n\n- [ ] b\n'`;
     emptying it and calling `closeText` gives `'- [ ] a\n- [ ] b\n'`
-  - typing `'- [ ] c'` saves the line and returns it as `text`, so the warning shows
+  - typing `'- [ ] c'` saves the line, with `staysText` false, so the warning shows
   - typing a line `` ``` `` throws `UnsafeEditError` and leaves the file as it was: a text gets no
     unclosed-block exception (spec, "No unclosed block")
   - a text at the file's end with no final newline keeps none after a change
   - `ListEditing`: after `openText(2)`, an outside change that removes line 2's paragraph makes
     `textRange()` null; undo outside the editor takes the visit back as one step
 - [ ] **Step 2: Run; FAIL. Step 3: Implement** `saveTextLines` beside `saveListNoteLines`, with the
-  list note's warning through `listNoteWouldRestructure` on the saved text, and through `replaceRun`
+  warning while the model has no one text on the saved lines, and through `replaceRun`
   directly, without `replaceListNoteRun`'s unclosed-block exception; the visit, editing and
   source pieces as the list note's.
 - [ ] **Step 4:** In `events.ts`, a click on a `TEXT_CLASS` element, not on a link, calls

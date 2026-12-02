@@ -1,7 +1,7 @@
 ---
 status: building
 verified: 2026-12-02
-governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/text-actions.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/list-find.ts, styles.css]
+governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/text-actions.ts, src/core/text-lines.ts, src/core/notes-visit.ts, src/core/editing.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/list-find.ts, src/view/text-editor.ts, src/view/notes-source.ts, src/view/events.ts, src/view/redraw.ts, styles.css]
 ---
 
 # PrinceLists for Obsidian: text between items
@@ -98,7 +98,9 @@ nothing is written in the background, and only documented Obsidian APIs are used
   format bar and checks. The caret goes to the end (call): placing it where the click landed needs
   the click-to-caret lookup the notes design dropped.
 - **One editor at a time (call).** Opening a text closes an open card and any other text's editor,
-  as opening a card closes another card. Clicking elsewhere closes it.
+  as opening a card closes another card. Clicking elsewhere in the view closes it. Focus leaving the
+  view keeps it open, as moving to another window keeps the list note's visit: Add link's search box
+  takes focus and gives it back to put the link in.
 - **A link in a text** opens on click, as a link in an item's title does, and doesn't start editing.
 - **Saving** replaces only the paragraph's lines, through the same checks as the list note.
 - **No unclosed block (call).** The list note may leave a fence, `%%`, `$$` or HTML block open,
@@ -106,14 +108,18 @@ nothing is written in the background, and only documented Obsidian APIs are used
   items, so a save that leaves a block open is refused as any unsafe edit is, with the same notice.
 - **Typing that changes what it is (call):** an empty line in the middle makes two texts when it
   saves; a line typed as `- [ ] …` or `# …` becomes an item or a heading. The editor warns first, as
-  the list note does (step one, "The list note").
+  the list note does (step one, "The list note"): while the lines as saved read as anything but one
+  text, content the plugin leaves alone such as a lone `^id` included.
 - **A text left empty** when its editor closes is deleted, with the empty lines around it, as
   deleting a text is (Dragging, "Empty lines"). While the editor is open, emptying it keeps those
-  empty lines, so what is typed next stays a text.
+  empty lines, so what is typed next stays a text. Closing the view or showing another file closes
+  the editor without deleting anything, since nothing is written then.
 - **An outside change while the editor is open** is handled as for the list note: the editor keeps
   the lines it holds, as its last save left them (step one, "The list note"), and closes if they're
   gone (call). A save that turns the paragraph into two texts, an item or a heading leaves the
-  editor open on those lines; the rows redraw when it closes (call).
+  editor open on those lines; the rows redraw when it closes (call). Its lines follow edits elsewhere
+  by their range, as the list note's visit does, not by their text, since two texts can read alike
+  (call).
 - **Undo:** inside the open editor, Cmd+Z is the editor's; outside it, the list's Undo takes back a
   visit to the text as one step, as for the list note (notes design, "Undo").
 
@@ -230,10 +236,6 @@ moves alone **(owner)**.
 
 ## Left to the builder
 
-- How the open text's editor knows its text when an edit elsewhere moves its lines (an item's card
-  keys on its title line; a text has no title, and two can read alike).
-- Making the notes-visit and undo code take a third kind (`src/core/notes-visit.ts` knows only an
-  item's notes and the list note).
 - The code's name for a text: `text-menu.ts` already names the right-click menu on selected text.
 - Hands-on checks on desktop and a phone: a drag that starts on a link, a hold that should drag
   rather than select a word, and a long list with many texts.
