@@ -170,7 +170,8 @@ this met on 2026-10-30 **(owner)**.
 - **Every heading shows while filtering (owner, 2026-11-07),** whether or not one of its items
   matches, so the list keeps its shape. Headings themselves aren't searched.
 - **Content the plugin leaves alone hides while filtering (call),** since it isn't an item and
-  can't match.
+  can't match. A paragraph between items is a text, which matches as an item does
+  ([text between items](2026-12-02-text-in-lists-design.md), "Filters").
 - **Archived items are searched only while "Show archived items" is on.**
 - **"Show starred only" hides every item that isn't starred (owner, 2026-11-06),** in a list and
   in the Schedule. A star toggle in the field's row, before a list's archived toggle, turns it on
@@ -681,15 +682,16 @@ The block fields this section described are gone.
 
 - **The heading menu gains "Edit in Markdown",** with the caret at the end of the heading's line,
   on desktop and on mobile, and Collapse or Expand all headings ("Collapsing a heading").
-- **Right-clicking the list's background on desktop** opens the list menu: New item, New heading,
-  Tag list…, Edit in Markdown, Show archived items, Show starred only, Collapse or Expand all headings, and
+- **Right-clicking the list's background on desktop** opens the list menu: New item, New text,
+  New heading, Tag list…, Edit in Markdown, Show archived items, Show starred only, Collapse or Expand all headings, and
   Open schedule. The background is anywhere a click lands on no row, heading, field, link or notes
   editor: the list note is its editor, and gets no list menu ([notes in one
   editor](2026-10-29-notes-in-one-editor-design.md), "Keys and touch").
-  - New item and New heading go at the end of the section the click is in: under the nearest
-    heading above it, or in the part before the first heading **(owner)**. New item goes after the
-    section's last item, before any text below it that isn't an item, which an item can't follow
-    without joining it **(call)**.
+  - New item, New text and New heading go at the end of the section the click is in: under the
+    nearest heading above it, or in the part before the first heading **(owner)**. New item goes
+    after the section's last item, before any text below it that isn't an item, which an item can't
+    follow without joining it **(call)**. New text goes after the section's last row ([text between
+    items](2026-12-02-text-in-lists-design.md), "Adding and deleting").
   - Edit in Markdown puts the caret at the end of that section's last line **(call)**.
   - Show archived items, Show starred only and Open schedule do what they do in the pane's ⋯ menu,
     which has Tag list… too, on a list ([tag from menus](2026-11-16-tag-from-menus-design.md)).

@@ -25,8 +25,10 @@ this project.
     acts on many items and headings at once, and [tagging a selection](docs/superpowers/specs/2026-11-12-select-tags-design.md)
     adds and removes a tag on all of them. [Repeating items](docs/superpowers/specs/2026-11-13-repeating-items-design.md)
     are done until their next date, then come back. [Highlighting what Find finds](docs/superpowers/specs/2026-11-27-find-highlight-design.md)
-    colors the words Find matches. [Calendar reminders](docs/superpowers/specs/2026-12-01-calendar-reminders-design.md)
-    are being built: they put the items with a date in a calendar that alerts you.
+    colors the words Find matches. [Text between items](docs/superpowers/specs/2026-12-02-text-in-lists-design.md)
+    makes a paragraph among the items a text that can be edited and dragged.
+    [Calendar reminders](docs/superpowers/specs/2026-12-01-calendar-reminders-design.md) are being
+    built: they put the items with a date in a calendar that alerts you.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.
@@ -44,6 +46,7 @@ this project.
     [settings sections](docs/superpowers/plans/2026-11-27-settings-sections.md),
     [upcoming color](docs/superpowers/plans/2026-11-27-upcoming-color.md),
     [find highlight](docs/superpowers/plans/2026-11-27-find-highlight.md),
+    [text between items](docs/superpowers/plans/2026-12-02-text-in-lists.md),
     [the reminder field](docs/superpowers/plans/2026-12-01-reminder-field.md) and
     [calendar risk checks](docs/superpowers/plans/2026-12-01-calendar-risk-checks.md), a spike
     that never merges and whose tasks don't each open a pull request, and

@@ -1,6 +1,6 @@
 import type { Menu } from 'obsidian';
 import { groupCount } from '../core/group-actions';
-import { planGroupDuplicate } from '../core/duplicate';
+import { planGroupDuplicate, planTextDuplicate } from '../core/duplicate';
 import { countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupTick, type PlannedGroupChange } from '../core/group-edits';
 import { changeMessage, groupEntries, placesBelow, type EntryGroup, type GroupChange, type GroupEntry, type PlacesBelow } from '../core/group-menu';
 import { removeWhen } from '../core/repeat-line';
@@ -16,6 +16,7 @@ import { onMenuHide } from './menu-anchor';
 import { queueGroupMove, shownRows } from './move';
 import { clearSelection } from './select';
 import { openMoveMenu, openSelectionTags } from './selection-bar';
+import { openNewText, TEXT_ICON } from './text-editor';
 
 type GroupPlan = (text: string, contentStart: number, rows: readonly number[]) => PlannedGroupChange | null;
 
@@ -72,6 +73,11 @@ export function duplicateItems(view: PrinceListView, rows: readonly number[]): v
 	if (rows.length > 0) queueGroupAction(view, rows, planGroupDuplicate, (written) => `${countPhrase(written.copied, 0)} duplicated.`);
 }
 
+/** Copies the text that starts on `start` right below itself, with an Undo message. */
+export function duplicateText(view: PrinceListView, start: number): void {
+	queueGroupAction(view, [start], (text, contentStart, [at]) => (at === undefined ? null : planTextDuplicate(text, contentStart, at)), () => 'Text duplicated.');
+}
+
 /** Deletes the selected items and headings in one write, with an Undo message, and ends the selection. */
 export function deleteSelection(view: PrinceListView): void {
 	const rows = view.selection.lines();
@@ -95,6 +101,7 @@ const PARTS: Record<GroupEntry, string> = {
 	pickDate: 'date',
 	removeDate: 'date',
 	newItem: 'new',
+	newText: 'new',
 	newHeading: 'new',
 	duplicate: 'new',
 	delete: 'delete',
@@ -112,6 +119,7 @@ const ENTRY_LOOKS: Record<Exclude<GroupEntry, 'delete'>, { title: string; icon: 
 	pickDate: { title: 'Set date…', icon: 'calendar' },
 	removeDate: { title: 'Remove date', icon: 'calendar-x' },
 	newItem: { title: 'New item below', icon: 'list-plus' },
+	newText: { title: 'New text below', icon: TEXT_ICON },
 	newHeading: { title: 'New heading below', icon: 'heading' },
 	duplicate: { title: 'Duplicate', icon: 'copy' },
 };
@@ -136,6 +144,8 @@ function act(view: PrinceListView, entry: Exclude<GroupEntry, 'delete' | 'tag' |
 			return changeSelection(view, 'removeDate', lineEdit((line) => removeWhen(line).line));
 		case 'newItem':
 			return addBelowSelection(view, (places) => addItem(view, places.item));
+		case 'newText':
+			return addBelowSelection(view, (places) => openNewText(view, places.text));
 		case 'newHeading':
 			return addBelowSelection(view, (places) => addHeading(view, places.heading));
 		case 'duplicate':

@@ -3,15 +3,19 @@ import { isBlankAt } from './edit-lines';
 import { dominantEol, spliceLines, type Line } from './lines';
 import type { ListModel } from './parse';
 
+/**
+ * Reordered lines, and `moved[i]`, the line that line `i` went to, or null for an empty line dropped:
+ * from the end, or, for a text's delete or move, from around the text.
+ */
+export interface Reordered {
+	lines: Line[];
+	moved: (number | null)[];
+}
+
 // The lines in `order`, every one of them kept, with an empty line at each place where two lines that
-// weren't neighbors meet and a block no longer parses as it did. `moved[i]` is the line that line `i`
-// went to, or null for an empty line dropped from the end (spliceLines). Throws UnsafeEditError when
-// empty lines don't keep the blocks as they were.
-export function reorderChecked(
-	lines: readonly Line[],
-	model: ListModel,
-	order: readonly number[],
-): { lines: Line[]; moved: (number | null)[] } {
+// weren't neighbors meet and a block no longer parses as it did. An empty line is dropped from the end
+// only as spliceLines drops it. Throws UnsafeEditError when empty lines don't keep the blocks as they were.
+export function reorderChecked(lines: readonly Line[], model: ListModel, order: readonly number[]): Reordered {
 	const reordered = order.map((i) => lines[i] as Line);
 	const before = modelBlockKeys(lines, model).map((b) => b.key);
 	// A move keeps every line, so the boundaries it makes are where two non-blank lines that weren't
@@ -69,6 +73,16 @@ function newIndexes(order: readonly number[], blankAt: ReadonlySet<number>, coun
 		moved[was] = at + blanks < count ? at + blanks : null;
 	});
 	return moved;
+}
+
+/** `result` without its last `count` lines, empty lines a move left at the end, as spliceLines drops them. */
+export function dropEndLines(result: Reordered, count: number): Reordered {
+	if (count <= 0) return result;
+	const kept = result.lines.length - count;
+	return {
+		lines: spliceLines(result.lines, kept, count, []),
+		moved: result.moved.map((at) => (at === null || at >= kept ? null : at)),
+	};
 }
 
 export function range(start: number, end: number): number[] {

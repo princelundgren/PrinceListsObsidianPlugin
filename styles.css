@@ -96,9 +96,19 @@ textarea.princelists-title {
 	white-space: pre-wrap;
 }
 
+/* A text reads as part of the list: the normal color, starting where an item's title starts. */
+.princelists-text,
+.princelists-text-editor {
+	padding-block: var(--size-4-1);
+	padding-inline-start: calc(var(--checkbox-size) + var(--size-4-2));
+	color: var(--text-normal);
+	line-height: var(--line-height-normal);
+}
+
 /* A long URL wraps instead of widening the pane on mobile. */
 .princelists-list-note,
 .princelists-untouched,
+.princelists-text,
 .princelists-heading,
 .princelists-title-and-tags {
 	min-width: 0;
@@ -263,12 +273,14 @@ textarea.princelists-heading-field {
 	--tag-color-hover: var(--checklist-done-color);
 }
 
-/* A hold on a row or heading selects nothing and shows no callout, as in spike 2 (spec, "Touch on
-   mobile"). The open card is a row too, and its text stays selectable. A hold in the gaps between a
-   list block's rows selects nothing either: a lift that closes a title field moves the rows, so the
-   phone's own long press can land in a gap, and a selection there cancels the drag. */
+/* A hold on a row, heading or text selects nothing and shows no callout, as in spike 2 (spec, "Touch
+   on mobile"). The open card is a row too, and its text stays selectable, as a text's editor does in
+   the text's place. A hold in the gaps between a list block's rows selects nothing either: a lift that
+   closes a title field moves the rows, so the phone's own long press can land in a gap, and a
+   selection there cancels the drag. */
 .princelists-item:not(.princelists-card),
 .princelists-heading,
+.princelists-text,
 .princelists-block-rows {
 	-webkit-user-select: none;
 	user-select: none;
@@ -395,6 +407,11 @@ textarea.princelists-heading-field {
 	margin: 0;
 }
 
+/* So is a text, but only its own paragraph: an embedded note inside it keeps its spacing. */
+.princelists-text > p {
+	margin: 0;
+}
+
 .princelists-card-notes > :first-child {
 	margin-top: 0;
 }
@@ -443,10 +460,12 @@ textarea.princelists-heading-field {
 	cursor: text;
 }
 
-/* A table in rendered notes, drawn as in a note: Obsidian's own table rules apply only inside its
+/* A table in rendered notes or a text, drawn as in a note: Obsidian's own table rules apply only inside its
    views. One wider than the card scrolls inside it, as code does, so the list never scrolls sideways. */
 .princelists-card-notes table,
-.princelists-list-note table {
+.princelists-list-note table,
+.princelists-text table,
+.princelists-text-editor table {
 	display: block;
 	width: max-content;
 	max-width: 100%;
@@ -458,20 +477,28 @@ textarea.princelists-heading-field {
 .princelists-card-notes th,
 .princelists-card-notes td,
 .princelists-list-note th,
-.princelists-list-note td {
+.princelists-list-note td,
+.princelists-text th,
+.princelists-text td,
+.princelists-text-editor th,
+.princelists-text-editor td {
 	padding: var(--size-2-2) var(--size-4-2);
 	border: var(--table-border-width) solid var(--table-border-color);
 }
 
 .princelists-card-notes th,
-.princelists-list-note th {
+.princelists-list-note th,
+.princelists-text th,
+.princelists-text-editor th {
 	border: var(--table-header-border-width) solid var(--table-header-border-color);
 	font-weight: var(--table-header-weight);
 }
 
 /* Obsidian styles code only inside its own views, so the notes take its documented code variables. */
 .princelists-card-notes code,
-.princelists-list-note code {
+.princelists-list-note code,
+.princelists-text code,
+.princelists-text-editor code {
 	padding: var(--size-2-1) var(--size-4-1);
 	border-radius: var(--radius-s);
 	background: var(--code-background);
@@ -480,7 +507,9 @@ textarea.princelists-heading-field {
 }
 
 .princelists-card-notes pre,
-.princelists-list-note pre {
+.princelists-list-note pre,
+.princelists-text pre,
+.princelists-text-editor pre {
 	padding: var(--size-4-2) var(--size-4-3);
 	border-radius: var(--radius-s);
 	background: var(--code-background);
@@ -489,20 +518,24 @@ textarea.princelists-heading-field {
 }
 
 .princelists-card-notes pre code,
-.princelists-list-note pre code {
+.princelists-list-note pre code,
+.princelists-text pre code,
+.princelists-text-editor pre code {
 	padding: 0;
 }
 
 /* A notes editor reads as the text around it, as Obsidian's own small editors do: its font, Obsidian's
    caret, and no focus ring. A card's is at least two lines tall, empty or not, so it is easy to tap. */
 .princelists-card-notes .cm-scroller,
-.princelists-list-note .cm-scroller {
+.princelists-list-note .cm-scroller,
+.princelists-text-editor .cm-scroller {
 	font-family: inherit;
 	line-height: var(--line-height-normal);
 }
 
 .princelists-card-notes .cm-content,
-.princelists-list-note .cm-content {
+.princelists-list-note .cm-content,
+.princelists-text-editor .cm-content {
 	padding: 0;
 	caret-color: var(--caret-color);
 }
@@ -512,12 +545,14 @@ textarea.princelists-heading-field {
 }
 
 .princelists-card-notes .cm-line,
-.princelists-list-note .cm-line {
+.princelists-list-note .cm-line,
+.princelists-text-editor .cm-line {
 	padding: 0;
 }
 
 .princelists-card-notes .cm-focused,
-.princelists-list-note .cm-focused {
+.princelists-list-note .cm-focused,
+.princelists-text-editor .cm-focused {
 	outline: none;
 }
 
@@ -527,7 +562,8 @@ textarea.princelists-heading-field {
 }
 
 .princelists-card-notes .cm-placeholder,
-.princelists-list-note .cm-placeholder {
+.princelists-list-note .cm-placeholder,
+.princelists-text-editor .cm-placeholder {
 	color: var(--text-faint);
 }
 

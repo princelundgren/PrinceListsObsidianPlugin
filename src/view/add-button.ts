@@ -1,6 +1,6 @@
 import { Platform, setIcon, setTooltip } from 'obsidian';
 import { showsOn } from '../core/button-platforms';
-import { planItemInsert, type ItemPlace } from '../core/list-actions';
+import { itemPlaceAt, itemPlaceLine, planItemInsert, type ItemPlace } from '../core/list-actions';
 import { contentStartLine, isListText } from '../obsidian/marker';
 import { closeCard, focusCardTitle, isNewEmptyItem, openCard } from './card';
 import { expandFor } from './collapse';
@@ -71,8 +71,7 @@ export function addItem(view: PrinceListView, place: ItemPlace): void {
 	expandFor(view, place);
 	whileAdding(view, () => {
 		closeCard(view);
-		const anchor = place === 'first' ? null : 'after' in place ? place.after : place.firstUnder;
-		enqueueAt(view, anchor, async (pending) => {
+		enqueueAt(view, itemPlaceLine(place), async (pending) => {
 			const added = await writePlanned(view, (text) => {
 				const followed = followPlace(place, pending?.line ?? null);
 				return followed ? planItemInsert(text, contentStartLine(text), followed) : null;
@@ -97,11 +96,10 @@ export function whileAdding(view: PrinceListView, add: () => void): void {
 	});
 }
 
-// The place at its item's or heading's line as the view's edits have moved it, or null once it's gone.
+// The place at its row's line as the view's edits have moved it, or null once it's gone.
 export function followPlace(place: ItemPlace, line: number | null): ItemPlace | null {
 	if (place === 'first') return place;
-	if (line === null) return null;
-	return 'after' in place ? { after: line } : { firstUnder: line };
+	return line === null ? null : itemPlaceAt(place, line);
 }
 
 /**
