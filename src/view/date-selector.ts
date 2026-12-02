@@ -11,7 +11,7 @@ import type { PrinceListView } from './list-view';
 import { buildMonthGrid, focusMonthGrid, monthGridClick, monthGridKeyDown, showChosen, type MonthGrid } from './month-grid';
 
 const POPOVER_CLASS = 'princelists-date-popover';
-const SELECTOR_CLASS = 'princelists-date-selector';
+export const SELECTOR_CLASS = 'princelists-date-selector';
 const TODAY_CLASS = 'princelists-date-today';
 const TOMORROW_CLASS = 'princelists-date-tomorrow';
 const ADD_TIME_CLASS = 'princelists-add-time';
@@ -221,9 +221,7 @@ export function refreshDateSelector(view: PrinceListView): void {
 // the view's content and its mobile class.
 function buildSelector(view: PrinceListView, el: HTMLElement): DateControls {
 	el.toggleClass('princelists-is-mobile', Platform.isMobile);
-	const days = el.createDiv({ cls: 'princelists-date-days' });
-	const today = iconButton(days, TODAY_CLASS, 'calendar-check', 'Today');
-	const tomorrow = iconButton(days, TOMORROW_CLASS, 'calendar-plus', 'Tomorrow');
+	const { today, tomorrow } = buildDayChoices(el);
 	// refreshDateSelector then shows the line's date.
 	const grid = buildMonthGrid(el, {
 		chosen: null,
@@ -247,6 +245,15 @@ function buildSelector(view: PrinceListView, el: HTMLElement): DateControls {
 	setIcon(removeTime, 'x');
 	const clear = el.createEl('button', { cls: CLEAR_CLASS, text: 'Clear' });
 	return { today, tomorrow, grid, timeRow, addTime, time, removeTime, clear };
+}
+
+/** Adds the Today and Tomorrow row, each with its icon, that starts the date selector and the selection's Set date. */
+export function buildDayChoices(parent: HTMLElement): { today: HTMLElement; tomorrow: HTMLElement } {
+	const days = parent.createDiv({ cls: 'princelists-date-days' });
+	return {
+		today: iconButton(days, TODAY_CLASS, 'calendar-check', 'Today'),
+		tomorrow: iconButton(days, TOMORROW_CLASS, 'calendar-plus', 'Tomorrow'),
+	};
 }
 
 function iconButton(parent: HTMLElement, cls: string, icon: string, text: string): HTMLElement {

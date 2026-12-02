@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { ListEditing } from '../../src/core/editing';
 import { followLine } from '../../src/core/follow';
-import { countPhrase, groupState, headingChoices, planGroupDelete, planGroupLineEdit, planGroupTick } from '../../src/core/group-edits';
+import { commonWhen, countPhrase, groupState, headingChoices, planGroupDelete, planGroupLineEdit, planGroupTick } from '../../src/core/group-edits';
 import { EditHistory } from '../../src/core/history';
 import { tickLine } from '../../src/core/item-line';
 import { splitLines } from '../../src/core/lines';
@@ -199,5 +199,15 @@ describe('countPhrase', () => {
 		expect(countPhrase(4, 1)).toBe('4 items and 1 heading');
 		expect(countPhrase(1, 0)).toBe('1 item');
 		expect(countPhrase(0, 2)).toBe('2 headings');
+	});
+});
+
+describe('commonWhen', () => {
+	test('is the selected items\' shared When, headings left out', () => {
+		const text = '# Week\n- [ ] a ⏳ 2026-12-04\n- [ ] b ⏳ 2026-12-04\n- [ ] c ⏳ 2026-12-05\n- [ ] d\n';
+		expect(commonWhen(text, 0, [0, 1, 2])).toBe('2026-12-04');
+		expect(commonWhen(text, 0, [1, 3])).toBeNull();
+		expect(commonWhen(text, 0, [1, 4])).toBeNull();
+		expect(commonWhen(text, 0, [0])).toBeNull();
 	});
 });

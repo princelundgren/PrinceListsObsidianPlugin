@@ -1728,6 +1728,20 @@ button.princelists-date-clear {
 	align-self: stretch;
 }
 
+/* The selection's Set date, off a phone: as wide as the card's date selector, or on a tablet as wide
+   as seven 44 px days, rather than a dialog's own width. */
+.princelists-date-modal {
+	--dialog-width: fit-content;
+}
+
+.princelists-date-modal .princelists-date-selector {
+	width: 16em;
+}
+
+.princelists-date-modal .princelists-date-selector.princelists-is-mobile {
+	width: calc(7 * 44px);
+}
+
 /* Today and Tomorrow share their row's width, half each. */
 button.princelists-date-today,
 button.princelists-date-tomorrow {

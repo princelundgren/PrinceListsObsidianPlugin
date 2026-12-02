@@ -18,7 +18,6 @@ vi.mock('../../src/view/card-tools', () => ({
 	},
 }));
 vi.mock('../../src/view/date-selector', () => ({ openDateSelector: () => calls.push('open date selector') }));
-vi.mock('../../src/view/card-when', () => ({ whenClick: () => {}, WHEN_INPUT_CLASS: 'when' }));
 vi.mock('../../src/view/line-edit', () => ({
 	queueLineEdit: (_view: unknown, _line: number, change: (text: string) => string) => calls.push(change(TIMED)),
 	queueRemoveWhen: () => {},
