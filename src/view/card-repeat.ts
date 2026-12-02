@@ -114,7 +114,7 @@ export function isInRepeatPopover(view: PrinceListView, target: Node | null): bo
 }
 
 /**
- * Handles a click on the repeat button, Save or Remove repeat. Returns whether `target` was on one.
+ * Handles a click on the repeat button, Save or Clear. Returns whether `target` was on one.
  */
 export function repeatClick(view: PrinceListView, target: HTMLElement): boolean {
 	if (target.closest(`.${REPEAT_BUTTON_CLASS}`)) {

@@ -234,18 +234,18 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
   form and buttons, as the selection's Set date… opens one (selecting several rows, "The
   actions"). On a phone the popover hung below the buttons under the keyboard, and the scroll that
   would reach the rest closed it. The modal opens with no field focused, so the keyboard comes up
-  only for a field the user taps, and it closes on Save, Remove repeat, its close button, a tap
+  only for a field the user taps, and it closes on Save, Clear, its close button, a tap
   outside it or Back, which drop the draft as Escape does. Mobile is `Platform.isMobile`, a tablet
   included, as for the floating "+", and each label stands above its fields there. Desktop keeps
   the popover.
 - **The popover:** how often (Day, Week, Month, Year); every how many; from its date or from when
   it's ticked; for months, the same day or the last day; an end (Never, On a date, After so many
-  times); the next three dates, updated as it changes; and Remove repeat.
+  times); the next three dates, updated as it changes; and Clear, which removes the repeat.
 - **How the popover looks (owner, 2026-12-02):** as the date selector does: as wide, 16em and never
   wider than the card, spaced as it is, and with no title. Each label stands above its fields, in
   the small size of the date selector's "Time", and an end date takes a line of its own under Ends.
   Then the next dates, after a muted "Next" and joined by " · ", and the buttons one under the
-  other at full width, Remove repeat then Save. Remove repeat and the dropdowns turn a shade under
+  other at full width, Clear then Save. Clear and the dropdowns turn a shade under
   the pointer, as the date selector's Clear does, also on macOS. The owner chose this tidy form
   over a sentence ("Every [1] [day], counted from …"), which wraps unpredictably on a phone, and
   over presets with the form behind "Custom…", which would change this design and add code
@@ -259,14 +259,14 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
   they set, or on the line as it reads now when the view's own edit, such as the item coming back,
   changed that line. An outside change to the item's own line takes the card's item as it does
   for the card's fields: the popover closes at once with the notice, and the card with it while
-  focus is in the popover. Save and Remove repeat then write nothing.
+  focus is in the popover. Save and Clear then write nothing.
 - **Save never writes a line it then couldn't repeat.** A title `🔚` that is no end stays in the
   title as written, so a line that keeps one, or has a date that doesn't exist, isn't saved. The
   notice says so: "This item's 🔚 end can't be read, so the repeat isn't saved." or "This item has a
   date that doesn't exist, so the repeat isn't saved." That refusal, like a failed write, reopens
   the popover with the draft.
 - **A line whose rule or end the popover can't write** (`every weekday`, written with Tasks) shows
-  that rule read-only, with only Remove repeat, so a richer rule is never overwritten without the
+  that rule read-only, with only Clear, so a richer rule is never overwritten without the
   user removing it first.
 - **A done item given a repeat (call)** comes back as any ticked repeating item does: at the next
   redraw if its next date has passed, which clears the Save's Undo step with the rest of the
