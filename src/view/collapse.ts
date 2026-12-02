@@ -1,7 +1,7 @@
 import { setIcon } from 'obsidian';
 import { sectionHeadingOf } from '../core/collapsed';
 import type { TrackedLine } from '../core/editing';
-import type { ItemPlace } from '../core/list-actions';
+import { itemPlaceLine, type ItemPlace } from '../core/list-actions';
 import { addHiddenLabel } from './dom';
 import type { PrinceListView } from './list-view';
 
@@ -18,8 +18,8 @@ export function addCollapseArrow(headingEl: HTMLElement, collapsed: boolean): vo
 
 // The heading of the section an item added or moved to `place` lands in, or null before the first heading.
 export function landingHeadingFor(view: PrinceListView, place: ItemPlace): number | null {
-	if (place === 'first') return null;
-	return sectionHeadingOf(view.parse().model, 'after' in place ? place.after : place.firstUnder);
+	const line = itemPlaceLine(place);
+	return line === null ? null : sectionHeadingOf(view.parse().model, line);
 }
 
 // A new item lands in the place's section, so that section opens to show it.

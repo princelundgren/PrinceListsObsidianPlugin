@@ -393,3 +393,158 @@ describe('a visit to the notes', () => {
 		expect(() => state.saveNotes(stale)).toThrow('Lines 1 to 2 are not in the 1 lines of these notes');
 	});
 });
+
+describe('a visit to a text', () => {
+	const text = `${FRONTMATTER}- [ ] a\n\nSep\n\n- [ ] b\n`;
+
+	test('opens on the paragraph that starts on the line, and on nothing else', () => {
+		const state = editing(text);
+		expect(state.openText(4)).toBeNull();
+		expect(state.openText(5)).toBe('Sep');
+		expect(state.textRange()).toEqual({ start: 5, end: 6 });
+	});
+
+	test('an outside change that removes its paragraph ends it', () => {
+		const state = editing(text);
+		state.openText(5);
+		state.outsideChange(`${FRONTMATTER}- [ ] a\n\n- [ ] b\n`);
+		expect(state.textRange()).toBeNull();
+		expect(state.saveText({ from: 0, to: 1, lines: ['mine'] })).toEqual({ lost: true });
+	});
+
+	test("its saves are one step of the list's undo", () => {
+		const state = editing(text);
+		state.openText(5);
+		state.saveText({ from: 0, to: 1, lines: ['Se'] });
+		state.saveText({ from: 0, to: 1, lines: ['Sea'] });
+		state.closeText();
+		expect(state.text).toBe(`${FRONTMATTER}- [ ] a\n\nSea\n\n- [ ] b\n`);
+		expect(state.history.undo(state.text)?.next).toBe(text);
+	});
+
+	test('closing it empty deletes it with its empty lines, in the same step of the undo', () => {
+		const state = editing(text);
+		state.openText(5);
+		state.saveText({ from: 0, to: 1, lines: [''] });
+		expect(state.text).toBe(`${FRONTMATTER}- [ ] a\n\n\n- [ ] b\n`);
+		state.closeText();
+		expect(state.text).toBe(`${FRONTMATTER}- [ ] a\n- [ ] b\n`);
+		expect(state.textRange()).toBeNull();
+		expect(state.history.undo(state.text)?.next).toBe(text);
+	});
+
+	test.each([
+		[`${FRONTMATTER}- [ ] a\n\nSep\n`, `${FRONTMATTER}- [ ] a\n`],
+		[`${FRONTMATTER}- [ ] a\n\nSep`, `${FRONTMATTER}- [ ] a`],
+	])('a text emptied at the end of %j goes with the empty line above it', (before, after) => {
+		const state = editing(before);
+		state.openText(5);
+		state.saveText({ from: 0, to: 1, lines: [''] });
+		state.closeText();
+		expect(state.text).toBe(after);
+	});
+
+	// The warning shows while what was typed reads as anything but this one text.
+	test.each([
+		['Sea', true],
+		['', true],
+		['- [ ] c', false],
+		['# Sea', false],
+		['Sea\n\nMore', false],
+		['Sea ^id', true],
+		['^id', false],
+	])('a save of %j says whether it stays one text: %s', (typed, staysText) => {
+		const state = editing(text);
+		state.openText(5);
+		const saved = state.saveText({ from: 0, to: 1, lines: typed.split('\n') });
+		expect('edit' in saved && { start: saved.edit.start, staysText: saved.staysText }).toEqual({ start: 4, staysText });
+	});
+
+	test("opening a text ends a card's visit, and opening the card's notes ends the text's", () => {
+		const state = editing(`${FRONTMATTER}- [ ] a\n\tx\n\nSep\n\n- [ ] b\n`);
+		state.open(3);
+		state.openNotes('item');
+		state.openText(6);
+		expect(state.notesPieceRange()).toBeNull();
+		state.openNotes('item');
+		expect(state.textRange()).toBeNull();
+	});
+});
+
+describe('a new text', () => {
+	const text = `${FRONTMATTER}- [ ] a\n- [ ] b\n`;
+
+	test('writes nothing until something is typed, and closing it then writes nothing', () => {
+		const state = editing(text);
+		const at = state.openNewText({ afterItem: 3 });
+		expect(at?.line).toBeNull();
+		expect(state.newTextLine()).toBe(4);
+		expect(state.closeText()).toBeNull();
+		expect(state.text).toBe(text);
+		expect(state.newTextLine()).toBeNull();
+	});
+
+	test('its place follows lines the list inserts or the file gains above it', () => {
+		const state = editing(text);
+		state.openNewText({ afterItem: 4 });
+		state.applyOwn(`${FRONTMATTER}- [ ] top\n${text.slice(FRONTMATTER.length)}`, { start: 3, delta: 1, kind: 'insert' });
+		expect(state.newTextLine()).toBe(6);
+		state.outsideChange(`${FRONTMATTER}- [ ] new\n${state.text.slice(FRONTMATTER.length)}`);
+		expect(state.newTextLine()).toBe(7);
+	});
+
+	test('opens on nothing where the place holds no such row', () => {
+		expect(editing(text).openNewText({ afterText: 3 })).toBeNull();
+	});
+
+	test('its first save writes the text at the place, and the line it returned is the text\'s first', () => {
+		const state = editing(text);
+		const at = state.openNewText({ afterItem: 3 });
+		expect(saved(state.saveText({ from: 0, to: 1, lines: ['Frozen'] }))).toBe(true);
+		expect(state.text).toBe(`${FRONTMATTER}- [ ] a\n\nFrozen\n\n- [ ] b\n`);
+		expect(at?.line).toBe(5);
+		expect(state.textRange()).toEqual({ start: 5, end: 6 });
+		expect(state.newTextLine()).toBeNull();
+	});
+
+	test('later saves go on as a visit to it, in one step of the undo with the first', () => {
+		const state = editing(text);
+		state.openNewText({ afterItem: 3 });
+		state.saveText({ from: 0, to: 1, lines: ['F'] });
+		state.saveText({ from: 0, to: 1, lines: ['Fr'] });
+		state.closeText();
+		expect(state.text).toBe(`${FRONTMATTER}- [ ] a\n\nFr\n\n- [ ] b\n`);
+		expect(state.history.undo(state.text)?.next).toBe(text);
+	});
+
+	test('typing only spaces or empty lines writes nothing, with no notice', () => {
+		const state = editing(text);
+		state.openNewText({ afterItem: 3 });
+		expect(state.saveText({ from: 0, to: 1, lines: [' ', ''] })).toEqual({ refused: true, firstRefusal: false });
+		expect(state.text).toBe(text);
+		expect(state.newTextLine()).toBe(4);
+	});
+
+	test('its first save says whether it reads as one text, for the warning', () => {
+		const state = editing(text);
+		state.openNewText({ afterItem: 3 });
+		const typed = state.saveText({ from: 0, to: 1, lines: ['- [ ] c'] });
+		expect('edit' in typed && typed.staysText).toBe(false);
+	});
+
+	test('an outside change that takes its place away ends it', () => {
+		const state = editing(text);
+		state.openNewText({ afterItem: 3 });
+		state.outsideChange(`${FRONTMATTER}- [ ] b\n`);
+		expect(state.newTextLine()).toBeNull();
+		expect(state.saveText({ from: 0, to: 1, lines: ['mine'] })).toEqual({ lost: true });
+	});
+
+	test('opening a text ends it, writing nothing', () => {
+		const state = editing(`${FRONTMATTER}- [ ] a\n\nSep\n`);
+		state.openNewText({ afterItem: 3 });
+		state.openText(5);
+		expect(state.newTextLine()).toBeNull();
+		expect(state.textRange()).toEqual({ start: 5, end: 6 });
+	});
+});

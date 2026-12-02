@@ -292,11 +292,11 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   so it isn't sent again until its item changes **(call)**.
 - **Hosts:** the server the user entered, and the hosts it names for that account's calendars
   during discovery, such as iCloud's own calendar-home host. Every URL a check requests is
-  `https://`, including discovered ones. A discovered host outside the entered host's parent domain
-  (`icloud.com` for `caldav.icloud.com`; for a two-label host such as `example.com`, the host
-  itself) is shown at sign-in, and the user agrees to it before the
-  password goes there **(call)**. A `requestUrl` response doesn't say where a redirect led, so
-  risk 1 checks whether it follows redirects at all.
+  `https://`, including discovered ones. A discovered host other than the entered one is shown at
+  sign-in, and the user agrees to it before the password goes there **(call)**, even iCloud's own
+  calendar-home host: telling a shared suffix such as `co.uk` or `github.io` from one owner's domain
+  would need the Public Suffix List, which the plugin doesn't carry. A `requestUrl` response doesn't
+  say where a redirect led, so risk 1 checks whether it follows redirects at all.
 - **Text into iCalendar and XML** goes through ical.js and tsdav, which escape it, never by string
   building.
 
@@ -453,7 +453,7 @@ Each one gets a test in the plan.
 
 ## Privacy and security
 
-- **The network use this design agrees to (owner, 2026-12-01; as agreed in #321):** while the
+- **The network use this design agrees to (owner, 2026-12-01):** while the
   calendar is turned on, PrinceLists talks to the CalDAV server the user entered and the hosts it
   names for that account, and sends:
   - for each item that alerts (every open item with a date or a `⏰`, and a ticked repeating
@@ -465,7 +465,9 @@ Each one gets a test in the plan.
   Every request carries the user name and app password. At sign-in it lists the names of the
   account's calendars, to find its own. After that it reads,
   writes and deletes only in the calendar the user chose. That is all it sends, and it sends
-  nothing to any other server. The README discloses it, as Obsidian's developer policies require.
+  nothing to any other server. The README discloses it, as Obsidian's developer policies require,
+  and a comment on #321 records this agreement before any code that sends is built, as the step
+  one design's privacy rule asks.
 - **Docs the build changes:**
   - the README: its "Private" line, the network disclosure, that the alerts need a calendar
     account (the developer policies' "Disclosures"), and "turn the calendar off before turning
@@ -500,7 +502,7 @@ Each one gets a test in the plan.
 A duplicate alert, a missing alert for a reminder the vault holds, an alert for an item ticked on a
 device that reaches the calendar, the password in the vault, or any request while the calendar is
 off. Any of these is a failure even if the rest works, apart from the cases the edge cases accept:
-16, 17, 21, 25, 26, 27, 29 and 31, and the failures a notice reports: a rejected password (18), a
+5, 16, 17, 21, 25, 26, 27, 29 and 31, and the failures a notice reports: a rejected password (18), a
 deleted calendar (19) and a refused event (Requests).
 
 ## Risks to check before building

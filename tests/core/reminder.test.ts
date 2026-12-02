@@ -3,6 +3,7 @@ import { tickLine, untickLine } from '../../src/core/item-line';
 import { moveWhen, reminderLabel, reminderOf, reminderTimeOf, setReminder, setTime, timeFromInput, type Reminder } from '../../src/core/reminder';
 import { setStar, setTitleKeepingStar } from '../../src/core/star';
 import { addTag, removeTag } from '../../src/core/tag-edit';
+import { whenOf } from '../../src/core/when';
 
 describe('reminderOf', () => {
 	test.each<[string, Reminder]>([
@@ -13,7 +14,10 @@ describe('reminderOf', () => {
 		['- [x] Water 🔚 3x ✔ 2026-12-01 08:10 ⏰ 2026-12-02 09:00 🔁 every day ⏳ 2026-12-02', { day: '2026-12-02', time: '09:00' }],
 		['- [ ] a ⏰ 2026-12-04 09:00 ⏰ 2026-12-05 10:00', { day: '2026-12-04', time: '09:00' }],
 		['- [ ] a ^id ⏰ 2026-12-04 09:00', { day: '2026-12-04', time: '09:00' }],
+		['- [ ] a ⏳ 2026-12-04⏰ 2026-12-04 09:00', { day: '2026-12-04', time: '09:00' }],
 	])('reads %s', (line, reminder) => expect(reminderOf(line)).toEqual(reminder));
+
+	test('a glued reminder keeps the When before it from reading', () => expect(whenOf('- [ ] a ⏳ 2026-12-04⏰ 2026-12-04 09:00')).toBeNull());
 
 	test.each(['- [ ] a', '- [ ] a ⏰ 2026-02-30 09:00', '- [ ] a ⏰ 2026-12-04 25:99', '- [ ] a ⏰ 2026-12-04 9:00', '- [ ] a ⏰ 2026-02-30 09:00 ⏰ 2026-12-04 09:00', 'a ⏰ 2026-12-04'])(
 		'finds none in %s',

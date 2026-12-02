@@ -27,7 +27,7 @@ export interface PrinceListsSettings {
 	upcomingColor: ThemeColor;
 	/** The theme color of an item's star. */
 	starColor: ThemeColor;
-	/** The time Add time starts at, and the time shown for a reminder with only a date, as `HH:mm`. */
+	/** The time shown for a reminder with only a date, as `HH:mm`. */
 	defaultReminderTime: string;
 	/** Whether a list's header shows the "Open schedule" button. */
 	showScheduleButton: boolean;
@@ -165,7 +165,7 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Default reminder time',
-						desc: 'The time Add time starts at, and the time shown for a reminder with only a date.',
+						desc: 'The time shown for a reminder with only a date.',
 						control: { type: 'dropdown', key: 'defaultReminderTime', defaultValue: DEFAULT_SETTINGS.defaultReminderTime, options: Object.fromEntries(REMINDER_TIMES.map((time) => [time, formatTime(time, getLanguage())])) },
 					},
 				],
