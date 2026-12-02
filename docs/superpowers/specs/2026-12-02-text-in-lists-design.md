@@ -53,8 +53,8 @@ nothing is written in the background, and only documented Obsidian APIs are used
   is untouched content today. An item's own notes, indented under it, are not a text, nor is a line
   with no empty line above it that CommonMark adds to the item above, nor a paragraph indented 4
   spaces, which is code. CommonMark has no tables, so it reads a table as a paragraph; one with a
-  table's delimiter row, such as `| - |`, on any line after its first holds a table and stays
-  untouched, since a table may start right under a line of text.
+  table's delimiter row with a pipe, such as `| - |` or `--- | ---`, on any line after its first
+  holds a table and stays untouched, since a table may start right under a line of text.
 - **One paragraph (owner).** Two paragraphs with an empty line between are two texts, each moved on
   its own. The reason: Markdown can't tell a heading's text from a separator, so if a run of
   paragraphs were one text, deleting the items between a heading's text and a separator would fuse
