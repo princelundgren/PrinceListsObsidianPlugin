@@ -51,7 +51,8 @@ nothing is written in the background, and only documented Obsidian APIs are used
 - **Exactly a top-level `paragraph` in CommonMark's parse of the file** (`src/core/parse.ts`), which
   is untouched content today. An item's own notes, indented under it, are not a text, nor is a line
   with no empty line above it that CommonMark adds to the item above, nor a paragraph indented 4
-  spaces, which is code.
+  spaces, which is code. CommonMark has no tables, so it reads a table as a paragraph; one whose
+  second line is a table's delimiter row, such as `| - |`, is a table and stays untouched.
 - **One paragraph (owner).** Two paragraphs with an empty line between are two texts, each moved on
   its own. The reason: Markdown can't tell a heading's text from a separator, so if a run of
   paragraphs were one text, deleting the items between a heading's text and a separator would fuse
@@ -61,6 +62,11 @@ nothing is written in the background, and only documented Obsidian APIs are used
   today, and can't be edited or moved in the view. Comments and link definitions render as nothing,
   so there would be no row to grab, and moving an open fence or comment could swallow the items
   below it.
+- **Obsidian's own syntax in a paragraph (call):** a paragraph that is only a block ID (`^id`)
+  stays untouched, since it names the block above it and moving it would break links to that block.
+  A paragraph that is only an embed (`![[…]]`) is a text, drawn as Obsidian draws the embed.
+  Footnote definitions (`[^1]: …`) are link reference definitions to CommonMark, so they stay
+  untouched as above.
 - **Where one can be:** anywhere in a section after its heading, among its items or after the last
   one. In the part before the first heading, a paragraph above the first item is the list note
   (step one, "The list note"), never a text.
@@ -81,22 +87,27 @@ nothing is written in the background, and only documented Obsidian APIs are used
 
 ## Editing
 
-- **A click on a text** opens an editor in its place: the [notes editor](2026-10-29-notes-in-one-editor-design.md),
-  holding the paragraph's lines, with its format bar and checks. The caret goes to the end (call):
-  placing it where the click landed needs the click-to-caret lookup the notes design dropped.
+- **A click on a text** opens an editor in its place: the
+  [notes editor](2026-10-29-notes-in-one-editor-design.md), holding the paragraph's lines, with its
+  format bar and checks. The caret goes to the end (call): placing it where the click landed needs
+  the click-to-caret lookup the notes design dropped.
 - **One editor at a time (call).** Opening a text closes an open card and any other text's editor,
   as opening a card closes another card. Clicking elsewhere closes it.
 - **A link in a text** opens on click, as a link in an item's title does, and doesn't start editing.
 - **Saving** replaces only the paragraph's lines, through the same checks as the list note.
+- **No unclosed block (call).** The list note may leave a fence, `%%`, `$$` or HTML block open,
+  hiding the items below, with a warning (step one, "The list note"). A text may not: it sits among
+  items, so a save that leaves a block open is refused as any unsafe edit is, with the same notice.
 - **Typing that changes what it is (call):** an empty line in the middle makes two texts when it
   saves; a line typed as `- [ ] …` or `# …` becomes an item or a heading. The editor warns first, as
   the list note does (step one, "The list note").
-- **A text left empty** when its editor closes is deleted, with the empty line around it, as
-  deleting an item leaves no double empty line.
+- **A text left empty** when its editor closes is deleted, with the empty lines around it, as
+  deleting a text is (Dragging, "Empty lines"). While the editor is open, emptying it keeps those
+  empty lines, so what is typed next stays a text.
 - **An outside change while the editor is open** is handled as for the list note: the editor keeps
   the lines it holds, as its last save left them (step one, "The list note"), and closes if they're
-  gone (call). A save that turns the paragraph into two texts, an item or a heading leaves the editor open
-  on those lines; the rows redraw when it closes (call).
+  gone (call). A save that turns the paragraph into two texts, an item or a heading leaves the
+  editor open on those lines; the rows redraw when it closes (call).
 - **Undo:** inside the open editor, Cmd+Z is the editor's; outside it, the list's Undo takes back a
   visit to the text as one step, as for the list note (notes design, "Undo").
 
@@ -118,7 +129,8 @@ nothing is written in the background, and only documented Obsidian APIs are used
   same drop line. A press that doesn't move is a click.
 - **Where a text can drop:** anywhere an item can, in any section. The drop line doesn't offer the
   gap above the first item of the part before the first heading, since a paragraph there joins the
-  list note.
+  list note. Moving or deleting every item above a text there makes it the list note, as Markdown
+  reads it (call): the view shows it in the list note's place.
 - **An item lands on the side of a text it's dropped on (owner).** Today's drop skips untouched rows
   (`src/core/drop.ts`, `dropAbove`), and today's move keeps untouched blocks in their slots while
   items trade places (`src/core/edit-items.ts`, `reorderInSection`). So dragging D just under B in
@@ -158,13 +170,15 @@ text's editor stays shown while it's open, as the open card's item does.
 
 - **Find:** it matches the paragraph's Markdown, as Find matches an item's (call). The words it
   finds are colored in the drawn text, as in a title
-  ([find highlight](2026-11-27-find-highlight-design.md)).
+  ([find highlight](2026-11-27-find-highlight-design.md)): a match only in what doesn't show, such
+  as a link's target, shows the text with nothing colored.
 - **Show starred only:** hides every text, since a text has no star.
 - **Tags:** a text matches a lit tag written in it, or one it inherits from its heading or the list,
   as an item does ([inherited tags](2026-11-15-inherited-tags-design.md)). A tag written only in a
-  text shows in the list's tag strip, so it can be lit. **No tag** matches a text with no tag of its
-  own, as it does an item (call). A tag in a text never passes to items: a heading's tags are the
-  ones on its line (inherited tags, "Its own tags"), so a heading's text tags nothing.
+  text shows in the list's tag strip, so it can be lit. **No tag** matches a text that carries no
+  tag from anywhere, its own or inherited, as it does an item. A tag in a text never passes to
+  items: a heading's tags are the ones on its line (inherited tags, "Its own tags"), so a heading's
+  text tags nothing.
 
 The accepted cost **(owner)**: under Find or Show starred only, separators and a heading's text
 mostly hide, while you look at a subset.
@@ -174,7 +188,8 @@ mostly hide, while you look at a subset.
 1. **A text splits its section into groups for moving (chosen, owner).** Sections stay as they are
    for tags, collapse and dragging a heading. For moving an item, the texts in a section split it
    into groups: within a group, items trade slots with today's code; to another group, the item
-   moves as it moves to another section today, with that code's empty-line handling. Moving a text
+   moves as it moves to another section today, with that code's empty-line handling, except that
+   the item's empty line never moves to the end of its own section (call). Moving a text
    is new: lift the paragraph out and put it at the drop line. A list with no texts moves exactly as
    today, and the new risk sits only where texts are.
 2. **Every move by line position.** One model: items, texts and gaps are runs of lines that go
