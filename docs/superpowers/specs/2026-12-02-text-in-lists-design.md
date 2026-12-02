@@ -1,7 +1,7 @@
 ---
 status: live
 verified: 2026-12-02
-governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/reorder.ts, src/core/text-actions.ts, src/core/text-lines.ts, src/core/notes-visit.ts, src/core/editing.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/drag-mouse.ts, src/view/drag-touch.ts, src/view/list-find.ts, src/view/text-editor.ts, src/view/notes-source.ts, src/view/notes-editor.ts, src/view/events.ts, src/view/redraw.ts, src/view/menus.ts, src/view/section-menus.ts, src/view/selection-menu.ts, src/view/delete.ts, styles.css]
+governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/reorder.ts, src/core/text-actions.ts, src/core/text-lines.ts, src/core/notes-visit.ts, src/core/editing.ts, src/core/line-following.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/drag-mouse.ts, src/view/drag-touch.ts, src/view/list-find.ts, src/view/text-editor.ts, src/view/notes-source.ts, src/view/notes-editor.ts, src/view/events.ts, src/view/redraw.ts, src/view/menus.ts, src/view/section-menus.ts, src/view/selection-menu.ts, src/view/delete.ts, styles.css]
 ---
 
 # PrinceLists for Obsidian: text between items
