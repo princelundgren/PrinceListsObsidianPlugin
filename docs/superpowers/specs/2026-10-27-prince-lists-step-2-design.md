@@ -792,12 +792,12 @@ the plugin as it was before the page existed, except the Add button's, below, an
 
 #### Reminders
 
-- **Default reminder time (owner, 2026-12-01):** "The time shown for a reminder with only a date." A
-  `dropdown` control with a value per hour, `00:00` to `23:00`, each shown as `getLanguage()`'s
-  clock writes it, saved as `HH:mm` in `defaultReminderTime`, `09:00` by default. A stored value
-  that is none of them is read as the default, as the delay's is. A change redraws the rows and the
-  Schedule through the look's `Events` object, and again when Sync brings one. It writes nothing to
-  any list.
+- **Default reminder time (owner, 2026-12-01):** "The time Add time starts at, and the time shown
+  for a reminder with only a date." A `dropdown` control with a value per hour, `00:00` to `23:00`,
+  each shown as `getLanguage()`'s clock writes it, saved as `HH:mm` in `defaultReminderTime`,
+  `09:00` by default. A stored value that is none of them is read as the default, as the delay's is.
+  A change redraws the rows and the Schedule through the look's `Events` object, and again when Sync
+  brings one. It writes nothing to any list.
 
 #### Appearance
 
