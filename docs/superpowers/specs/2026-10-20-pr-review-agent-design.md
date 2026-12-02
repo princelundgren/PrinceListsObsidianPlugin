@@ -1,7 +1,7 @@
 ---
 status: building
 verified: 2026-12-02
-governs: [.github/workflows/claude-code-review.yml]
+governs: [.github/workflows/claude-code-review.yml, .github/workflows/gemini-code-review.yml]
 ---
 
 # PrinceLists: the pull request review agent
