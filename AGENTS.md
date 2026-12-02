@@ -9,9 +9,8 @@ this project.
 
 - **An Obsidian community plugin** that shows plain Markdown notes as todo lists. It's written in
   TypeScript and bundled to `main.js`, which Obsidian loads.
-- **Targets:** Obsidian on desktop and mobile: macOS, Windows, Linux, iOS, iPadOS and Android.
-  `isDesktopOnly` is `false`. Hands-on checks have run on macOS, an iPhone (step one), an
-  Android emulator (step two) and Windows so far.
+- **Targets:** Obsidian on desktops (macOS, Windows, Linux), tablets (iPadOS, Android) and phones
+  (iOS, Android). `isDesktopOnly` is `false`.
 - **Release artifacts:** `main.js`, `manifest.json` and `styles.css`.
 - **Read before working:**
   - [The design](docs/superpowers/specs/2026-10-20-prince-lists-design.md) says what the plugin does
@@ -82,6 +81,14 @@ this project.
   Obsidian's renderer, as in any note; that is decided and disclosed in the README (the design's
   privacy rule).
 - **It must work on mobile:** no Node.js or Electron APIs in `src/`.
+- **Every device, in design and in testing.** Each target above is a device a user has.
+  - A design says how its change looks and works on a desktop, a tablet and a phone: where it
+    opens, its touch targets, the keyboard, the on-screen keyboard and screen readers. A design
+    that leaves a device out says why.
+  - Check a change a user can see or use by hand on as many targets as you can reach, each OS and
+    each of desktop, tablet and phone; a simulator or emulator counts. The pull request names the
+    ones checked and the ones left, and the maintainer checks the rest before it merges. A change
+    with nothing to see or use, such as docs, tests or CI, needs no device check.
 - **Styling:** use only Obsidian's CSS variables and its built-in icons (`setIcon`, Lucide). Never
   hard-code colors. No `:has()`: the directory's review warns it's slow. Mark the element with a
   class instead (#164, #302). A test checks.
