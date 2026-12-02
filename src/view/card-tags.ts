@@ -1,7 +1,6 @@
 import { setIcon } from 'obsidian';
-import { carriedTags, inheritedFor } from '../core/inherited-tags';
-import { itemTags } from '../core/item-tags';
 import { addTag, removeTag } from '../core/tag-edit';
+import { cardTagsToLeaveOut } from './card-tag-choices';
 import { CARD_TOOLS_CLASS } from './card-tools';
 import { queueLineEdit } from './line-edit';
 import type { PrinceListView } from './list-view';
@@ -73,11 +72,7 @@ export function openTagField(view: PrinceListView): void {
 // The open card's item when asked, which may have moved since the field opened.
 function cardTagTarget(view: PrinceListView): TagTarget {
 	return {
-		tagsToLeaveOut: () => {
-			if (view.selected === null) return [];
-			const { lines, model, inherited } = view.parse();
-			return carriedTags(itemTags(lines[view.selected]?.text ?? '').tags, inheritedFor(model, inherited, view.selected));
-		},
+		tagsToLeaveOut: () => cardTagsToLeaveOut(view),
 		choose: (tag) => {
 			if (view.selected !== null) queueLineEdit(view, view.selected, (text) => addTag(text, tag));
 			escapeTagField(view);
