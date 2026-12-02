@@ -255,9 +255,9 @@ every tagged part of a list is done, such as what is left to buy.
     roles (checked in 1.15), and the plugin doesn't add any to Obsidian's elements, so a screen
     reader isn't told what's suggested; Enter adds the highlighted one, the first unless the arrows
     move it.
-- **On a phone or tablet the tag button opens a full-screen sheet, not the field (owner,
-  2026-12-02),** an Obsidian `Modal`, as the repeat form is on mobile (below) and the selection's
-  Set date is on phones. This replaces the field there only; desktop keeps it. On an iPhone the
+- **On a phone or tablet the tag button opens a sheet, not the field (owner, 2026-12-02),** an
+  Obsidian `Modal`, as the repeat form is on mobile (below) and the selection's Set date is on
+  phones. Obsidian draws a modal full screen on a phone. This replaces the field there only; desktop keeps it. On an iPhone the
   keyboard took the bottom half, the field sat half-width above the buttons, and Obsidian's
   suggestions had no room.
   - **What it shows (owner, 2026-12-02):** the item's tags, each with its ×, then a Tags field, the
@@ -266,7 +266,7 @@ every tagged part of a list is done, such as what is left to buy.
     field's set: this list's, less the item's own and those it inherits. It shows no Obsidian
     suggestion dropdown.
   - **It stays open after a pick (owner, 2026-12-02),** so several tags go on in a row. It closes
-    with the modal's ×, a swipe down or Back. Each add or remove is its own write and its own Undo,
+    as Obsidian's modals close: its ×, Back, and a swipe down on a phone. Each add or remove is its own write and its own Undo,
     and the sheet draws again from the line after each.
   - **No field takes focus as it opens (call),** as the repeat modal's: the keyboard would cover
     the list of tags at once. A tap in the field raises it.
@@ -382,14 +382,14 @@ Each in the pull request that makes it untrue:
 8. **The title field's width and height:** an empty, a short and a wrapping title, typing that
    wraps or unwraps it, a done item, and a narrow pane, with the field's height still fitting its
    text.
-9. **The tag field in its button's place:** with no chips and with chips that leave it no room
-   beside the buttons, in a narrow pane, the field opens where the button was, and the star,
-   repeat, day and ⋯ stay together at the row's end, beside it or on the line under it;
-   Obsidian's suggestions open against the field. Checked on macOS.
-10. **The tag sheet on a phone and a tablet:** it opens full screen with the keyboard down, a tap in
-    the field raises the keyboard without hiding the tags to tap, a tapped tag goes on and leaves
-    the sheet open, and its × and swipe down close it, from the card's button and from a row's
-    Tag…. Checked on an iPhone and on Android.
+9. **The tag field in its button's place:** with no chips, with chips that fit beside the buttons
+   and with chips that don't, in a narrow pane, the field opens after the chips where the button
+   was. Where they don't fit beside the buttons, the chips and the field move together to the line
+   above, from its start, and the star, repeat, day and ⋯ keep the last line; Obsidian's
+   suggestions open against the field. Checked on macOS.
+10. **The tag sheet on a phone and a tablet:** it opens with the keyboard down, full screen on a
+    phone, a tap in the field raises the keyboard without hiding the tags to tap, a tapped tag goes
+    on and leaves the sheet open, and its × closes it, as does a swipe down on a phone.
 
 ## Order (call)
 
@@ -399,7 +399,7 @@ Each in the pull request that makes it untrue:
 3. The strip, filtering and the clear button in a list, with the setting.
 4. The card's tag button, chips and type-ahead.
 5. The Schedule's strip.
-6. The card's tag popover (#340).
+6. The card's tag popover (#340), replaced by 8.
 7. The card's tags after the title (#340).
 8. The card's tag field in its button's place.
 9. The card's tag sheet on a phone or tablet.
