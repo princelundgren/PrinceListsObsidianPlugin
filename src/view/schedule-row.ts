@@ -5,7 +5,7 @@ import { listFolder, type ListGroup, type ScheduledItem } from '../core/schedule
 import { addHiddenLabel } from './dom';
 import { renderInline, type MarkdownHost } from './notes';
 import { addTickZone, CHECKBOX_CLASS, ITEM_CLASS, ITEM_TITLE_CLASS, TITLE_AND_TAGS_CLASS } from './render-list';
-import { addRepeat, addStar, addTags, addWhen } from './row-marks';
+import { addReminder, addRepeat, addStar, addTags, addWhen } from './row-marks';
 
 export const LIST_HEADING_CLASS = 'princelists-schedule-list-heading';
 /** A list's name in its subheading, while the Schedule groups by list. */
@@ -32,6 +32,7 @@ export function buildScheduleRow(host: MarkdownHost, item: ScheduledItem, today:
 	if (item.starred) addStar(titleLine);
 	addWhen(titleLine, item.day, today, item.done, overdue);
 	if (item.repeats) addRepeat(titleLine);
+	if (item.reminder !== null) addReminder(titleLine, item.reminder, item.day, today, overdue.defaultReminderTime);
 	if (showsList) addListName(text, item.listName, listFolder(item.listPath));
 	return { rowEl, block };
 }

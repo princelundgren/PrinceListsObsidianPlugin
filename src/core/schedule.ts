@@ -4,6 +4,7 @@ import { getItemNotes } from './edit-items';
 import { carriedTags, inheritedFor } from './inherited-tags';
 import { splitLines } from './lines';
 import { parseList } from './parse';
+import { reminderText, timeOf, type Reminder } from './reminder';
 import { backDay } from './repeat-line';
 import { meetsLitTags, stripTags, type LitTags } from './tags';
 import { daysFrom } from './when';
@@ -24,6 +25,8 @@ export interface ScheduledItem {
 	carried: string[];
 	/** The item has a `🔁` field: open, or, once `unarchived` reads it, done and coming back. */
 	repeats: boolean;
+	/** The item's `⏰` field. */
+	reminder: Reminder | null;
 	done: boolean;
 	day: string;
 	/** The item's place in its list. */
@@ -47,8 +50,8 @@ export function datedItems(text: string, contentStart: number, list: { path: str
 		const line = lines[titleLine]?.text ?? '';
 		const row = timelessItemRow(line, titleLine);
 		if (row.when === null) return;
-		const { title, starred, done, when: day, tags, tailTags, repeats } = row;
-		scheduled.push({ listPath: list.path, listName: list.name, titleLine, line, title, starred, tags, carried: carriedTags(tags, inheritedFor(model, inherited, titleLine)), tailTags, repeats, done, day, order, notes: getItemNotes(lines, item) });
+		const { title, starred, done, when: day, tags, tailTags, repeats, reminder } = row;
+		scheduled.push({ listPath: list.path, listName: list.name, titleLine, line, title, starred, tags, carried: carriedTags(tags, inheritedFor(model, inherited, titleLine)), tailTags, repeats, reminder, done, day, order, notes: getItemNotes(lines, item) });
 	});
 	return scheduled;
 }
@@ -60,9 +63,9 @@ export function unarchived(items: readonly ScheduledItem[], now: Date, archiveDe
 		.map((item) => (item.done ? { ...item, repeats: backDay(item.line, now) !== null } : item));
 }
 
-/** Whether `find` finds the item: every word somewhere in its title, notes and list's name, or its day as exact text. */
+/** Whether `find` finds the item: every word somewhere in its title, notes and list's name, or its day or reminder as exact text. */
 export function matchesSchedule(item: ScheduledItem, find: Find): boolean {
-	return find.matches([item.title, item.notes, item.listName].join('\n')) || whenMatches(item.day, find);
+	return find.matches([item.title, item.notes, item.listName].join('\n')) || whenMatches(item.day, find) || whenMatches(item.reminder && reminderText(item.reminder), find);
 }
 
 // Today takes everything overdue too.
@@ -73,11 +76,19 @@ export function scheduleGroup(day: string, today: string): ScheduleGroup {
 	return days <= 7 ? 'week' : 'later';
 }
 
-const inScheduleOrder = (items: readonly ScheduledItem[]) =>
-	[...items].sort((a, b) => a.day.localeCompare(b.day) || a.listName.localeCompare(b.listName) || a.order - b.order);
+// Within a day, the items whose reminder is on that day come first, by time; the rest follow in list order.
+const inScheduleOrder = (items: readonly ScheduledItem[], defaultTime: string) => {
+	const timeOnDay = ({ reminder, day }: ScheduledItem) => (reminder?.day === day ? timeOf(reminder, defaultTime) : null);
+	return [...items].sort((a, b) => {
+		const [timeA, timeB] = [timeOnDay(a), timeOnDay(b)];
+		const byTime = timeA === null ? (timeB === null ? 0 : 1) : timeB === null ? -1 : timeA.localeCompare(timeB);
+		return a.day.localeCompare(b.day) || byTime || a.listName.localeCompare(b.listName) || a.order - b.order;
+	});
+};
 
-export function groupSchedule(items: readonly ScheduledItem[], today: string): { group: ScheduleGroup; items: ScheduledItem[] }[] {
-	const sorted = inScheduleOrder(items);
+/** `items` as the Schedule's groups, each in order; `defaultTime` places a date-only reminder. */
+export function groupSchedule(items: readonly ScheduledItem[], today: string, defaultTime: string): { group: ScheduleGroup; items: ScheduledItem[] }[] {
+	const sorted = inScheduleOrder(items, defaultTime);
 	return GROUP_ORDER.map((group) => ({ group, items: sorted.filter((item) => scheduleGroup(item.day, today) === group) })).filter(
 		({ items }) => items.length > 0,
 	);
@@ -144,12 +155,13 @@ export function scheduleFindsNothing(items: readonly ScheduledItem[], groups: re
  * collapsed group has no items under it, unless a query, "Show starred only", a lit tag or No tag
  * filters the Schedule.
  */
-export function shownSchedule(items: readonly ScheduledItem[], today: string, filter: ScheduleFilter, collapsed: ReadonlySet<ScheduleGroup>): ShownGroup[] {
+export function shownSchedule(items: readonly ScheduledItem[], today: string, filter: ScheduleFilter, collapsed: ReadonlySet<ScheduleGroup>, defaultTime: string): ShownGroup[] {
 	const { find, starredOnly, lit } = filter;
 	const filtering = isFiltered(filter);
 	return groupSchedule(
 		items.filter((item) => (!starredOnly || item.starred) && meetsLitTags(item.carried, lit) && (find === null || matchesSchedule(item, find))),
 		today,
+		defaultTime,
 	).map(({ group, items: matches }) => {
 		const isCollapsed = collapsed.has(group);
 		return { group, collapsed: isCollapsed, items: isCollapsed && !filtering ? [] : matches };
@@ -157,6 +169,6 @@ export function shownSchedule(items: readonly ScheduledItem[], today: string, fi
 }
 
 /** The tags the strip offers for the Schedule: those of `items` in the Schedule's order, and the lit ones. */
-export function scheduleStripTags(items: readonly ScheduledItem[], lit: readonly string[]): string[] {
-	return stripTags(inScheduleOrder(items).map((item) => item.carried), lit);
+export function scheduleStripTags(items: readonly ScheduledItem[], lit: readonly string[], defaultTime: string): string[] {
+	return stripTags(inScheduleOrder(items, defaultTime).map((item) => item.carried), lit);
 }

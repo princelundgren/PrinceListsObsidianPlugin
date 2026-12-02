@@ -10,6 +10,7 @@ vi.mock('../../src/view/card', () => ({ CARD_TITLE_CLASS: 'princelists-card-titl
 vi.mock('../../src/view/card-repeat', () => ({ isInRepeatPopover: () => false }));
 vi.mock('../../src/view/card-tags', () => ({}));
 vi.mock('../../src/view/card-when', () => ({ WHEN_INPUT_CLASS: 'princelists-when-input' }));
+vi.mock('../../src/view/date-selector', () => ({ isInDateSelector: () => false }));
 vi.mock('../../src/view/fields', () => ({ TITLE_CLASS: 'princelists-title' }));
 vi.mock('../../src/view/filter', () => ({}));
 vi.mock('../../src/view/field-undo', () => ({}));

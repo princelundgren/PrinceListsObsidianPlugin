@@ -1,7 +1,7 @@
 import { type EventRef, Events } from 'obsidian';
 import type { OverdueStyle } from '../core/overdue';
 
-/** How the settings show a row's day and star, which the views read on each redraw, and tells them when it changes. */
+/** How the settings show a row's day, reminder and star, which the views read on each redraw, and tells them when it changes. */
 export class OverdueLook extends Events {
 	constructor(private readonly read: () => OverdueStyle) {
 		super();
