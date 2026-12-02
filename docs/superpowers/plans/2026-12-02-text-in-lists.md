@@ -95,9 +95,9 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
 
 - [ ] **Step 3: Implement in `parseList`:** a block of type `paragraph` after `firstHeadingOrItem`,
   whose line above is blank or is `covered`'s end, goes to `texts`, unless a line after its first is
-  a table's delimiter row (cells of `-` with optional `:`, between pipes), it is one line of only
-  `^` and a block ID (letters, digits and dashes), or it opens and closes with `%%` or `$$`. Otherwise as today. CommonMark reads a table as
-  a paragraph (checked 2026-12-02).
+  a table's delimiter row (cells of `-` with optional `:`, with a pipe), it is one line of only `^`
+  and a block ID (letters, digits and dashes), or it is one `%% … %%` or `$$ … $$` region on one
+  line. Otherwise as today. CommonMark reads a table as a paragraph (checked 2026-12-02).
 
 - [ ] **Step 4: Write the failing display tests** in `tests/core/display.test.ts`, on
   `'## H #shop\nIntro\n\n- [ ] a\n\nSep #frozen\n\n- [ ] b ⭐\n'` (the star as the star module writes it):
