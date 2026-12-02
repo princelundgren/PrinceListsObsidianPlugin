@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { UnsafeEditError } from '../../src/core/edit-check';
+import { planTextDuplicate } from '../../src/core/duplicate';
 import { followLine } from '../../src/core/follow';
 import { splitLines } from '../../src/core/lines';
-import { planTextDelete, planTextInsert, planTextMove, type TextPlace } from '../../src/core/text-actions';
+import { parseList, type Section } from '../../src/core/parse';
+import { planTextDelete, planTextInsert, planTextMove, textEndOfSection, type TextPlace } from '../../src/core/text-actions';
 import { contentStartOf, crlf } from './edit-helpers';
 
 const start = (text: string) => contentStartOf(splitLines(text));
@@ -121,5 +123,54 @@ describe('planTextMove', () => {
 	});
 	test('directly above a thematic break, with an empty line between, so the text never becomes a setext heading', () => {
 		expect(move('- [ ] a\n\nSep\n\n- [ ] b\n---\n', 2, { afterItem: 4 })?.next).toBe('- [ ] a\n- [ ] b\n\nSep\n\n---\n');
+	});
+});
+
+describe('textEndOfSection', () => {
+	const endOf = (text: string, section = 0) => {
+		const model = parseList(splitLines(text), start(text));
+		return textEndOfSection(model, model.sections[section] as Section);
+	};
+	test("after the section's last row, an item or a text", () => {
+		expect(endOf('- [ ] a\n- [ ] b\n')).toEqual({ afterItem: 1 });
+		expect(endOf('- [ ] a\n\nT\n')).toEqual({ afterText: 2 });
+		expect(endOf('- [ ] a\n\nT\n\n- [ ] b\n')).toEqual({ afterItem: 4 });
+		expect(endOf('## H\n- [ ] a\n\nT\n## K\n', 1)).toEqual({ afterText: 3 });
+	});
+	test('under the heading of a section with no rows', () => {
+		expect(endOf('- [ ] a\n## H\n## K\n', 1)).toEqual({ underHeading: 1 });
+	});
+	test('null for the part before the first heading with no items, where a paragraph is the list note', () => {
+		expect(endOf('Note\n\n## H\n- [ ] a\n')).toBeNull();
+		expect(endOf('')).toBeNull();
+	});
+});
+
+describe('planTextDuplicate', () => {
+	const dup = (text: string, at: number) => planTextDuplicate(text, start(text), at);
+	test('copies the text right below itself, and every line below follows', () => {
+		const plan = dup('- [ ] a\n\nT\n\n- [ ] b\n', 2);
+		expect(plan?.next).toBe('- [ ] a\n\nT\n\nT\n\n- [ ] b\n');
+		expect(plan?.copied).toBe(1);
+		expect(plan && followLine(2, plan.edit)).toBe(2);
+		expect(plan && followLine(4, plan.edit)).toBe(6);
+	});
+	test('copies every line of a text over several lines', () => {
+		expect(dup('- [ ] a\n\nT1\nT2\n', 2)?.next).toBe('- [ ] a\n\nT1\nT2\n\nT1\nT2\n');
+	});
+	test('the copy loses its block id, which names one block', () => {
+		expect(dup('- [ ] a\n\nT ^abc\n', 2)?.next).toBe('- [ ] a\n\nT ^abc\n\nT\n');
+	});
+	test('the copy loses a block id on a line of its own', () => {
+		expect(dup('- [ ] a\n\nT1\nT2\n^abc\n', 2)?.next).toBe('- [ ] a\n\nT1\nT2\n^abc\n\nT1\nT2\n');
+	});
+	test('at the end of a file without a final newline, the copy ends the file the same way', () => {
+		expect(dup('- [ ] a\n\nT', 2)?.next).toBe('- [ ] a\n\nT\n\nT');
+	});
+	test("keeps the file's line endings", () => {
+		expect(dup(crlf('- [ ] a\n\nT\n'), 2)?.next).toBe(crlf('- [ ] a\n\nT\n\nT\n'));
+	});
+	test('null when no text starts on the line', () => {
+		expect(dup('- [ ] a\n\nT\n', 0)).toBeNull();
 	});
 });

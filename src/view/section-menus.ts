@@ -4,6 +4,7 @@ import { collapseChoices } from '../core/collapsed';
 import type { TrackedLine } from '../core/editing';
 import { endOfSection, itemPlaceLine, sectionLastLine } from '../core/list-actions';
 import type { ListModel, Section } from '../core/parse';
+import { placeAnchor, placeOn, textEndOfSection } from '../core/text-actions';
 import { contentStartLine } from '../obsidian/marker';
 import { openSchedule } from '../obsidian/open-schedule';
 import { editInMarkdown } from '../obsidian/switch';
@@ -71,8 +72,8 @@ export function headingMenu(view: PrinceListView, model: ListModel, section: Sec
 	);
 }
 
-// The list's own actions, from a right-click on its background on desktop. New item and New heading
-// go at the end of the section clicked in (spec, "Right-click menus").
+// The list's own actions, from a right-click on its background on desktop. New item, New text and New
+// heading go at the end of the section clicked in (spec, "Right-click menus").
 export function listMenu(view: PrinceListView, model: ListModel, section: Section, menu: Menu): void {
 	const itemPlace = endOfSection(section);
 	const itemLine = itemPlaceLine(itemPlace);
@@ -88,6 +89,16 @@ export function listMenu(view: PrinceListView, model: ListModel, section: Sectio
 				if (place) addItem(view, place);
 			})),
 	);
+	const textPlace = textEndOfSection(model, section);
+	if (textPlace) {
+		const textAnchor = trackWhileShown(view, placeAnchor(textPlace), menu);
+		menu.addItem((entry) =>
+			entry
+				.setTitle('New text')
+				.setIcon(TEXT_ICON)
+				.onClick(atLine(textAnchor, (line) => openNewText(view, placeOn(textPlace, line)))),
+		);
+	}
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New heading')

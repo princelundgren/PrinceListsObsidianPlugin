@@ -1,7 +1,7 @@
 import { blockKey, blockKeys, modelBlockKeys, replaceRun, sameBlocks } from './edit-check';
 import { gapEnd, hasLineBreak, isBlankAt } from './edit-lines';
 import { dominantEol, spliceLines, type Line } from './lines';
-import type { ItemBlock, ListModel, Section } from './parse';
+import type { ItemBlock, ListModel, Section, TextBlock } from './parse';
 
 // An ATX heading's opening: up to 3 spaces of indent and the # run, then a space, a tab or the end.
 const ATX_OPENING = /^ {0,3}#{1,6}(?=[ \t]|$)/;
@@ -9,11 +9,11 @@ const ATX_OPENING = /^ {0,3}#{1,6}(?=[ \t]|$)/;
 export function insertHeading(
 	lines: readonly Line[],
 	model: ListModel,
-	at: { afterItem: ItemBlock } | { afterSection: Section },
+	at: { afterItem: ItemBlock } | { afterSection: Section } | { afterText: TextBlock },
 	text: string,
 ): { lines: Line[]; headingLine: number } {
 	if (hasLineBreak(text)) throw new Error('A heading must be a single line');
-	const headingLine = 'afterItem' in at ? at.afterItem.endLine : at.afterSection.endLine;
+	const headingLine = 'afterItem' in at ? at.afterItem.endLine : 'afterSection' in at ? at.afterSection.endLine : at.afterText.end;
 	const line = { text: text === '' ? '##' : `## ${text}`, eol: dominantEol(lines) };
 	const added = [blockKey('heading', [line.text])];
 	return { lines: replaceRun(lines, model, headingLine, headingLine, [line], { added }), headingLine };

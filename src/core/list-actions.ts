@@ -30,9 +30,9 @@ export function itemPlaceAt(place: ItemPlace, line: number): ItemPlace {
 
 /**
  * Where a new heading goes: after the item whose title is on a line, after the section whose heading is
- * on a line, or after the part before the first heading.
+ * on a line, after the text that starts on a line, or after the part before the first heading.
  */
-export type HeadingPlace = { afterItem: number } | { afterSection: number } | 'top';
+export type HeadingPlace = { afterItem: number } | { afterSection: number } | { afterText: number } | 'top';
 
 export interface PlannedInsert {
 	next: string;
@@ -84,6 +84,10 @@ export function planHeadingInsert(text: string, contentStart: number, place: Hea
 		const item = itemAt(model, place.afterItem);
 		if (!item) return null;
 		at = { afterItem: item };
+	} else if ('afterText' in place) {
+		const block = textBlockAt(model, place.afterText);
+		if (!block) return null;
+		at = { afterText: block };
 	} else {
 		const section = sectionAt(model, place.afterSection);
 		if (!section) return null;
