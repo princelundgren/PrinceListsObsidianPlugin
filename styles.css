@@ -1545,7 +1545,6 @@ button.princelists-selection-tag-remove {
 /* The card's repeat popover and date selector, and the selection's tag popover, look alike.
    Obsidian's suggestions for the selection's tag field draw above it. */
 .princelists-repeat-popover,
-.princelists-repeat-popover,
 .princelists-date-popover,
 .princelists-selection-tag-popover {
 	z-index: var(--layer-popover);
