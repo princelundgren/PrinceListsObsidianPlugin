@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { ListEditing } from '../../src/core/editing';
 import { followLine } from '../../src/core/follow';
-import { commonWhen, countPhrase, groupState, headingChoices, planGroupDelete, planGroupLineEdit, planGroupTick } from '../../src/core/group-edits';
+import { commonTime, commonWhen, countPhrase, groupState, headingChoices, planGroupDelete, planGroupLineEdit, planGroupTick } from '../../src/core/group-edits';
 import { EditHistory } from '../../src/core/history';
 import { tickLine } from '../../src/core/item-line';
 import { splitLines } from '../../src/core/lines';
@@ -209,5 +209,31 @@ describe('commonWhen', () => {
 		expect(commonWhen(text, 0, [1, 3])).toBeNull();
 		expect(commonWhen(text, 0, [1, 4])).toBeNull();
 		expect(commonWhen(text, 0, [0])).toBeNull();
+	});
+});
+
+describe('commonTime', () => {
+	const text =
+		'- [ ] a ⏳ 2026-12-04 ⏰ 2026-12-04 18:00\n- [ ] b ⏳ 2026-12-05 ⏰ 2026-12-05 18:00\n- [ ] c ⏳ 2026-12-04\n- [ ] d\n- [ ] e ⏳ 2026-12-04 ⏰ 2026-12-04\n';
+
+	test('is the time every dated item has, an undated item left out', () => {
+		expect(commonTime(text, 0, [0, 1, 3], '09:00')).toEqual({ kind: 'same', time: '18:00' });
+	});
+
+	test('is none while no dated item has a time', () => {
+		expect(commonTime(text, 0, [2, 3], '09:00')).toEqual({ kind: 'none' });
+	});
+
+	test('is mixed when one dated item has a time and another none', () => {
+		expect(commonTime(text, 0, [0, 2], '09:00')).toEqual({ kind: 'mixed' });
+	});
+
+	test('counts a date-only time at the default time', () => {
+		expect(commonTime(text, 0, [0, 4], '18:00')).toEqual({ kind: 'same', time: '18:00' });
+		expect(commonTime(text, 0, [0, 4], '09:00')).toEqual({ kind: 'mixed' });
+	});
+
+	test('leaves headings out', () => {
+		expect(commonTime('# Week\n' + text, 0, [0, 1], '09:00')).toEqual({ kind: 'same', time: '18:00' });
 	});
 });

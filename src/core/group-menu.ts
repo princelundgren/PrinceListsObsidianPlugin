@@ -9,7 +9,7 @@ export type GroupEntry = 'move' | 'tick' | 'untick' | 'tag' | 'addStar' | 'remov
 export type EntryGroup = 'date' | 'more';
 
 /** What a tick, star or date entry changed, for its Undo message. */
-export type GroupChange = 'tick' | 'untick' | 'addStar' | 'removeStar' | 'setDate' | 'removeDate' | 'removeTime';
+export type GroupChange = 'tick' | 'untick' | 'addStar' | 'removeStar' | 'setDate' | 'setTime' | 'removeDate' | 'removeTime';
 
 const ENTRY_GROUPS: Record<EntryGroup, readonly GroupEntry[]> = {
 	date: ['today', 'tomorrow', 'pickDate', 'removeDate', 'removeTime'],
@@ -91,6 +91,7 @@ export function changeMessage(change: GroupChange, written: Pick<PlannedGroupCha
 		addStar: `${items} starred.`,
 		removeStar: `Star removed from ${items}.`,
 		setDate: `Date set on ${items}.`,
+		setTime: `Time set on ${items}.`,
 		removeDate: `Date removed from ${items}.`,
 		removeTime: `Time removed from ${items}.`,
 	}[change];
