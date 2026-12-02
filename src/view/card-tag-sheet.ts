@@ -26,8 +26,8 @@ const tagOf = new WeakMap<HTMLElement, string>();
 
 /**
  * Opens the card's tag sheet over the view: the item's tags with their ×, a Tags field and the list's
- * other tags to tap. It stays open after each add or remove, and `restoreFocus` runs when it closes
- * with focus nowhere. Its content is outside the view, so it takes its own click, input and Enter
+ * other tags to tap. It stays open after each add or remove, and `restoreFocus` runs when the user
+ * closes it with focus nowhere, not when `closeTagSheet` does. Its content is outside the view, so it takes its own click, input and Enter
  * handling. No field takes focus as it opens, which would raise the keyboard over the tags at once.
  */
 export function openTagSheet(view: PrinceListView, restoreFocus: () => void): void {
@@ -55,7 +55,8 @@ export function openTagSheet(view: PrinceListView, restoreFocus: () => void): vo
 		},
 	);
 	modal.scope.register([], 'Enter', (evt) => {
-		if (evt.target !== view.tagSheet?.input) return true;
+		// An input method's Enter confirms what it's composing, not the tag.
+		if (evt.isComposing || evt.target !== view.tagSheet?.input) return true;
 		addTyped(view);
 		return false;
 	});

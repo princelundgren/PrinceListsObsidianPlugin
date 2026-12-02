@@ -47,8 +47,8 @@ function addStarEntry(view: PrinceListView, anchor: TrackedLine, menu: Menu, sta
 	);
 }
 
-// The item's card opens with its tag field open. Long notes can put the card's buttons out of
-// sight, and the field opens in their row, so they're brought into view first.
+// The item's card opens with its tag field open, or its tag sheet on mobile. Long notes can put the
+// card's buttons out of sight, and the field opens in their row, so they're brought into view first.
 function tagField(view: PrinceListView, line: number): void {
 	openCard(view, line);
 	revealCardTools(view, () => openTagField(view));

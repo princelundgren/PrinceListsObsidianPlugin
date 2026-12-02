@@ -102,8 +102,8 @@ export function escapeTagField(view: PrinceListView): void {
 }
 
 /**
- * Opens the tag field for a click on the tag button, or takes a tag off the open card's item for one
- * on a chip's ×. Returns whether `target` was on either.
+ * Opens the tag field, or the tag sheet on mobile, for a click on the tag button, or takes a tag off
+ * the open card's item for one on a chip's ×. Returns whether `target` was on either.
  */
 export function cardTagsClick(view: PrinceListView, target: HTMLElement): boolean {
 	if (target.closest(`.${TAG_BUTTON_CLASS}`)) {

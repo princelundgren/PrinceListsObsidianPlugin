@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { PrinceListView } from '../../src/view/list-view';
 
 const { keys, edits } = vi.hoisted(() => ({
-	keys: [] as ((evt: { target: unknown }) => boolean)[],
+	keys: [] as ((evt: { target: unknown; isComposing?: boolean }) => boolean)[],
 	edits: [] as [number, (text: string) => string][],
 }));
 // The modal as Obsidian documents it, with its content and scope, and open and close running onOpen and onClose.
@@ -12,7 +12,7 @@ vi.mock('obsidian', () => ({
 	setIcon: () => {},
 	Modal: class {
 		contentEl = createDiv();
-		scope = { register: (_modifiers: string[], _key: string, handler: (evt: { target: unknown }) => boolean) => keys.push(handler) };
+		scope = { register: (_modifiers: string[], _key: string, handler: (evt: { target: unknown; isComposing?: boolean }) => boolean) => keys.push(handler) };
 		setTitle() {}
 		open() { document.body.append(this.contentEl); (this as unknown as { onOpen(): void }).onOpen(); }
 		close() { (this as unknown as { onClose(): void }).onClose(); }
@@ -113,6 +113,13 @@ describe("the card's tag sheet", () => {
 		expect(keys[0]?.({ target: view.tagSheet?.input })).toBe(false);
 		expect(edits).toEqual([]);
 		expect(keys[0]?.({ target: document.body })).toBe(true);
+	});
+
+	test("Enter while an input method composes is left to it", () => {
+		const view = openSheet();
+		type(view, 'fro');
+		expect(keys[0]?.({ target: view.tagSheet?.input, isComposing: true })).toBe(true);
+		expect(edits).toEqual([]);
 	});
 
 	test("a chip's × takes the tag off the item", () => {

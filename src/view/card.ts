@@ -178,17 +178,11 @@ export function cardTitleBlur(view: PrinceListView, field: HTMLTextAreaElement):
 // fields take no more typing. Typing that the change dropped from the file can be copied.
 export function cardLost(view: PrinceListView, card: Card, line: number): void {
 	const focused = card.el.doc.activeElement;
-	// The tag sheet's modal holds the user's attention as the repeat form's does.
-	if (view.tagSheet) {
-		closeTagSheet(view);
-		new Notice(CHANGED_ELSEWHERE_NOTICE);
-		dismissCard(view);
-		return;
-	}
 	// The repeat popover has nothing left to write to. Closing it with focus inside takes the focus
-	// with it, so no focusout would end the card: it closes with the popover. Mobile's modal holds
-	// the user's attention as much, with or without focus in a field.
-	if (isInRepeatPopover(view, focused) || view.repeatPopover?.modal) {
+	// with it, so no focusout would end the card: it closes with the popover. Mobile's repeat modal
+	// and tag sheet hold the user's attention as much, with or without focus in a field; ending the
+	// card closes the sheet.
+	if (isInRepeatPopover(view, focused) || view.repeatPopover?.modal || view.tagSheet) {
 		closeRepeatPopover(view);
 		new Notice(CHANGED_ELSEWHERE_NOTICE);
 		dismissCard(view);
