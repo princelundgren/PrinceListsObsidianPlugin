@@ -1754,6 +1754,57 @@ input.princelists-tag-input {
 	color: var(--text-muted);
 }
 
+/* The card's tag sheet on mobile, in a modal outside the view: the item's tags, the field, then the
+   list's other tags to tap. Every target is 44 px high. */
+.princelists-tag-sheet {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
+.princelists-tag-sheet-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+}
+
+.princelists-tag-sheet .princelists-card-tag {
+	min-height: 44px;
+	padding-inline-start: var(--size-4-3);
+}
+
+.princelists-tag-sheet button.princelists-card-tag-remove {
+	align-self: stretch;
+	min-width: 44px;
+}
+
+.princelists-tag-sheet input.princelists-tag-input {
+	height: 44px;
+}
+
+.princelists-tag-sheet-choices {
+	display: flex;
+	flex-direction: column;
+}
+
+.princelists-tag-sheet-choices button.princelists-tag-sheet-choice {
+	justify-content: flex-start;
+	width: 100%;
+	height: auto;
+	min-height: 44px;
+	padding-inline: var(--size-4-2);
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--text-normal);
+	text-align: start;
+}
+
+@media (hover: hover) {
+	.princelists-tag-sheet-choices button.princelists-tag-sheet-choice:hover {
+		background-color: var(--background-modifier-hover);
+	}
+}
+
 .princelists-card-when {
 	display: flex;
 	align-items: center;

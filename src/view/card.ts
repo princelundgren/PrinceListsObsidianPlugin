@@ -10,6 +10,7 @@ import { itemAt } from '../core/parse';
 import { contentStartLine } from '../obsidian/marker';
 import { syncNewItemButton } from './add-button';
 import { buildRepeatButton, closeRepeatPopover, isInRepeatPopover, showRepeatButton } from './card-repeat';
+import { closeTagSheet, drawTagSheet } from './card-tag-sheet';
 import { buildCardTags, buildTagButton, closeTagField, showCardTags } from './card-tags';
 import { CARD_TOOLS_CLASS } from './card-tools';
 import { buildWhenPicker, showWhen } from './card-when';
@@ -146,6 +147,7 @@ export function refreshCard(view: PrinceListView, card: Card): void {
 		showRepeatButton(card.el, row.repeats);
 		showCardTags(card.el, row.tailTags);
 	}
+	drawTagSheet(view);
 	const title = card.el.querySelector<HTMLTextAreaElement>(`.${CARD_TITLE_CLASS}`);
 	const focused = card.el.doc.activeElement;
 	if (title && focused !== title) title.value = view.editing.selectedTitle();
@@ -176,6 +178,13 @@ export function cardTitleBlur(view: PrinceListView, field: HTMLTextAreaElement):
 // fields take no more typing. Typing that the change dropped from the file can be copied.
 export function cardLost(view: PrinceListView, card: Card, line: number): void {
 	const focused = card.el.doc.activeElement;
+	// The tag sheet's modal holds the user's attention as the repeat form's does.
+	if (view.tagSheet) {
+		closeTagSheet(view);
+		new Notice(CHANGED_ELSEWHERE_NOTICE);
+		dismissCard(view);
+		return;
+	}
 	// The repeat popover has nothing left to write to. Closing it with focus inside takes the focus
 	// with it, so no focusout would end the card: it closes with the popover. Mobile's modal holds
 	// the user's attention as much, with or without focus in a field.
@@ -211,6 +220,7 @@ function sayFieldLost(view: PrinceListView, typed: string, field: 'title' | 'not
 function endCard(view: PrinceListView, card: Card): void {
 	view.card = null;
 	closeTagField(view);
+	closeTagSheet(view);
 	closeRepeatPopover(view);
 	view.editing.close();
 	card.editor?.destroy();

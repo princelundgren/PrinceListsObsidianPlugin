@@ -23,6 +23,7 @@ import type { PrinceListsSettings } from '../obsidian/settings';
 import { buildNewItemButton } from './add-button';
 import type { Card } from './card';
 import { closeRepeatPopover } from './card-repeat';
+import { closeTagSheet, type TagSheet } from './card-tag-sheet';
 import { refloatCardPopover } from './card-float';
 import { closeTagField } from './card-tags';
 import { bringBackInList } from './come-back';
@@ -66,6 +67,8 @@ export class PrinceListView extends TextFileView implements FilterHost {
 	card: Card | null = null;
 	/** The open card's tag field, its text box and its type-ahead, or null while it is closed. */
 	tagField: { el: HTMLElement; input: HTMLInputElement; suggest: TagSuggest } | null = null;
+	/** The open card's tag sheet on mobile, which stands in for its tag field, or null while it is closed. */
+	tagSheet: TagSheet | null = null;
 	/** The open card's repeat form, the item's line as it read and the outside changes when it opened, its draft, and on mobile the modal it's in rather than a popover; null while it is closed. */
 	repeatPopover: { el: HTMLElement; opened: DraftBase; draft: RepeatDraft | 'read-only'; modal: Modal | null } | null = null;
 	listTitle: ListTitleSession | null = null;
@@ -212,6 +215,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 	protected async onClose(): Promise<void> {
 		this.viewClosed = true;
 		closeTagField(this);
+		closeTagSheet(this);
 		closeRepeatPopover(this);
 		closeTagsPopover(this);
 		this.redrawFiltered.cancel();
