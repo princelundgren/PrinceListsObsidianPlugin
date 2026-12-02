@@ -195,10 +195,10 @@ export function focusMonthGrid(grid: MonthGrid): void;
 ```
 
 - **Never remove what may hold focus:** the grid keeps one header and a table of six rows of seven
-  cells for its life. Showing a month rewrites the cells' text and attributes in place and hides the
-  rows it doesn't use. Removing a focused element blurs it (`src/view/dom.ts`), and the date selector
-  closes when focus leaves it. Before it hides a row or › and ‹ that holds focus, focus moves to
-  `focusDay`'s cell.
+  cells for its life. Showing a month rewrites the cells' text and attributes in place, and hides
+  the rows it doesn't use, so the grid shows only the weeks the month needs. Removing a focused
+  element blurs it (`src/view/dom.ts`), and the date selector closes when focus leaves it. Before it
+  hides a row, ‹ or › that holds focus, focus moves to `focusDay`'s cell.
 - **The drawing:** a header with ‹ (`chevron-left`, `aria-label` "Previous month"), the month and
   year (`{ month: 'long', year: 'numeric' }`, `aria-live="polite"`) and › (`chevron-right`, "Next
   month"), each hidden where `stepMonth` gives null; then a `table` with `role="grid"`, whose `th`
@@ -211,10 +211,11 @@ export function focusMonthGrid(grid: MonthGrid): void;
   lands in, and focuses it; Enter or Space chooses that day as a click does. The day with focus
   can differ from `focusDay`: a mouse press that ends off a day focuses it without a click. In a
   page whose computed `direction` is `rtl`, ArrowLeft and ArrowRight swap before `moveDay`.
-- **Styles:** seven columns of equal width (`table-layout: fixed`). Under `.princelists-is-mobile`,
-  which `buildMonthGrid` sets on its element when `Platform.isMobile`, days take `height: 44px`,
-  since CSS leaves `min-height` on a table cell undefined, and no `min-width`, so a modal narrower
-  than 308 px shares its width among them, and ‹ › are 44 by 44. ‹ and › mirror under `:dir(rtl)`.
+- **Styles:** seven columns of equal width (`table-layout: fixed`), and every cell `--input-height`
+  high. Under `.princelists-is-mobile`, which `buildMonthGrid` sets on its element
+  when `Platform.isMobile`, cells take `height: 44px`, since CSS leaves `min-height` on a table cell
+  undefined, and no `min-width`, so a modal narrower than 308 px shares its width among them, and
+  ‹ › are 44 by 44. ‹ and › mirror under `:dir(rtl)`.
 
 - [ ] **Step 1: Move the DOM stand-ins** from `tests/view/date-selector.test.ts` into
   `tests/view/obsidian-dom.ts`, imported for its side effects by both tests, run
@@ -249,6 +250,7 @@ test('showChosen keeps the month paged to unless the chosen day changes', () => 
 test('keeps focus across a redraw', () => { /* onChoose calls showChosen(grid, day); focus 12-10's cell, click it: activeElement toBe that cell, isConnected; PageDown from 12-31: the cell focused before is still connected, and activeElement is 2027-01-31's; ›.focus(), click: activeElement toBe the same ›, isConnected; chosen '0001-02-15', ‹.focus(), click: ‹ hidden and activeElement is 0001-01-15's cell */ });
 test('hides ‹ in January 0001', () => { /* chosen '0001-01-15': ‹ hidden, › not, the title exactly "January 1" */ });
 test('hides › in December 9999', () => { /* chosen '9999-12-31': › hidden; ArrowRight there leaves focusDay '9999-12-31' */ });
+test('shows only the weeks the month needs', () => { /* February 2027: 4 rows of days, then 2 hidden rows with no data-day; August 2026: 6 rows of days, none hidden */ });
 ```
 
   `dayCell(grid, day)` is the test's own `grid.el.querySelector(`[data-day="${day}"]`)`.

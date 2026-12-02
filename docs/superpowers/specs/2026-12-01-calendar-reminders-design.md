@@ -146,8 +146,10 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     month" and "Next month", the weekdays' short names, and the month's days. It opens on the month
     of the item's date, else today's. Today is marked, and the item's day is shown chosen. Choosing
     a day sets the date, and the selector stays open, so a time can follow **(owner, 2026-12-01)**.
-    The grid goes no further back than January 0001 or forward than December 9999, the years the
-    format's four digits hold **(call)**;
+    The grid shows only the weeks the month needs, four to six, so no empty week sits above the
+    time; paging can change the selector's height by a row, and a floating popover is placed again
+    **(owner, 2026-12-01)**. The grid goes no further back than January 0001 or forward than
+    December 9999, the years the format's four digits hold **(call)**;
   - "Add time" with the `bell` icon, once the item has a date. It writes `⏰` with the item's date
     and the default hour, and becomes the bell, a dropdown of times every 15 minutes and an × that
     removes the field **(owner, 2026-12-01)**. The dropdown is Obsidian's `DropdownComponent`, as

@@ -2155,3 +2155,79 @@ button.princelists-block-new-item {
 	border-radius: var(--radius-m);
 	background-color: var(--background-primary);
 }
+
+/* The date selector's month grid: a header with the month between ‹ and ›, then seven columns of days.
+   Hidden buttons and rows keep their place in the DOM, because removing what has focus closes the
+   selector. */
+.princelists-month-grid-header {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.princelists-month-grid-title {
+	flex: 1;
+	text-align: center;
+	font-weight: var(--font-semibold);
+}
+
+.princelists-month-grid-header button[hidden] {
+	display: none;
+}
+
+.princelists-month-grid-step:dir(rtl) svg {
+	transform: scaleX(-1);
+}
+
+.princelists-month-grid table {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.princelists-month-grid th {
+	padding: var(--size-2-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-normal);
+	text-align: center;
+}
+
+.princelists-month-grid td {
+	height: var(--input-height);
+	padding: var(--size-2-1);
+	border-radius: var(--radius-s);
+	text-align: center;
+}
+
+.princelists-month-grid td[role="gridcell"] {
+	cursor: var(--cursor);
+}
+
+.princelists-month-grid td[role="gridcell"]:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.princelists-month-grid td.is-today {
+	color: var(--text-accent);
+	font-weight: var(--font-semibold);
+}
+
+.princelists-month-grid td[aria-selected="true"] {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.princelists-month-grid td:focus-visible {
+	outline: 2px solid var(--background-modifier-border-focus);
+	outline-offset: -2px;
+}
+
+.princelists-month-grid.princelists-is-mobile td {
+	height: 44px;
+}
+
+.princelists-month-grid.princelists-is-mobile .princelists-month-grid-step {
+	width: 44px;
+	height: 44px;
+}
