@@ -12,7 +12,7 @@ vi.mock('../../src/view/card-tag-sheet', () => ({
 	drawTagSheet: () => calls.push('draw sheet'),
 }));
 vi.mock('../../src/view/card-repeat', () => ({ buildRepeatButton: () => {}, closeRepeatPopover: () => {}, isInRepeatPopover: () => false, showRepeatButton: () => {} }));
-vi.mock('../../src/view/card-tags', () => ({ buildCardTags: () => {}, buildTagButton: () => {}, closeTagField: () => {}, showCardTags: () => {} }));
+vi.mock('../../src/view/card-tags', () => ({ buildCardTags: () => {}, buildTagButton: () => {}, closeTagField: () => calls.push('close field'), showCardTags: () => {} }));
 vi.mock('../../src/view/card-tools', () => ({ CARD_TOOLS_CLASS: 'tools' }));
 vi.mock('../../src/view/card-when', () => ({ buildWhenPicker: () => {}, showWhen: () => {} }));
 vi.mock('../../src/view/add-button', () => ({ syncNewItemButton: () => {} }));
@@ -57,12 +57,12 @@ test('a card redraws its tag sheet when it refreshes', () => {
 test('an outside change that takes the item closes the card and its tag sheet, with the notice', () => {
 	const { view, card } = cardIn(true);
 	cardLost(view, card, 0);
-	expect(calls).toEqual(['notice', 'close sheet', 'end editing']);
+	expect(calls).toEqual(['notice', 'close field', 'close sheet', 'end editing']);
 	expect(view.card).toBeNull();
 });
 
 test('without a tag sheet or focus, the card just ends, with no notice', () => {
 	const { view, card } = cardIn(false);
 	cardLost(view, card, 0);
-	expect(calls).toEqual(['close sheet', 'end editing']);
+	expect(calls).toEqual(['close field', 'close sheet', 'end editing']);
 });
