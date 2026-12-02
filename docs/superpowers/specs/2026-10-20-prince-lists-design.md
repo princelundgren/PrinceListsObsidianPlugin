@@ -821,8 +821,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
 
 ### Item actions (owner)
 
-- **On desktop, right-click an item** for New item below, New heading below and Delete item
-  **(call)**, Duplicate, which copies it with its notes right below itself as a selection's
+- **On desktop, right-click an item** for New item below, New text below, New heading below and
+  Delete item **(call)**, Duplicate, which copies it with its notes right below itself as a selection's
   Duplicate does **(owner, 2026-11-17)**, and Select, which starts selecting with it **(owner,
   2026-11-11)** ([selecting several rows](2026-11-07-select-several-design.md), "Starting to
   select"). Delete item removes the item
@@ -857,21 +857,22 @@ back only what was typed and leaves the empty line, which can be deleted like an
     and "Remove", as in Remove image.
 - **The order (owner, 2026-11-11):** Select first, then Edit in Markdown and Delete each in a group
   of its own at the end, so a near miss reaches neither. A row's menu groups Select; Tick, Tag… and
-  the star; the date entries, with Repeat…; New item below, New heading below and Duplicate; Edit
-  in Markdown; Delete item. The card's ⋯ has Edit in Markdown and Delete item. The heading menu
-  groups Select; New item, New heading below, Rename heading and Tag…; Edit in Markdown; Collapse
-  or Expand all headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
+  the star; the date entries, with Repeat…; New item below, New text below, New heading below and
+  Duplicate; Edit in Markdown; Delete item. The card's ⋯ has Edit in Markdown and Delete item. The heading menu
+  groups Select; New item, New text, New heading below, Rename heading and Tag…; Edit in Markdown;
+  Collapse or Expand all headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
   [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus),
   which also puts the most-used entries first and destructive ones last.
 - **Right-clicking a selected row opens the selection's menu (owner, 2026-11-07),** one selected row
   included **(owner, 2026-11-11)**, instead: Move to heading…, Tick and Untick, Tag…, Add star and
-  Remove star, the four date entries, New item below, New heading below and Duplicate, and Delete,
-  naming what goes. Each change acts on every selected item at once and shows an Undo message; New
-  item below and New heading below add one row under the selection's last row and end selecting, and
+  Remove star, the four date entries, New item below, New text below, New heading below and
+  Duplicate, and Delete, naming what goes. Each change acts on every selected item at once and shows
+  an Undo message; New item below, New text below and New heading below add one row under the
+  selection's last row and end selecting, and
   a right-click on a row outside the selection opens that row's own menu ([selecting several
   rows](2026-11-07-select-several-design.md), "The actions").
-- **Right-click a heading (call)** for the heading menu: New item, New heading below, Rename
-  heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds Edit in Markdown,
+- **Right-click a heading (call)** for the heading menu: New item, New text, New heading below,
+  Rename heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds Edit in Markdown,
   Collapse all headings and Expand all headings, and a menu on the list's background (step two's
   design, "Right-click menus").
   - New item adds one as the first item under the heading. In a section without items, it goes
@@ -891,8 +892,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   the selection's actions through its bar: Move to, Date and Delete, and the rest in its More menu
   ([selecting several rows](2026-11-07-select-several-design.md), "The bar"). The button's
   accessible name is "Item actions" **(call)**.
-- **On mobile, tapping a heading opens the heading menu:** New item, New heading below, Rename
-  heading, Tag… and Delete heading **(owner, 2026-10-20)**, and Select, as on desktop **(call)**. Step two
+- **On mobile, tapping a heading opens the heading menu:** New item, New text, New heading below,
+  Rename heading, Tag… and Delete heading **(owner, 2026-10-20)**, and Select, as on desktop **(call)**. Step two
   adds Edit in Markdown, Collapse all headings and Expand all headings. It's a tap, not a
   long-press, so there is still no long-press menu. With a card open, the tap only closes the card
   ("Selecting and adding"). While selecting, the tap selects the heading instead, and the

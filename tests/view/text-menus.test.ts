@@ -7,9 +7,10 @@ import type { PrinceListView } from '../../src/view/list-view';
 
 // Each menu built records its entries' titles, separators as '---', and their clicks; a notice records
 // its message. A write lands at once, as the view's queue would run it.
-const { menus, notices } = vi.hoisted(() => ({
+const { menus, notices, opened } = vi.hoisted(() => ({
 	menus: [] as { titles: string[]; clicks: Map<string, () => void> }[],
 	notices: [] as string[],
+	opened: [] as unknown[],
 }));
 vi.mock('obsidian', () => ({
 	Menu: class {
@@ -45,6 +46,7 @@ vi.mock('obsidian', () => ({
 	},
 	Platform: { isMobile: false, isPhone: false },
 }));
+vi.mock('../../src/view/text-editor', () => ({ TEXT_ICON: 'pilcrow', openNewText: (_view: unknown, place: unknown) => opened.push(place) }));
 vi.mock('../../src/view/write', () => ({
 	CHANGED_ELSEWHERE_NOTICE: 'changed',
 	SAVE_FAILED_NOTICE: 'failed',
@@ -127,6 +129,25 @@ function rightClick(view: PrinceListView, target: HTMLElement) {
 beforeEach(() => {
 	menus.length = 0;
 	notices.length = 0;
+	opened.length = 0;
+});
+
+describe('New text', () => {
+	test('an item\'s menu has New text below right after New item below, adding the text after it', () => {
+		const { view, item } = setUp();
+		const menu = rightClick(view, item);
+		expect(menu.titles.slice(menu.titles.indexOf('New item below'), menu.titles.indexOf('New item below') + 2)).toEqual(['New item below', 'New text below']);
+		menu.clicks.get('New text below')?.();
+		expect(opened).toEqual([{ afterItem: 4 }]);
+	});
+
+	test('a heading\'s menu has New text right after New item, adding the text under the heading', () => {
+		const { view, heading } = setUp();
+		const menu = rightClick(view, heading);
+		expect(menu.titles.slice(menu.titles.indexOf('New item'), menu.titles.indexOf('New item') + 2)).toEqual(['New item', 'New text']);
+		menu.clicks.get('New text')?.();
+		expect(opened).toEqual([{ underHeading: 3 }]);
+	});
 });
 
 describe('Delete text', () => {

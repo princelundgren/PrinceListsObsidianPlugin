@@ -174,7 +174,7 @@ only documented Obsidian APIs are used.
 - **Its buttons (owner, 2026-11-17):** Move to opens a menu of the list's headings ("The actions")
   and Delete deletes, as the menu's entries do. Date opens a small menu of the selection menu's date
   entries, and More one of the rest: Tick and Untick, Tag…, the star entries, New item below, New
-  heading below and Duplicate, so a mixed selection gets both Tick and Untick. Tag… opens the
+  text below, New heading below and Duplicate, so a mixed selection gets both Tick and Untick. Tag… opens the
   selection's tag popover over More ([tagging a selection](2026-11-12-select-tags-design.md)). A
   button whose entries all hide, such as Date with only headings selected, is disabled; Move to is
   disabled while a heading is selected. This replaces Tick, Tag and Star as buttons of their own
@@ -205,8 +205,8 @@ only documented Obsidian APIs are used.
 - **The width (call),** measured in Obsidian 1.15.1's default theme: the labeled row fits from a
   view 340 px wide. This replaces 275 px for the actions alone and 430 px for one row with the
   count.
-- **Done ends selecting,** and so does Delete, New item below, New heading below or removing the
-  last selected row **(call)**. Other actions keep the selection, so several can follow each other.
+- **Done ends selecting,** and so does Delete, New item below, New text below, New heading below or
+  removing the last selected row **(call)**. Other actions keep the selection, so several can follow each other.
 
 ## Dragging the selection
 

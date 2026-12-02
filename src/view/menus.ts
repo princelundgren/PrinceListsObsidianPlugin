@@ -17,17 +17,24 @@ import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
 import { addSelectEntry, editItemInMarkdown, headingMenu, listMenu } from './section-menus';
 import { SELECTED_CLASS } from './select';
 import { addGroupEntries, duplicateItems } from './selection-menu';
+import { openNewText, TEXT_ICON } from './text-editor';
 
 const MENU_TARGET_CLASS = 'princelists-menu-target';
 
-// A row's New item below, New heading below and Duplicate, after its own entries (spec, "Item
-// actions").
+// A row's New item below, New text below, New heading below and Duplicate, after its own entries
+// (spec, "Item actions"; text design, "Adding and deleting").
 function addInsertEntries(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New item below')
 			.setIcon('list-plus')
 			.onClick(atLine(anchor, (line) => addItem(view, { after: line }))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('New text below')
+			.setIcon(TEXT_ICON)
+			.onClick(atLine(anchor, (line) => openNewText(view, { afterItem: line }))),
 	);
 	menu.addItem((entry) =>
 		entry

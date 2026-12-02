@@ -16,6 +16,7 @@ import { onMenuHide } from './menu-anchor';
 import { queueGroupMove, shownRows } from './move';
 import { clearSelection } from './select';
 import { openMoveMenu, openSelectionTags } from './selection-bar';
+import { openNewText, TEXT_ICON } from './text-editor';
 
 type GroupPlan = (text: string, contentStart: number, rows: readonly number[]) => PlannedGroupChange | null;
 
@@ -95,6 +96,7 @@ const PARTS: Record<GroupEntry, string> = {
 	pickDate: 'date',
 	removeDate: 'date',
 	newItem: 'new',
+	newText: 'new',
 	newHeading: 'new',
 	duplicate: 'new',
 	delete: 'delete',
@@ -112,6 +114,7 @@ const ENTRY_LOOKS: Record<Exclude<GroupEntry, 'delete'>, { title: string; icon: 
 	pickDate: { title: 'Set date…', icon: 'calendar' },
 	removeDate: { title: 'Remove date', icon: 'calendar-x' },
 	newItem: { title: 'New item below', icon: 'list-plus' },
+	newText: { title: 'New text below', icon: TEXT_ICON },
 	newHeading: { title: 'New heading below', icon: 'heading' },
 	duplicate: { title: 'Duplicate', icon: 'copy' },
 };
@@ -136,6 +139,8 @@ function act(view: PrinceListView, entry: Exclude<GroupEntry, 'delete' | 'tag' |
 			return changeSelection(view, 'removeDate', lineEdit((line) => removeWhen(line).line));
 		case 'newItem':
 			return addBelowSelection(view, (places) => addItem(view, places.item));
+		case 'newText':
+			return addBelowSelection(view, (places) => openNewText(view, places.text));
 		case 'newHeading':
 			return addBelowSelection(view, (places) => addHeading(view, places.heading));
 		case 'duplicate':

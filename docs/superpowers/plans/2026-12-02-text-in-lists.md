@@ -320,15 +320,22 @@ test.each<[string, number, Target, string]>([
 - Modify: `src/view/menus.ts` (`New text below` beside `New item below`; a text's menu with
   `Delete text`), `src/view/section-menus.ts` (`New text` beside `New item`),
   `src/view/selection-menu.ts` (`New text below` beside `New item below`), `src/view/delete.ts`
-- Modify: `src/view/text-editor.ts` (`openNewText`)
-- Test: `tests/view/text-menus.test.ts`
+- Modify: `src/core/editing.ts` (a new text waiting for its first save), `src/core/text-actions.ts`,
+  `src/core/group-menu.ts` (`newText`, and `PlacesBelow.text`)
+- Modify: `src/view/text-editor.ts` (`openNewText`), `src/view/notes-source.ts`,
+  `src/view/notes-editor.ts` (the placeholder "Text")
+- Test: `tests/core/editing.test.ts`, `tests/core/group-menu.test.ts`, `tests/view/text-menus.test.ts`,
+  `tests/view/new-text.test.ts`
 
 **Interfaces:**
 - Consumes: `planTextInsert`, `planTextDelete` (Task 4); `openTextEditor`, `textSource` (Task 5).
-- Produces: `openNewText(view: PrinceListView, place: TextPlace): void` draws an empty text row at
-  the place with its editor open; its first non-empty save writes through `planTextInsert` and goes on
-  as a visit to the new text; closing it empty writes nothing.
-  `deleteText(view: PrinceListView, start: number): void` deletes with `offerUndo` and `Text deleted.`
+- Produces on `ListEditing`: `openNewText(place: TextPlace): TrackedLine | null`, the text's first
+  line, null until its first save; `newTextLine(): number | null`, the line it goes before while it
+  waits; `saveText` writes the first save through `planTextInsert`, refusing spaces and empty lines
+  alone without a notice, and goes on as a visit to the new text; `closeText` before then writes nothing.
+- Produces: `openNewText(view: PrinceListView, place: TextPlace): void` draws an empty text's editor at
+  the place; `textSource(view, at)` serves it while `at.line` is null.
+  `deleteTextAt(view: PrinceListView, start: number): void` deletes with `offerUndo` and `Text deleted.`
 
 - [ ] **Step 1: Write the failing tests:** an item's menu has `New text below` right after
   `New item below`; a heading's menu has `New text` right after `New item`; a right-click on a text

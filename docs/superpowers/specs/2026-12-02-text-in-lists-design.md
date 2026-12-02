@@ -1,7 +1,7 @@
 ---
 status: building
 verified: 2026-12-02
-governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/text-actions.ts, src/core/text-lines.ts, src/core/notes-visit.ts, src/core/editing.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/list-find.ts, src/view/text-editor.ts, src/view/notes-source.ts, src/view/events.ts, src/view/redraw.ts, src/view/menus.ts, src/view/delete.ts, styles.css]
+governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/text-actions.ts, src/core/text-lines.ts, src/core/notes-visit.ts, src/core/editing.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/list-find.ts, src/view/text-editor.ts, src/view/notes-source.ts, src/view/events.ts, src/view/redraw.ts, src/view/menus.ts, src/view/section-menus.ts, src/view/selection-menu.ts, src/view/delete.ts, styles.css]
 ---
 
 # PrinceLists for Obsidian: text between items
@@ -128,10 +128,12 @@ nothing is written in the background, and only documented Obsidian APIs are used
 - **New text below** sits next to **New item below** wherever that appears: an item's right-click
   menu, and on mobile the selection's More menu (call). It goes after the item and its notes.
 - **New text** in a heading's menu, next to New item, puts the text directly under the heading,
-  above any text and items already there (call).
+  above any text and items already there (call). Under a collapsed heading it opens the section
+  first, as New item does (call).
 - **A new text writes nothing until something is typed (call).** The editor opens on an empty row
-  the view draws; closing it empty leaves the file as it was. Its first save writes the paragraph
-  with the empty lines it needs (below).
+  the view draws, showing a gray "Text"; closing it empty leaves the file as it was. Spaces and
+  empty lines alone are nothing, and are dropped as typed. Its first save writes the paragraph with
+  the empty lines it needs (below).
 - **Delete text** in a text's right-click menu deletes it and shows an Undo message, as deleting an
   item does ("Text deleted.").
 
@@ -231,6 +233,8 @@ moves alone **(owner)**.
   alone; the rest of that section holds for every other block. Its "never silently reordered" still
   holds: only a drag or a menu moves a text.
 - **Notes in one editor:** a third kind of notes beside a card's and the list note's.
+- **Step one's menus, and selecting several's More menu:** New text below follows New item below,
+  and the heading menu's New text follows New item.
 - **Step one, dragging:** the drop line includes texts, and an item lands on its side of one.
 - **The filter, find highlight and inherited tags designs:** texts count as above.
 
