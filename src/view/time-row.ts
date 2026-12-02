@@ -14,15 +14,19 @@ export interface TimeRow {
 	/** On desktop a text field, on a phone or tablet the platform's time input. */
 	time: HTMLInputElement;
 	removeTime: HTMLElement;
+	/** "Mixed" between the label and the box, hidden until its owner shows it. */
+	mixed: HTMLElement;
 }
 
 /**
- * Adds a "Time" label and one box that holds Add time, or the time field and ×, so adding or removing
- * a time resizes nothing.
+ * Adds a "Time" label, a hidden "Mixed", and one box that holds Add time, or the time
+ * field and ×, so adding or removing a time resizes nothing.
  */
 export function buildTimeRow(parent: HTMLElement): TimeRow {
 	const row = parent.createDiv({ cls: TIME_ROW_CLASS });
 	const timeLabel = row.createSpan({ cls: 'princelists-time-label', text: 'Time' });
+	const mixed = row.createSpan({ cls: 'princelists-time-mixed', text: 'Mixed' });
+	mixed.hide();
 	const timeBox = row.createDiv({ cls: 'princelists-time-box' });
 	const addTime = timeBox.createEl('button', { cls: ADD_TIME_CLASS, text: 'Add time' });
 	const time = timeBox.createEl('input', {
@@ -33,7 +37,7 @@ export function buildTimeRow(parent: HTMLElement): TimeRow {
 	labelBy(time, timeLabel);
 	const removeTime = timeBox.createEl('button', { cls: REMOVE_TIME_CLASS, attr: { 'aria-label': 'Remove time' } });
 	setIcon(removeTime, 'x');
-	return { row, addTime, time, removeTime };
+	return { row, addTime, time, removeTime, mixed };
 }
 
 /** Shows `time`, HH:MM, as the time input holds it, or in the text field as a row's time label writes it. */

@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import './obsidian-dom';
 
-const { modalState } = vi.hoisted(() => ({ modalState: { open: false } }));
+const DESKTOP = { isMobile: false, isPhone: false, isDesktop: true };
+const { modalState, platform } = vi.hoisted(() => ({ modalState: { open: false }, platform: { isMobile: false, isPhone: false, isDesktop: true } }));
 
 vi.mock('obsidian', () => ({
 	Modal: class {
@@ -23,7 +24,7 @@ vi.mock('obsidian', () => ({
 		onOpen(): void {}
 		onClose(): void {}
 	},
-	Platform: { isMobile: false, isPhone: false, isDesktop: true },
+	Platform: platform,
 	getLanguage: () => 'en',
 	setIcon: () => undefined,
 }));
@@ -67,6 +68,7 @@ afterEach(() => {
 	vi.useRealTimers();
 	document.body.empty();
 	modalState.open = false;
+	Object.assign(platform, DESKTOP);
 });
 
 function openOn(lines: string[]) {
@@ -217,6 +219,27 @@ test('closes with the view', () => {
 	closeSelectionDate(view as never);
 
 	expect(modalState.open).toBe(false);
+});
+
+test('is a phone\'s width on a phone', () => {
+	Object.assign(platform, { isMobile: true, isPhone: true, isDesktop: false });
+	openOn(['- [ ] a']);
+
+	expect(document.body.querySelector('.princelists-date-modal')).toBeNull();
+});
+
+test('on a phone or tablet shows Mixed after the label, since a time input shows no placeholder', () => {
+	Object.assign(platform, { isMobile: true, isPhone: true, isDesktop: false });
+	const { find, timeField } = openOn(['- [ ] a ⏳ 2026-12-04 ⏰ 2026-12-04 09:00', '- [ ] b ⏳ 2026-12-05']);
+
+	expect(timeField().type).toBe('time');
+	expect(find('.princelists-time-mixed')!.isShown()).toBe(true);
+});
+
+test('on desktop shows Mixed only as the field\'s placeholder', () => {
+	const { find } = openOn(['- [ ] a ⏳ 2026-12-04 ⏰ 2026-12-04 09:00', '- [ ] b ⏳ 2026-12-05']);
+
+	expect(find('.princelists-time-mixed')!.isShown()).toBe(false);
 });
 
 test('Add time hands its focus to the field, on desktop', () => {

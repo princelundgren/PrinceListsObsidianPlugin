@@ -82,8 +82,9 @@ export class DateModal extends Modal {
 
 	/**
 	 * Shows the items' date in the grid, and in the time row Add time while none has a time, else the
-	 * field and ×: their time, or "Mixed" when they differ. The field keeps what it shows while it has
-	 * focus. On desktop a control that hides as it's used hands its focus to the one that shows.
+	 * field and ×: their time, or "Mixed" when they differ, as the text field's placeholder or after
+	 * the label of a time input, which shows none. The field keeps what it shows while it has focus. On
+	 * desktop a control that hides as it's used hands its focus to the one that shows.
 	 */
 	refresh(): void {
 		const { grid, timeRow } = this;
@@ -95,6 +96,7 @@ export class DateModal extends Modal {
 		timeRow.time.toggle(time.kind !== 'none');
 		timeRow.removeTime.toggle(time.kind !== 'none');
 		timeRow.time.placeholder = time.kind === 'mixed' ? 'Mixed' : '';
+		timeRow.mixed.toggle(time.kind === 'mixed' && timeRow.time.type === 'time');
 		if (focused !== timeRow.time) this.showItemsTime(time);
 		if (!Platform.isDesktop || !focused?.instanceOf(HTMLElement) || focused.isShown()) return;
 		if (focused === timeRow.addTime) timeRow.time.focus();
