@@ -403,3 +403,17 @@ describe('a day in reminder order', () => {
 	test('Find matches the reminder as written', () => expect(matchesSchedule(items[1] as ScheduledItem, containing('2026-12-02 18') as Find)).toBe(true));
 	test('Find takes no reminder from an item without one', () => expect(matchesSchedule(items[0] as ScheduledItem, containing('2026-12-02 18') as Find)).toBe(false));
 });
+
+describe('the default time through the shown Schedule and its tag strip', () => {
+	const items = datedItems(['- [ ] b #Errand ⏳ 2026-12-02 ⏰ 2026-12-02 10:00', '- [ ] a #errand ⏳ 2026-12-02 ⏰ 2026-12-02'].join('\n'), 0, list);
+	const shownTitles = (defaultTime: string) =>
+		shownSchedule(items, '2026-12-01', { find: null, starredOnly: false, lit: NO_LIT_TAGS }, new Set(), defaultTime).flatMap((group) => group.items.map((item) => item.title));
+	test('shownSchedule places a date-only reminder at the default time', () => {
+		expect(shownTitles('09:00')).toEqual(['a', 'b']);
+		expect(shownTitles('11:00')).toEqual(['b', 'a']);
+	});
+	test("scheduleStripTags takes a tag's casing from the first item in that order", () => {
+		expect(scheduleStripTags(items, [], '09:00')).toEqual(['errand']);
+		expect(scheduleStripTags(items, [], '11:00')).toEqual(['Errand']);
+	});
+});
