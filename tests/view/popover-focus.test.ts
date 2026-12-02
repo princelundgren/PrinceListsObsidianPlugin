@@ -25,7 +25,7 @@ const { openRepeatPopover } = await import('../../src/view/card-repeat');
 function openCard() {
 	const focus = vi.fn();
 	const el: Record<string, unknown> = { focus, setAttr: () => {} };
-	Object.assign(el, { closest: () => el, querySelector: () => el, createDiv: () => el, createEl: () => el });
+	Object.assign(el, { closest: () => el, querySelector: () => el, createDiv: () => el, createEl: () => el, createSpan: () => el });
 	const view = {
 		card: { el, editor: null },
 		selected: 0,

@@ -3,9 +3,9 @@ import { carriedTags, inheritedFor } from '../core/inherited-tags';
 import { itemTags } from '../core/item-tags';
 import { addTag, removeTag } from '../core/tag-edit';
 import { CARD_TOOLS_CLASS, placeCardPopover } from './card-tools';
-import { addHiddenLabel } from './dom';
 import { queueLineEdit } from './line-edit';
 import type { PrinceListView } from './list-view';
+import { buildTagField } from './tag-field';
 import { TagSuggest, type TagTarget } from './tag-suggest';
 
 const CARD_TAGS_CLASS = 'princelists-card-tags';
@@ -13,7 +13,6 @@ const CARD_TAG_CLASS = 'princelists-card-tag';
 const TAG_BUTTON_CLASS = 'princelists-card-tag-button';
 const TAG_REMOVE_CLASS = 'princelists-card-tag-remove';
 const TAG_POPOVER_CLASS = 'princelists-tag-popover';
-export const TAG_INPUT_CLASS = 'princelists-tag-input';
 
 const tagOfRemove = new WeakMap<HTMLElement, string>();
 
@@ -69,8 +68,7 @@ export function openTagPopover(view: PrinceListView): void {
 	const tools = button?.closest<HTMLElement>(`.${CARD_TOOLS_CLASS}`);
 	if (!button || !tools) return;
 	const el = tools.createDiv({ cls: TAG_POPOVER_CLASS });
-	const input = el.createEl('input', { cls: TAG_INPUT_CLASS, type: 'text', attr: { placeholder: 'Tag' } });
-	addHiddenLabel(input, 'Add tag');
+	const { input } = buildTagField(el);
 	view.tagPopover = { el, input, suggest: new TagSuggest(view, input, cardTagTarget(view)) };
 	button.setAttr('aria-expanded', 'true');
 	// Before it's placed it hangs in the card, so focus mustn't scroll the list to it.

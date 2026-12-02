@@ -1,8 +1,8 @@
 import { setIcon } from 'obsidian';
-import { TAG_INPUT_CLASS } from './card-tags';
 import { addHiddenLabel, targetOf } from './dom';
 import type { PrinceListView } from './list-view';
 import { focusList } from './select';
+import { buildTagField } from './tag-field';
 import { TagSuggest } from './tag-suggest';
 
 const POPOVER_CLASS = 'princelists-selection-tag-popover';
@@ -92,8 +92,7 @@ export function openTagsPopover(view: PrinceListView, target: TagsPopoverTarget)
 			tagOfRemove.set(remove, tag);
 		}
 	}
-	const input = popover.el.createEl('input', { cls: TAG_INPUT_CLASS, type: 'text', attr: { placeholder: 'Tag' } });
-	addHiddenLabel(input, 'Add tag');
+	const { input } = buildTagField(popover.el);
 	const suggest = new TagSuggest(view, input, { tagsToLeaveOut: () => target.tagsToLeaveOut(), choose: (tag) => pick(view, 'add', tag) });
 	popover.open = { target, input, suggest };
 	target.button?.setAttr('aria-expanded', 'true');

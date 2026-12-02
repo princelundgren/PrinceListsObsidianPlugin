@@ -1707,8 +1707,36 @@ button.princelists-repeat-save {
 	overflow-y: auto;
 }
 
+/* A tag field, the card's and the tag popovers': the tag icon lies over the start of its text box,
+   and a press on the icon reaches the box. */
+.princelists-tag-field {
+	position: relative;
+	display: flex;
+}
+
 input.princelists-tag-input {
+	flex: 1 1 auto;
 	width: 100%;
+	min-width: 0;
+	padding-inline-start: calc(var(--icon-size) + 2 * var(--size-2-3));
+}
+
+.princelists-tag-field-icon {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: var(--size-2-3);
+	display: flex;
+	align-items: center;
+	color: var(--text-muted);
+	pointer-events: none;
+}
+
+/* Before a suggestion's text, in the tag type-ahead. */
+.princelists-tag-suggestion-icon {
+	display: inline-flex;
+	vertical-align: middle;
+	margin-inline-end: var(--size-4-2);
+	color: var(--text-muted);
 }
 
 .princelists-card-when {
