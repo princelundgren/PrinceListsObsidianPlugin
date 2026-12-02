@@ -124,13 +124,19 @@ export function groupDropAt(shown: readonly ShownRow[], moving: readonly number[
 	return { place: { beforeSection: null }, line: (kept[kept.length - 1] as ShownRow).line, above: false };
 }
 
-// The drop for the gap before shown[gap]: after the nearest item above it, or first under the nearest
-// heading. A move changes only the order of items, so an untouched row between doesn't count.
+// The drop for the gap before shown[gap]: after the nearest item or text above it, or under the
+// nearest heading, above its first text when that comes before any item. A move never moves an
+// untouched block, so an untouched row between doesn't count.
 function dropAbove(shown: readonly ShownRow[], gap: number): Drop {
 	for (let i = gap - 1; i >= 0; i--) {
 		const row = shown[i] as ShownRow;
 		if (row.kind === 'item') return { place: { after: row.line }, line: row.line, above: false };
-		if (row.kind === 'heading') return { place: { firstUnder: row.line }, line: row.line, above: false };
+		if (row.kind === 'text') return { place: { afterText: row.line }, line: row.line, above: false };
+		if (row.kind === 'heading') {
+			const next = shown.slice(gap).find((below) => below.kind !== 'untouched');
+			const place = next?.kind === 'text' ? { beforeText: next.line } : { firstUnder: row.line };
+			return { place, line: row.line, above: false };
+		}
 	}
 	return { place: 'first', line: (shown[0] as ShownRow).line, above: true };
 }

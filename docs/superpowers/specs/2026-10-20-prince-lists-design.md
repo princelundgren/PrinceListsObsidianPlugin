@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-01
+verified: 2026-12-02
 governs: [src/**, styles.css, manifest.json]
 ---
 
@@ -514,7 +514,10 @@ back only what was typed and leaves the empty line, which can be deleted like an
   file in any way the user didn't cause, closing a list would write to the file, which is a
   background write.
 - **A drag moves an item's whole block.** Only items change order: the blank lines between
-  items, and content the plugin leaves alone, stay where they were **(call)**.
+  items, and content the plugin leaves alone, stay where they were **(call)**. A text between items
+  splits its section for this: an item that crosses one moves as into another section, but keeps
+  its own section's blank lines in place ([text between items](2026-12-02-text-in-lists-design.md),
+  "Dragging").
   - **Into another section (call),** the item goes without a blank line. In the section it
     leaves, the blank lines after it move to that section's end when they no longer sit directly
     between two items.
@@ -930,9 +933,9 @@ back only what was typed and leaves the empty line, which can be deleted like an
     returns (`DragController::StartDrag`), as a row below a closing card does.
   - **The lifted row stays under the pointer (owner, 2026-11-02),** as with a touch lift: when a
     taller card above it closes, the list scrolls back by the card's shift, as far as it can.
-  - **The drop line (call)** shows under the visible item the dragged item will follow, or under a
-    heading for the first place in its section, or above the first row for the top of the list.
-    It passes over content the plugin leaves alone, since a drag changes only the order of items.
+  - **The drop line (call)** shows under the visible item or text the dragged item will follow, or
+    under a heading for the first place in its section, or above the first row for the top of the
+    list. It passes over content the plugin leaves alone, which a drag never moves.
     Dropped where it already shows, the item stays as it is in the file.
   - **A link or picture in a title drags as itself (call),** as in any note, not the row.
   - **A drag of a selected row moves every selected row,** as one block with one Undo, and a drag
