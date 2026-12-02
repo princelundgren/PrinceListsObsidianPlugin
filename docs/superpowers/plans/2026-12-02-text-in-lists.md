@@ -21,7 +21,8 @@ row drag hosts.
 ## Global Constraints
 
 - A text is a top-level CommonMark `paragraph` after the first heading or item, not opened by link
-  reference definitions. Every other untouched block stays gray and can't be edited or moved.
+  reference definitions, not a table (its second line a delimiter row) and not only a block ID
+  (`^id`). Every other untouched block stays gray and can't be edited or moved.
 - Interface text, verbatim: `New text below`, `New text`, `Delete text`, `Text deleted.`
 - An edit replaces only the lines it concerns, keeps the file's line endings and final newline, and
   goes through `replaceRun` or `reorderChecked`; an edit they refuse throws `UnsafeEditError` and
@@ -32,7 +33,8 @@ row drag hosts.
 - `src/core/` has no Obsidian or DOM imports and never calls `String.prototype.normalize`.
 - Each task is one pull request: `npm run lint`, `npm run build`, `npm test` and
   `node scripts/check-docs.mjs` pass, and a doc the task makes untrue changes in the same PR.
-- A list with no texts behaves exactly as before every task: the existing tests pass unchanged.
+- A list with no texts behaves exactly as before every task: the existing tests on such lists pass
+  unchanged. An existing test whose item move crosses a text changes only in Task 3, as it says.
 
 ## Review Focus
 
@@ -51,19 +53,20 @@ row drag hosts.
 ### Task 1: Texts in the model and the filters
 
 **Files:**
-- Modify: `src/core/parse.ts` (`TextBlock`, `ListModel.texts`, `textAt`)
+- Modify: `src/core/parse.ts` (`TextBlock`, `ListModel.texts`, `textBlockAt`)
 - Modify: `src/core/display.ts` (`TextRow`, `visibleSections`, `listStripTags`, `withoutRange`)
 - Modify: `src/core/drop.ts` (`ShownRow.kind` gains `'text'`)
 - Modify: every switch on `'untouched'` that `grep -rn "'untouched'" src` finds, so a text counts as
-  untouched content does: `src/view/select.ts`, `src/core/group-menu.ts`, `src/core/touch-drag.ts`,
-  `src/view/move.ts` (`shownRows`), `src/view/render-list.ts` and `src/view/list-block.ts`
+  untouched content does: `src/view/select.ts`, `src/core/group-menu.ts`, `src/view/move.ts`
+  (`shownRows`), `src/view/render-list.ts` and `src/view/list-block.ts`
 - Modify: `docs/superpowers/specs/2026-12-02-text-in-lists-design.md` header to `status: building`,
-  `governs: [src/core/parse.ts, src/core/display.ts]`, widened by each later task
+  `governs` the files this task changes, widened by each later task
 - Test: `tests/core/parse.test.ts`, `tests/core/display.test.ts`
 
 **Interfaces:**
 - Produces: `interface TextBlock { start: number; end: number }`; `ListModel.texts: TextBlock[]` in
-  file order, never also in `untouched`; `textAt(model: ListModel, start: number): TextBlock | undefined`.
+  file order, never also in `untouched`; `textBlockAt(model: ListModel, start: number): TextBlock | undefined`
+  (`notes-lines.ts` already has a private `textAt`).
 - Produces: `interface TextRow { kind: 'text'; start: number; text: string; tags: string[] }`,
   `tags` from `inlineTags(text)`; `ListRow = ItemRow | UntouchedRow | TextRow`.
 - Produces: `RowFilter.keepLine` documented as "the open card's item or the open text's first line".
@@ -78,6 +81,8 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
 	['- [ ] a\nlazy\n', [], []], // the item's lazy line
 	['- [ ] a\n\n[x]: /y\nText\n', [], [{ start: 2, end: 3 }, { start: 3, end: 4 }]], // opened by a definition
 	['## H\n\n    code\n', [], [{ start: 2, end: 3 }]], // indented code
+	['- [ ] a\n\n^list-a\n\n- [ ] b\n', [], [{ start: 2, end: 3 }]], // a block ID
+	['- [ ] a\n\n![[pic.png]]\n', [{ start: 2, end: 3 }], []], // an embed
 ])('%j has texts %j and untouched %j', (text, texts, untouched) => {
 	const { model } = list(text);
 	expect(model.texts).toEqual(texts);
@@ -88,7 +93,10 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
 - [ ] **Step 2: Run `npx vitest run tests/core/parse.test.ts`; expect FAIL** (`texts` undefined)
 
 - [ ] **Step 3: Implement in `parseList`:** a block of type `paragraph` after `firstHeadingOrItem`,
-  whose line above is blank or is `covered`'s end, goes to `texts`; otherwise as today.
+  whose line above is blank or is `covered`'s end, goes to `texts`, unless its second line is a
+  table's delimiter row (cells of `-` with optional `:`, between pipes) or it is one line of only
+  `^` and a block ID (letters, digits and dashes). Otherwise as today. CommonMark reads a table as
+  a paragraph (checked 2026-12-02).
 
 - [ ] **Step 4: Write the failing display tests** in `tests/core/display.test.ts`, on
   `'## H #shop\nIntro\n\n- [ ] a\n\nSep #frozen\n\n- [ ] b ⭐\n'` (the star as the star module writes it):
@@ -96,7 +104,8 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
   - `find` `containing('sep')`: rows are `text(5)` only
   - `starredOnly`: rows are `item(7)` only
   - lit `#frozen`: rows are `text(5)` only; lit `#shop`: all four rows (inherited from the heading)
-  - lit No tag: `text(1)` and `item(3)` (no tags of their own)
+  - lit No tag: no rows, since every row inherits `#shop`; on `'## K\nPlain\n\n- [ ] c #x\n'`,
+    lit No tag shows `text(1)` only
   - collapsed heading, no filter: no rows
   - `find` `containing('zzz')` with `keepLine: 5`: rows are `text(5)` only
   - `listStripTags` includes `frozen`
@@ -130,6 +139,8 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
 - [ ] **Step 1: Write the failing test:** rendering a list whose section holds `text(1)` draws one
   element with class `princelists-text` and `data` line `1`, calls the mocked
   `MarkdownRenderer.render` with `'Intro'`, and draws no `princelists-untouched` element for it.
+  A second test: with Find on `intro`, the drawn text's rendered `Intro` gets a highlight range once
+  its render resolves, as a rendered title's does in the find highlight tests.
 - [ ] **Step 2: Run; expect FAIL.** **Step 3: Implement** `buildText`; a redraw reuses a drawn text
   whose line and text are unchanged, as `takeRow` reuses rows.
 - [ ] **Step 4: Style** `.princelists-text`: `color: var(--text-normal)`, its left edge at an item
@@ -145,16 +156,21 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
 - Modify: `src/core/list-actions.ts` (`ItemPlace`, `moveTarget`, `planItemInsert`)
 - Modify: `src/core/edit-items.ts` (`MoveTarget`, `moveItemWithLineMap`, `insertItem` at a text)
 - Modify: `src/core/drop.ts` (`dropAbove`, `moveFromDrawn`)
+- Modify: `src/core/group-actions.ts` (`landingOf`, `stillPlaceFrom`, `placeNow`: `GroupPlace`
+  includes `ItemPlace`, so the new places reach them)
 - Modify: `src/view/add-button.ts` (`followPlace`) and any other `ItemPlace` switch `npm run build`
   reports
-- Test: `tests/core/move-item.test.ts`, `tests/core/drop.test.ts`, `tests/core/list-actions.test.ts`
+- Test: `tests/core/move-item.test.ts`, `tests/core/drop.test.ts`, `tests/core/list-actions.test.ts`,
+  `tests/core/group-actions.test.ts`
 
 **Interfaces:**
 - Produces: `ItemPlace = { after: number } | { firstUnder: number } | 'first' | { afterText: number } | { beforeText: number }`;
   `MoveTarget = { after: ItemBlock } | { firstIn: Section } | { afterText: TextBlock } | { beforeText: TextBlock }`.
   `afterText` lands at the first non-blank line after the text; `beforeText` at the text's start.
 
-- [ ] **Step 1: Write the failing move tests** (`move` helper extended for the two new targets):
+- [ ] **Step 1: Write the failing move tests.** The `move` helper's item number and `{ after }` stay
+  item indexes, as today; `{ afterText }` and `{ beforeText }` take the text's first line, which
+  the helper looks up with `textBlockAt`:
 
 ```ts
 const T = '- [ ] a\n- [ ] b\n\nSep\n\n- [ ] c\n- [ ] d\n';
@@ -172,6 +188,15 @@ test.each<[string, number, Target, string]>([
   the section's end. In the `beforeText` case, `reorderChecked` alone on the order `[0, 3, 1, 2]`
   gives `'## H\n- [ ] a\n\nIntro\n\n'` (checked 2026-12-02): the empty line that sat above the item
   is left at the end, so the move must drop it.
+
+  Two existing tests in `tests/core/move-item.test.ts` move an item across a text, so their
+  expected strings change: "writes an empty line at each boundary inside a block that changed"
+  (`twice`, item 0 crosses the first `Text`) and "repeats the pass when an empty line uncovers
+  another join" (`2. [ ] d` crosses `Text`). Keep what each pins: move the item within its group
+  if that still shows the same empty-line behavior, else take the new result once it keeps every
+  block parsing as before and the item on the dropped side. Another existing test that fails is
+  treated the same way only if its move crosses a text; otherwise it's a bug. The PR names each
+  changed test and why.
 - [ ] **Step 4: Write the failing drop tests,** with `text(line)` beside `item` and `heading`:
   - shown `[item(0), item(1), text(3), item(5), item(6)]`: `dropAt(shown, 6, upper(3))` is
     `{ place: { after: 1 }, line: 1, above: false }`; `dropAt(shown, 0, lower(3))` is
@@ -180,9 +205,19 @@ test.each<[string, number, Target, string]>([
     `{ place: { beforeText: 1 }, line: 0, above: false }`
   - shown `[heading(0), text(1), text(3)]`: `newItemDropAt(shown, lower(1))` is
     `{ place: { afterText: 1 }, line: 1, above: false }`
-  - `moveFromDrawn` keeps an `afterText` place on the text's line now
+  - `moveFromDrawn` maps an `afterText` or `beforeText` place straight to the text's line now,
+    keeping its kind (it doesn't go through `dropAbove`, which would turn `beforeText` into
+    `afterText`), and returns null when that line is gone
   - `groupDropAt` with two selected items over `lower(3)` in the first shown list gives
     `{ afterText: 3 }`, as a single item's drop does
+- [ ] **Step 5b: Write the failing group tests** on `'## H\n- [ ] a\n- [ ] b\n\nSep\n\n- [ ] c\n- [ ] d\n'`,
+  asserting the parsed result's item titles in order and its text's line:
+  - a and b selected, dropped `{ afterText: 4 }`: `Sep` directly under the heading, items `a, b, c, d`
+  - c and d selected, dropped `{ beforeText: 4 }`: `Sep` below `d`, items `a, b, c, d`
+  - c and d selected, dropped `{ after: c's line }`: the file is unchanged, since `stillPlaceFrom`
+    stops at `Sep` and lands `{ afterText: 4 }`, never `{ after: b }`
+  `landingOf` resolves the new places in the text's section; `stillPlaceFrom` walking up stops at a
+  text between it and the nearest still item; `placeNow` follows both kinds through `now`.
 - [ ] **Step 5: Run; FAIL. Step 6: Implement** `dropAbove`: the nearest shown row above the gap
   that is an item gives `after`, a text `afterText`; a heading gives `beforeText` when the row at
   the gap is a text, else `firstUnder`.
@@ -239,10 +274,12 @@ test.each<[string, number, Target, string]>([
 - Test: `tests/core/text-lines.test.ts`, `tests/core/editing.test.ts`
 
 **Interfaces:**
-- Consumes: `TextBlock`, `textAt` (Task 1); `buildText` (Task 2); `planTextInsert` (Task 4).
+- Consumes: `TextBlock`, `textBlockAt` (Task 1); `buildText` (Task 2); `planTextDelete` (Task 4).
 - Produces: `NotesVisit.notes: 'item' | 'listNote' | 'text'`; `openTextVisit(lines: readonly Line[], text: TextBlock): NotesVisit`;
   `saveTextLines(lines: readonly Line[], model: ListModel, span: NotesSpan, change: NotesChange): { lines: Line[]; span: NotesSpan; from: number; text: string }`,
-  `text` the saved paragraph(s) for the warning; emptying the span deletes the text as `deleteText`.
+  `text` the saved paragraph(s) for the warning. Emptying the span removes the paragraph's lines
+  and keeps the empty lines around it; `closeText` on an empty span deletes those through
+  `planTextDelete`'s rule, as part of the same visit.
 - Produces on `ListEditing`: `openText(start: number): string | null`, `saveText(change: NotesChange): TypedListNote`,
   `closeText(): void`, `textRange(): LineRange | null`.
 - Produces: `textSource(view: PrinceListView, start: number): NotesSource` with `kind: 'text'`;
@@ -251,13 +288,17 @@ test.each<[string, number, Target, string]>([
 
 - [ ] **Step 1: Write the failing core tests:**
   - a change in `'- [ ] a\n\nSep\n\n- [ ] b\n'`'s text to `'Frozen'` gives `'- [ ] a\n\nFrozen\n\n- [ ] b\n'`
-  - emptying it gives `'- [ ] a\n- [ ] b\n'`
+  - emptying it gives `'- [ ] a\n\n\n- [ ] b\n'`, then typing `'X'` gives `'- [ ] a\n\nX\n\n- [ ] b\n'`;
+    emptying it and calling `closeText` gives `'- [ ] a\n- [ ] b\n'`
   - typing `'- [ ] c'` saves the line and returns it as `text`, so the warning shows
+  - typing a line `` ``` `` throws `UnsafeEditError` and leaves the file as it was: a text gets no
+    unclosed-block exception (spec, "No unclosed block")
   - a text at the file's end with no final newline keeps none after a change
   - `ListEditing`: after `openText(2)`, an outside change that removes line 2's paragraph makes
     `textRange()` null; undo outside the editor takes the visit back as one step
 - [ ] **Step 2: Run; FAIL. Step 3: Implement** `saveTextLines` beside `saveListNoteLines`, with the
-  list note's warning through `listNoteWouldRestructure` on the saved text; the visit, editing and
+  list note's warning through `listNoteWouldRestructure` on the saved text, and through `replaceRun`
+  directly, without `replaceListNoteRun`'s unclosed-block exception; the visit, editing and
   source pieces as the list note's.
 - [ ] **Step 4:** In `events.ts`, a click on a `TEXT_CLASS` element, not on a link, calls
   `openTextEditor`; the editor replaces the drawn text in place, and the drawn text comes back when
