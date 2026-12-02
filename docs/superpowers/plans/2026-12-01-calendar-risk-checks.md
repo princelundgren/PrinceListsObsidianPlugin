@@ -169,7 +169,8 @@ and floating time on the phone.
   the forward at the end. On the iPhone, open a test vault kept in iCloud Drive and copy the build
   into its `.obsidian/plugins/princelists/` from the Mac. Enter the test server's sign-in on each
   and run "Run calendar checks".
-  Expected: Task 2's rows on each device, check 13's hex the same as the desktop's.
+  Expected: on each device the plugin loads and its commands appear, then Task 2's rows, check
+  13's hex the same as the desktop's.
 - [ ] **Step 3 (maintainer):** On each phone, run "Try the date selector", then tap each input.
   Expected: a tap on the date opens the platform's date picker and a chosen day arrives as
   `YYYY-MM-DD`; a tap on the time opens its time picker and a chosen time arrives as `HH:mm`; one
