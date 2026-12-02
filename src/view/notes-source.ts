@@ -80,16 +80,18 @@ export function listNoteSource(view: PrinceListView): NotesSource {
 }
 
 /**
- * The text that starts on line `at`. A save shows the text's warning, and leaving it for elsewhere in the
- * view closes its editor (closeTextEditor). Focus leaving the view keeps the visit, as moving to another
- * window does: Add link's search box takes it, and gives it back to put the link in.
+ * The text that starts on line `at`, or a new text, with `at` null, until its first save writes it.
+ * A save shows the text's warning, and leaving it for elsewhere in the view closes its editor
+ * (closeTextEditor). Focus leaving the view keeps the visit, as moving to another window does: Add
+ * link's search box takes it, and gives it back to put the link in.
  */
 export function textSource(view: PrinceListView, at: TrackedLine): NotesSource {
 	return {
 		kind: 'text',
 		read: () => {
+			if (at.line === null) return newText(view);
 			const { lines, model } = view.parse();
-			const text = at.line === null ? undefined : textBlockAt(model, at.line);
+			const text = textBlockAt(model, at.line);
 			if (!text) return null;
 			const markdown = lines
 				.slice(text.start, text.end)
@@ -97,7 +99,7 @@ export function textSource(view: PrinceListView, at: TrackedLine): NotesSource {
 				.join('\n');
 			return { markdown, start: text.start };
 		},
-		open: () => (at.line === null ? null : view.editing.openText(at.line)),
+		open: () => (at.line === null ? (newText(view)?.markdown ?? null) : view.editing.openText(at.line)),
 		visitText: () => view.editing.visitText(),
 		visitStart: () => view.editing.textRange()?.start ?? null,
 		fits: (change) => view.editing.notesChangeFits(change),
@@ -112,4 +114,10 @@ export function textSource(view: PrinceListView, at: TrackedLine): NotesSource {
 		},
 		indentUnit: () => view.editing.notesIndentUnit('text'),
 	};
+}
+
+// A new text waiting for its first save: nothing yet, at the line it goes before.
+function newText(view: PrinceListView): { markdown: string; start: number } | null {
+	const start = view.editing.newTextLine();
+	return start === null ? null : { markdown: '', start };
 }

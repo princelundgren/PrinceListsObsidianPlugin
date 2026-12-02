@@ -5,6 +5,7 @@ import { splitLines } from '../../src/core/lines';
 import { parseList } from '../../src/core/parse';
 import { NO_LIT_TAGS } from '../../src/core/tags';
 import type { PrinceListView } from '../../src/view/list-view';
+import type { FieldPlace } from '../../src/view/render-list';
 import './obsidian-dom';
 
 // The renderer draws the Markdown as one paragraph once the test lets it resolve. Find's search
@@ -78,14 +79,14 @@ function viewOf(filter: string | null) {
 	return view as unknown as PrinceListView;
 }
 
-function draw(view: PrinceListView, text: string) {
+function draw(view: PrinceListView, text: string, field: FieldPlace | null = null) {
 	const lines = splitLines(text);
 	const model = parseList(lines, 0);
 	const inherited = listInheritedTags(lines, model, []);
 	Object.assign(view, { parse: () => ({ lines, model, inherited }) });
 	const drawn = drawnRows(view.listSizerEl);
 	const fresh = createDiv();
-	renderList(view, fresh, lines, model, null, new Map(), null, null, drawn);
+	renderList(view, fresh, lines, model, null, new Map(), null, field, drawn);
 	view.listSizerEl.replaceChildren(...Array.from(fresh.childNodes));
 }
 
@@ -126,6 +127,15 @@ describe('drawing a text', () => {
 		expect(after).toBe(before);
 		expect(after?.getAttribute('data-princelists-line')).toBe('2');
 		expect(renders).toHaveLength(1);
+	});
+
+	test("a new text's editor waiting on a heading's line goes before the heading, which still shows", () => {
+		const view = viewOf(null);
+		const editor = createDiv();
+		draw(view, '## A\nIntro\n## B\n', { el: editor, line: 2, replaces: false });
+		const heading = view.listSizerEl.querySelector('[data-princelists-line="2"]');
+		expect(heading?.textContent).toContain('B');
+		expect(editor.nextElementSibling).toBe(heading);
 	});
 
 	test('is a text among the rows a drag aims between', () => {

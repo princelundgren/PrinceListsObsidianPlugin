@@ -31,6 +31,15 @@ Object.assign(element, {
 	hasClass(this: Element, cls: string) {
 		return this.classList.contains(cls);
 	},
+	addClass(this: Element, ...classes: string[]) {
+		this.classList.add(...classes);
+	},
+	removeClass(this: Element, ...classes: string[]) {
+		this.classList.remove(...classes);
+	},
+	toggle(this: HTMLElement, show: boolean) {
+		this.style.display = show ? '' : 'none';
+	},
 	toggleClass(this: Element, cls: string, on: boolean) {
 		this.classList.toggle(cls, on);
 	},

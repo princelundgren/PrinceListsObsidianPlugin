@@ -16,7 +16,7 @@ export type TextPlace = { afterItem: number } | { afterText: number } | { underH
  */
 export function planTextInsert(text: string, contentStart: number, place: TextPlace, paragraph: readonly string[]): PlannedInsert | null {
 	const { lines, model } = parse(text, contentStart);
-	const at = placeLine(model, place);
+	const at = textPlaceLine(model, place);
 	if (at === null) return null;
 	const result = insertText(lines, model, at, paragraph);
 	const next = joinLines(result.lines);
@@ -42,21 +42,34 @@ export function planTextDelete(text: string, contentStart: number, start: number
 export function planTextMove(text: string, contentStart: number, start: number, place: TextPlace): PlannedMove | null {
 	const { lines, model } = parse(text, contentStart);
 	const block = textBlockAt(model, start);
-	const at = placeLine(model, place);
+	const at = textPlaceLine(model, place);
 	if (!block || at === null) return null;
 	const moved = moveText(lines, model, block, at);
 	const next = moved && joinLines(moved.lines);
 	return moved && next !== text ? { next: next as string, edit: moveEdit(moved.moved) } : null;
 }
 
-// The line a text at the place goes before: where the item, the text or the heading's block ends.
-function placeLine(model: ListModel, place: TextPlace): number | null {
+/**
+ * The line a text at the place goes before: where the item, the text or the heading's block ends. null
+ * when the place's line holds no such row.
+ */
+export function textPlaceLine(model: ListModel, place: TextPlace): number | null {
 	if ('afterItem' in place) return itemAt(model, place.afterItem)?.endLine ?? null;
 	if ('afterText' in place) return textBlockAt(model, place.afterText)?.end ?? null;
 	const line = place.underHeading;
 	if (!model.sections.some((section) => section.headingLine === line)) return null;
 	// A setext heading's block can start above its text, at a link definition it opens with.
 	return model.blocks.find((block) => block.type === 'heading' && block.start <= line && line < block.end)?.end ?? null;
+}
+
+/** The line of the row the place is after or under. */
+export function placeAnchor(place: TextPlace): number {
+	return 'afterItem' in place ? place.afterItem : 'afterText' in place ? place.afterText : place.underHeading;
+}
+
+/** The same kind of place, at the row on `line`. */
+export function placeOn(place: TextPlace, line: number): TextPlace {
+	return 'afterItem' in place ? { afterItem: line } : 'afterText' in place ? { afterText: line } : { underHeading: line };
 }
 
 function parse(text: string, contentStart: number) {

@@ -52,7 +52,7 @@ A heading has one way: its tags are in its text, so the tag goes in the text.
 ## The menus
 
 - **Tag… (owner)** goes in the heading menu after Rename heading, in its group, so the heading
-  menu groups Select; New item, New heading below, Rename heading and Tag…; Edit in Markdown;
+  menu groups Select; New item, New text, New heading below, Rename heading and Tag…; Edit in Markdown;
   Collapse or Expand all headings; Delete heading **(call)**. The name is the selection's menu's
   ([tagging a selection](2026-11-12-select-tags-design.md), "The selection's menu").
 - **Tag list… (owner)** goes in the background's menu after New heading, and in the pane's ⋯ menu

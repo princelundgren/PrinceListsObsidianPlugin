@@ -16,6 +16,7 @@ import type { PrinceListView } from './list-view';
 import { openListTags } from './list-tags';
 import { atLine, trackWhileShown } from './menu-anchor';
 import { selectRow } from './select';
+import { openNewText, TEXT_ICON } from './text-editor';
 import { enqueueAt, SAVE_FAILED_NOTICE } from './write';
 
 // The heading actions, from a right-click on desktop and a tap on mobile.
@@ -28,6 +29,12 @@ export function headingMenu(view: PrinceListView, model: ListModel, section: Sec
 			.setTitle('New item')
 			.setIcon('list-plus')
 			.onClick(atLine(anchor, (line) => addItem(view, { firstUnder: line }))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('New text')
+			.setIcon(TEXT_ICON)
+			.onClick(atLine(anchor, (line) => openNewText(view, { underHeading: line }))),
 	);
 	menu.addItem((entry) =>
 		entry

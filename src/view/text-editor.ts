@@ -1,5 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import type { TrackedLine } from '../core/editing';
+import type { TextPlace } from '../core/text-actions';
 import { closeCard } from './card';
 import { handleTyped } from './list-follow';
 import type { PrinceListView } from './list-view';
@@ -8,12 +9,14 @@ import { textSource } from './notes-source';
 import { lineOf, type FieldPlace } from './render-list';
 
 export const TEXT_EDITOR_CLASS = 'princelists-text-editor';
+/** The icon of New text and New text below. */
+export const TEXT_ICON = 'pilcrow';
 
 /** The open text's editor, in place of the drawn text, with its warning under it. */
 export interface TextEditor {
 	el: HTMLElement;
 	editor: EditorView;
-	/** The text's first line, followed through edits until the editor closes. */
+	/** The text's first line, followed through edits until the editor closes; null until a new text's first save. */
 	at: TrackedLine;
 	warning: HTMLElement;
 }
@@ -31,11 +34,35 @@ export function openTextEditor(view: PrinceListView, textEl: HTMLElement): void 
 	const el = createDiv({ cls: TEXT_EDITOR_CLASS });
 	view.dropBlock(textEl);
 	textEl.replaceWith(el);
-	const at = view.editing.track(line);
+	focusEnd(startTextEditor(view, el, view.editing.track(line)));
+}
+
+/**
+ * New text and New text below: an empty editor at `place`, which writes nothing until something is
+ * typed, and closing it empty leaves the file as it was (text design, "Adding and deleting").
+ */
+export function openNewText(view: PrinceListView, place: TextPlace): void {
+	closeCard(view);
+	closeTextEditor(view, null);
+	const at = view.editing.openNewText(place);
+	if (!at) return;
+	// Only a heading's place can be in a collapsed section: the other places are rows that show.
+	if ('underHeading' in place) view.collapsed.expand(place.underHeading);
+	const editor = startTextEditor(view, createDiv({ cls: TEXT_EDITOR_CLASS }), at);
+	// The redraw puts the editor at its place, where it can take focus.
+	view.render();
+	focusEnd(editor);
+}
+
+function startTextEditor(view: PrinceListView, el: HTMLElement, at: TrackedLine): EditorView {
 	const editor = showNotesEditor(view, textSource(view, at), el);
 	const warning = el.createDiv({ cls: 'princelists-field-warning', text: 'When saved, this won\'t be one text: a heading, checkbox, empty line or block ID here changes what it is.' });
 	warning.toggle(false);
 	view.textEditor = { el, editor, at, warning };
+	return editor;
+}
+
+function focusEnd(editor: EditorView): void {
 	editor.focus();
 	editor.dispatch({ selection: { anchor: editor.state.doc.length }, scrollIntoView: true });
 }
@@ -71,17 +98,19 @@ export function dropTextEditor(view: PrinceListView): void {
 
 /**
  * Where a redraw puts the text's editor: a slot for the editor that keeps focus, or the editor itself,
- * before the first row at or after its line. Without its visit, which an outside change to its lines
- * ends, it closes.
+ * before the first row at or after its line, or a new text's place. Without its visit, which an
+ * outside change to its lines ends, or its place, it closes.
  */
 export function placeTextEditor(view: PrinceListView, kept: HTMLElement | null): (FieldPlace & { keeps: boolean }) | null {
 	const session = view.textEditor;
 	if (!session) return null;
-	const range = view.editing.textRange();
-	if (!range) {
+	const line = view.editing.textRange()?.start ?? view.editing.newTextLine();
+	if (line === null) {
+		// Ends a new text waiting for its first save; a visit, ended by the outside change, has nothing to close.
+		view.editing.closeText();
 		dropTextEditor(view);
 		return null;
 	}
 	const keeps = kept === session.el;
-	return { el: keeps ? createDiv() : session.el, line: range.start, keeps };
+	return { el: keeps ? createDiv() : session.el, line, replaces: false, keeps };
 }
