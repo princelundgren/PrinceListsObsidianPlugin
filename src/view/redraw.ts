@@ -128,7 +128,7 @@ function placeField(view: PrinceListView, kept: HTMLElement | null): (FieldPlace
 	const field = view.headingField;
 	if (!field) return null;
 	const keeps = kept === field.el;
-	return { el: keeps ? createDiv() : field.el, line: field.heading.line ?? field.openedAt, keeps };
+	return { el: keeps ? createDiv() : field.el, line: field.heading.line ?? field.openedAt, replaces: true, keeps };
 }
 
 function keptElement(view: PrinceListView, focusing: Element | null): HTMLElement | null {

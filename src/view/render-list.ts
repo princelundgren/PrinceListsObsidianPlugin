@@ -86,10 +86,14 @@ export interface CardPlace {
 	replaces: boolean;
 }
 
-/** Where the open heading field goes: in place of the heading at `line`, or before the first row after it. */
+/**
+ * Where the open heading field or text's editor goes: in place of the heading at `line` when `replaces`
+ * is true, else before the first row or heading at or after it.
+ */
 export interface FieldPlace {
 	el: HTMLElement;
 	line: number;
+	replaces: boolean;
 }
 
 // Draws the sections under `el`. Each row, heading and text carries its first line in LINE_ATTR for
@@ -126,7 +130,7 @@ export function renderList(
 		fieldPlaced = true;
 		el.append(field.el);
 		list = null;
-		return isHeading && line === field.line;
+		return isHeading && line === field.line && field.replaces;
 	};
 	const sourcePath = view.sourcePath;
 	const today = dayOf(new Date());
