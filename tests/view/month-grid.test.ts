@@ -3,8 +3,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { MonthGrid, MonthGridOptions } from '../../src/view/month-grid';
 import './obsidian-dom';
 
+const { platform } = vi.hoisted(() => ({ platform: { isMobile: false } }));
 vi.mock('obsidian', () => ({
-	Platform: { isMobile: false },
+	Platform: platform,
 	setIcon: () => undefined,
 }));
 
@@ -21,6 +22,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.restoreAllMocks();
+	platform.isMobile = false;
 	document.body.replaceChildren();
 	document.body.removeAttribute('dir');
 });
@@ -306,4 +308,20 @@ test('a new chosen day goes back to the days', () => {
 	showChosen(grid, '2026-12-05');
 	expect(title(grid).textContent).toBe('December 2026');
 	expect(isShown(grid.el.querySelector('table'))).toBe(true);
+});
+
+test('marks itself for touch sizes on a phone or tablet only', () => {
+	expect(gridOn('2026-12-04').el.hasClass('princelists-is-mobile')).toBe(false);
+	platform.isMobile = true;
+	expect(gridOn('2026-12-04').el.hasClass('princelists-is-mobile')).toBe(true);
+});
+
+test('writes the live title only when the month changes', () => {
+	const grid = gridOn('2026-12-04');
+	const title = grid.el.querySelector('[aria-live]');
+	const written = vi.spyOn(title as HTMLElement, 'setText');
+	monthGridClick(grid, dayCell(grid, '2026-12-10'));
+	expect(written).not.toHaveBeenCalled();
+	monthGridClick(grid, step(grid, 'Next month'));
+	expect(written).toHaveBeenCalledWith('January 2027');
 });

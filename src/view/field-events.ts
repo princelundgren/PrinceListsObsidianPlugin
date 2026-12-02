@@ -12,6 +12,7 @@ import type { PrinceListView } from './list-view';
 import { monthGridKeyDown } from './month-grid';
 import { eventInDrawnListBlock } from './notes-blocks';
 import { pathUnder } from './own-rows';
+import { closeTextEditor } from './text-editor';
 
 export function onChange(view: PrinceListView, evt: Event): void {
 	repeatInput(view, evt);
@@ -68,6 +69,9 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 		} else if (view.card?.el.contains(target)) {
 			evt.preventDefault();
 			closeCard(view);
+		} else if (view.textEditor?.el.contains(target)) {
+			evt.preventDefault();
+			closeTextEditor(view, null);
 		} else if (target.hasClass(HEADING_FIELD_CLASS)) {
 			evt.preventDefault();
 			headingFieldKey(view, target, 'Escape');

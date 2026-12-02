@@ -1,14 +1,23 @@
 import { describe, expect, test } from 'vitest';
 import { UnsafeEditError, moveItem, moveItemWithLineMap } from '../../src/core/edit-items';
 import { joinLines, splitLines, type Line } from '../../src/core/lines';
-import type { ItemBlock, Section } from '../../src/core/parse';
+import { textBlockAt, type ItemBlock, type Section, type TextBlock } from '../../src/core/parse';
 import { FIXTURES, JOINING_CASES, REFUSED_CASES, crlf, expectRestKept, list, readFixture } from './edit-helpers';
 
-type Target = { after: number } | { firstIn: number };
+// An item's number and `after` are item indexes; a text is named by its first line.
+type Target = { after: number } | { firstIn: number } | { afterText: number } | { beforeText: number };
 
 const move = (text: string, n: number, to: Target) => {
 	const { lines, model, item, section } = list(text);
-	const target = 'after' in to ? { after: item(to.after) } : { firstIn: section(to.firstIn) };
+	const textAt = (line: number) => textBlockAt(model, line) as TextBlock;
+	const target =
+		'after' in to
+			? { after: item(to.after) }
+			: 'firstIn' in to
+				? { firstIn: section(to.firstIn) }
+				: 'afterText' in to
+					? { afterText: textAt(to.afterText) }
+					: { beforeText: textAt(to.beforeText) };
 	return joinLines(moveItem(lines, model, item(n), target));
 };
 
@@ -27,6 +36,23 @@ describe('moveItem', () => {
 		// Beyond the table: an item moved after itself stays.
 		['- [ ] a\n- [ ] b\n', 1, { after: 1 }, '- [ ] a\n- [ ] b\n'],
 	])('%j, moving item %i to %j', (text, n, to, expected) => {
+		expect(move(text, n, to)).toBe(expected);
+	});
+	const T = '- [ ] a\n- [ ] b\n\nSep\n\n- [ ] c\n- [ ] d\n';
+	test.each<[string, number, Target, string]>([
+		[T, 3, { after: 1 }, '- [ ] a\n- [ ] b\n- [ ] d\n\nSep\n\n- [ ] c\n'],
+		[T, 0, { afterText: 3 }, '- [ ] b\n\nSep\n\n- [ ] a\n- [ ] c\n- [ ] d\n'],
+		// Within a group, items trade slots as they always have.
+		[T, 2, { after: 3 }, '- [ ] a\n- [ ] b\n\nSep\n\n- [ ] d\n- [ ] c\n'],
+		['## H\nIntro\n\n- [ ] a\n', 0, { beforeText: 1 }, '## H\n- [ ] a\n\nIntro\n'],
+		// Before a text is before the empty lines above it, so the item closes up with its group.
+		[T, 0, { beforeText: 3 }, '- [ ] b\n- [ ] a\n\nSep\n\n- [ ] c\n- [ ] d\n'],
+		// The item's gap stays, not at its section's end as for another section, so Sep keeps its empty line.
+		['## G\n- [ ] a\n\nSep\n- [ ] c\n\n- [ ] d\n## K\n', 1, { after: 0 }, '## G\n- [ ] a\n- [ ] c\n\nSep\n\n- [ ] d\n## K\n'],
+		// Between two gaps, the item takes the one below it along, to the side of its place without one.
+		['- [ ] a\n\n- [ ] b\n\nSep\n\n- [ ] c\n', 1, { afterText: 4 }, '- [ ] a\n\nSep\n\n- [ ] b\n\n- [ ] c\n'],
+		['- [ ] x\n\nSep\n\n- [ ] a\n\n- [ ] b\n\n- [ ] c\n', 2, { beforeText: 2 }, '- [ ] x\n\n- [ ] b\n\nSep\n\n- [ ] a\n\n- [ ] c\n'],
+	])('%j, moving item %i across a text to %j lands on its side', (text, n, to, expected) => {
 		expect(move(text, n, to)).toBe(expected);
 	});
 	test('moves the first item of top-level-untouched.md after the last, and changes nothing else', () => {
@@ -50,7 +76,7 @@ describe('moveItem', () => {
 		const text = '## G\n- [ ] a\n\n- [ ] b\n\n\t```\n\tx\n\t```\nText\n## K\n- [ ] c\n';
 		const result = move(text, 1, { after: 2 });
 		expect(result).toBe('## G\n- [ ] a\n\nText\n## K\n- [ ] c\n- [ ] b\n\n\t```\n\tx\n\t```\n');
-		expect(list(result).model.untouched).toEqual([{ start: 3, end: 4 }]);
+		expect(list(result).model.texts).toEqual([{ start: 3, end: 4 }]);
 	});
 	test('writes an empty line where text after a boundary the move makes would join the block above', () => {
 		const { setextHeadingTop, fenceThenText, sameSectionFence, hrUnderUntouched } = JOINING_CASES;
@@ -65,10 +91,20 @@ describe('moveItem', () => {
 		expect(move(REFUSED_CASES.divInEmptySection, 0, { firstIn: 1 })).toBe('## H\n<div>\nx\n</div>\n\n- [ ] a\n\n## K\n');
 	});
 	test('writes an empty line at each boundary inside a block that changed, and only there', () => {
-		// Both x items take in a Text below them, as two blocks with the same source text.
+		// Both x items take in a ^t below them, as two blocks with the same source text. A lone block ID
+		// stays untouched content, where a text would keep the first x on its side of it.
+		const twice = '- [ ] x\n- [ ] a\n\n\t```\n\tf\n\t```\n^t\n'.repeat(2);
+		const a = '- [ ] a\n\n\t```\n\tf\n\t```\n';
+		expect(move(twice, 0, { after: 3 })).toBe(`${a}- [ ] x\n\n^t\n${a}- [ ] x\n\n^t\n`);
+	});
+	test('an item moved past two texts leaves each where it was', () => {
 		const twice = '- [ ] x\n- [ ] a\n\n\t```\n\tf\n\t```\nText\n'.repeat(2);
 		const a = '- [ ] a\n\n\t```\n\tf\n\t```\n';
-		expect(move(twice, 0, { after: 3 })).toBe(`${a}- [ ] x\n\nText\n${a}- [ ] x\n\nText\n`);
+		expect(move(twice, 0, { after: 3 })).toBe(`${a}Text\n- [ ] x\n${a}- [ ] x\n\nText\n`);
+	});
+	test('an item moved past a text leaves the text where it was', () => {
+		const text = '2. [ ] d\n- [ ] a\n\n\t```\n\tx\n\t```\nText\n- [ ] g\n\n\tnote\n';
+		expect(move(text, 0, { after: 2 })).toBe('- [ ] a\n\n\t```\n\tx\n\t```\nText\n- [ ] g\n\n\tnote\n2. [ ] d\n');
 	});
 	test('writes the empty line in a changed block whose text matches a block that was there before', () => {
 		// The last x takes Text in from the start. Moved below a, the first x takes in the other Text and
@@ -86,9 +122,10 @@ describe('moveItem', () => {
 		);
 	});
 	test('repeats the pass when an empty line uncovers another join', () => {
-		// Once Text no longer joins g, 2. can't start a list under it, so it joins Text.
-		const text = '2. [ ] d\n- [ ] a\n\n\t```\n\tx\n\t```\nText\n- [ ] g\n\n\tnote\n';
-		expect(move(text, 0, { after: 2 })).toBe('- [ ] a\n\n\t```\n\tx\n\t```\n- [ ] g\n\n\tnote\n\nText\n\n2. [ ] d\n');
+		// Once ^t no longer joins g, 2. can't start a list under it, so it joins ^t. A lone block ID stays
+		// untouched content, where a text would keep d on its side of it.
+		const text = '2. [ ] d\n- [ ] a\n\n\t```\n\tx\n\t```\n^t\n- [ ] g\n\n\tnote\n';
+		expect(move(text, 0, { after: 2 })).toBe('- [ ] a\n\n\t```\n\tx\n\t```\n- [ ] g\n\n\tnote\n\n^t\n\n2. [ ] d\n');
 	});
 	test('adds no empty line when the last line, without a final newline, moves', () => {
 		const text = '## G\n- [ ] a\n\n\tnote\n## K\n- [ ] c';

@@ -63,7 +63,7 @@ export function unarchived(items: readonly ScheduledItem[], now: Date, archiveDe
 		.map((item) => (item.done ? { ...item, repeats: backDay(item.line, now) !== null } : item));
 }
 
-/** Whether `find` finds the item: every word somewhere in its title, notes and list's name, or its day as exact text. */
+/** Whether `find` finds the item: every word somewhere in its title, notes and list's name, or its day or reminder as exact text. */
 export function matchesSchedule(item: ScheduledItem, find: Find): boolean {
 	return find.matches([item.title, item.notes, item.listName].join('\n')) || whenMatches(item.day, find) || whenMatches(item.reminder && reminderText(item.reminder), find);
 }

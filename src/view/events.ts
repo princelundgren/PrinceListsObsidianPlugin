@@ -24,9 +24,10 @@ import { applyNotesFormat } from './notes-keys';
 import { eventInNestedBlock, isInNestedBlock, pathUnder } from './own-rows';
 import { showPictureMenu } from './picture-menu';
 import { registerPictureEvents } from './pictures';
-import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, OPEN_AS_MARKDOWN_CLASS, TICK_SELECTOR } from './render-list';
+import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, OPEN_AS_MARKDOWN_CLASS, TEXT_CLASS, TICK_SELECTOR } from './render-list';
 import { keepTextUnselected, onSelectClick } from './select';
 import { stripClick } from './tag-strip';
+import { closeTextEditor, openTextEditor } from './text-editor';
 import { showTextMenu } from './text-menu';
 import { queueTick } from './tick';
 
@@ -147,7 +148,18 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 		if (actions) showCardMenu(view, actions);
 		return;
 	}
-	// Anything else is a click elsewhere, which only closes an open card (spec, "Selecting and adding").
+	// A link in it followed above; anywhere else it opens its editor, closing an open card.
+	const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
+	if (textEl) {
+		openTextEditor(view, textEl);
+		return;
+	}
+	// Anything else is a click elsewhere, which only closes an open card (spec, "Selecting and adding"), or
+	// a text's editor that focus left the view from, so no blur closed it.
+	if (view.textEditor && !view.textEditor.el.contains(target)) {
+		closeTextEditor(view, null);
+		return;
+	}
 	if (view.card) {
 		closeCard(view);
 		return;
@@ -163,9 +175,10 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 	if (Platform.isMobile) showHeadingMenu(view, evt, target);
 }
 
-// The notes editor whose format bar `target` is on: the open card's or the list note's.
+// The notes editor whose format bar `target` is on: the open card's, the list note's or the open text's.
 function barEditor(view: PrinceListView, target: HTMLElement): EditorView | null {
 	if (view.card?.el.contains(target)) return view.card.editor;
+	if (view.textEditor?.el.contains(target)) return view.textEditor.editor;
 	return view.listNoteEl?.contains(target) ? view.listNoteEditor : null;
 }
 
