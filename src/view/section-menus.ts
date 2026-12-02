@@ -126,7 +126,7 @@ export function addSelectEntry(view: PrinceListView, anchor: TrackedLine, menu: 
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Select')
-			.setIcon('square-check')
+			.setIcon('square-dashed')
 			.onClick(atLine(anchor, (line) => selectRow(view, line))),
 	);
 	menu.addSeparator();
