@@ -1,7 +1,7 @@
 ---
 status: live
 governs: [src/**, styles.css]
-verified: 2026-11-18
+verified: 2026-12-02
 tracking: ["#434", "#442", "#446"]
 ---
 
@@ -27,7 +27,7 @@ frontmatter is never re-serialized, so `processFrontMatter` stays out.
 - **Tag… in the heading menu (owner),** from a right-click on desktop and a tap on mobile.
 - **Tag list… in the list's menus (owner):** the background's right-click menu on desktop, and the
   pane's ⋯ menu on desktop and mobile.
-- **Each opens a tag popover (owner),** as the card's tag button and the selection's Tag… do: the
+- **Each opens a tag popover (owner),** as the selection's Tag… does: the
   heading's or list's own tags as chips with a ×, then a field with suggestions.
 - **A heading's tag is ` #tag` in its text (owner),** written as Rename heading writes a name.
 - **The list's tags are its `tags` property (owner),** edited line by line in whichever form it is
@@ -88,7 +88,7 @@ A heading has one way: its tags are in its text, so the tag goes in the text.
   - for a heading, every tag in its text and the list's own;
   - for the list, its own. A heading's tag stays, since putting it on the list covers every item.
 - **A pick or a × writes, and the popover closes (call),** as the selection's does, with no
-  message: one target changes, as with the card's popover. Focus goes back to the list, or to the
+  message: one target changes, as with the card's tag field. Focus goes back to the list, or to the
   chips that opened it.
 
 ## A heading's tags
@@ -188,7 +188,8 @@ simplest, but not where the owner chose.
 - **Tagging a heading or list from the Schedule.** The Schedule has no heading or list menu.
 - **Showing a heading's tags anywhere new.** A heading shows them in its text, as today.
 - **Other lists' tags as suggestions,** for the same reason the card leaves them out (filtering by
-  tag, "The tag button opens a small popover"). Typing `work` still offers `New tag: #work`.
+  tag, "Its suggestions are Obsidian's `AbstractInputSuggest`"). Typing `work` still offers
+  `New tag: #work`.
 
 ## Docs to update in the build
 
