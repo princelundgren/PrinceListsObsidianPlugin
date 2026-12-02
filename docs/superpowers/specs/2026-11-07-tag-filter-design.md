@@ -223,8 +223,7 @@ every tagged part of a list is done, such as what is left to buy.
     the icon or the field's padding keeps focus in the text, as the selection's popover keeps it.
   - **No animation (owner, 2026-12-02):** the field shows at once, and goes at once with the tag
     button back. Focus moves to the text in the press itself, since on iOS a field brings up the
-    keyboard only then. Focusing scrolls it into view as any field's focus does, so on a phone it
-    clears the keyboard.
+    keyboard only then. Focusing scrolls it into view as any field's focus does, so on a tablet it clears the keyboard.
   - **Its suggestions are Obsidian's `AbstractInputSuggest` (owner, 2026-12-02)** (`@since`
     1.4.10, older than `minAppVersion`), at the width and with the highlight Obsidian gives them.
     A list as wide as the field would be the plugin's own, with its own keys, scrolling and roles,
@@ -239,8 +238,7 @@ every tagged part of a list is done, such as what is left to buy.
   - **It closes on a pick, on Escape, or on a press outside it (owner, #340).** A press in the list
     outside it only closes it: the card stays open, and the press does nothing else **(owner,
     2026-11-18)**. That holds for the card's own chips and buttons too, so a press on a chip's × or
-    on the star while the field is open only closes the field **(call)**. On a phone, a touch that
-    starts a scroll closes it too **(call)**. Otherwise a press outside is focus leaving the field
+    on the star while the field is open only closes the field **(call)**. A press outside is focus leaving the field
     for another part of the window; switching to another app leaves it open, as it leaves the
     list's title field **(call)**. When the card closes, the field goes with it.
   - **While Obsidian's suggestions show, the first Escape closes only them (owner, #340),** as in
@@ -254,6 +252,26 @@ every tagged part of a list is done, such as what is left to buy.
     roles (checked in 1.15), and the plugin doesn't add any to Obsidian's elements, so a screen
     reader isn't told what's suggested; Enter adds the highlighted one, the first unless the arrows
     move it.
+- **On a phone or tablet the tag button opens a full-screen sheet, not the field (owner,
+  2026-12-02),** an Obsidian `Modal`, as the repeat form is on mobile (below) and the selection's
+  Set date is on phones. This replaces the field there only; desktop keeps it. On an iPhone the
+  keyboard took the bottom half, the field sat half-width above the buttons, and Obsidian's
+  suggestions had no room.
+  - **What it shows (owner, 2026-12-02):** the item's tags, each with its ×, then a Tags field, the
+    shared tag field's icon and placeholder, then the list's other tags as a list to tap, filtered
+    as you type, with `New tag: #<tag>` for anything typed that isn't there. The tags are the
+    field's set: this list's, less the item's own and those it inherits. It shows no Obsidian
+    suggestion dropdown.
+  - **It stays open after a pick (owner, 2026-12-02),** so several tags go on in a row. It closes
+    with the modal's ×, a swipe down or Back. Each add or remove is its own write and its own Undo,
+    and the sheet draws again from the line after each.
+  - **No field takes focus as it opens (call),** as the repeat modal's: the keyboard would cover
+    the list of tags at once. A tap in the field raises it.
+  - **Enter in the field adds the first match, or the typed tag as new, and clears the field
+    (call).** Text that isn't a tag adds nothing.
+  - **Every tag, ×, and the field is at least 44 px high (call),** as other touch targets are.
+  - **An outside change that takes the item closes it with the notice (call),** as for the repeat
+    modal.
 - **The card's repeat popover is the plugin's own element in its buttons row (call),** with its end
   edge at the end of their row, and no wider than the card **(owner, 2026-11-17)**. It uses the card's
   border, radius and shadow variables, at `--layer-popover` (30 in Obsidian 1.15). Of what Obsidian
@@ -361,13 +379,14 @@ Each in the pull request that makes it untrue:
 8. **The title field's width and height:** an empty, a short and a wrapping title, typing that
    wraps or unwraps it, a done item, and a narrow pane, with the field's height still fitting its
    text.
-9. **The tag field in its button's place:** with no chips, with chips that leave it no room
-   beside the buttons, in a narrow pane and on a phone with its keyboard up, the field opens where
-   the button was, and the star, repeat, day and ⋯ stay together at the row's end, beside it or on
-   the line under it; Obsidian's suggestions open against the field, and stay clear of the keyboard
-   on a phone. Checked on macOS and on Android. If the suggestions don't clear the keyboard there,
-   the owner decides where the field opens on a phone. On an iPhone, a row's Tag… focuses the field once the buttons are in view, after the
-   tap, which may leave the keyboard down; checked there, and if it does, the owner decides.
+9. **The tag field in its button's place:** with no chips and with chips that leave it no room
+   beside the buttons, in a narrow pane, the field opens where the button was, and the star,
+   repeat, day and ⋯ stay together at the row's end, beside it or on the line under it;
+   Obsidian's suggestions open against the field. Checked on macOS.
+10. **The tag sheet on a phone and a tablet:** it opens full screen with the keyboard down, a tap in
+    the field raises the keyboard without hiding the tags to tap, a tapped tag goes on and leaves
+    the sheet open, and its × and swipe down close it, from the card's button and from a row's
+    Tag…. Checked on an iPhone and on Android.
 
 ## Order (call)
 
@@ -380,3 +399,4 @@ Each in the pull request that makes it untrue:
 6. The card's tag popover (#340).
 7. The card's tags after the title (#340).
 8. The card's tag field in its button's place.
+9. The card's tag sheet on a phone or tablet.
