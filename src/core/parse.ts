@@ -124,14 +124,14 @@ export function parseList(lines: readonly Line[], contentStart: number): ListMod
 
 const TABLE_DELIMITER_ROW = /^ {0,3}\|?[ \t]*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const BLOCK_ID = /^ {0,3}\^[A-Za-z0-9-]+[ \t]*$/;
-const ONE_LINE_REGION = /^(%%|\$\$)[^]*\1$/;
+const ONE_LINE_REGION = /^(%%|\$\$)(?:(?!\1).)*\1$/;
 
 // A paragraph is a text unless CommonMark, which has no tables, read a table as one, it is only a
 // block ID, which names the block above it, or it is a comment or math that the mask left alone
 // because it opens and closes on one line.
 function isText(lines: readonly Line[], start: number, end: number): boolean {
 	const own = lines.slice(start, end).map((line) => line.text);
-	if (own.slice(1).some((text) => TABLE_DELIMITER_ROW.test(text))) return false;
+	if (own.slice(1).some((text) => text.includes('|') && TABLE_DELIMITER_ROW.test(text))) return false;
 	if (own.length === 1 && BLOCK_ID.test(own[0] as string)) return false;
 	return !ONE_LINE_REGION.test(own.join('\n').trim());
 }

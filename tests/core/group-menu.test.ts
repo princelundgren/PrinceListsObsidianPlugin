@@ -86,6 +86,10 @@ describe('placesBelow', () => {
 	test('finds no place when no selected row is shown', () => {
 		expect(placesBelow(shown, [5, 9])).toBeNull();
 	});
+
+	test('passes over a text on a selected line, which can\'t be selected', () => {
+		expect(placesBelow([...shown, { kind: 'text', line: 9 }], [3, 9])).toEqual({ item: { after: 3 }, heading: { afterItem: 3 } });
+	});
 });
 
 describe('barButtons', () => {
