@@ -148,9 +148,15 @@ describe('planHeadingInsert', () => {
 		expect(planHeadingInsert('- [ ] a\n## H\n- [ ] b\n', 0, 'top')?.next).toBe('- [ ] a\n##\n## H\n- [ ] b\n');
 		expect(planHeadingInsert('- [ ] a\n- [ ] b\n', 0, 'top')?.next).toBe('- [ ] a\n- [ ] b\n##\n');
 	});
-	test('null when no item or heading is on the line any more', () => {
+	test('after a text, it goes right below the text and takes the items after it', () => {
+		const planned = planHeadingInsert('- [ ] a\n\nT\n\n- [ ] b\n', 0, { afterText: 2 });
+		expect(planned?.next).toBe('- [ ] a\n\nT\n##\n\n- [ ] b\n');
+		expect(planned?.line).toBe(3);
+	});
+	test('null when no item, heading or text is on the line any more', () => {
 		expect(planHeadingInsert('Note\n\n- [ ] a\n', 0, { afterItem: 0 })).toBeNull();
 		expect(planHeadingInsert('- [ ] a\n', 0, { afterSection: 0 })).toBeNull();
+		expect(planHeadingInsert('- [ ] a\n\nT\n', 0, { afterText: 0 })).toBeNull();
 	});
 	test('at every place, the new heading is empty and every line follows, or it is refused', () => {
 		for (const [name, text] of Object.entries(ALL_CASES)) {
@@ -158,6 +164,7 @@ describe('planHeadingInsert', () => {
 			const places = [
 				...items.map((item) => ({ afterItem: item.titleLine })),
 				...model.sections.flatMap((s) => (s.headingLine === null ? [] : [{ afterSection: s.headingLine }])),
+				...model.texts.map((t) => ({ afterText: t.start })),
 			];
 			for (const place of places) {
 				const planned = refusedOrRun(() => planHeadingInsert(text, start(text), place));
