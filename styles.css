@@ -1394,24 +1394,37 @@ button.princelists-when-button.is-dated {
 	overflow-wrap: break-word;
 }
 
-/* On rows and beside the list's title, tags are gray, so a list with many reads calmly; the card's
-   chips and the tag popover keep Obsidian's tag colors. */
+/* On rows and beside the list's title, a tag is an outline in muted text, so a list with many reads
+   calmly and its edge still shows on a black background; the card's chips and the tag popover keep
+   Obsidian's tag colors. The border takes the place of padding, so the pill keeps a tag's size. */
 .princelists-tags .princelists-tag,
 .princelists-list-tags .princelists-tag {
-	color: var(--text-normal);
-	background-color: var(--background-modifier-hover);
-	border-color: transparent;
+	color: var(--text-muted);
+	background-color: transparent;
+	border: var(--border-width) solid var(--background-modifier-border);
+	padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));
 }
 
-/* A tag typed in a heading or a row's title, which Obsidian's renderer draws, is gray the same way. */
+/* Obsidian's tag padding, kept on the view and on a list block in a note, so the rule below can
+   take the border out of it. */
+.princelists-content,
+.princelists-block {
+	--princelists-tag-padding-x: var(--tag-padding-x);
+	--princelists-tag-padding-y: var(--tag-padding-y);
+}
+
+/* A tag typed in a heading or a row's title, which Obsidian's renderer draws, is outlined the same way. */
 .princelists-heading,
 .princelists-item-title {
-	--tag-color: var(--text-normal);
+	--tag-color: var(--text-muted);
 	--tag-color-hover: var(--text-normal);
-	--tag-background: var(--background-modifier-hover);
-	--tag-background-hover: var(--background-modifier-border);
-	--tag-border-color: transparent;
-	--tag-border-color-hover: transparent;
+	--tag-background: transparent;
+	--tag-background-hover: var(--background-modifier-hover);
+	--tag-border-width: var(--border-width);
+	--tag-border-color: var(--background-modifier-border);
+	--tag-border-color-hover: var(--background-modifier-border);
+	--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));
+	--tag-padding-y: calc(var(--princelists-tag-padding-y) - var(--border-width));
 }
 
 /* A heading's tag is in normal weight, as on a row, not the heading's bold. */
@@ -1432,15 +1445,15 @@ button.princelists-when-button.is-dated {
 	margin-block: var(--size-4-2);
 }
 
-/* Each strip tag is a button shaped as a tag in a note, gray as a row's tags are. */
+/* Each strip tag is a button shaped as a tag in a note, outlined as a row's tags are. */
 button.princelists-strip-tag {
 	height: auto;
 	font-size: var(--tag-size);
 	font-weight: var(--tag-weight);
-	color: var(--text-normal);
-	background-color: var(--background-modifier-hover);
-	border: var(--tag-border-width) solid transparent;
-	padding: var(--tag-padding-y) var(--tag-padding-x);
+	color: var(--text-muted);
+	background-color: transparent;
+	border: var(--border-width) solid var(--background-modifier-border);
+	padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));
 	border-radius: var(--tag-radius);
 	line-height: var(--line-height-tight);
 	max-width: 100%;
@@ -1464,11 +1477,12 @@ button.princelists-list-tag-button {
 
 @media (hover: hover) {
 	button.princelists-strip-tag:hover {
-		background-color: var(--background-modifier-border);
+		color: var(--text-normal);
+		background-color: var(--background-modifier-hover);
 	}
 }
 
-/* No tag has a strip tag's shape without its gray pill, so it doesn't read as a tag. */
+/* No tag has a strip tag's shape with a dashed edge, so it doesn't read as a tag. */
 button.princelists-strip-no-tag {
 	height: auto;
 	font-size: var(--tag-size);

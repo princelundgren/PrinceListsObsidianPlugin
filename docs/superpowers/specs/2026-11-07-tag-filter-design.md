@@ -78,9 +78,10 @@ are used.
   than the pane wraps inside its pill **(call)**.
 - **Each tag is a toggle button,** with `aria-pressed` as the field's toggles have, at least 24 by
   24 CSS pixels, the minimum in WCAG 2.2's "Target Size (Minimum)" **(call)**. It has a tag's
-  shape and size from Obsidian's tag CSS variables, but is gray, normal text on a gray pill, and a
-  lit tag takes the accent color **(owner, 2026-11-17)**. This replaces Obsidian's tag colors,
-  which made a list with many tags purple all over.
+  shape and size from Obsidian's tag CSS variables, but is an outline, muted text in a hairline of
+  the theme's border color with no fill, and a lit tag takes the accent color **(owner,
+  2026-12-02)**. Obsidian's tag colors made a list with many tags purple all over; a gray fill in
+  normal text drew the eye on a desktop and vanished on a pure black phone theme.
 - **A press keeps focus where it was (call),** as a press on the field's toggles does, so a phone's
   keyboard stays up while the field is open.
 - **The strip keeps every tag while filtering (owner),** not only those of the items still shown,
@@ -124,7 +125,7 @@ together ([tagging a selection](2026-11-12-select-tags-design.md)), or to see wh
 every tagged part of a list is done, such as what is left to buy.
 
 - **A toggle button first in the strip,** before the tags, labeled "No tag", without a `#`. It
-  has a strip tag's shape and size without its gray pill, with a dashed border, so it doesn't read
+  has a strip tag's shape and size with a dashed border in place of its solid one, so it doesn't read
   as a tag named `#notag` **(call)**; lit, it takes the accent color as a lit tag does.
 - **It is in every strip,** a list's and the Schedule's, so a list with no tags, which has no
   strip, has no No tag. It stays when every item has a tag; lit, it then finds nothing.
@@ -160,11 +161,12 @@ every tagged part of a list is done, such as what is left to buy.
 
 - **A row shows its tags as labels (owner),** like its star and day: tapping one does what tapping
   the row does, which opens its card. Only the strip filters **(owner)**.
-- **A row's tags are gray (owner, 2026-11-17),** normal text on a gray pill, as the strip's are, so
-  a list with many tags reads calmly. A tag typed in a row's title, in a list or the Schedule, or in
-  a heading is gray too **(owner, 2026-11-17)**: the view sets Obsidian's documented `--tag-*`
-  variables there, so the renderer draws it that way. The open card's chips and the other tag
-  popovers' keep Obsidian's tag colors.
+- **A row's tags are outlines (owner, 2026-12-02),** muted text in a hairline of the theme's border
+  color, as the strip's are, so a list with many tags reads calmly and they still show on a pure
+  black background. A tag typed in a row's title, in a list or the Schedule, or in a heading is
+  outlined too **(owner, 2026-12-02)**: the view sets Obsidian's documented `--tag-*` variables
+  there, so the renderer draws it that way. The border takes the place of the tag's padding, so a
+  pill keeps a tag's size. The open card's chips and the tag popovers keep Obsidian's tag colors.
 - **The row's chips are the tags in its tail,** read with the rule above **(call)**. A tag in the
   title already shows inside the title, which Obsidian's renderer draws, so it gets no second chip.
   A tap on it does what a tap on a link in a row does (step one, "Layout"), which is Obsidian's,
