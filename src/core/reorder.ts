@@ -3,7 +3,10 @@ import { isBlankAt } from './edit-lines';
 import { dominantEol, spliceLines, type Line } from './lines';
 import type { ListModel } from './parse';
 
-/** Reordered lines, and `moved[i]`, the line that line `i` went to, or null for an empty line dropped from the end. */
+/**
+ * Reordered lines, and `moved[i]`, the line that line `i` went to, or null for an empty line dropped:
+ * from the end, or, for a text's delete or move, from around the text.
+ */
 export interface Reordered {
 	lines: Line[];
 	moved: (number | null)[];
