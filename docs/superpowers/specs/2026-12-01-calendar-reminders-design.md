@@ -266,6 +266,9 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 ## Reminder times elsewhere
 
 - **Find** matches the `⏰` field as written, as it matches dates as written (#307) **(call)**.
+  Nothing is colored for such a match, as for the When in the
+  [find highlight design](2026-11-27-find-highlight-design.md): the title hides `⏰`, so the
+  written text isn't shown.
 - **Overdue still counts by the day (call),** as now (#163): an item is overdue the day after its
   When, whatever its reminder's time.
 - **#322 stays open for** a time on the When itself, if one is still wanted once reminder times
@@ -566,7 +569,8 @@ Each one gets a test in the plan.
     time" comes between Remove date and "Repeat…"; and "The order on a line with everything", which
     gains `⏰` between the `✔` marks and the Tasks fields;
   - the `list-desktop` picture scene, which glides to the date input, and the README picture it
-    takes, which shows the date selector.
+    takes, which shows the date selector;
+  - the find highlight design's "Not the When", which gains the `⏰` field.
 
 ## Non-goals
 
