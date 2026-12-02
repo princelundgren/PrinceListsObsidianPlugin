@@ -1,5 +1,6 @@
 import type { GroupPlace } from './group-actions';
 import type { ItemPlace } from './list-actions';
+import type { TextPlace } from './text-actions';
 
 /** A row or heading the view shows, by its first line. Hidden rows aren't shown. */
 export interface ShownRow {
@@ -76,6 +77,39 @@ export function moveFromDrawn(
 		return line === null || line === undefined ? [] : [{ ...row, line }];
 	});
 	return { from, to: kept.length === 0 ? 'first' : dropAbove(kept, kept.length).place };
+}
+
+/** Where a dragged text goes, and the row the drop line shows under. */
+export interface TextDrop {
+	place: TextPlace;
+	line: number;
+	above: boolean;
+}
+
+/**
+ * The drop for the pointer over the shown row on `over.line` while the text on `dragged` is dragged,
+ * read without it: after the nearest item or text above the gap, or directly under the nearest
+ * heading, past untouched rows, which a move never moves. null where the text would stay, over the
+ * text itself, or above the first item before any heading, where a paragraph joins the list note.
+ */
+export function textDropAt(shown: readonly ShownRow[], dragged: number, over: { line: number; below: boolean }): TextDrop | null {
+	const from = shown.findIndex((row) => row.kind === 'text' && row.line === dragged);
+	const kept = shown.filter((_, i) => i !== from);
+	const at = kept.findIndex((row) => row.line === over.line);
+	if (from === -1 || at === -1) return null;
+	const drop = textDropAbove(kept, over.below ? at + 1 : at);
+	const here = textDropAbove(kept, from);
+	return drop && drop.line !== here?.line ? drop : null;
+}
+
+function textDropAbove(shown: readonly ShownRow[], gap: number): TextDrop | null {
+	const row = shown
+		.slice(0, gap)
+		.reverse()
+		.find((above) => above.kind !== 'untouched');
+	if (!row) return null;
+	const place = row.kind === 'item' ? { afterItem: row.line } : row.kind === 'text' ? { afterText: row.line } : { underHeading: row.line };
+	return { place, line: row.line, above: false };
 }
 
 /** Where a dragged section goes: before the heading on `before`, or to the end when null. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dropAt, groupDropAt, moveFromDrawn, newItemDropAt, sectionDropAt, type ShownRow } from '../../src/core/drop';
+import { dropAt, groupDropAt, moveFromDrawn, newItemDropAt, sectionDropAt, textDropAt, type ShownRow } from '../../src/core/drop';
 import { ListEditing } from '../../src/core/editing';
 import { planRemoval } from '../../src/core/empty-item';
 import { splitLines } from '../../src/core/lines';
@@ -234,5 +234,29 @@ describe('newItemDropAt', () => {
 	});
 	test('goes first in a list that shows no rows, with no drop line', () => {
 		expect(newItemDropAt([], null)).toEqual({ place: 'first', line: null, above: true });
+	});
+});
+
+describe('textDropAt', () => {
+	const shown = [item(0), text(2), item(4)];
+
+	test('below an item, the text follows it', () => {
+		expect(textDropAt(shown, 2, lower(4))).toEqual({ place: { afterItem: 4 }, line: 4, above: false });
+	});
+	test('never above the first item before any heading, where a paragraph joins the list note', () => {
+		expect(textDropAt(shown, 2, upper(0))).toBeNull();
+	});
+	test('where it already is, nothing', () => {
+		expect(textDropAt(shown, 2, lower(0))).toBeNull();
+		expect(textDropAt(shown, 2, upper(4))).toBeNull();
+		expect(textDropAt(shown, 2, lower(2))).toBeNull();
+	});
+	test('under a heading, directly under it; below another text, after it', () => {
+		const rows = [item(0), heading(2), item(3), text(5), text(7)];
+		expect(textDropAt(rows, 7, upper(3))).toEqual({ place: { underHeading: 2 }, line: 2, above: false });
+		expect(textDropAt(rows, 5, lower(7))).toEqual({ place: { afterText: 7 }, line: 7, above: false });
+	});
+	test("content the plugin leaves alone between doesn't count, as for an item", () => {
+		expect(textDropAt([item(0), untouched(2), item(4), text(6)], 6, lower(2))).toEqual({ place: { afterItem: 0 }, line: 0, above: false });
 	});
 });
