@@ -2,7 +2,8 @@ import type { PrinceListView } from './list-view';
 
 /** The open card's tags and, while it's open, its tag field, before the buttons. */
 export const CARD_TAG_LINE_CLASS = 'princelists-card-tag-line';
-const CARD_BUTTONS_CLASS = 'princelists-card-buttons';
+/** The open card's buttons, after its tag line. */
+export const CARD_BUTTONS_CLASS = 'princelists-card-buttons';
 const TAGS_ABOVE_CLASS = 'princelists-tags-above';
 
 const watching = new WeakMap<PrinceListView, ResizeObserver>();

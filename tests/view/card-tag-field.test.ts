@@ -16,13 +16,14 @@ vi.mock('../../src/view/tag-suggest', () => ({
 vi.mock('../../src/view/line-edit', () => ({ queueLineEdit: (_view: unknown, line: number, edit: (text: string) => string) => edits.push([line, edit]) }));
 vi.mock('../../src/view/card-float', () => ({ floatCardPopover: () => {} }));
 
-const { buildCardTags, buildTagButton, escapeTagField, openTagField } = await import('../../src/view/card-tags');
+const { buildCardTags, buildTagButton, escapeTagField, openTagField, showCardTags } = await import('../../src/view/card-tags');
 
 // Obsidian gives every node `doc`, and elements its DOM helpers; jsdom has none.
 Object.defineProperty(Node.prototype, 'doc', { configurable: true, get(this: Node) { return this.ownerDocument; } });
 Object.assign(HTMLElement.prototype, {
 	addClass(this: HTMLElement, cls: string) { this.classList.add(cls); },
 	setAttr(this: HTMLElement, name: string, value: string) { this.setAttribute(name, value); },
+	empty(this: HTMLElement) { this.replaceChildren(); },
 	hide(this: HTMLElement) { this.style.display = 'none'; },
 	show(this: HTMLElement) { this.style.display = ''; },
 	toggle(this: HTMLElement, show: boolean) { this.style.display = show ? '' : 'none'; },
@@ -83,6 +84,18 @@ describe("the card's tag field", () => {
 		expect(view.tagField).toBeNull();
 		expect(button.style.display).toBe('');
 		expect(document.activeElement).toBe(button);
+	});
+
+	test('shows its line while the item has a tag or the field is open, and hides it with neither', () => {
+		const { view, line } = openCard();
+		const card = (view.card as { el: HTMLElement }).el;
+		showCardTags(card, ['pantry']);
+		expect(line.style.display).toBe('');
+		showCardTags(card, []);
+		expect(line.style.display).toBe('none');
+		openTagField(view);
+		showCardTags(card, []);
+		expect(line.style.display).toBe('');
 	});
 
 	test('a pick adds the tag to the card\'s item, closes the field and focuses the tag button', () => {

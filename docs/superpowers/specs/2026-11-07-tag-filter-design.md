@@ -207,7 +207,7 @@ every tagged part of a list is done, such as what is left to buy.
   title stays in the title field, where it's edited as text **(call)**. Today the card hides the
   tail while you edit (step one, "Editing"), so a tag typed there can't be seen again in the view;
   showing them fixes that.
-- **The tag button opens a field in its own place (owner, 2026-12-02),** as the tag button in the
+- **The tag button opens a field after the item's tags, in place of the button (owner, 2026-12-02),** as the tag button in the
   Things to-do app does: a text field with the tag icon at its start. The field covers nothing.
   This replaces a small popover over the buttons **(owner, #340)**. Opening it from a row's Tag…
   first scrolls the buttons into view **(owner, 2026-11-17)**.
@@ -383,8 +383,8 @@ Each in the pull request that makes it untrue:
    wraps or unwraps it, a done item, and a narrow pane, with the field's height still fitting its
    text.
 9. **The tag field in its button's place:** with no chips, with chips that fit beside the buttons
-   and with chips that don't, in a narrow pane, the field opens after the chips where the button
-   was. Where they don't fit beside the buttons, the chips and the field move together to the line
+   and with chips that don't, in a narrow pane, the field opens after the chips, in place of the
+   tag button. Where they don't fit beside the buttons, the chips and the field move together to the line
    above, from its start, and the star, repeat, day and ⋯ keep the last line; Obsidian's
    suggestions open against the field. Checked on macOS.
 10. **The tag sheet on a phone and a tablet:** it opens with the keyboard down, full screen on a

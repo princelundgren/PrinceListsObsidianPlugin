@@ -335,10 +335,11 @@ this met on 2026-10-30 **(owner)**.
     the order a row shows its tags, star, repeat and day **(owner, 2026-11-17)**. Tags that don't
     fit beside the buttons take their own line above them, from the line's start, the buttons
     still at the end **(owner, 2026-12-02)**, and a tag wider than the card breaks within its text
-    **(call)**, since on a phone the buttons leave little room beside them. The title has its line to itself, at the card's whole width. The format
-    bar sits between the notes and the buttons, shown
-    while the notes have focus and keeping its room while hidden, on a phone too, so the card never
-    changes height and no button moves when the notes take or lose focus **(owner, 2026-11-17)**.
+    **(call)**, since on a phone the buttons leave little room beside them. The title has its line
+    to itself, at the card's whole width. The format bar sits between the notes and the buttons,
+    shown while the notes have focus and keeping its room while hidden, on a phone too, so the card
+    never changes height and no button moves when the notes take or lose focus
+    **(owner, 2026-11-17)**.
     While hidden, its room reads as part of the notes: it shows the text cursor, and a click or tap
     there puts the caret at the notes' end **(owner, 2026-11-17)**. This replaces the bar under the
     buttons, which made the card a row taller while the notes had focus. A mouse press on a button

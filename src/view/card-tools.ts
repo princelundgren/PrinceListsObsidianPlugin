@@ -1,7 +1,7 @@
 import { floatCardPopover } from './card-float';
 import type { PrinceListView } from './list-view';
 
-/** The open card's row under its notes: its tags, then the tag, star, repeat, day and ⋯ buttons. */
+/** The open card's row under its notes: its tag line, then the tag, star, repeat, day and ⋯ buttons. */
 export const CARD_TOOLS_CLASS = 'princelists-card-tools';
 
 /**
