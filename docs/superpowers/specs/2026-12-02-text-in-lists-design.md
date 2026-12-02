@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 verified: 2026-12-02
 ---
 
@@ -135,8 +135,9 @@ nothing is written in the background, and only documented Obsidian APIs are used
 - **Empty lines (call):** a text has one empty line above and below it, except at the end of the
   file, where the file's last line keeps its ending (step one, "Never rewrite a list file"). A text
   needs the one above it, or Markdown makes it part of the item above; the one below keeps it
-  readable in Markdown. A drop or a new text writes them; moving or deleting a text takes it out
-  with one of them, so items that were tight close up again:
+  readable in Markdown. A drop or a new text writes them. Moving or deleting a text takes it out
+  with the empty lines around it, and keeps one only where the rows on either side need it to read
+  as they did, so items that were tight close up again (right to left below):
 
   ```
   - [ ] Milk               - [ ] Milk
