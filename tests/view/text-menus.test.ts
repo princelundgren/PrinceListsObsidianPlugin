@@ -7,10 +7,11 @@ import type { PrinceListView } from '../../src/view/list-view';
 
 // Each menu built records its entries' titles, separators as '---', and their clicks; a notice records
 // its message. A write lands at once, as the view's queue would run it.
-const { menus, notices, opened } = vi.hoisted(() => ({
+const { menus, notices, opened, added } = vi.hoisted(() => ({
 	menus: [] as { titles: string[]; clicks: Map<string, () => void> }[],
 	notices: [] as string[],
 	opened: [] as unknown[],
+	added: [] as unknown[],
 }));
 vi.mock('obsidian', () => ({
 	Menu: class {
@@ -62,15 +63,19 @@ vi.mock('../../src/view/notes-editor', () => ({ NOTES_CODEMIRROR_CLASS: 'princel
 vi.mock('../../src/view/fields', () => ({ NOTE_CLASS: 'princelists-list-note' }));
 vi.mock('../../src/view/card', () => ({ CARD_CLASS: 'princelists-card', closeCard: () => {}, isNewEmptyItem: () => false }));
 vi.mock('../../src/view/item-quick-menu', () => ({ itemQuickMenu: () => {} }));
-vi.mock('../../src/view/selection-menu', () => ({ addGroupEntries: () => {}, duplicateItems: () => {} }));
-vi.mock('../../src/view/add-button', () => ({ addItem: () => {}, followPlace: () => null }));
-vi.mock('../../src/view/heading-field', () => ({ addHeading: () => {}, openHeadingField: () => {} }));
+vi.mock('../../src/view/selection-menu', () => ({
+	addGroupEntries: () => {},
+	duplicateItems: () => {},
+	duplicateText: (_view: unknown, start: number) => added.push({ duplicate: start }),
+}));
+vi.mock('../../src/view/add-button', () => ({ addItem: (_view: unknown, place: unknown) => added.push({ item: place }), followPlace: () => null }));
+vi.mock('../../src/view/heading-field', () => ({ addHeading: (_view: unknown, place: unknown) => added.push({ heading: place }), openHeadingField: () => {} }));
+vi.mock('../../src/obsidian/switch', () => ({ editInMarkdown: (_workspace: unknown, _file: unknown, line: number) => added.push({ markdown: line }) }));
 vi.mock('../../src/view/heading-tags', () => ({ openHeadingTags: () => {} }));
 vi.mock('../../src/view/list-tags', () => ({ openListTags: () => {} }));
 vi.mock('../../src/view/filter', () => ({ addStarredOnlyItem: () => {}, toggleStarredOnly: () => {} }));
 vi.mock('../../src/view/select', () => ({ SELECTED_CLASS: 'princelists-selected', selectRow: () => {} }));
 vi.mock('../../src/obsidian/open-schedule', () => ({ openSchedule: () => {} }));
-vi.mock('../../src/obsidian/switch', () => ({ editInMarkdown: () => {} }));
 // Obsidian's frontmatter parser, which the marker's helpers call: the content starts after the closing ---.
 vi.mock('../../src/obsidian/marker', () => ({
 	contentStartLine: (text: string) => {
@@ -86,10 +91,10 @@ const { parseList } = await import('../../src/core/parse');
 
 const LIST = '---\nprincelists: true\n---\n# H\n- [ ] a\n\nSep\n\n- [ ] b\n';
 
-// The view on LIST, with its rows drawn as the list draws them: the line on each.
-function setUp() {
+// The view on `list`, LIST's rows drawn as the list draws them: the line on each.
+function setUp(list = LIST) {
 	const editing = new ListEditing((text) => contentStartLine(text));
-	editing.text = LIST;
+	editing.text = list;
 	const contentEl = document.body.appendChild(document.createElement('div'));
 	const row = (cls: string, line: number) => {
 		const el = contentEl.appendChild(document.createElement('div'));
@@ -101,8 +106,9 @@ function setUp() {
 		app: {},
 		contentEl,
 		editing,
-		text: LIST,
+		text: list,
 		file: {},
+		save: () => Promise.resolve(),
 		viewClosed: false,
 		selection: { linesWith: () => false, has: () => false },
 		collapsed: { lines: () => new Set<number>() },
@@ -130,6 +136,7 @@ beforeEach(() => {
 	menus.length = 0;
 	notices.length = 0;
 	opened.length = 0;
+	added.length = 0;
 });
 
 describe('New text', () => {
@@ -148,14 +155,37 @@ describe('New text', () => {
 		menu.clicks.get('New text')?.();
 		expect(opened).toEqual([{ underHeading: 3 }]);
 	});
+
+	test("the list's menu has New text right after New item, adding the text after the section's last row", () => {
+		const { view } = setUp();
+		const menu = rightClick(view, view.contentEl);
+		expect(menu.titles.slice(menu.titles.indexOf('New item'), menu.titles.indexOf('New item') + 2)).toEqual(['New item', 'New text']);
+		menu.clicks.get('New text')?.();
+		expect(opened).toEqual([{ afterItem: 8 }]);
+	});
+
+	test("the list's menu has no New text before the first heading while there are no items, where a paragraph is the list note", () => {
+		const { view } = setUp('---\nprincelists: true\n---\nNote\n');
+		expect(rightClick(view, view.contentEl).titles).not.toContain('New text');
+	});
+});
+
+describe("a text's menu", () => {
+	test("has an item's entries that fit a text, in an item's order", () => {
+		const { view, text } = setUp();
+		expect(rightClick(view, text).titles).toEqual(['New item below', 'New text below', 'New heading below', 'Duplicate', '---', 'Edit in Markdown', '---', 'Delete text']);
+	});
+
+	test('adds each new row after the text, duplicates it, and edits it in Markdown at its line', async () => {
+		const { view, text } = setUp();
+		for (const title of ['New item below', 'New text below', 'New heading below', 'Duplicate', 'Edit in Markdown']) rightClick(view, text).clicks.get(title)?.();
+		await vi.waitFor(() => expect(added).toContainEqual({ markdown: 6 }));
+		expect(opened).toEqual([{ afterText: 6 }]);
+		expect(added).toEqual([{ item: { afterText: 6 } }, { heading: { afterText: 6 } }, { duplicate: 6 }, { markdown: 6 }]);
+	});
 });
 
 describe('Delete text', () => {
-	test('a right-click on a text shows Delete text', () => {
-		const { view, text } = setUp();
-		expect(rightClick(view, text).titles).toEqual(['Delete text']);
-	});
-
 	test('deletes the text with its empty lines, and offers Undo with "Text deleted."', async () => {
 		const { view, text } = setUp();
 		rightClick(view, text).clicks.get('Delete text')?.();

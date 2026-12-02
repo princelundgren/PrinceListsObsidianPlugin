@@ -1,7 +1,7 @@
 ---
 status: live
 verified: 2026-12-02
-governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/reorder.ts, src/core/text-actions.ts, src/core/text-lines.ts, src/core/notes-visit.ts, src/core/editing.ts, src/core/line-following.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/drag-mouse.ts, src/view/drag-touch.ts, src/view/list-find.ts, src/view/text-editor.ts, src/view/notes-source.ts, src/view/notes-editor.ts, src/view/events.ts, src/view/redraw.ts, src/view/menus.ts, src/view/section-menus.ts, src/view/selection-menu.ts, src/view/delete.ts, styles.css]
+governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/reorder.ts, src/core/text-actions.ts, src/core/text-lines.ts, src/core/notes-visit.ts, src/core/editing.ts, src/core/line-following.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/core/duplicate.ts, src/core/edit-headings.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/drag-mouse.ts, src/view/drag-touch.ts, src/view/list-find.ts, src/view/text-editor.ts, src/view/notes-source.ts, src/view/notes-editor.ts, src/view/events.ts, src/view/redraw.ts, src/view/menus.ts, src/view/section-menus.ts, src/view/selection-menu.ts, src/view/heading-field.ts, src/view/delete.ts, styles.css]
 ---
 
 # PrinceLists for Obsidian: text between items
@@ -126,10 +126,21 @@ nothing is written in the background, and only documented Obsidian APIs are used
 ## Adding and deleting
 
 - **New text below** sits next to **New item below** wherever that appears: an item's right-click
-  menu, and on mobile the selection's More menu (call). It goes after the item and its notes.
+  menu, a text's, and on mobile the selection's More menu (call). It goes after the item and its
+  notes, or after the text.
 - **New text** in a heading's menu, next to New item, puts the text directly under the heading,
   above any text and items already there (call). Under a collapsed heading it opens the section
   first, as New item does (call).
+- **New text in the list's menu (owner, 2026-12-02),** the right-click on its background, follows
+  New item and goes at the end of the section the click is in: after its last row, an item or a
+  text, or under its heading when it has none, and opens a collapsed section first, as New item
+  does. Before the first heading, while there are no items, it doesn't show: a paragraph there is
+  the list note.
+- **A text's right-click menu has an item's entries that fit a text (owner, 2026-12-02):** New item
+  below, New text below, New heading below and Duplicate, then Edit in Markdown, then Delete text.
+  Each new row goes after the text. Duplicate copies the text right below itself, dropping its block
+  id as an item's copy does, and shows an Undo message ("Text duplicated."). Select and
+  the item's tick, star and date entries don't apply to a text.
 - **A new text writes nothing until something is typed (call).** The editor opens on an empty row
   the view draws, showing a gray "Text"; closing it empty leaves the file as it was. Spaces and
   empty lines alone are nothing, and are dropped as typed. Its first save writes the paragraph with
@@ -236,8 +247,8 @@ moves alone **(owner)**.
   alone; the rest of that section holds for every other block. Its "never silently reordered" still
   holds: only a drag or a menu moves a text.
 - **Notes in one editor:** a third kind of notes beside a card's and the list note's.
-- **Step one's menus, and selecting several's More menu:** New text below follows New item below,
-  and the heading menu's New text follows New item.
+- **Step one's menus, step two's list menu, and selecting several's More menu:** New text below
+  follows New item below, and the heading menu's and the list menu's New text follows New item.
 - **Step one, dragging:** the drop line includes texts, and an item lands on its side of one.
 - **The filter, find highlight and inherited tags designs:** texts count as above.
 

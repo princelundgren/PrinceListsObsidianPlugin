@@ -85,6 +85,12 @@ test('New text under a collapsed heading opens its section, as New item does', (
 	expect(expand).toHaveBeenCalledWith(3);
 });
 
+test("New text after a row opens the row's section, as the list's menu can add one in a collapsed section", () => {
+	const { view, expand } = setUp();
+	openNewText(view, { afterItem: 8 });
+	expect(expand).toHaveBeenCalledWith(3);
+});
+
 test('New text below follows its item when closing what was open moves it', () => {
 	const { view } = setUp();
 	// The text Sep and its empty line above go as the open editor closes: b moves from line 8 to 6.

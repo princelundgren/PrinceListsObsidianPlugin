@@ -1,8 +1,8 @@
 import { Platform, setIcon } from 'obsidian';
 import { addTag, removeTag } from '../core/tag-edit';
 import { cardTagsToLeaveOut } from './card-tag-choices';
+import { CARD_TAG_LINE_CLASS } from './card-tag-line';
 import { openTagSheet } from './card-tag-sheet';
-import { CARD_TOOLS_CLASS } from './card-tools';
 import { queueLineEdit } from './line-edit';
 import type { PrinceListView } from './list-view';
 import { buildTagField } from './tag-field';
@@ -21,9 +21,14 @@ export function buildTagButton(buttons: HTMLElement): void {
 	setIcon(buttons.createEl('button', { cls: TAG_BUTTON_CLASS, attr: { 'aria-label': 'Add tag' } }), 'tag');
 }
 
-/** Adds the card's tags box to `tools`, before its buttons, hidden until it has a tag. */
+/**
+ * Adds the card's tag line to `tools`, before its buttons: its tags box, and the tag field while it's
+ * open. Hidden while it has neither.
+ */
 export function buildCardTags(tools: HTMLElement): void {
-	tools.createDiv({ cls: CARD_TAGS_CLASS }).hide();
+	const line = tools.createDiv({ cls: CARD_TAG_LINE_CLASS });
+	line.createDiv({ cls: CARD_TAGS_CLASS }).hide();
+	line.hide();
 }
 
 /**
@@ -44,6 +49,13 @@ export function showCardTags(cardEl: HTMLElement, tags: readonly string[]): void
 		}
 	}
 	box.toggle(tags.length > 0);
+	showTagLine(box.parentElement);
+}
+
+// The tag line shows while it has a tag or the tag field.
+function showTagLine(line: HTMLElement | null): void {
+	const box = line?.querySelector<HTMLElement>(`.${CARD_TAGS_CLASS}`);
+	line?.toggle(Boolean(line.querySelector(`.${CARD_TAG_FIELD_CLASS}`)) || (box?.childElementCount ?? 0) > 0);
 }
 
 // Exactly as written, not by sameTag: a tag whose case changed shows again.
@@ -53,8 +65,8 @@ function showsTags(box: HTMLElement, tags: readonly string[]): boolean {
 }
 
 /**
- * Opens the tag field in the tag button's place, before the star, with its type-ahead, and focuses
- * it; leaves it as it is when it's open. On mobile it opens the tag sheet instead.
+ * Opens the tag field after the card's tags, in place of the tag button, with its type-ahead, and
+ * focuses it; leaves it as it is when it's open. On mobile it opens the tag sheet instead.
  */
 export function openTagField(view: PrinceListView): void {
 	if (Platform.isMobile) {
@@ -63,12 +75,11 @@ export function openTagField(view: PrinceListView): void {
 	}
 	if (view.tagField) return;
 	const button = tagButtonOf(view);
-	const buttons = button?.parentElement;
-	const tools = button?.closest<HTMLElement>(`.${CARD_TOOLS_CLASS}`);
-	if (!button || !buttons || !tools) return;
-	const { el, input } = buildTagField(tools);
+	const line = view.card?.el.querySelector<HTMLElement>(`.${CARD_TAG_LINE_CLASS}`);
+	if (!button || !line) return;
+	const { el, input } = buildTagField(line);
 	el.addClass(CARD_TAG_FIELD_CLASS);
-	tools.insertBefore(el, buttons);
+	showTagLine(line);
 	button.hide();
 	view.tagField = { el, input, suggest: new TagSuggest(view, input, cardTagTarget(view)) };
 	input.focus();
@@ -91,7 +102,9 @@ export function closeTagField(view: PrinceListView): void {
 	if (!open) return;
 	view.tagField = null;
 	open.suggest.close();
+	const line = open.el.parentElement;
 	open.el.remove();
+	showTagLine(line);
 	tagButtonOf(view)?.show();
 }
 

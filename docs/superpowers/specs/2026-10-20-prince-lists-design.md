@@ -711,16 +711,16 @@ back only what was typed and leaves the empty line, which can be deleted like an
     click on a row or heading with Cmd or Shift held starts selecting instead: the card closes, and
     its item stays selected with the clicked row ([selecting several
     rows](2026-11-07-select-several-design.md), "Starting to select").
-  - **While the card's tag field, repeat popover or date picker is open, a click in the list
-    outside it only closes it (owner, 2026-11-18),** as for the menus below: the card stays open,
-    and a click with Cmd or Shift held starts no selection. Focus goes back to the button that
-    opened it, and stays where it was for the date picker. A press while a menu shows over the
-    field or popover closes only the menu. On a phone, a touch that starts a scroll closes the tag
-    field too **(call)**. The date picker is Chromium's own on desktop, which closes before the page
-    hears the press and closes on Escape with no event, so after the click or key that shows it the
-    view reads its documented `:open` state while it shows **(call)**. Chromium supports `:open`
-    from version 133; an older Obsidian installer keeps the old behavior, where that click also
-    acts.
+  - **While the card's tag field, repeat popover or date picker is open, a click in the list outside
+    it only closes it (owner, 2026-11-18),** as for the menus below: the card stays open, and a
+    click with Cmd or Shift held starts no selection. Focus goes back to the button that opened it,
+    and stays where it was for the date picker. A press while a menu shows over the field or popover
+    closes only the menu. The tag field is desktop's: on a phone or tablet the tag button opens a
+    sheet instead ([filtering by tag](2026-11-07-tag-filter-design.md), "The card"). The date picker
+    is Chromium's own on desktop, which closes before the page hears the press and closes on Escape
+    with no event, so after the click or key that shows it the view reads its documented `:open`
+    state while it shows **(call)**. Chromium supports `:open` from version 133; an older Obsidian
+    installer keeps the old behavior, where that click also acts.
   - **While one of the view's menus is open, a click in the list only closes it (owner,
     2026-11-17),** as a click outside an open card only closes the card: it opens, ticks, selects
     and drags nothing, and an open card stays open. That covers the right-click menus, the card's ⋯,
@@ -836,12 +836,13 @@ back only what was typed and leaves the empty line, which can be deleted like an
   row outside the selection would otherwise look added to it. A selected row and the open card
   aren't marked.
 - **A row's right-click menu also does what the item's card does (owner, 2026-10-29),** so an item
-  needn't be opened for it: Tick or Untick, Tag…, which opens the card with its tag field
-  **(owner, #448)**, Add star or Remove star, then Set date to today, Set date to tomorrow, Set
-  date…, and Remove date when it has one, then Repeat…, which opens the card with its repeat popover
-  ([repeating items](2026-11-13-repeating-items-design.md), "Setting a repeat"). Each entry says
-  what the item holds when the menu opens, and does just that: Tick on an item ticked meanwhile does
-  nothing. This replaces keeping the star on the card alone **(owner, 2026-10-27)**.
+  needn't be opened for it: Tick or Untick, Tag…, which opens the card with its tag field (its tag
+  sheet on a phone or tablet) **(owner, #448)**, Add star or Remove star, then Set date to today,
+  Set date to tomorrow, Set date…, and Remove date when it has one, then Repeat…, which opens the
+  card with its repeat popover ([repeating items](2026-11-13-repeating-items-design.md), "Setting a
+  repeat"). Each entry says what the item holds when the menu opens, and does just that: Tick on an
+  item ticked meanwhile does nothing. This replaces keeping the star on the card alone **(owner,
+  2026-10-27)**.
   - **Set date… opens the card with the platform's date picker** **(call)**. The picker needs a
     recent user action, and with Native menus on a menu's click may not count as one; then the
     card opens without it, and its date button opens the picker. Either way the card's buttons

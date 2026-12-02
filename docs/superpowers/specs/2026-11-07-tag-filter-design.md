@@ -207,23 +207,26 @@ every tagged part of a list is done, such as what is left to buy.
   title stays in the title field, where it's edited as text **(call)**. Today the card hides the
   tail while you edit (step one, "Editing"), so a tag typed there can't be seen again in the view;
   showing them fixes that.
-- **The tag button opens a field in its own place (owner, 2026-12-02),** as the tag button in the
-  Things to-do app does: a text field with the tag icon at its start. The field covers nothing.
-  This replaces a small popover over the buttons **(owner, #340)**. Opening it from a row's Tag…
-  first scrolls the buttons into view **(owner, 2026-11-17)**.
-  - **Where it opens (owner, 2026-12-02):** in the tag button's place, just before the star, on the
-    buttons' line.
-  - **Its width:** set, not the row's free room **(owner, 2026-12-02)**, at 12em, room for a usual
-    tag after the icon **(call)**. Where the buttons don't fit beside it, they go on the line under
-    it, still at the row's end, as tags that don't fit beside the buttons do (step two's design,
-    "The card's buttons").
+- **The tag button opens a field after the item's tags, in place of the button (owner,
+  2026-12-02),** as the tag button in the Things to-do app does: a text field with the tag icon at
+  its start. The field covers nothing. This replaces the small popover over the buttons from #340.
+  Opening it from a row's Tag… first scrolls the buttons into view **(owner, 2026-11-17)**.
+  - **Where it opens (owner, 2026-12-02):** after the item's tags, just before the star while they
+    fit beside the buttons, with the tag button hidden.
+  - **The tags and the field move together; the buttons never do (owner, 2026-12-02).** The star,
+    repeat, When and ⋯ keep the row's last line, at its end. Where the tags and the field don't fit
+    beside them, the two go on lines of their own above the buttons, from the line's start, the
+    field after the tags. This replaces the buttons moving to the line under the field. Where they
+    fit, they stay packed against the buttons at the row's end **(owner, 2026-12-02)**.
+  - **Its width:** set, not the row's free room, at 8.5em **(owner, 2026-12-02)**: room for a short
+    tag after the icon, and no wider than the card.
   - **The field (owner, 2026-12-02):** the tag icon at its start, inside its border, then the
     placeholder "Tags". The rest is **(call)**: it is the buttons' height, so its line keeps its
     height; the tag button hides while the field shows, so it carries no `aria-expanded`; a press on
     the icon or the field's padding keeps focus in the text, as the selection's popover keeps it.
   - **No animation (owner, 2026-12-02):** the field shows at once, and goes at once with the tag
     button back. Focus moves to the text in the press itself, since on iOS a field brings up the
-    keyboard only then. Focusing scrolls it into view as any field's focus does, so on a tablet it clears the keyboard.
+    keyboard only then. Focusing scrolls it into view as any field's focus does.
   - **Its suggestions are Obsidian's `AbstractInputSuggest` (owner, 2026-12-02)** (`@since`
     1.4.10, older than `minAppVersion`), at the width and with the highlight Obsidian gives them.
     A list as wide as the field would be the plugin's own, with its own keys, scrolling and roles,
@@ -238,9 +241,9 @@ every tagged part of a list is done, such as what is left to buy.
   - **It closes on a pick, on Escape, or on a press outside it (owner, #340).** A press in the list
     outside it only closes it: the card stays open, and the press does nothing else **(owner,
     2026-11-18)**. That holds for the card's own chips and buttons too, so a press on a chip's × or
-    on the star while the field is open only closes the field **(call)**. A press outside is focus leaving the field
-    for another part of the window; switching to another app leaves it open, as it leaves the
-    list's title field **(call)**. When the card closes, the field goes with it.
+    on the star while the field is open only closes the field **(call)**. A press outside is focus
+    leaving the field for another part of the window; switching to another app leaves it open, as it
+    leaves the list's title field **(call)**. When the card closes, the field goes with it.
   - **While Obsidian's suggestions show, the first Escape closes only them (owner, #340),** as in
     Obsidian's own fields: their keys are Obsidian's while they show, and an Escape it takes never
     reaches the plugin (checked in 1.15). The next Escape closes the field.
@@ -252,19 +255,21 @@ every tagged part of a list is done, such as what is left to buy.
     roles (checked in 1.15), and the plugin doesn't add any to Obsidian's elements, so a screen
     reader isn't told what's suggested; Enter adds the highlighted one, the first unless the arrows
     move it.
-- **On a phone or tablet the tag button opens a full-screen sheet, not the field (owner,
-  2026-12-02),** an Obsidian `Modal`, as the repeat form is on mobile (below) and the selection's
-  Set date is on phones. This replaces the field there only; desktop keeps it. On an iPhone the
-  keyboard took the bottom half, the field sat half-width above the buttons, and Obsidian's
-  suggestions had no room.
+- **On a phone or tablet the tag button opens a sheet, not the field (owner, 2026-12-02),** an
+  Obsidian `Modal`, as the repeat form is on mobile (below) and the selection's Set date is on
+  phones. Mobile is `Platform.isMobile`, a tablet included, as for the repeat modal. Obsidian draws
+  a modal full screen on a phone, and on a tablet as it draws its other modals there. This replaces
+  the field there only; desktop keeps it. In the maintainer's check on an iPhone, the keyboard took
+  the bottom half, the field sat half-width above the buttons, and Obsidian's suggestions had no
+  room.
   - **What it shows (owner, 2026-12-02):** the item's tags, each with its ×, then a Tags field, the
     shared tag field's icon and placeholder, then the list's other tags as a list to tap, filtered
     as you type, with `New tag: #<tag>` for anything typed that isn't there. The tags are the
     field's set: this list's, less the item's own and those it inherits. It shows no Obsidian
     suggestion dropdown.
-  - **It stays open after a pick (owner, 2026-12-02),** so several tags go on in a row. It closes
-    with the modal's ×, a swipe down or Back. Each add or remove is its own write and its own Undo,
-    and the sheet draws again from the line after each.
+  - **It stays open after a pick (owner, 2026-12-02),** so several tags go on in a row. It closes as
+    Obsidian's modals close: its ×, Back, and a swipe down on a phone. Each add or remove is its own
+    write and its own Undo, and the sheet draws again from the line after each.
   - **No field takes focus as it opens (call),** as the repeat modal's: the keyboard would cover
     the list of tags at once. A tap in the field raises it.
   - **Enter in the field adds the first match, or the typed tag as new, and clears the field
@@ -273,6 +278,11 @@ every tagged part of a list is done, such as what is left to buy.
   - **Every tag, ×, and the field is at least 44 px high (call),** as other touch targets are.
   - **An outside change that takes the item closes it with the notice (call),** as for the repeat
     modal.
+  - **The card stays open behind it (call).** A row's Tag… opens the card, then the sheet. When
+    the sheet closes with focus nowhere, focus goes back to the card's tag button.
+  - **A screen reader (call):** the sheet's title is "Tags"; its field is labeled "Add tag", as the
+    desktop field is; each × is "Remove tag", as on the card's tags; and each tag to tap is a
+    button named by its text.
 - **The card's repeat popover is the plugin's own element in its buttons row (call),** with its end
   edge at the end of their row, and no wider than the card **(owner, 2026-11-17)**. It uses the card's
   border, radius and shadow variables, at `--layer-popover` (30 in Obsidian 1.15). Of what Obsidian
@@ -380,14 +390,14 @@ Each in the pull request that makes it untrue:
 8. **The title field's width and height:** an empty, a short and a wrapping title, typing that
    wraps or unwraps it, a done item, and a narrow pane, with the field's height still fitting its
    text.
-9. **The tag field in its button's place:** with no chips and with chips that leave it no room
-   beside the buttons, in a narrow pane, the field opens where the button was, and the star,
-   repeat, day and ⋯ stay together at the row's end, beside it or on the line under it;
-   Obsidian's suggestions open against the field. Checked on macOS.
-10. **The tag sheet on a phone and a tablet:** it opens full screen with the keyboard down, a tap in
-    the field raises the keyboard without hiding the tags to tap, a tapped tag goes on and leaves
-    the sheet open, and its × and swipe down close it, from the card's button and from a row's
-    Tag…. Checked on an iPhone and on Android.
+9. **The tag field in its button's place:** with no chips, with chips that fit beside the buttons
+   and with chips that don't, in a narrow pane, the field opens after the chips, in place of the
+   tag button. Where they don't fit beside the buttons, the chips and the field move together to the line
+   above, from its start, and the star, repeat, day and ⋯ keep the last line; Obsidian's
+   suggestions open against the field. Checked on macOS.
+10. **The tag sheet on a phone and a tablet:** it opens with the keyboard down, full screen on a
+    phone, a tap in the field raises the keyboard without hiding the tags to tap, a tapped tag goes
+    on and leaves the sheet open, and its × closes it, as does a swipe down on a phone.
 
 ## Order (call)
 
@@ -397,7 +407,7 @@ Each in the pull request that makes it untrue:
 3. The strip, filtering and the clear button in a list, with the setting.
 4. The card's tag button, chips and type-ahead.
 5. The Schedule's strip.
-6. The card's tag popover (#340).
+6. The card's tag popover (#340), replaced by 8.
 7. The card's tags after the title (#340).
 8. The card's tag field in its button's place.
 9. The card's tag sheet on a phone or tablet.
