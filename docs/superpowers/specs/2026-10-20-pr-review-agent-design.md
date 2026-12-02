@@ -36,8 +36,9 @@ Decisions are marked **(owner)** and **(call)** as in the main design.
     sent. The caller's `concurrency` lets a person's new push cancel a review that is still running.
 - **A Gemini second opinion on chosen pull requests.** `gemini-code-review.yml` calls
   [prince-gemini-pr-review-workflow](https://github.com/princelundgren/prince-gemini-pr-review-workflow)
-  at `v1` when the maintainer adds the `gemini-review` label. It never runs on its own and never
-  gates a merge.
+  at `v1` when the maintainer adds the `gemini-review` label. The called job runs only for the
+  maintainer's account (id 4346800), and skips a fork's, a draft and a bot's pull request. It never
+  runs on its own and never gates a merge.
 - **No `@claude` (owner, 2026-11-25).** The mention workflow, `claude.yml`, was removed: from
   2026-10-21 nobody asked it anything, and replies that only named it started runs that spent
   subscription usage.
