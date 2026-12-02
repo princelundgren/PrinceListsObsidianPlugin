@@ -1,5 +1,6 @@
 import { Menu } from 'obsidian';
 import type { TrackedLine } from '../core/editing';
+import type { PlacesBelow } from '../core/group-menu';
 import { itemAt, textBlockAt, type Section } from '../core/parse';
 import { isListText } from '../obsidian/marker';
 import { addItem } from './add-button';
@@ -16,43 +17,58 @@ import { ownElements } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
 import { addSelectEntry, editItemInMarkdown, headingMenu, listMenu } from './section-menus';
 import { SELECTED_CLASS } from './select';
-import { addGroupEntries, duplicateItems } from './selection-menu';
+import { addGroupEntries, duplicateItems, duplicateText } from './selection-menu';
 import { openNewText, TEXT_ICON } from './text-editor';
 
 const MENU_TARGET_CLASS = 'princelists-menu-target';
 
+// What a row's insert entries do: where each new row goes after the row on a line, and its Duplicate.
+interface RowInserts {
+	places: (line: number) => PlacesBelow;
+	duplicate: (view: PrinceListView, line: number) => void;
+}
+
+const AFTER_ITEM: RowInserts = {
+	places: (line) => ({ item: { after: line }, text: { afterItem: line }, heading: { afterItem: line } }),
+	duplicate: (view, line) => duplicateItems(view, [line]),
+};
+
+const AFTER_TEXT: RowInserts = {
+	places: (line) => ({ item: { afterText: line }, text: { afterText: line }, heading: { afterText: line } }),
+	duplicate: duplicateText,
+};
+
 // A row's New item below, New text below, New heading below and Duplicate, after its own entries
 // (spec, "Item actions"; text design, "Adding and deleting").
-function addInsertEntries(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
+function addInsertEntries(view: PrinceListView, anchor: TrackedLine, menu: Menu, inserts: RowInserts): void {
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New item below')
 			.setIcon('list-plus')
-			.onClick(atLine(anchor, (line) => addItem(view, { after: line }))),
+			.onClick(atLine(anchor, (line) => addItem(view, inserts.places(line).item))),
 	);
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New text below')
 			.setIcon(TEXT_ICON)
-			.onClick(atLine(anchor, (line) => openNewText(view, { afterItem: line }))),
+			.onClick(atLine(anchor, (line) => openNewText(view, inserts.places(line).text))),
 	);
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New heading below')
 			.setIcon('heading')
-			.onClick(atLine(anchor, (line) => addHeading(view, { afterItem: line }))),
+			.onClick(atLine(anchor, (line) => addHeading(view, inserts.places(line).heading))),
 	);
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Duplicate')
 			.setIcon('copy')
-			.onClick(atLine(anchor, (line) => duplicateItems(view, [line]))),
+			.onClick(atLine(anchor, (line) => inserts.duplicate(view, line))),
 	);
 	menu.addSeparator();
 }
 
-// Edit in Markdown and Delete item: the whole of the open card's menus, and the end of a row's.
-function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
+function addEditInMarkdownEntry(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Edit in Markdown')
@@ -60,6 +76,11 @@ function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 			.onClick(atLine(anchor, (line) => editItemInMarkdown(view, line))),
 	);
 	menu.addSeparator();
+}
+
+// Edit in Markdown and Delete item: the whole of the open card's menus, and the end of a row's.
+function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
+	addEditInMarkdownEntry(view, anchor, menu);
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Delete item')
@@ -142,7 +163,7 @@ function menuAt(view: PrinceListView, target: HTMLElement): Menu | null {
 		if (!row.classList.contains(CARD_CLASS)) {
 			addSelectEntry(view, anchor, menu);
 			itemQuickMenu(view, item, row, anchor, menu);
-			addInsertEntries(view, anchor, menu);
+			addInsertEntries(view, anchor, menu, AFTER_ITEM);
 		}
 		itemMenu(view, anchor, menu);
 	} else if (section) {
@@ -151,12 +172,14 @@ function menuAt(view: PrinceListView, target: HTMLElement): Menu | null {
 	return menu;
 }
 
-// A text's own menu: Delete text.
+// A text's own menu: an item's entries that fit a text, with Delete text.
 function textMenu(view: PrinceListView, textEl: HTMLElement): Menu | null {
 	const line = lineOf(textEl);
 	if (line === null || !textBlockAt(view.parse().model, line)) return null;
 	const menu = new Menu();
 	const anchor = trackWhileShown(view, line, menu);
+	addInsertEntries(view, anchor, menu, AFTER_TEXT);
+	addEditInMarkdownEntry(view, anchor, menu);
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Delete text')

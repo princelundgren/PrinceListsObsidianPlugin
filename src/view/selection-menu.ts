@@ -1,6 +1,6 @@
 import type { Menu } from 'obsidian';
 import { groupCount } from '../core/group-actions';
-import { planGroupDuplicate } from '../core/duplicate';
+import { planGroupDuplicate, planTextDuplicate } from '../core/duplicate';
 import { countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupTick, type PlannedGroupChange } from '../core/group-edits';
 import { changeMessage, groupEntries, placesBelow, type EntryGroup, type GroupChange, type GroupEntry, type PlacesBelow } from '../core/group-menu';
 import { removeWhen } from '../core/repeat-line';
@@ -71,6 +71,11 @@ export function moveSelectionTo(view: PrinceListView, headingLine: number | null
 /** Copies the items on `rows`, each right below its own, in one write, with an Undo message. */
 export function duplicateItems(view: PrinceListView, rows: readonly number[]): void {
 	if (rows.length > 0) queueGroupAction(view, rows, planGroupDuplicate, (written) => `${countPhrase(written.copied, 0)} duplicated.`);
+}
+
+/** Copies the text that starts on `start` right below itself, with an Undo message. */
+export function duplicateText(view: PrinceListView, start: number): void {
+	queueGroupAction(view, [start], (text, contentStart, [at]) => (at === undefined ? null : planTextDuplicate(text, contentStart, at)), () => 'Text duplicated.');
 }
 
 /** Deletes the selected items and headings in one write, with an Undo message, and ends the selection. */

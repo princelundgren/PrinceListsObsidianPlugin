@@ -2,7 +2,7 @@ import { deleteText, insertText, moveText } from './edit-texts';
 import { moveEdit, ownEdit } from './follow';
 import { joinLines, splitLines } from './lines';
 import { deletePlan, type PlannedDelete, type PlannedInsert, type PlannedMove } from './list-actions';
-import { itemAt, parseList, textBlockAt, type ListModel } from './parse';
+import { itemAt, parseList, textBlockAt, type ListModel, type Section } from './parse';
 
 /**
  * Where a text goes: after the item whose title is on a line, with its notes; after the text that
@@ -60,6 +60,20 @@ export function textPlaceLine(model: ListModel, place: TextPlace): number | null
 	if (!model.sections.some((section) => section.headingLine === line)) return null;
 	// A setext heading's block can start above its text, at a link definition it opens with.
 	return model.blocks.find((block) => block.type === 'heading' && block.start <= line && line < block.end)?.end ?? null;
+}
+
+/**
+ * Where the list's New text adds in `section`: after its last row, an item or a text, or under its
+ * heading when it has none. null for the part before the first heading while it has no items, where a
+ * paragraph is the list note, not a text.
+ */
+export function textEndOfSection(model: ListModel, section: Section): TextPlace | null {
+	const item = section.items[section.items.length - 1];
+	const top = section.headingLine ?? model.contentStart;
+	const text = model.texts.filter((block) => block.start > top && block.start < section.endLine).pop();
+	if (text && (!item || text.start > item.titleLine)) return { afterText: text.start };
+	if (item) return { afterItem: item.titleLine };
+	return section.headingLine === null ? null : { underHeading: section.headingLine };
 }
 
 /** The line of the row the place is after or under. */
