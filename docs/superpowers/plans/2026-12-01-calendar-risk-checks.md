@@ -172,7 +172,8 @@ on an iPad), and risk 2's alert, alarm `UID` and floating time on the phone.
   the forward at the end. On the iPhone, open a test vault kept in iCloud Drive and copy the build
   into its `.obsidian/plugins/princelists/` from the Mac. Enter the test server's sign-in on each
   and run "Run calendar checks".
-  Expected: Task 2's rows on each device, check 13's hex the same as the desktop's.
+  Expected: on each device the plugin loads and its commands appear, then Task 2's rows, check
+  13's hex the same as the desktop's.
 - [ ] **Step 3 (maintainer):** On each phone and on an iPad, installed as on the iPhone, run "Try
   the date selector", then tap the dropdown and pick a time.
   Expected: the platform's own list or wheel shows; one pick fires one `change`, not one for each
