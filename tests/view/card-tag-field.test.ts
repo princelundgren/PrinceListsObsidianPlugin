@@ -16,7 +16,7 @@ vi.mock('../../src/view/tag-suggest', () => ({
 vi.mock('../../src/view/line-edit', () => ({ queueLineEdit: (_view: unknown, line: number, edit: (text: string) => string) => edits.push([line, edit]) }));
 vi.mock('../../src/view/card-float', () => ({ floatCardPopover: () => {} }));
 
-const { buildTagButton, escapeTagField, openTagField } = await import('../../src/view/card-tags');
+const { buildCardTags, buildTagButton, escapeTagField, openTagField } = await import('../../src/view/card-tags');
 
 // Obsidian gives every node `doc`, and elements its DOM helpers; jsdom has none.
 Object.defineProperty(Node.prototype, 'doc', { configurable: true, get(this: Node) { return this.ownerDocument; } });
@@ -25,6 +25,7 @@ Object.assign(HTMLElement.prototype, {
 	setAttr(this: HTMLElement, name: string, value: string) { this.setAttribute(name, value); },
 	hide(this: HTMLElement) { this.style.display = 'none'; },
 	show(this: HTMLElement) { this.style.display = ''; },
+	toggle(this: HTMLElement, show: boolean) { this.style.display = show ? '' : 'none'; },
 	createEl(this: HTMLElement, tag: string, info: { cls?: string; type?: string; attr?: Record<string, string> } = {}) {
 		const el = this.appendChild(document.createElement(tag));
 		if (info.cls) el.className = info.cls;
@@ -47,11 +48,13 @@ function openCard() {
 	const card = document.body.appendChild(document.createElement('li'));
 	const tools = card.appendChild(document.createElement('div'));
 	tools.className = 'princelists-card-tools';
+	buildCardTags(tools);
+	const line = tools.firstElementChild as HTMLElement;
 	const buttons = tools.appendChild(document.createElement('div'));
 	buildTagButton(buttons);
 	const button = buttons.firstElementChild as HTMLElement;
 	const view = { card: { el: card }, selected: 0, tagField: null } as unknown as PrinceListView;
-	return { view, buttons, button };
+	return { view, line, button };
 }
 
 afterEach(() => {
@@ -59,20 +62,24 @@ afterEach(() => {
 });
 
 describe("the card's tag field", () => {
-	test('opens in the tag button\'s place, before the star, hides the button and takes focus', () => {
-		const { view, buttons, button } = openCard();
+	// In the tag line, so it moves with the item's tags while the buttons keep the last line.
+	test('opens after the tags in their line, shown with no tag, hides the button and takes focus', () => {
+		const { view, line, button } = openCard();
 		openTagField(view);
-		expect(view.tagField?.el.nextElementSibling).toBe(buttons);
+		expect(view.tagField?.el.parentElement).toBe(line);
+		expect(view.tagField?.el.previousElementSibling?.className).toBe('princelists-card-tags');
+		expect(line.style.display).toBe('');
 		expect(button.style.display).toBe('none');
 		expect(document.activeElement).toBe(view.tagField?.input);
 	});
 
-	test('closes with the tag button back and focused', () => {
-		const { view, button } = openCard();
+	test('closes with the tag button back and focused, and its line hidden again with no tag', () => {
+		const { view, line, button } = openCard();
 		openTagField(view);
 		const el = view.tagField?.el;
 		escapeTagField(view);
 		expect(el?.isConnected).toBe(false);
+		expect(line.style.display).toBe('none');
 		expect(view.tagField).toBeNull();
 		expect(button.style.display).toBe('');
 		expect(document.activeElement).toBe(button);

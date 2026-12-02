@@ -211,12 +211,15 @@ every tagged part of a list is done, such as what is left to buy.
   Things to-do app does: a text field with the tag icon at its start. The field covers nothing.
   This replaces a small popover over the buttons **(owner, #340)**. Opening it from a row's Tag…
   first scrolls the buttons into view **(owner, 2026-11-17)**.
-  - **Where it opens (owner, 2026-12-02):** in the tag button's place, just before the star, on the
-    buttons' line.
+  - **Where it opens (owner, 2026-12-02):** after the item's tags, just before the star while they
+    fit beside the buttons, with the tag button hidden.
+  - **The tags and the field move together; the buttons never do (owner, 2026-12-02).** The star,
+    repeat, When and ⋯ keep the row's last line, at its end. Where the tags and the field don't fit
+    beside them, the two go on lines of their own above the buttons, from the line's start, the field
+    after the tags. This replaces the buttons moving to the line under the field. Where they fit,
+    they stay packed against the buttons at the row's end **(owner, 2026-12-02)**.
   - **Its width:** set, not the row's free room **(owner, 2026-12-02)**, at 12em, room for a usual
-    tag after the icon **(call)**. Where the buttons don't fit beside it, they go on the line under
-    it, still at the row's end, as tags that don't fit beside the buttons do (step two's design,
-    "The card's buttons").
+    tag after the icon **(call)**, and no wider than the card.
   - **The field (owner, 2026-12-02):** the tag icon at its start, inside its border, then the
     placeholder "Tags". The rest is **(call)**: it is the buttons' height, so its line keeps its
     height; the tag button hides while the field shows, so it carries no `aria-expanded`; a press on

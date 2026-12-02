@@ -982,9 +982,8 @@ button.princelists-new-item.princelists-new-item-lifted {
 	height: calc(var(--princelists-selection-bar-height) + var(--size-4-4) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 }
 
-/* The card's row under its notes, at its end: the item's tags, then its buttons, which keep their
-   places whatever tags it has. Tags that don't fit beside the buttons take their own line above
-   them. The tag field opens in it, and the repeat popover from it. */
+/* The card's row under its notes, at its end: the item's tag line, then its buttons, which keep their
+   places on the last line whatever tags it has. The repeat popover opens from it. */
 .princelists-card-tools {
 	position: relative;
 	display: flex;
@@ -994,6 +993,23 @@ button.princelists-new-item.princelists-new-item-lifted {
 	gap: var(--size-4-1) var(--size-2-1);
 	/* Brought into view clear of mobile's navigation bar and desktop's status bar. */
 	scroll-margin-bottom: calc(var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
+}
+
+/* The card's tags, then the tag field while it's open: packed against the buttons where they fit
+   beside them, and otherwise on lines of their own above the buttons, from the start, which the view
+   marks on the row (card-tag-line.ts). */
+.princelists-card-tag-line {
+	min-width: 0;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.princelists-tags-above > .princelists-card-tag-line {
+	justify-content: flex-start;
+	margin-inline-end: auto;
 }
 
 .princelists-card-buttons {
@@ -1464,12 +1480,9 @@ button.princelists-strip-no-tag.is-lit {
 	}
 }
 
+/* Its chips lie in the tag line beside the field, so the field follows them as one more. */
 .princelists-card-tags {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	align-items: center;
-	gap: var(--size-4-1);
+	display: contents;
 }
 
 .princelists-card-tag,
@@ -1719,8 +1732,8 @@ input.princelists-tag-input {
 	pointer-events: none;
 }
 
-/* The card's, in the tag button's place: a set width, on the line above the buttons where they don't
-   fit beside it. As tall as the buttons, so its line keeps its height. */
+/* The card's, after its tags: a set width, no wider than the card. As tall as the buttons, so its
+   line keeps its height. */
 .princelists-card-tag-field {
 	flex: none;
 	width: 12em;
