@@ -4,16 +4,16 @@ import type { HeadingPlace, ItemPlace } from './list-actions';
 import type { TextPlace } from './text-actions';
 
 /** An entry of the selection's menu. */
-export type GroupEntry = 'move' | 'tick' | 'untick' | 'tag' | 'addStar' | 'removeStar' | 'today' | 'tomorrow' | 'pickDate' | 'removeDate' | 'newItem' | 'newText' | 'newHeading' | 'duplicate' | 'delete';
+export type GroupEntry = 'move' | 'tick' | 'untick' | 'tag' | 'addStar' | 'removeStar' | 'today' | 'tomorrow' | 'pickDate' | 'removeDate' | 'removeTime' | 'newItem' | 'newText' | 'newHeading' | 'duplicate' | 'delete';
 
 /** The entries the bar's Date and More buttons each show in a menu. */
 export type EntryGroup = 'date' | 'more';
 
 /** What a tick, star or date entry changed, for its Undo message. */
-export type GroupChange = 'tick' | 'untick' | 'addStar' | 'removeStar' | 'setDate' | 'removeDate';
+export type GroupChange = 'tick' | 'untick' | 'addStar' | 'removeStar' | 'setDate' | 'removeDate' | 'removeTime';
 
 const ENTRY_GROUPS: Record<EntryGroup, readonly GroupEntry[]> = {
-	date: ['today', 'tomorrow', 'pickDate', 'removeDate'],
+	date: ['today', 'tomorrow', 'pickDate', 'removeDate', 'removeTime'],
 	more: ['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'duplicate'],
 };
 
@@ -34,6 +34,7 @@ export function groupEntries(state: GroupState, listHasHeadings: boolean, only?:
 		tomorrow: state.items > 0,
 		pickDate: state.items > 0,
 		removeDate: state.anyDated,
+		removeTime: state.anyTimed,
 		newItem: state.items + state.headings > 0,
 		newText: state.items + state.headings > 0,
 		newHeading: state.items + state.headings > 0,
@@ -94,6 +95,7 @@ export function changeMessage(change: GroupChange, written: Pick<PlannedGroupCha
 		removeStar: `Star removed from ${items}.`,
 		setDate: `Date set on ${items}.`,
 		removeDate: `Date removed from ${items}.`,
+		removeTime: `Time removed from ${items}.`,
 	}[change];
 	if (written.skipped === 0) return said;
 	return `${said} ${written.skipped} ${written.skipped === 1 ? 'item' : 'items'} that can't repeat skipped.`;

@@ -79,6 +79,7 @@ describe('groupState', () => {
 			anyUnstarred: true,
 			anyStarred: false,
 			anyDated: false,
+			anyTimed: false,
 		});
 	});
 });
@@ -95,7 +96,14 @@ describe('group state and untick', () => {
 			anyUnstarred: true,
 			anyStarred: true,
 			anyDated: true,
+			anyTimed: false,
 		});
+	});
+
+	test('reports an item whose line has a reminder the plugin reads', () => {
+		const timed = FRONT + '- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04\n- [ ] b ⏳ 2026-12-04\n';
+		expect(groupState(timed, 3, [3]).anyTimed).toBe(true);
+		expect(groupState(timed, 3, [4]).anyTimed).toBe(false);
 	});
 
 	test('unticks the ticked items only', () => {

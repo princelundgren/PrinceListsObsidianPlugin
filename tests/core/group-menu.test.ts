@@ -11,6 +11,7 @@ const NONE: GroupState = {
 	anyUnstarred: false,
 	anyStarred: false,
 	anyDated: false,
+	anyTimed: false,
 };
 const MIXED: GroupState = { ...NONE, items: 3, anyUnticked: true, anyTicked: true, anyUnstarred: true, anyStarred: true, anyDated: true };
 
@@ -58,6 +59,7 @@ describe('groupEntries', () => {
 
 	test('keeps to one group of entries when asked', () => {
 		expect(groupEntries(MIXED, true, 'date')).toEqual(['today', 'tomorrow', 'pickDate', 'removeDate']);
+		expect(groupEntries({ ...MIXED, anyTimed: true }, true, 'date')).toEqual(['today', 'tomorrow', 'pickDate', 'removeDate', 'removeTime']);
 		expect(groupEntries(MIXED, true, 'more')).toEqual(['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'duplicate']);
 		expect(groupEntries({ ...NONE, headings: 2 }, true, 'more')).toEqual(['tag', 'newItem', 'newText', 'newHeading']);
 		expect(groupEntries({ ...NONE, headings: 2 }, true, 'date')).toEqual([]);
@@ -124,6 +126,7 @@ describe('changeMessage', () => {
 		expect(changeMessage('removeStar', { changed: 2, skipped: 0 })).toBe('Star removed from 2 items.');
 		expect(changeMessage('setDate', { changed: 4, skipped: 0 })).toBe('Date set on 4 items.');
 		expect(changeMessage('removeDate', { changed: 4, skipped: 0 })).toBe('Date removed from 4 items.');
+		expect(changeMessage('removeTime', { changed: 4, skipped: 0 })).toBe('Time removed from 4 items.');
 	});
 
 	test('counts one item in the singular', () => {

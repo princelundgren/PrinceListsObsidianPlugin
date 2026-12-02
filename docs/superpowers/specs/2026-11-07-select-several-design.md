@@ -256,7 +256,8 @@ only documented Obsidian APIs are used.
   repeat is skipped, and a message says how many were.
 - **Set date to today, Set date to tomorrow, Set date… and Remove date (call),** as on one item:
   each move puts a valid `⏰` on the new date, keeping its time, and Remove date removes the `⏰`
-  too **(owner, 2026-12-01)**. Set
+  too **(owner, 2026-12-01)**. Remove time follows Remove date while any selected item's line has
+  a `⏰` PrinceLists reads, and removes it **(owner, 2026-12-01)**. Set
   date… can't open a card for several items, so it opens a date picker of its own, titled "Set
   date" **(call)**. It is a `Modal` with a date input, which opens the platform's own date picker
   when the user clicks or taps it. Neither phone opens that picker from code: iOS has no

@@ -219,7 +219,7 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
 
 ## Setting a repeat (call)
 
-- **"Repeat…" in the row's right-click menu,** in the date entries' group after Remove date, so the
+- **"Repeat…" in the row's right-click menu,** in the date entries' group after Remove date and Remove time, so the
   row's menu still does what the card does (the design, "Item actions", owner, 2026-10-29). From
   the row it opens the card with the popover open.
 - **In the card, its repeat button,** which every card shows ("Showing a repeat"), so the card's ⋯

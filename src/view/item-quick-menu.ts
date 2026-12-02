@@ -4,7 +4,7 @@ import type { TrackedLine } from '../core/editing';
 import type { Line } from '../core/lines';
 import type { ItemBlock } from '../core/parse';
 import { setStar } from '../core/star';
-import { moveWhen } from '../core/reminder';
+import { moveWhen, reminderOf, setReminder } from '../core/reminder';
 import { dayAfter, dayOf } from '../core/when';
 import { openCard } from './card';
 import { openRepeatPopover } from './card-repeat';
@@ -19,7 +19,8 @@ import { queueTickAt } from './tick';
 // What the item's card does, from its row's right-click menu: tick, tags, star, the date and the repeat. Each entry
 // says what the item holds when the menu opens, and does just that.
 export function itemQuickMenu(view: PrinceListView, item: ItemBlock, row: HTMLElement, anchor: TrackedLine, menu: Menu): void {
-	const { done, starred, when } = timelessItemRow((view.lines()[item.titleLine] as Line).text, item.titleLine);
+	const text = (view.lines()[item.titleLine] as Line).text;
+	const { done, starred, when } = timelessItemRow(text, item.titleLine);
 	const setDay = (day: () => string) => atLine(anchor, (line) => queueLineEdit(view, line, (text) => moveWhen(text, day())));
 	menu.addItem((entry) =>
 		entry
@@ -34,6 +35,7 @@ export function itemQuickMenu(view: PrinceListView, item: ItemBlock, row: HTMLEl
 	menu.addItem((entry) => entry.setTitle('Set date to tomorrow').setIcon('calendar-plus').onClick(setDay(() => dayAfter(new Date()))));
 	menu.addItem((entry) => entry.setTitle('Set date…').setIcon('calendar').onClick(atLine(anchor, (line) => pickDate(view, line))));
 	if (when !== null) menu.addItem((entry) => entry.setTitle('Remove date').setIcon('calendar-x').onClick(atLine(anchor, (line) => queueRemoveWhen(view, line))));
+	if (reminderOf(text) !== null) menu.addItem((entry) => entry.setTitle('Remove time').setIcon('bell-off').onClick(atLine(anchor, (line) => queueLineEdit(view, line, (text) => setReminder(text, null)))));
 	menu.addItem((entry) => entry.setTitle('Repeat…').setIcon('repeat').onClick(atLine(anchor, (line) => repeatPopover(view, line))));
 	menu.addSeparator();
 }

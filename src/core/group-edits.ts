@@ -6,6 +6,7 @@ import { isDoneStatus, parseItemLine } from './item-line';
 import { joinLines, splitLines } from './lines';
 import { planHeadingDelete, planItemDelete } from './list-actions';
 import { itemAt, parseList, type ListModel } from './parse';
+import { reminderOf } from './reminder';
 import { isStarred } from './star';
 import { whenOf } from './when';
 
@@ -25,6 +26,7 @@ export interface GroupState {
 	anyUnstarred: boolean;
 	anyStarred: boolean;
 	anyDated: boolean;
+	anyTimed: boolean;
 }
 
 /** A place a group of rows can move to: under the heading on `headingLine`, or the top when null. */
@@ -45,6 +47,7 @@ export function groupState(text: string, contentStart: number, rows: readonly nu
 		anyUnstarred: false,
 		anyStarred: false,
 		anyDated: false,
+		anyTimed: false,
 	};
 	for (const row of new Set(rows)) {
 		if (isHeading(model, row)) {
@@ -60,6 +63,7 @@ export function groupState(text: string, contentStart: number, rows: readonly nu
 		if (isStarred(line)) state.anyStarred = true;
 		else state.anyUnstarred = true;
 		if (whenOf(line) !== null) state.anyDated = true;
+		if (reminderOf(line) !== null) state.anyTimed = true;
 	}
 	return state;
 }
