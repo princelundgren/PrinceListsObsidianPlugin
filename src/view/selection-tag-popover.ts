@@ -11,10 +11,11 @@ import { stripTagOrder } from './tag-suggest';
 import { openTagsPopover } from './tags-popover';
 
 /**
- * Opens the tag popover over the selection bar `bar`, as wide as it, as a menu's target, for the selected items and headings:
- * their tags as chips, each with a × that takes it off them all, and a field whose pick gives a tag
- * to them all. It closes once the view stops selecting, or the selected rows or their text differ
- * from those it opened with. Escape sends focus back to `more`, the bar's More button, and a pick to the list.
+ * Opens the tag popover over the selection bar `bar`, as wide as it, as a menu's target, for the
+ * selected items and headings: their tags as chips, each with a × that takes it off them all, and a
+ * field whose pick gives a tag to them all. It closes once the view stops selecting, or the selected
+ * rows or their text differ from those it opened with. Escape sends focus back to `more`, the bar's
+ * More button, and a pick to the list.
  */
 export function openSelectionTagPopover(view: PrinceListView, bar: HTMLElement, more: HTMLElement): void {
 	const lines = view.selection.lines();

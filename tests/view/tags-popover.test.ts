@@ -5,7 +5,6 @@ import type { PrinceListView } from '../../src/view/list-view';
 import type { TagsPopoverTarget } from '../../src/view/tags-popover';
 
 vi.mock('obsidian', () => ({ setIcon: () => {} }));
-vi.mock('../../src/view/card-tags', () => ({ TAG_INPUT_CLASS: 'princelists-tag-input' }));
 vi.mock('../../src/view/tag-suggest', () => ({ TagSuggest: class { close() {} } }));
 vi.mock('../../src/view/select', () => ({ focusList: () => {} }));
 vi.mock('../../src/view/dom', () => ({ addHiddenLabel: (el: HTMLElement) => el.createSpan(), targetOf: () => null }));

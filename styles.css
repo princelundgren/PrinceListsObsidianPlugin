@@ -1505,7 +1505,7 @@ button.princelists-selection-tag-remove {
 	}
 }
 
-/* The card's repeat popover and the selection's tag popover look alike. Obsidian's suggestions for
+/* The card's repeat popover and the selection's tag popover share a border, shadow and background. Obsidian's suggestions for
    the tag popover's field draw above it. */
 .princelists-repeat-popover,
 .princelists-selection-tag-popover {
@@ -1664,7 +1664,7 @@ button.princelists-repeat-save {
 	}
 }
 
-/* It sits above its anchor, such as the bar's More button, its end at the anchor's, and stays inside
+/* It sits above its anchor, such as a heading's, its end at the anchor's, and stays inside
    the view with --size-4-2 to spare each side and above; tags-popover.ts sets where the anchor is.
    The chips wrap above the field, which takes the full width, and scroll once they would reach the
    view's top, so the field stays in view. */

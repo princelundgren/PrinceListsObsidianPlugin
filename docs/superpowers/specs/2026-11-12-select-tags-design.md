@@ -52,7 +52,7 @@ tag field, `addTag` and `removeTag`). Their rules hold unless this design says o
 - **The plugin's own element, as the card's repeat popover is (call),** for the reasons in
   [filtering by tag](2026-11-07-tag-filter-design.md) ("The card's repeat popover is the plugin's
   own element" and "The selection's, a heading's and the list's tag popovers stay popovers"):
-  the card's border, radius and shadow variables, at `--layer-popover`. The bar is on the view's
+  the card's border and shadow variables, at `--layer-popover`. The bar is on the view's
   container, outside the content element that the card's tag field and repeat popover listen on, so
   this one needs focus, Escape and outside-press handling of its own. A heading's and the list's
   popovers share it ([tag from menus](2026-11-16-tag-from-menus-design.md)).
