@@ -1,7 +1,7 @@
 import type { Menu } from 'obsidian';
 import { groupCount } from '../core/group-actions';
 import { planGroupDuplicate } from '../core/duplicate';
-import { commonWhen, countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupTick, type PlannedGroupChange } from '../core/group-edits';
+import { countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupTick, type PlannedGroupChange } from '../core/group-edits';
 import { changeMessage, groupEntries, placesBelow, type EntryGroup, type GroupChange, type GroupEntry, type PlacesBelow } from '../core/group-menu';
 import { removeWhen } from '../core/repeat-line';
 import { setStar } from '../core/star';
@@ -9,13 +9,13 @@ import { moveWhen, setReminder } from '../core/reminder';
 import { dayAfter, dayOf } from '../core/when';
 import { contentStartLine } from '../obsidian/marker';
 import { addItem } from './add-button';
-import { DateModal } from './date-modal';
 import { queueGroupAction } from './group-write';
 import { addHeading } from './heading-field';
 import type { PrinceListView } from './list-view';
 import { onMenuHide } from './menu-anchor';
 import { queueGroupMove, shownRows } from './move';
 import { clearSelection } from './select';
+import { openSelectionDate } from './selection-date';
 import { openMoveMenu, openSelectionTags } from './selection-bar';
 
 type GroupPlan = (text: string, contentStart: number, rows: readonly number[]) => PlannedGroupChange | null;
@@ -134,9 +134,7 @@ function act(view: PrinceListView, entry: Exclude<GroupEntry, 'delete' | 'tag' |
 		case 'tomorrow':
 			return changeSelection(view, 'setDate', lineEdit((line) => moveWhen(line, dayAfter(new Date()))));
 		case 'pickDate':
-			return new DateModal(view.app, commonWhen(view.text, contentStartLine(view.text), view.selection.lines()), (day) =>
-				changeSelection(view, 'setDate', lineEdit((line) => moveWhen(line, day))),
-			).open();
+			return openSelectionDate(view);
 		case 'removeDate':
 			return changeSelection(view, 'removeDate', lineEdit((line) => removeWhen(line).line));
 		case 'removeTime':

@@ -7,7 +7,7 @@ interface ElementOptions {
 }
 function createEl(this: HTMLElement, tag: string, options: ElementOptions = {}): HTMLElement {
 	const el = this.ownerDocument.createElement(tag);
-	if (options.cls) el.classList.add(...[options.cls].flat());
+	if (options.cls) el.classList.add(...[options.cls].flat().flatMap((cls) => cls.split(' ')));
 	if (options.text) el.textContent = options.text;
 	if (options.type) el.setAttribute('type', options.type);
 	for (const [name, value] of Object.entries(options.attr ?? {})) el.setAttribute(name, String(value));
@@ -36,6 +36,9 @@ Object.assign(HTMLElement.prototype, {
 	},
 	empty(this: HTMLElement) {
 		this.replaceChildren();
+	},
+	hide(this: HTMLElement) {
+		this.style.display = 'none';
 	},
 	toggle(this: HTMLElement, show: boolean) {
 		this.style.display = show ? '' : 'none';
