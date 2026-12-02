@@ -1,6 +1,6 @@
 import { escapeRepeatPopover, isInRepeatPopover } from './card-repeat';
 import { escapeTagPopover } from './card-tags';
-import { escapeDateSelector, isInDateSelector } from './date-selector';
+import { isInDateSelector, pressOutsideDateSelector } from './date-selector';
 import type { PrinceListView } from './list-view';
 
 /**
@@ -40,6 +40,6 @@ function closePopoverAt(view: PrinceListView, target: Node | null): boolean {
 		return true;
 	}
 	if (!view.datePopover || isInDateSelector(view, target)) return false;
-	escapeDateSelector(view);
+	pressOutsideDateSelector(view);
 	return true;
 }

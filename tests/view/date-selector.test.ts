@@ -55,7 +55,7 @@ vi.mock('../../src/view/line-edit', async () => {
 	};
 });
 
-const { dateSelectorChange, dateSelectorClick, dateSelectorFocusOut, openDateSelector, refreshDateSelector } = await import('../../src/view/date-selector');
+const { dateSelectorChange, dateSelectorClick, dateSelectorFocusOut, openDateSelector, pressOutsideDateSelector, refreshDateSelector } = await import('../../src/view/date-selector');
 const { buildWhenButton, showWhen } = await import('../../src/view/card-when');
 const { onInput, onKeyDown } = await import('../../src/view/field-events');
 
@@ -232,6 +232,29 @@ describe('typing a time', () => {
 		expect(line()).toBe('- [ ] a ⏰ 2026-12-04 18:05 ⏳ 2026-12-04');
 		expect(field.value).toBe(formatTime('18:05', 'en'));
 	});
+});
+
+test('a press outside writes the time typed in the field, then closes', () => {
+	const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
+	openDateSelector(view);
+	timeField().focus();
+	timeField().value = '1830';
+
+	pressOutsideDateSelector(view);
+
+	expect(line()).toBe('- [ ] a ⏰ 2026-12-04 18:30 ⏳ 2026-12-04');
+	expect(view.datePopover).toBeNull();
+});
+
+test('a press outside writes nothing while the time field has no focus', () => {
+	const { view, line } = cardOn('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
+	openDateSelector(view);
+	timeField().value = '1830';
+
+	pressOutsideDateSelector(view);
+
+	expect(line()).toBe('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
+	expect(view.datePopover).toBeNull();
 });
 
 test('a time field with focus keeps what it shows', () => {

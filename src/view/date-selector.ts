@@ -113,6 +113,16 @@ export function escapeDateSelector(view: PrinceListView): void {
 	whenButtonOf(view)?.focus();
 }
 
+/**
+ * Closes the date selector for a press outside it, as Escape does, but first writes a time typed in
+ * its field, as focus leaving the field would.
+ */
+export function pressOutsideDateSelector(view: PrinceListView): void {
+	const time = view.datePopover?.controls.time;
+	if (time && time.doc.activeElement === time) writeDateSelectorTime(view);
+	escapeDateSelector(view);
+}
+
 /** Whether `target` is in the open date selector. */
 export function isInDateSelector(view: PrinceListView, target: Node | null): boolean {
 	return view.datePopover?.el.contains(target) ?? false;
