@@ -452,3 +452,84 @@ git commit -m "Set a selection's date with the month grid, closing on the day ch
 
 - [ ] **Step 7: Check by hand** on macOS, an iPhone, an iPad and the Android emulator: a selection with one shared
   date, mixed dates and none; a tap sets every item and closes; Undo takes it back.
+
+### Task 5: The selection's "Set date" sets a time
+
+The spec's "A selection's "Set date…"" bullet (owner, 2026-12-02): the modal gets the date
+selector's time row and stays open after a day.
+
+**Files:**
+- Create: `src/view/time-row.ts` (the time row, moved out of `date-selector.ts`),
+  `src/view/selection-date.ts` (what the modal reads from and writes to the selection)
+- Modify: `src/view/date-selector.ts`, `src/view/date-modal.ts`, `src/view/selection-menu.ts`,
+  `src/view/selection-bar.ts`, `src/view/list-view.ts`, `src/core/group-edits.ts`,
+  `src/core/group-menu.ts`, `styles.css` ("Mixed" beside a time input)
+- Test: `tests/core/group-edits.test.ts`, `tests/core/group-menu.test.ts`,
+  `tests/view/date-modal.test.ts`, `tests/view/selection-bar.test.ts`
+
+**Interfaces:**
+- Consumes: Task 4's `commonWhen` and `DateModal`; `setTime`, `moveWhen`, `setReminder`,
+  `reminderOf`, `timeOf`, `typedTime`.
+- Produces:
+  - `buildTimeRow(parent: HTMLElement): TimeRow` and `showTime(field, time)` in
+    `src/view/time-row.ts`, where `TimeRow` is `{ row, addTime, time, removeTime, mixed }`;
+    `buildSelector` uses them, with no change to what it draws (its own commit).
+  - `commonTime(text, contentStart, rows, defaultTime): { kind: 'none' } | { kind: 'same'; time: string } | { kind: 'mixed' }`
+    in `src/core/group-edits.ts`, read from the selected items that have a When.
+  - `GroupChange` gains `'setTime'`, whose message is "Time set on 3 items."
+  - `openSelectionDate(view)` in `src/view/selection-date.ts`, which `pickDate` calls;
+    `refreshSelectionDate(view)`, which `syncSelectionBar` calls after every render: it shows the
+    lines as they now read, and closes the modal once the selection is empty; and
+    `closeSelectionDate(view)`, which the view's `onClose` calls.
+
+- [ ] **Step 1: Write the failing tests**
+
+```ts
+test('commonTime reads the dated items\' times', () => {
+	const text = '- [ ] a ⏳ 2026-12-04 ⏰ 2026-12-04 18:00\n- [ ] b ⏳ 2026-12-05 ⏰ 2026-12-05 18:00\n- [ ] c ⏳ 2026-12-04\n- [ ] d\n- [ ] e ⏳ 2026-12-04 ⏰ 2026-12-04\n';
+	expect(commonTime(text, 0, [0, 1, 3], '09:00')).toEqual({ kind: 'same', time: '18:00' });
+	expect(commonTime(text, 0, [2, 3], '09:00')).toEqual({ kind: 'none' });
+	expect(commonTime(text, 0, [0, 2], '09:00')).toEqual({ kind: 'mixed' });
+	expect(commonTime(text, 0, [0, 4], '18:00')).toEqual({ kind: 'same', time: '18:00' });
+});
+```
+
+  and in `tests/view/date-modal.test.ts`: "a day sets every item's date and leaves it open",
+  "Add time gives every item the default time, and today to one with no date", "a typed time sets
+  it on every item", "× removes every item's time", "shows Mixed when the times differ", "shows the
+  shared time with ×", "closes once the selection is empty", "closes with the view", "on a phone
+  or tablet shows Mixed after the label", and Add time and × handing their focus on; and in
+  `tests/view/selection-bar.test.ts`, "a sync refreshes an open Set date". The Task 4 test "a day
+  sets it and closes" becomes the first of these.
+
+- [ ] **Step 2: Run them and see them fail**
+
+Run: `npx vitest run tests/core/group-edits.test.ts tests/core/group-menu.test.ts tests/view/date-modal.test.ts`
+Expected: FAIL.
+
+- [ ] **Step 3: Move the time row** into `src/view/time-row.ts`, run `npm test`, and commit it
+  alone: "Move the date selector's time row into a module of its own".
+
+- [ ] **Step 4: Implement `commonTime`, `'setTime'` and the modal.** Each control writes once
+  through `queueGroupAction` on `view.selection.lines()`, as `changeSelection` does: a day with
+  `moveWhen`; Add time and a time with `setTime`, after `moveWhen` to today on a line with no
+  When; × with `setReminder(line, null)`. On desktop the time is a text field read with
+  `typedTime` on `change` and on Enter; on `Platform.isMobile` it's `<input type="time">`, whose
+  empty value writes nothing. Text that names no time shows the items' time again.
+
+- [ ] **Step 5: Run every check**
+
+Run: `npm test && npm run lint && npm run build && node scripts/check-docs.mjs`
+Expected: all pass.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src tests styles.css
+git commit -m "Set a time on a selection's items from its Set date, which stays open"
+```
+
+- [ ] **Step 7: Check by hand** on macOS, an iPhone, an iPad and the Android emulator, and on iOS
+  that opening the empty time input of a mixed selection writes nothing: a selection with one shared
+  time, mixed times and none; a day, Add time, a typed time and × each set every item, and the
+  modal stays open; Undo takes back one choice.

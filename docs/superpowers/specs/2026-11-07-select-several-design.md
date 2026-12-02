@@ -259,12 +259,13 @@ only documented Obsidian APIs are used.
   too **(owner, 2026-12-01)**. Remove time follows Remove date while any selected item's line has
   a `⏰` PrinceLists reads, and removes it **(owner, 2026-12-01)**. Set date… can't open a card
   for several items, so it opens a `Modal` of its own, titled "Set date" **(call)**, with Today,
-  Tomorrow and the date selector's month grid, without Add time or Clear **(owner, 2026-12-01)**
-  ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Setting it"). Choosing a day
-  sets it on every selected item and closes the modal, on every platform, and Undo takes it back.
-  It opens on the month of the items' date, chosen, when they all have the same one, and else on
-  today's month with none **(call)**. This replaces a date input that set the day on choosing it on
-  Android, and kept Cancel and Set on iOS and desktop (owner, 2026-11-12).
+  Tomorrow, the date selector's month grid and its time row, without Clear **(owner, 2026-12-02)**
+  ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Setting it", which says what
+  the time row shows for several items). Choosing a day or a time sets it on every selected item
+  and the modal stays open, on every platform, and Undo takes back each choice. It opens on the
+  month of the items' date, chosen, when they all have the same one, and else on today's month
+  with none **(call)**. This replaces a date input that set the day on choosing it on Android, and
+  kept Cancel and Set on iOS and desktop (owner, 2026-11-12).
 - **Delete (call)** names what goes, such as "Delete 5 items" or "Delete 4 items and 1 heading". A
   selected heading goes and keeps its items unless they're selected too, as Delete
   heading does.

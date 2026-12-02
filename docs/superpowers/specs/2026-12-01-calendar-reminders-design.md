@@ -242,15 +242,28 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   holds says what it is; a screen reader hears the popover named "Date".
 - **The item's menu (owner, 2026-12-01):** "Set date…" opens the card with the date selector, and
   "Remove time" follows "Remove date" while the item has a `⏰` PrinceLists reads. **A selection's
-  menu** gains "Remove time" while any selected item has one, and sets no times
-  **(owner, 2026-12-01)**.
+  menu** gains "Remove time" while any selected item has one **(owner, 2026-12-01)**.
 - **A selection's "Set date…" opens the same month grid (owner, 2026-12-01),** with Today and
-  Tomorrow, in its "Set date" modal (the select-several design, "Set date…"), without Add time or
-  Clear. Choosing a day sets it on every selected item and closes the modal, on every
-  platform: a chosen day is a clear choice, where the platform's picker fired a change per pick,
-  and Undo takes it back. This replaces Cancel and Set on iOS and desktop (owner, 2026-11-12). It
-  opens on the month of the items' date, shown chosen, when they all have the same one, and else
-  on today's month with no day chosen **(call)**.
+  Tomorrow, in its "Set date" modal (the select-several design, "Set date…"), and the date
+  selector's time row under it, without Clear **(owner, 2026-12-02)**. Choosing a day sets it on
+  every selected item, keeping each item's time, and the modal stays open, so a time can follow,
+  as in the date selector **(owner, 2026-12-02)**; Escape or its close button closes it. Each
+  choice is one write on all the items, which one Undo takes back **(owner, 2026-12-02)**. The grid
+  shows the items' date chosen when they all have the same one, and else today's month with no day
+  chosen **(owner, 2026-12-02)**. The time row, read from the selected items with a date
+  **(owner, 2026-12-02)**:
+  - shows Add time while none has a `⏰` PrinceLists reads, which gives every selected item the
+    default time, and today too to an item with no date, as Add time does on one item;
+  - shows the time and its × when every one has a `⏰` at the same time, a date-only one counting
+    at the default time;
+  - is an empty field with "Mixed" as its placeholder, and its ×, when their times differ. A phone's
+    or tablet's time input shows no placeholder, so there "Mixed" sits between the row's label and
+    the field **(call)**.
+
+  A time typed or picked there goes on every selected item, today too to one with no date, and ×
+  removes every selected item's time **(owner, 2026-12-02)**. The selection's menu keeps Remove date
+  in place of Clear (owner, 2026-12-01). This replaces the selection setting no times and closing
+  the modal on the day chosen (owner, 2026-12-01).
 - **A list from outside the vault,** which a desktop can open (the step one design): the selector
   still sets the field, and while the calendar is on, the card of an item with a date says such a
   list's items don't reach the calendar **(call)**: its path is a full path on the computer, which
