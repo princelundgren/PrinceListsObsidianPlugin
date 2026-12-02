@@ -11,7 +11,8 @@ import { contentStartLine } from '../obsidian/marker';
 import { syncNewItemButton } from './add-button';
 import { buildRepeatButton, closeRepeatPopover, isInRepeatPopover, showRepeatButton } from './card-repeat';
 import { buildCardTags, buildTagButton, closeTagField, showCardTags } from './card-tags';
-import { CARD_TOOLS_CLASS } from './card-tools';
+import { CARD_BUTTONS_CLASS, stopCardTagLine, watchCardTagLine } from './card-tag-line';
+import { CARD_TOOLS_CLASS, toolsOf } from './card-tools';
 import { buildWhenPicker, showWhen } from './card-when';
 import { addHiddenLabel, fitHeight, HIDDEN_LABEL_CLASS } from './dom';
 import { FIELD_CLASS, keepOneLine } from './fields';
@@ -65,6 +66,8 @@ export function openCard(view: PrinceListView, titleLine: number, focusTitle = f
 	} else {
 		view.render();
 	}
+	const tools = toolsOf(view);
+	if (tools) watchCardTagLine(view, tools);
 	const title = card.el.querySelector<HTMLTextAreaElement>(`.${CARD_TITLE_CLASS}`);
 	if (title) fitHeight(title);
 	if (focusTitle) {
@@ -210,6 +213,7 @@ function sayFieldLost(view: PrinceListView, typed: string, field: 'title' | 'not
 
 function endCard(view: PrinceListView, card: Card): void {
 	view.card = null;
+	stopCardTagLine(view);
 	closeTagField(view);
 	closeRepeatPopover(view);
 	view.editing.close();
@@ -228,7 +232,7 @@ function createCardElement(): HTMLElement {
 	// buttons follow a row's marks: tags, star, repeat, date.
 	const tools = body.createDiv({ cls: CARD_TOOLS_CLASS });
 	buildCardTags(tools);
-	const buttons = tools.createDiv({ cls: 'princelists-card-buttons' });
+	const buttons = tools.createDiv({ cls: CARD_BUTTONS_CLASS });
 	buildTagButton(buttons);
 	setIcon(buttons.createEl('button', { cls: CARD_STAR_CLASS, attr: { 'aria-label': 'Add star' } }), 'star');
 	buildRepeatButton(buttons);

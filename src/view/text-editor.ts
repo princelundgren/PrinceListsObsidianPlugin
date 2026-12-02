@@ -1,4 +1,5 @@
 import type { EditorView } from '@codemirror/view';
+import { sectionHeadingOf } from '../core/collapsed';
 import type { TrackedLine } from '../core/editing';
 import { placeAnchor, placeOn, type TextPlace } from '../core/text-actions';
 import { closeCard } from './card';
@@ -51,8 +52,10 @@ export function openNewText(view: PrinceListView, place: TextPlace): void {
 	const moved = placeOn(place, anchor.line);
 	const at = view.editing.openNewText(moved);
 	if (!at) return;
-	// Only a heading's place can be in a collapsed section: the other places are rows that show.
-	if ('underHeading' in moved) view.collapsed.expand(moved.underHeading);
+	// The text lands in the place's section, which opens to show it, as for a new item: the list's menu
+	// can add at the end of a collapsed section.
+	const heading = sectionHeadingOf(view.parse().model, placeAnchor(moved));
+	if (heading !== null) view.collapsed.expand(heading);
 	const editor = startTextEditor(view, createDiv({ cls: TEXT_EDITOR_CLASS }), at);
 	// The redraw puts the editor at its place, where it can take focus.
 	view.render();
