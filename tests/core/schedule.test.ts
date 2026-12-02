@@ -399,6 +399,7 @@ describe('a day in reminder order', () => {
 		const [tomorrow] = groupSchedule(items, '2026-12-01', '09:00');
 		expect(byList(tomorrow?.items ?? [])[0]?.items.map((item) => item.title)).toEqual(['c', 'a', 'b', 'd']);
 	});
-	test('an item with no When stays out', () => expect(items.map((item) => item.title)).not.toContain('e'));
+	test('an item with only a reminder stays out of the Schedule', () => expect(items.map((item) => item.title)).not.toContain('e'));
 	test('Find matches the reminder as written', () => expect(matchesSchedule(items[1] as ScheduledItem, containing('2026-12-02 18') as Find)).toBe(true));
+	test('Find takes no reminder from an item without one', () => expect(matchesSchedule(items[0] as ScheduledItem, containing('2026-12-02 18') as Find)).toBe(false));
 });

@@ -7,7 +7,7 @@ import { targetOf } from './dom';
 import { carry, COUNT_ATTR, liftInPlace, type RowDragHost } from './drag-host';
 import { aimCarried, markDrop, shownRows, type RowDrop } from './move';
 import { ownClosest, ownElements } from './own-rows';
-import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf } from './render-list';
+import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf, TEXT_CLASS } from './render-list';
 
 const LIFTED_CLASS = 'princelists-lifted';
 // From the finger going down until the hold, a scroll or the release, so the hold shows from its start.
@@ -15,18 +15,18 @@ const PRESSED_CLASS = 'princelists-pressed';
 const LIFT_OFFSET = '--princelists-lift';
 
 interface Lift {
-	/** The dragged item's title line, or heading's line, as the drawn rows number it; null once it can't drop. */
+	/** The dragged item's title line, heading's line or text's first, as the drawn rows number it; null once it can't drop. */
 	item: TrackedLine;
 	/** The other selected rows a dragged selection carries, as `item` is tracked, empty for one; null for a row that isn't selected, and until armed. */
 	others: TrackedLine[] | null;
 	kind: ShownRow['kind'];
-	/** Every row and heading with its extent at the lift, in the scroller's content coordinates, or from rowsEl's top without one. */
+	/** Every row, heading and text with its extent at the lift, in the scroller's content coordinates, or from rowsEl's top without one. */
 	boxes: { el: HTMLElement; top: number; bottom: number }[];
 	scrollAtLift: number;
 	/** How far the finger sits below the row's own slot, because the scroller couldn't absorb all of a closed card's shift. */
 	shift: number;
 	drop: RowDrop | null;
-	/** The row or heading that shows the drop line. */
+	/** The row, heading or text that shows the drop line. */
 	marked: HTMLElement | null;
 	frame: number | null;
 	/** Where the finger was at the lift. */
@@ -49,7 +49,7 @@ interface Press {
 	lift: Lift | null;
 }
 
-// Dragging items and headings with a finger, on mobile only (spec, "Dragging" and "Touch on mobile"). The
+// Dragging items, headings and texts with a finger, on mobile only (spec, "Dragging" and "Touch on mobile"). The
 // listeners are registered once and read the press, instead of being added for each drag. The view's
 // capture-phase contextmenu cancel and click swallow (registerFieldEvents) serve this drag too. Without
 // edgeScroll, as in a note, whose scroller is Obsidian's, nothing scrolls at the edges.
@@ -132,12 +132,13 @@ export function enableTouchDrag(host: RowDragHost): void {
 		current.timer = null;
 		current.row.removeClass(PRESSED_CLASS);
 		const rowTop = current.row.getBoundingClientRect().top;
+		const kind = current.row.hasClass(HEADING_CLASS) ? 'heading' : current.row.hasClass(TEXT_CLASS) ? 'text' : 'item';
 		// The hold selects as the row lifts (selecting several rows, "Starting to select"), before the
-		// rows are measured, as the bar taking the "+"'s place can move them.
+		// rows are measured, as the bar taking the "+"'s place can move them. A text can't be selected.
 		liftInPlace(host.liftScrollEl, current.row, () => {
 			host.beforeLift();
 			const held = lineOf(current.row);
-			if (current.row.isConnected && held !== null) host.selectHold(held);
+			if (current.row.isConnected && held !== null && kind !== 'text') host.selectHold(held);
 		});
 		const line = lineOf(current.row);
 		if (!current.row.isConnected || line === null) return;
@@ -147,10 +148,9 @@ export function enableTouchDrag(host: RowDragHost): void {
 			const rect = el.getBoundingClientRect();
 			return { el, top: rect.top - top + scrollTop(), bottom: rect.bottom - top + scrollTop() };
 		});
-		const kind = current.row.hasClass(HEADING_CLASS) ? 'heading' : 'item';
 		current.lift = { item: host.track(line), others: null, kind, boxes, scrollAtLift: scrollTop(), shift, drop: null, marked: null, frame: null, fromX: current.x, fromY: current.y, armed: false };
 		// A row the hold selected shows as selected, and lifts once the finger moves it (arm).
-		if (!host.selectsOnHold) current.row.addClass(LIFTED_CLASS);
+		if (!host.selectsOnHold || kind === 'text') current.row.addClass(LIFTED_CLASS);
 		// So a redraw detaches it, which ends the drag.
 		forgetDrawn(current.row);
 		// The release of a lifted press is never a tap.
@@ -162,10 +162,11 @@ export function enableTouchDrag(host: RowDragHost): void {
 		if (evt.pointerType !== 'touch' || !evt.isPrimary) return;
 		// A press whose release never reached the view is over.
 		endPress();
-		// A heading lifts alone, and so does a dragged selection's held row; the other rows stay until the
-		// drop redraws.
+		// A heading or a text lifts alone, and so does a dragged selection's held row; the other rows stay
+		// until the drop redraws.
 		const target = targetOf(evt);
-		const row = target && ownClosest(rowsEl, target, host.dragsHeadings ? `.${ITEM_CLASS}, .${HEADING_CLASS}` : `.${ITEM_CLASS}`);
+		const rows = host.dragsHeadings ? `.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}` : `.${ITEM_CLASS}, .${TEXT_CLASS}`;
+		const row = target && ownClosest(rowsEl, target, rows);
 		if (!row || row.hasClass(CARD_CLASS) || target?.closest(`.${COLLAPSE_CLASS}`) || target?.closest('textarea')) return;
 		const started: Press = { pointerId: evt.pointerId, row, startX: evt.clientX, startY: evt.clientY, x: evt.clientX, y: evt.clientY, timer: null, lift: null };
 		started.timer = window.setTimeout(() => lift(started), HOLD_MS);
