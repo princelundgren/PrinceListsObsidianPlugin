@@ -3,20 +3,21 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { PrinceListView } from '../../src/view/list-view';
 
 vi.mock('obsidian', () => ({ setIcon: () => {} }));
-const { chosen, edits } = vi.hoisted(() => ({
+const { chosen, closedSuggests, edits } = vi.hoisted(() => ({
 	chosen: [] as ((tag: string) => void)[],
+	closedSuggests: { count: 0 },
 	edits: [] as [number, (text: string) => string][],
 }));
 vi.mock('../../src/view/tag-suggest', () => ({
 	TagSuggest: class {
 		constructor(_view: unknown, _input: unknown, target: { choose: (tag: string) => void }) { chosen.push(target.choose); }
-		close() {}
+		close() { closedSuggests.count++; }
 	},
 }));
 vi.mock('../../src/view/line-edit', () => ({ queueLineEdit: (_view: unknown, line: number, edit: (text: string) => string) => edits.push([line, edit]) }));
 vi.mock('../../src/view/card-float', () => ({ floatCardPopover: () => {} }));
 
-const { buildCardTags, buildTagButton, escapeTagField, openTagField, showCardTags } = await import('../../src/view/card-tags');
+const { buildCardTags, buildTagButton, closeTagField, escapeTagField, openTagField, showCardTags } = await import('../../src/view/card-tags');
 
 // Obsidian gives every node `doc`, and elements its DOM helpers; jsdom has none.
 Object.defineProperty(Node.prototype, 'doc', { configurable: true, get(this: Node) { return this.ownerDocument; } });
@@ -105,5 +106,18 @@ describe("the card's tag field", () => {
 		expect(edits.map(([line, edit]) => [line, edit('- [ ] Milk')])).toEqual([[0, '- [ ] Milk #pantry']]);
 		expect(view.tagField).toBeNull();
 		expect(document.activeElement).toBe(button);
+	});
+
+	// The card ends with view.card already null, and the suggestions sit outside the view.
+	test('goes with its suggestions once the card has ended', () => {
+		const { view } = openCard();
+		openTagField(view);
+		const el = view.tagField?.el;
+		const closedBefore = closedSuggests.count;
+		(view as { card: unknown }).card = null;
+		closeTagField(view);
+		expect(el?.isConnected).toBe(false);
+		expect(view.tagField).toBeNull();
+		expect(closedSuggests.count).toBe(closedBefore + 1);
 	});
 });
