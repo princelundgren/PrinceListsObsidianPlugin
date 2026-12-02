@@ -1663,7 +1663,7 @@ input.princelists-repeat-count {
 	white-space: nowrap;
 }
 
-/* It sits above its anchor, such as the bar's More button, its end at the anchor's, and stays inside
+/* It sits above its anchor, such as a heading's, its end at the anchor's, and stays inside
    the view with --size-4-2 to spare each side and above; tags-popover.ts sets where the anchor is.
    The chips wrap above the field, which takes the full width, and scroll once they would reach the
    view's top, so the field stays in view. */
@@ -1684,6 +1684,17 @@ input.princelists-repeat-count {
 	top: calc(var(--princelists-tag-popover-top) + var(--size-4-1));
 	bottom: auto;
 	max-height: calc(100% - var(--princelists-tag-popover-top) - var(--size-4-1) - var(--size-4-2));
+}
+
+/* As wide as its anchor, such as the selection bar, with the bar's corners, and as far above it as
+   the bar's padding. */
+.princelists-selection-tag-popover.princelists-tags-popover-anchor-width {
+	right: var(--princelists-tag-popover-end);
+	bottom: calc(var(--princelists-tag-popover-bottom) + var(--size-4-2));
+	gap: var(--size-4-2);
+	width: var(--princelists-tag-popover-width);
+	max-height: calc(100% - var(--princelists-tag-popover-bottom) - 2 * var(--size-4-2));
+	border-radius: var(--radius-l);
 }
 
 .princelists-selection-tags {

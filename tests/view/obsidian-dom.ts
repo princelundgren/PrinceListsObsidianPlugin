@@ -46,6 +46,9 @@ Object.assign(element, {
 	toggle(this: HTMLElement, show: boolean) {
 		this.style.display = show ? '' : 'none';
 	},
+	show(this: HTMLElement) {
+		this.style.display = '';
+	},
 	isShown(this: HTMLElement) {
 		return this.isConnected && this.closest('[style*="display: none"]') === null;
 	},

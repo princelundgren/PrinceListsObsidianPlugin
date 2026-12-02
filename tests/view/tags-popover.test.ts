@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import './obsidian-dom';
+import { describe, expect, test, vi } from 'vitest';
+import type { PrinceListView } from '../../src/view/list-view';
+import type { TagsPopoverTarget } from '../../src/view/tags-popover';
+
+vi.mock('obsidian', () => ({ setIcon: () => {} }));
+vi.mock('../../src/view/tag-suggest', () => ({ TagSuggest: class { close() {} } }));
+vi.mock('../../src/view/select', () => ({ focusList: () => {} }));
+vi.mock('../../src/view/dom', () => ({ addHiddenLabel: (el: HTMLElement) => el.createSpan(), targetOf: () => null }));
+
+const { buildTagsPopover, openTagsPopover } = await import('../../src/view/tags-popover');
+
+// jsdom lays nothing out, so each element's box is given: a 600 px high, 440 px wide view, and an
+// anchor 400 px wide whose top is 500 px down and whose end is 20 px from the view's.
+function rect(top: number, right: number, bottom: number, left: number): DOMRect {
+	return { top, right, bottom, left, width: right - left, height: bottom - top, x: left, y: top, toJSON: () => ({}) };
+}
+
+function openOn(width: TagsPopoverTarget['width']) {
+	const containerEl = createDiv();
+	containerEl.getBoundingClientRect = () => rect(0, 440, 600, 0);
+	const anchor = containerEl.createDiv();
+	anchor.getBoundingClientRect = () => rect(500, 420, 560, 20);
+	anchor.scrollIntoView = () => {};
+	const view = { containerEl, listScrollEl: createDiv(), registerDomEvent: () => {} } as unknown as PrinceListView;
+	buildTagsPopover(view);
+	openTagsPopover(view, {
+		label: 'Tag the selection',
+		anchor: () => anchor,
+		side: 'above',
+		width,
+		button: null,
+		chips: [],
+		tagsToLeaveOut: () => [],
+		add: () => {},
+		remove: () => {},
+		isStale: () => false,
+	});
+	return containerEl.querySelector<HTMLElement>('.princelists-selection-tag-popover')!;
+}
+
+describe('the tag popover', () => {
+	test('a target as wide as its anchor puts it over the whole anchor, its end and width the anchor\'s', () => {
+		const popover = openOn('anchor');
+
+		expect(popover.hasClass('princelists-tags-popover-anchor-width')).toBe(true);
+		expect(popover.style.getPropertyValue('--princelists-tag-popover-width')).toBe('400px');
+		expect(popover.style.getPropertyValue('--princelists-tag-popover-end')).toBe('20px');
+		expect(popover.style.getPropertyValue('--princelists-tag-popover-bottom')).toBe('100px');
+	});
+
+	test('any other target keeps the popover\'s own width', () => {
+		const popover = openOn(undefined);
+
+		expect(popover.hasClass('princelists-tags-popover-anchor-width')).toBe(false);
+		expect(popover.style.getPropertyValue('--princelists-tag-popover-width')).toBe('');
+	});
+});

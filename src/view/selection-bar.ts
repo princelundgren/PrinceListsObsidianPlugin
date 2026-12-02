@@ -116,12 +116,13 @@ export function syncSelectionBar(view: PrinceListView): void {
 }
 
 /**
- * Opens the selection's tag popover over the bar's More button, for a menu's Tag…; nothing while the
+ * Opens the selection's tag popover over the bar, for a menu's Tag…; nothing while the bar's More
  * button is missing or disabled.
  */
 export function openSelectionTags(view: PrinceListView): void {
-	const button = bars.get(view)?.buttons.get('more');
-	if (button && !button.disabled) openSelectionTagPopover(view, button);
+	const bar = bars.get(view);
+	const button = bar?.buttons.get('more');
+	if (bar && button && !button.disabled) openSelectionTagPopover(view, bar.el, button);
 }
 
 /**

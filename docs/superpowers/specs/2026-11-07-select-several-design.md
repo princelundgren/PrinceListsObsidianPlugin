@@ -175,7 +175,7 @@ only documented Obsidian APIs are used.
   and Delete deletes, as the menu's entries do. Date opens a small menu of the selection menu's date
   entries, and More one of the rest: Tick and Untick, Tag…, the star entries, New item below, New
   text below, New heading below and Duplicate, so a mixed selection gets both Tick and Untick. Tag… opens the
-  selection's tag popover over More ([tagging a selection](2026-11-12-select-tags-design.md)). A
+  selection's tag popover over the bar ([tagging a selection](2026-11-12-select-tags-design.md)). A
   button whose entries all hide, such as Date with only headings selected, is disabled; Move to is
   disabled while a heading is selected. This replaces Tick, Tag and Star as buttons of their own
   **(owner, #450)**: with New as well, seven labeled buttons need a view 443 px wide, more than most
@@ -235,7 +235,7 @@ only documented Obsidian APIs are used.
 
 - **The selection's menu** opens with a right-click on a selected row ("While selecting"), and the
   bar's Date and More open parts of it ("The bar"). Its Tag…, before the star entries, opens
-  the selection's tag popover over the bar's More button
+  the selection's tag popover over the bar
   ([tagging a selection](2026-11-12-select-tags-design.md)).
 - **Move to heading… (owner)** opens a menu over the bar's Move to button, as Date and More open
   theirs, from the bar or from the selection's menu. It lists "Top of the list" and then the list's

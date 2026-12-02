@@ -52,11 +52,14 @@ tag field, `addTag` and `removeTag`). Their rules hold unless this design says o
 - **The plugin's own element, as the card's repeat popover is (call),** for the reasons in
   [filtering by tag](2026-11-07-tag-filter-design.md) ("The card's repeat popover is the plugin's
   own element" and "The selection's, a heading's and the list's tag popovers stay popovers"):
-  the card's border, radius and shadow variables, at `--layer-popover`. It sits above the bar's
-  More button, right-aligned with it, and stays inside the view. The bar is on the view's container,
-  outside the content element that the card's tag field and repeat popover listen on, so this one
-  needs focus, Escape and outside-press handling of its own. A heading's and the list's popovers
-  share it ([tag from menus](2026-11-16-tag-from-menus-design.md)).
+  the card's border and shadow variables, at `--layer-popover`. The bar is on the view's
+  container, outside the content element that the card's tag field and repeat popover listen on, so
+  this one needs focus, Escape and outside-press handling of its own. A heading's and the list's
+  popovers share it ([tag from menus](2026-11-16-tag-from-menus-design.md)).
+- **Over the whole bar (owner, 2026-12-02),** as wide as it, with its corners, above it by its
+  padding, so it reads as part of the bar. This replaces sitting above More, right-aligned with
+  it and 16em wide **(call)**, which looked tacked on at the bar's end. A heading's and the list's
+  popovers keep their own 16em width, against their anchor's end.
 - **First, the selection's tags (owner):** a chip per tag in the selected items' tails and at the
   end of the selected headings' text, as a heading's Tag… shows them **(call)**, each with a ×. A
   tag only some carry shows how many, as `#pantry 2 of 5` **(owner)**; one all carry shows as
@@ -100,7 +103,7 @@ tag field, `addTag` and `removeTag`). Their rules hold unless this design says o
 
 ## The selection's menu
 
-- **Tag… (owner, #450),** before the star entries, opens the popover over the bar's More button, so
+- **Tag… (owner, #450),** before the star entries, opens the popover over the bar, so
   desktop has one way to tag a selection whether it starts from the menu or the bar. It shows while
   any item or heading is selected. The selection's menu is desktop only, as today; the bar's More
   menu has the same Tag….
