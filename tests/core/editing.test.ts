@@ -470,3 +470,81 @@ describe('a visit to a text', () => {
 		expect(state.textRange()).toBeNull();
 	});
 });
+
+describe('a new text', () => {
+	const text = `${FRONTMATTER}- [ ] a\n- [ ] b\n`;
+
+	test('writes nothing until something is typed, and closing it then writes nothing', () => {
+		const state = editing(text);
+		const at = state.openNewText({ afterItem: 3 });
+		expect(at?.line).toBeNull();
+		expect(state.newTextLine()).toBe(4);
+		expect(state.closeText()).toBeNull();
+		expect(state.text).toBe(text);
+		expect(state.newTextLine()).toBeNull();
+	});
+
+	test('its place follows lines the list inserts or the file gains above it', () => {
+		const state = editing(text);
+		state.openNewText({ afterItem: 4 });
+		state.applyOwn(`${FRONTMATTER}- [ ] top\n${text.slice(FRONTMATTER.length)}`, { start: 3, delta: 1, kind: 'insert' });
+		expect(state.newTextLine()).toBe(6);
+		state.outsideChange(`${FRONTMATTER}- [ ] new\n${state.text.slice(FRONTMATTER.length)}`);
+		expect(state.newTextLine()).toBe(7);
+	});
+
+	test('opens on nothing where the place holds no such row', () => {
+		expect(editing(text).openNewText({ afterText: 3 })).toBeNull();
+	});
+
+	test('its first save writes the text at the place, and the line it returned is the text\'s first', () => {
+		const state = editing(text);
+		const at = state.openNewText({ afterItem: 3 });
+		expect(saved(state.saveText({ from: 0, to: 1, lines: ['Frozen'] }))).toBe(true);
+		expect(state.text).toBe(`${FRONTMATTER}- [ ] a\n\nFrozen\n\n- [ ] b\n`);
+		expect(at?.line).toBe(5);
+		expect(state.textRange()).toEqual({ start: 5, end: 6 });
+		expect(state.newTextLine()).toBeNull();
+	});
+
+	test('later saves go on as a visit to it, in one step of the undo with the first', () => {
+		const state = editing(text);
+		state.openNewText({ afterItem: 3 });
+		state.saveText({ from: 0, to: 1, lines: ['F'] });
+		state.saveText({ from: 0, to: 1, lines: ['Fr'] });
+		state.closeText();
+		expect(state.text).toBe(`${FRONTMATTER}- [ ] a\n\nFr\n\n- [ ] b\n`);
+		expect(state.history.undo(state.text)?.next).toBe(text);
+	});
+
+	test('typing only spaces or empty lines writes nothing, with no notice', () => {
+		const state = editing(text);
+		state.openNewText({ afterItem: 3 });
+		expect(state.saveText({ from: 0, to: 1, lines: [' ', ''] })).toEqual({ refused: true, firstRefusal: false });
+		expect(state.text).toBe(text);
+		expect(state.newTextLine()).toBe(4);
+	});
+
+	test('its first save says whether it reads as one text, for the warning', () => {
+		const state = editing(text);
+		state.openNewText({ afterItem: 3 });
+		const typed = state.saveText({ from: 0, to: 1, lines: ['- [ ] c'] });
+		expect('edit' in typed && typed.staysText).toBe(false);
+	});
+
+	test('an outside change that takes its place away ends it', () => {
+		const state = editing(text);
+		state.openNewText({ afterItem: 3 });
+		state.outsideChange(`${FRONTMATTER}- [ ] b\n`);
+		expect(state.newTextLine()).toBeNull();
+		expect(state.saveText({ from: 0, to: 1, lines: ['mine'] })).toEqual({ lost: true });
+	});
+
+	test('opening a text ends it, writing nothing', () => {
+		const state = editing(`${FRONTMATTER}- [ ] a\n\nSep\n`);
+		state.openNewText({ afterItem: 3 });
+		state.openText(5);
+		expect(state.newTextLine()).toBeNull();
+		expect(state.textRange()).toEqual({ start: 5, end: 6 });
+	});
+});

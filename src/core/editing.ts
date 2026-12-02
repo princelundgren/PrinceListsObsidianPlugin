@@ -8,7 +8,8 @@ import { parseItemLine } from './item-line';
 import { joinLines, splitLines, type Line } from './lines';
 import type { NotesChange } from './notes-lines';
 import { fitsInVisit, indentUnitFor, openTextVisit, openVisit, saveInVisit, visitText, type NotesVisit } from './notes-visit';
-import { itemAt, parseList, textBlockAt, type ItemBlock, type ListModel } from './parse';
+import { isBlank, itemAt, parseList, textBlockAt, type ItemBlock, type ListModel } from './parse';
+import { placeAnchor, placeOn, planTextInsert, textPlaceLine, type TextPlace } from './text-actions';
 import { startTitleField, syncTitleField, typeTitle, type TitleField } from './title-field';
 import { splitStar } from './star';
 
@@ -28,6 +29,15 @@ export interface TrackedLine {
 	line: number | null;
 }
 
+// A new text waiting for its first save: its place, which follows the row it is after or under, and
+// the line the view tracks for the text's start.
+interface NewText {
+	place: TextPlace;
+	anchor: TrackedLine;
+	start: TrackedLine;
+	refused: boolean;
+}
+
 // The view's text and the line-based state that edits it: the open card's item (`selected`), the
 // title's typing session, the notes' visit and lines waiting for a write. Every edit that moves
 // lines comes through here, so the state follows it (spec, "Saving and outside changes").
@@ -40,6 +50,7 @@ export class ListEditing {
 	// `field` changes with every keystroke; the object around it is the typing session.
 	private title: { field: TitleField } | null = null;
 	private visit: NotesVisit | null = null;
+	private newText: NewText | null = null;
 
 	constructor(private readonly contentStartOf: (text: string) => number) {}
 
@@ -50,6 +61,7 @@ export class ListEditing {
 		this.tracked.clear();
 		this.endCard();
 		this.visit = null;
+		this.newText = null;
 		this.history.clear();
 	}
 
@@ -63,7 +75,7 @@ export class ListEditing {
 		this.selected = null;
 	}
 
-	track(line: number): TrackedLine {
+	track(line: number | null): TrackedLine {
 		const tracked = { line };
 		this.tracked.add(tracked);
 		return tracked;
@@ -126,7 +138,7 @@ export class ListEditing {
 	 * text, or null when no text starts there.
 	 */
 	openText(start: number): string | null {
-		this.visit = null;
+		this.endVisit();
 		const { lines, model } = this.parse();
 		const text = textBlockAt(model, start);
 		if (!text) return null;
@@ -139,21 +151,48 @@ export class ListEditing {
 		return this.visit?.notes === 'text' ? this.visit.piece.range : null;
 	}
 
-	/** As saveNotes, for a text. */
+	/**
+	 * Starts a new text at `place`, ending any other visit. Nothing is written until saveText saves
+	 * something typed. Returns the text's first line, null until then and followed after, or null when
+	 * the place's line holds no such row.
+	 */
+	openNewText(place: TextPlace): TrackedLine | null {
+		this.endVisit();
+		if (textPlaceLine(this.parse().model, place) === null) return null;
+		const start = this.track(null);
+		this.newText = { place, anchor: this.track(placeAnchor(place)), start, refused: false };
+		return start;
+	}
+
+	/**
+	 * The line a new text waiting for its first save goes before, or null when none waits or its place
+	 * is gone.
+	 */
+	newTextLine(): number | null {
+		const place = this.newTextPlace();
+		return place && textPlaceLine(this.parse().model, place);
+	}
+
+	/**
+	 * As saveNotes, for a text, or a new text's first save, after which its visit goes on as one to
+	 * that text.
+	 */
 	saveText(change: NotesChange): TypedText {
+		if (this.newText) return this.saveNewText(this.newText, change);
 		const typed = this.saveVisit('text', change);
-		if (!('edit' in typed)) return typed;
-		const range = this.textRange();
-		const staysText = !range || range.start === range.end || textBlockAt(this.parse().model, range.start)?.end === range.end;
-		return { edit: typed.edit, staysText };
+		return 'edit' in typed ? { edit: typed.edit, staysText: this.staysText() } : typed;
 	}
 
 	/**
 	 * Ends the visit to a text. A text left empty goes, with the empty lines around it, as deleteText
 	 * takes them, in the visit's step of the undo; where the blocks around wouldn't read as they did,
-	 * the empty lines stay. Returns that delete's edit, if any.
+	 * the empty lines stay. A new text never saved writes nothing. Returns that delete's edit, if any.
 	 */
 	closeText(): OwnEdit | null {
+		if (this.newText) {
+			this.endNewText();
+			return null;
+		}
 		const visit = this.visit;
 		if (visit?.notes !== 'text') return null;
 		this.visit = null;
@@ -179,7 +218,7 @@ export class ListEditing {
 	 * returns the notes as parsed, without their indent, or null when the card's item is gone.
 	 */
 	openNotes(notes: 'item' | 'listNote'): string | null {
-		this.visit = null;
+		this.endVisit();
 		const found = notes === 'item' ? this.selectedItem() : { ...this.parse(), item: null };
 		if (!found) return null;
 		const visit = openVisit(found.lines, found.model, found.item);
@@ -239,6 +278,48 @@ export class ListEditing {
 			if (mapped && visit.notes === 'listNote') visit.piece.blankAfter &&= mapLine(oldLines, newLines, range.end) === mapped.end;
 		}
 		return { lostSelected: hadSelected && this.selected === null };
+	}
+
+	// Until its first save, a new text's editor holds one empty line; spaces and empty lines alone write nothing.
+	private saveNewText(pending: NewText, change: NotesChange): TypedText {
+		const place = this.newTextPlace();
+		if (!place) return { lost: true };
+		const held = [''];
+		const paragraph = [...held.slice(0, change.from), ...change.lines, ...held.slice(change.to)];
+		if (paragraph.every(isBlank)) return { refused: true, firstRefusal: false };
+		return this.refusable(pending, () => {
+			const planned = planTextInsert(this.text, this.contentStartOf(this.text), place, paragraph);
+			if (!planned) return { lost: true } as const;
+			const visit = openTextVisit({ start: planned.line, end: planned.line + paragraph.length });
+			this.endNewText();
+			this.visit = visit;
+			this.history.typed(visit, this.text, planned.next, planned.edit);
+			this.follow(planned.next, planned.edit, visit);
+			pending.start.line = planned.line;
+			return { edit: planned.edit, staysText: this.staysText() };
+		});
+	}
+
+	// Whether the visit's text as saved still reads as one text, or is empty.
+	private staysText(): boolean {
+		const range = this.textRange();
+		return !range || range.start === range.end || textBlockAt(this.parse().model, range.start)?.end === range.end;
+	}
+
+	private newTextPlace(): TextPlace | null {
+		const pending = this.newText;
+		if (!pending || pending.anchor.line === null) return null;
+		return placeOn(pending.place, pending.anchor.line);
+	}
+
+	private endVisit(): void {
+		this.visit = null;
+		this.endNewText();
+	}
+
+	private endNewText(): void {
+		if (this.newText) this.untrack(this.newText.anchor);
+		this.newText = null;
 	}
 
 	private saveVisit(notes: NotesVisit['notes'], change: NotesChange): TypedListNote {
