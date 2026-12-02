@@ -174,7 +174,7 @@ The full format is in the [design](docs/superpowers/specs/2026-10-20-prince-list
 - **Renamed a list?** Update the blocks that show it in other notes.
 - **On iOS,** a picture dropped from Photos may not reach Obsidian; paste it instead.
 - **On iOS and iPadOS before 17.2,** Find colors the words it finds only in a card's notes text, not in titles or in the notes' tables, callouts, code blocks and embeds. It finds them all the same.
-- **Made for** Obsidian on desktops, tablets and phones: macOS, Windows, Linux, iOS, iPadOS and Android. Each change is designed for all of them and checked by hand on as many as possible. If something looks wrong on yours, [open an issue](https://github.com/princelundgren/PrinceListsObsidianPlugin/issues).
+- **Made for** Obsidian on desktops, tablets and phones: macOS, Windows, Linux, iOS, iPadOS and Android. Each change is designed for all of them. So far it has been tried by hand on macOS, Windows, iOS and Android. If something looks wrong on yours, [open an issue](https://github.com/princelundgren/PrinceListsObsidianPlugin/issues).
 
 ## Contributing
 
