@@ -278,12 +278,15 @@ test('choosing a month shows its days, on the same day of the month where it has
 	expect(chosen).toEqual([]);
 });
 
-test('a click on the title while choosing a month goes back to the days', () => {
+test('a click on the title opens the months and another goes back to the days, which the title says', () => {
 	const grid = gridOn('2026-12-04');
+	expect(title(grid).getAttribute('aria-expanded')).toBe('false');
 	monthGridClick(grid, title(grid));
+	expect(title(grid).getAttribute('aria-expanded')).toBe('true');
 	monthGridClick(grid, title(grid));
 	expect(title(grid).textContent).toBe('December 2026');
 	expect(isShown(grid.el.querySelector('table'))).toBe(true);
+	expect(title(grid).getAttribute('aria-expanded')).toBe('false');
 });
 
 test('hides ‹ in year 1 and › in year 9999 while choosing a month', () => {

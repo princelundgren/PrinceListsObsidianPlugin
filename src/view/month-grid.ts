@@ -187,6 +187,7 @@ function draw(grid: MonthGrid): void {
 	const shownTime = utcTime(grid.shown.year, grid.shown.monthIndex, 1);
 	const title = grid.el.querySelector<HTMLElement>(`.${TITLE_CLASS}`);
 	title?.setText((grid.picking ? yearFormat : monthFormat).format(shownTime));
+	title?.setAttr('aria-expanded', String(grid.picking));
 	grid.el.querySelectorAll<HTMLElement>('[data-month]').forEach((button, monthIndex) => {
 		button.setAttr('aria-label', monthFormat.format(utcTime(grid.shown.year, monthIndex, 1)));
 		button.toggleClass('is-shown', monthIndex === grid.shown.monthIndex);
