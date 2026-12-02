@@ -10,7 +10,7 @@ import { expandLanded, landingHeadingFor } from './collapse';
 import { queueGroupAction } from './group-write';
 import type { PrinceListView } from './list-view';
 import { ownElement, ownElements } from './own-rows';
-import { HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf } from './render-list';
+import { HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf, TEXT_CLASS } from './render-list';
 import { CHANGED_ELSEWHERE_NOTICE, writePlanned } from './write';
 
 const DROP_ABOVE = 'princelists-drop-above';
@@ -20,7 +20,7 @@ const DROP_BELOW = 'princelists-drop-below';
 export function shownRows(listEl: HTMLElement): ShownRow[] {
 	return ownElements(listEl, `[${LINE_ATTR}]`).map((el) => ({
 		line: lineOf(el) as number,
-		kind: el.hasClass(HEADING_CLASS) ? 'heading' : el.hasClass(ITEM_CLASS) ? 'item' : 'untouched',
+		kind: el.hasClass(HEADING_CLASS) ? 'heading' : el.hasClass(ITEM_CLASS) ? 'item' : el.hasClass(TEXT_CLASS) ? 'text' : 'untouched',
 	}));
 }
 

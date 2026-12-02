@@ -1,5 +1,5 @@
 import { Platform, type Component } from 'obsidian';
-import { findsNothing, visibleSections, withoutRange, type ItemRow, type RowFilter, type SectionRows } from '../core/display';
+import { findsNothing, visibleSections, withoutRange, type ItemRow, type RowFilter, type SectionRows, type TextRow } from '../core/display';
 import type { LineRange } from '../core/follow';
 import type { Line } from '../core/lines';
 import type { OverdueStyle } from '../core/overdue';
@@ -9,7 +9,7 @@ import { addCollapseArrow } from './collapse';
 import { addHiddenLabel } from './dom';
 import { findOf } from './filter';
 import type { PrinceListView } from './list-view';
-import { renderInline, type MarkdownHost } from './notes';
+import { renderInline, renderNotes, type MarkdownHost } from './notes';
 import { addRepeat, addStar, addTags, addWhen } from './row-marks';
 
 export const ITEM_CLASS = 'princelists-item';
@@ -21,6 +21,8 @@ export const ITEMS_CLASS = 'princelists-items';
 /** The room after the last row, so it scrolls clear of the floating "+". */
 export const END_CLASS = 'princelists-end';
 export const HEADING_CLASS = 'princelists-heading';
+/** A paragraph between items, drawn as Obsidian renders it. */
+export const TEXT_CLASS = 'princelists-text';
 export const OPEN_AS_MARKDOWN_CLASS = 'princelists-open-as-markdown';
 /** A row's title and the chips of its tail's tags, laid out as one run of text. */
 export const TITLE_AND_TAGS_CLASS = 'princelists-title-and-tags';
@@ -50,10 +52,10 @@ export function setLine(el: Element, line: number | null): void {
 	el.setAttr(LINE_ATTR, line);
 }
 
-// What each row and heading renderList built shows, all but its line, so a later drawing can move it.
+// What each row, heading and text renderList built shows, all but its line, so a later drawing can move it.
 const drawnAs = new WeakMap<HTMLElement, string>();
 
-/** The rows and headings renderList drew under `el`, by what they show, for the next drawing to take. */
+/** The rows, headings and texts renderList drew under `el`, by what they show, for the next drawing to take. */
 export type DrawnRows = Map<string, HTMLElement[]>;
 
 /** Makes the next drawing build `rowEl` anew instead of moving it. */
@@ -61,10 +63,10 @@ export function forgetDrawn(rowEl: HTMLElement): void {
 	drawnAs.delete(rowEl);
 }
 
-/** The rows and headings renderList drew under `el` and can move, by what each shows. */
+/** The rows, headings and texts renderList drew under `el` and can move, by what each shows. */
 export function drawnRows(el: HTMLElement): DrawnRows {
 	const drawn: DrawnRows = new Map();
-	for (const rowEl of Array.from(el.querySelectorAll<HTMLElement>(`.${ITEM_CLASS}, .${HEADING_CLASS}`))) {
+	for (const rowEl of Array.from(el.querySelectorAll<HTMLElement>(`.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}`))) {
 		const key = drawnAs.get(rowEl);
 		if (key === undefined) continue;
 		const same = drawn.get(key);
@@ -90,11 +92,11 @@ export interface FieldPlace {
 	line: number;
 }
 
-// Draws the sections under `el`. Each row and heading carries its first line in LINE_ATTR for the
-// view's delegated listeners, so they get no listeners of their own. The view keeps every LINE_ATTR
-// true to its text between redraws (applyOwnText in list-follow.ts). Rendered titles and headings record
-// their Component in `blocks`, keyed by their element. A row or heading in `drawn` that shows the same
-// moves here with its Component, and only its line changes. Rows inside `skip`, the list note being
+// Draws the sections under `el`. Each row, heading and text carries its first line in LINE_ATTR for
+// the view's delegated listeners, so they get no listeners of their own. The view keeps every LINE_ATTR
+// true to its text between redraws (applyOwnText in list-follow.ts). Rendered titles, headings and
+// texts record their Component in `blocks`, keyed by their element. A row, heading or text in `drawn`
+// that shows the same moves here with its Component, and only its line changes. Rows inside `skip`, the list note being
 // typed, aren't drawn.
 export function renderList(
 	view: PrinceListView,
@@ -151,6 +153,12 @@ export function renderList(
 		}
 		for (const row of section.rows) {
 			placeField(row.kind === 'item' ? row.titleLine : row.start, false);
+			if (row.kind === 'text') {
+				placeCard(row.start, false);
+				el.append(takeText(view, sourcePath, row, blocks, drawn));
+				list = null;
+				continue;
+			}
 			if (row.kind !== 'item') {
 				placeCard(row.start, false);
 				// Plain text, as content the plugin leaves alone (spec, "Content the plugin leaves
@@ -216,6 +224,26 @@ export function buildRow(host: RowHost, sourcePath: string, row: ItemRow, blocks
 	if (row.repeats) addRepeat(rowEl);
 	showDone(rowEl, row);
 	return rowEl;
+}
+
+/** A text as Obsidian renders a paragraph, its `Component` recorded in `blocks` as a row's title's is. */
+export function buildText(host: RowHost, sourcePath: string, row: TextRow, blocks: Map<HTMLElement, Component>): HTMLElement {
+	const el = createDiv({ cls: TEXT_CLASS, attr: { [LINE_ATTR]: row.start } });
+	record(blocks, el, renderNotes(host, sourcePath, el, row.text));
+	return el;
+}
+
+// Keyed on what it shows, not its line, as a row is, so an edit above it doesn't render it again.
+function takeText(view: PrinceListView, sourcePath: string, row: TextRow, blocks: Map<HTMLElement, Component>, drawn: DrawnRows): HTMLElement {
+	const key = JSON.stringify(['text', sourcePath, row.text]);
+	const moved = drawn.get(key)?.shift();
+	if (moved) {
+		setLine(moved, row.start);
+		return moved;
+	}
+	const el = buildText(view, sourcePath, row, blocks);
+	drawnAs.set(el, key);
+	return el;
 }
 
 // A tick in place leaves a row showing other than its key says, so a moved row shows its row's box again.

@@ -18,8 +18,8 @@ import { buildTagStrip, showsTagStrip } from './tag-strip';
 
 // Draws everything again from the view's text, except the title, list note, card, heading field or
 // title's tag button that holds focus, or is about to (`focusing`): those stay in place and update
-// after blur. The list note, the card, and rows and headings that show the same move into the new
-// drawing, so what they render isn't loaded again.
+// after blur. The list note, the card, and rows, headings and texts that show the same move into the
+// new drawing, so what they render isn't loaded again.
 export function redraw(view: PrinceListView, focusing: Element | null): void {
 	const { contentEl, listScrollEl, listSizerEl } = view;
 	const { scrollTop } = listScrollEl;

@@ -96,9 +96,18 @@ textarea.princelists-title {
 	white-space: pre-wrap;
 }
 
+/* A text reads as part of the list: the normal color, starting where an item's title starts. */
+.princelists-text {
+	padding-block: var(--size-4-1);
+	padding-inline-start: calc(var(--checkbox-size) + var(--size-4-2));
+	color: var(--text-normal);
+	line-height: var(--line-height-normal);
+}
+
 /* A long URL wraps instead of widening the pane on mobile. */
 .princelists-list-note,
 .princelists-untouched,
+.princelists-text,
 .princelists-heading,
 .princelists-title-and-tags {
 	min-width: 0;
@@ -392,6 +401,11 @@ textarea.princelists-heading-field {
 /* A rendered title or heading is one paragraph, laid out as the line it replaces. */
 .princelists-item-title p,
 .princelists-heading p {
+	margin: 0;
+}
+
+/* So is a text, but only its own paragraph: an embedded note inside it keeps its spacing. */
+.princelists-text > p {
 	margin: 0;
 }
 
