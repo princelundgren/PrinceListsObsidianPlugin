@@ -24,7 +24,7 @@ risk 1 and "Docs the build changes".
 - Styling with Obsidian's CSS variables and Lucide icons only; no `:has()` (`tests/styles.test.ts`
   checks).
 - Interface text in sentence case: "Today", "Tomorrow", "Add time", "Clear", "Previous month",
-  "Next month", "Date", "Time", "Remove time", "Set date".
+  "Next month", "Date", "Time", "Remove time", "Set date", "Mixed".
 - The view's own elements use one delegated listener per container; a modal's content takes its
   own listeners, as `DateSelectorModal` does now.
 - Writes only through `moveWhen`, `setTime`, `setReminder`, `queueLineEdit` and `queueRemoveWhen`,
@@ -410,7 +410,8 @@ git commit -m "Set an item's date and time with the month grid and a time field"
 
 - **The modal:** titled "Set date", it holds Today, Tomorrow and the grid, opened on `chosen`'s
   month with it chosen, else today's month with none. A day, Today or Tomorrow closes it, then
-  calls `onSet`. No Cancel or Set. Focus goes to the grid only when `Platform.isDesktop`. Today
+  calls `onSet`; Task 5 changes this, keeping it open for a time, so the two land in that order.
+  No Cancel or Set. Focus goes to the grid only when `Platform.isDesktop`. Today
   and Tomorrow carry the same icons as in the date selector, and the grid gets
   `firstWeekday(navigator.language)`.
 - **Removed:** `whenClick`, `WHEN_INPUT_CLASS` and any CSS left for the date input; the picker
@@ -481,7 +482,7 @@ selector's time row and stays open after a day.
     `buildSelector` uses them, with no change to what it draws (its own commit).
   - `commonTime(text, contentStart, rows, defaultTime): { kind: 'none' } | { kind: 'same'; time: string } | { kind: 'mixed' }`
     in `src/core/group-edits.ts`, read from the selected items that have a When.
-  - `GroupChange` gains `'setTime'`, whose message is "Time set on 3 items."
+  - `GroupChange` in `src/core/group-menu.ts` gains `'setTime'`, whose message is "Time set on 3 items."
   - `openSelectionDate(view)` in `src/view/selection-date.ts`, which `pickDate` calls;
     `refreshSelectionDate(view)`, which `syncSelectionBar` calls after every render: it shows the
     lines as they now read, and closes the modal once the selection is empty; and
@@ -504,12 +505,13 @@ test('commonTime reads the dated items\' times', () => {
   it on every item", "× removes every item's time", "shows Mixed when the times differ", "shows the
   shared time with ×", "closes once the selection is empty", "closes with the view", "on a phone
   or tablet shows Mixed after the label", and Add time and × handing their focus on; and in
-  `tests/view/selection-bar.test.ts`, "a sync refreshes an open Set date". The Task 4 test "a day
-  sets it and closes" becomes the first of these.
+  `tests/view/selection-bar.test.ts`, "a sync refreshes an open Set date"; and in
+  `tests/core/group-menu.test.ts`, `changeMessage('setTime', { changed: 4, skipped: 0 })` is "Time
+  set on 4 items.". The Task 4 test "a day sets it and closes" becomes the first of these.
 
 - [ ] **Step 2: Run them and see them fail**
 
-Run: `npx vitest run tests/core/group-edits.test.ts tests/core/group-menu.test.ts tests/view/date-modal.test.ts`
+Run: `npx vitest run tests/core/group-edits.test.ts tests/core/group-menu.test.ts tests/view/date-modal.test.ts tests/view/selection-bar.test.ts`
 Expected: FAIL.
 
 - [ ] **Step 3: Move the time row** into `src/view/time-row.ts`, run `npm test`, and commit it

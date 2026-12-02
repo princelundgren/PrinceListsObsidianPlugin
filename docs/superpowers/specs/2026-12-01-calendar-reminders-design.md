@@ -261,9 +261,11 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     the field **(call)**.
 
   A time typed or picked there goes on every selected item, today too to one with no date, and ×
-  removes every selected item's time **(owner, 2026-12-02)**. The selection's menu keeps Remove date
-  in place of Clear (owner, 2026-12-01). This replaces the selection setting no times and closing
-  the modal on the day chosen (owner, 2026-12-01).
+  removes every selected item's time **(owner, 2026-12-02)**. An item with no date doesn't count
+  toward the row, so it can show a time that such an item lacks until one is set **(call)**. The
+  selection's menu keeps Remove date in place of Clear **(owner, 2026-12-01)**. The time row and
+  the modal staying open replace the 2026-12-01 decision that the selection sets no times and
+  closes on the day chosen.
 - **A list from outside the vault,** which a desktop can open (the step one design): the selector
   still sets the field, and while the calendar is on, the card of an item with a date says such a
   list's items don't reach the calendar **(call)**: its path is a full path on the computer, which
