@@ -1,6 +1,7 @@
 import { getLanguage, setIcon } from 'obsidian';
 import { dayColor } from '../core/day-color';
 import { rowDay, type OverdueStyle } from '../core/overdue';
+import { reminderLabel, type Reminder } from '../core/reminder';
 import { THEME_COLORS, type ThemeColor } from '../core/theme-color';
 import { dayLabel } from '../core/when';
 
@@ -39,6 +40,19 @@ export function addWhen(rowEl: HTMLElement, day: string, today: string, done: bo
 	}
 	el.createSpan({ text: shown, attr: { 'aria-hidden': 'true' } });
 	el.createSpan({ cls: 'princelists-spoken', text: spoken });
+}
+
+/**
+ * The reminder's time right after the row's day, or at the row's end when it shows none, as a
+ * bell icon and `reminderLabel`; a screen reader hears "Reminder" and the label.
+ */
+export function addReminder(rowEl: HTMLElement, reminder: Reminder, when: string | null, today: string, defaultTime: string): void {
+	const el = rowEl.createSpan({ cls: 'princelists-reminder' });
+	setIcon(el.createSpan({ attr: { 'aria-hidden': 'true' } }), 'bell');
+	const label = reminderLabel(reminder, when, today, getLanguage(), defaultTime);
+	el.createSpan({ text: label, attr: { 'aria-hidden': 'true' } });
+	el.createSpan({ cls: 'princelists-spoken', text: `Reminder ${label}` });
+	rowEl.querySelector(':scope > .princelists-when')?.after(el);
 }
 
 /** The card's day: the plain label, whether or not the item is overdue. */

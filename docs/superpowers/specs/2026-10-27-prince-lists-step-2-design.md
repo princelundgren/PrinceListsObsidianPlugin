@@ -59,6 +59,7 @@ this met on 2026-10-30 **(owner)**.
 - **In the view it never shows as `⏳`:** a row shows only the day, with no icon **(owner,
   2026-11-05)**: a date reads as one without it, and the icon took room on a phone's row. A
   repeating item's row also shows the `repeat` icon (repeating items' design, "Showing a repeat").
+  An item with a `⏰` shows a `bell` icon and its time after the day (calendar reminders' design).
 - **Setting a When (call)** on an item that has one replaces its date in place. A new one goes at
   the end of the trailing Tasks fields and tags, so after any tags, before a block ID (` ^id`)
   and trailing whitespace if the line has them. Clearing it removes the field and the space before it.
@@ -72,8 +73,8 @@ this met on 2026-10-30 **(owner)**.
   still reads them. Tasks shows the star as part of the item's text.
 - **The order on a line with everything:**
   `- [x] Buy milk ⭐ 🔚 5x ✔ 2026-10-27 18:05 🔁 every day ⏳ 2026-10-30 ^id`. The title, then the
-  star, then a repeating item's `🔚` end, then the `✔` mark, then the Tasks fields with the When
-  last, then a block ID.
+  star, then a repeating item's `🔚` end, then the `✔` mark, then the `⏰` reminder, then the Tasks
+  fields with the When last, then a block ID.
 - **A title ending in a space and `⭐`** (with an optional U+FE0F) is starred **(call)**: `5⭐`
   isn't. The title is the text before any `✔` mark and the trailing Tasks fields, as the parser
   splits the line. The row hides the emoji and shows Lucide's `star` icon instead.
@@ -153,7 +154,8 @@ this met on 2026-10-30 **(owner)**.
   `prepareFuzzySearch` matches, found too much: two or three letters matched almost any long note
   (owner, 2026-11-27). It ignores case and folds accents as Obsidian does, so "e" finds "é"
   (owner, 2026-11-06), which needs Obsidian 1.15.0 (the design's "Minimum Obsidian version").
-  - **It searches the title, the notes and the When as the file writes it (owner, 2026-11-06),**
+  - **It searches the title, the notes, and the When and `⏰` as the file writes them (owner,
+    2026-11-06),**
     Markdown included. The words may be spread over the title and the notes, so "milk recipe"
     finds "Oat milk" whose notes say "recipe" (owner, 2026-11-27). The When matches letter for
     letter, as part of the day, apart from the words, so `2026-11` finds November's items and not
