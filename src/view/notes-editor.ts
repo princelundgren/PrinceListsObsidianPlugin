@@ -80,7 +80,7 @@ export function showNotesEditor(view: PrinceListView, source: NotesSource, area:
 				blocks,
 				notesDrawing(view, view.sourcePath, blocks),
 				notesFind(),
-				placeholder('Notes'),
+				placeholder(source.kind === 'text' ? 'Text' : 'Notes'),
 				EditorView.lineWrapping,
 				EditorView.editorAttributes.of({ class: NOTES_CODEMIRROR_CLASS }),
 				// A textarea's defaults, which CodeMirror turns off.

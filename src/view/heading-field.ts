@@ -25,7 +25,7 @@ export interface HeadingField extends HeadingFieldStart {
 
 // New heading below: an empty heading, then the field on it (spec, "Item actions").
 export function addHeading(view: PrinceListView, place: HeadingPlace): void {
-	const anchor = place === 'top' ? null : 'afterItem' in place ? place.afterItem : place.afterSection;
+	const anchor = place === 'top' ? null : 'afterItem' in place ? place.afterItem : 'afterSection' in place ? place.afterSection : place.afterText;
 	whileAdding(view, () => {
 		enqueueAt(view, anchor, async (pending) => {
 			const added = await writePlanned(view, (text) => {
@@ -40,7 +40,7 @@ export function addHeading(view: PrinceListView, place: HeadingPlace): void {
 function followHeadingPlace(place: HeadingPlace, line: number | null): HeadingPlace | null {
 	if (place === 'top') return place;
 	if (line === null) return null;
-	return 'afterItem' in place ? { afterItem: line } : { afterSection: line };
+	return 'afterItem' in place ? { afterItem: line } : 'afterSection' in place ? { afterSection: line } : { afterText: line };
 }
 
 // Rename heading, and New heading below once its heading is written: a field in place of the heading

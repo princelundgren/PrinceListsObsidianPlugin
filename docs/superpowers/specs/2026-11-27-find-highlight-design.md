@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-11-27
+verified: 2026-12-02
 governs: [src/**, styles.css]
 ---
 
@@ -20,18 +20,18 @@ variables and no `:has()`.
 ## At a glance
 
 - **While Find holds text, each word it matches gets a background color (owner):** in item titles,
-  in a list and in the Schedule, and in the notes of an item whose card is open.
+  in a list and in the Schedule, in a list's texts, and in the notes of an item whose card is open.
 - **The color is Obsidian's `--highlight-background` (owner, 2026-11-27),** the one Obsidian gives
   `==marked==` text, so it follows the theme. Obsidian (1.15.1, checked) no longer sets
   `--text-highlight-bg`, which its docs still list as "Highlighted text background": a theme may
   set it, and `--highlight-background` takes it then, else a yellow.
-- **Titles use the browser's CSS Custom Highlight API (owner).** It colors text without changing the
-  page, so a title's links, tags and formatting stay exactly as Obsidian rendered them.
+- **Titles and texts use the browser's CSS Custom Highlight API (owner).** It colors text without
+  changing the page, so a title's links, tags and formatting stay exactly as Obsidian rendered them.
 - **The notes editor uses a CodeMirror mark decoration (call),** the route CodeMirror's guide gives
   for styling its content, which it redraws itself.
 - **Where the API is missing, what needs it isn't colored (owner).** Find still filters, and the
-  notes editor's marks still color its text lines, since they don't need the API. Titles and the
-  notes' drawn blocks stay plain. That's iOS and iPadOS before 17.2, which Obsidian still installs
+  notes editor's marks still color its text lines, since they don't need the API. Titles, texts and
+  the notes' drawn blocks stay plain. That's iOS and iPadOS before 17.2, which Obsidian still installs
   on (its App Store page: "Requires iOS 15.6 or later"), so an iPhone 8 or X, which stop at iOS 16.
 
 ## Approaches
@@ -60,9 +60,11 @@ variables and no `:has()`.
 - **Matching as Find matches (call):** with Obsidian's `prepareSimpleSearch`, one word at a time, so
   case and accents are ignored as they are when filtering, and "mi" colors the "mi" of "milk".
   `src/` can't fold accents itself, since `String.prototype.normalize` is ruled out there.
-- **In a list: item titles (call).** Not the tags at a title's end, drawn as chips, since Find
-  doesn't search them; a tag written inside the title is part of its text and is colored. Headings
-  show while filtering but aren't searched, so they aren't colored.
+- **In a list: item titles and texts (call).** A text, a paragraph between items, is colored as a
+  title is ([text between items](2026-12-02-text-in-lists-design.md), "Filters"). Not the tags at a
+  title's end, drawn as chips, since Find doesn't search them; a tag written inside the title is part
+  of its text and is colored. Headings show while filtering but aren't searched, so they aren't
+  colored.
 - **In the Schedule: item titles, and the list's name (call),** since Find searches the list's name
   there: under a title in "Sort by date", and in the list's subheading when grouped by list, the
   default.

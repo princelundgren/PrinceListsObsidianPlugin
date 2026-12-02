@@ -349,6 +349,8 @@ describe('the time follows the When', () => {
 		expect(removeWhen('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04').line).toBe('- [ ] a'));
 	test('a time with no When stays', () =>
 		expect(removeWhen('- [ ] a ⏰ 2026-12-04 09:00').line).toBe('- [ ] a ⏰ 2026-12-04 09:00'));
+	test('a time beside only a due date stays, since there is no When to remove', () =>
+		expect(removeWhen('- [ ] a ⏰ 2026-12-04 09:00 📅 2026-12-04').line).toBe('- [ ] a ⏰ 2026-12-04 09:00 📅 2026-12-04'));
 });
 
 describe('comeBack puts the time on the When it comes back with', () => {
@@ -361,6 +363,10 @@ describe('comeBack puts the time on the When it comes back with', () => {
 		expect(comeBack('- [x] Stretch ✔ 2026-12-01 08:10 ⏰ 2026-11-20 07:30 🔁 every day', now)).toBe('- [ ] Stretch ⏰ 2026-12-02 07:30 🔁 every day ⏳ 2026-12-02'));
 	test('on the When, not the due date', () =>
 		expect(comeBack('- [x] Pay ✔ 2026-12-01 08:10 ⏰ 2026-11-29 18:00 🔁 every day 📅 2026-12-01 ⏳ 2026-11-29', now)).toBe('- [ ] Pay ⏰ 2026-11-30 18:00 🔁 every day 📅 2026-12-02 ⏳ 2026-11-30'));
+	test('a date-only reminder keeps having no time', () =>
+		expect(comeBack('- [x] Water ✔ 2026-12-01 08:10 ⏰ 2026-12-01 🔁 every day ⏳ 2026-12-01', now)).toBe('- [ ] Water ⏰ 2026-12-02 🔁 every day ⏳ 2026-12-02'));
+	test('an unreadable reminder is left as written', () =>
+		expect(comeBack('- [x] Water ✔ 2026-12-01 08:10 ⏰ 2026-02-30 21:00 🔁 every day ⏳ 2026-12-01', now)).toBe('- [ ] Water ⏰ 2026-02-30 21:00 🔁 every day ⏳ 2026-12-02'));
 	test('with a due date and no When, by as many days', () =>
 		expect(comeBack('- [x] Pay ✔ 2026-12-01 08:10 ⏰ 2026-12-01 18:00 🔁 every day 📅 2026-12-01', now)).toBe('- [ ] Pay ⏰ 2026-12-02 18:00 🔁 every day 📅 2026-12-02'));
 });
