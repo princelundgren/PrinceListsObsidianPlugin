@@ -149,7 +149,12 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     a day sets the date, and the selector stays open, so a time can follow **(owner, 2026-12-01)**.
     The grid shows six weeks in every month, so paging never changes the selector's height, and
     fills the cells around the month with the last and next months' days, dimmed, so no empty week
-    sits above the time. Choosing one of those sets it and shows its month **(owner, 2026-12-02)**. The grid goes no further back than January 0001 or forward than
+    sits above the time. Choosing one of those sets it and shows its month **(owner, 2026-12-02)**.
+    The month and year are a button that shows the year's twelve months in the days' place, the
+    same size, with ‹ and › stepping a year, named "Previous year" and "Next year". The month the
+    days showed is marked. Choosing a month shows its days on the same day of the month, or the
+    month's last day when it's shorter, and chooses nothing; the title again goes back to the days
+    **(owner, 2026-12-02)**. The grid goes no further back than January 0001 or forward than
     December 9999, the years the format's four digits hold **(call)**;
   - the time, one row: a "Time" label, then one box with the look of Obsidian's text fields, as
     high as a field, and at least 44 px on a phone or tablet. It is one height whatever it holds, so
@@ -223,10 +228,11 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   chooses. A month without the day moves to its last day. Each day's name is its full date, each
   weekday heading has its full name for screen readers, and the chosen day is `aria-selected`.
   Today is also `aria-current="date"`, which the example doesn't use. The Tab order is Today,
-  Tomorrow, ‹, ›, the grid, the time's controls and Clear **(owner, 2026-12-01)**. On
+  Tomorrow, ‹, the month and year, ›, the grid, the time's controls and Clear **(owner,
+  2026-12-01)**; while it shows the months, the months take the grid's place. On
   desktop focus goes to the chosen day, else today, as it opens, and stays on a day once chosen;
   on a phone or tablet nothing takes focus as it opens. Escape closes the popover and puts focus
-  back on the When. The far future takes many taps on ›; a year control waits until someone needs it.
+  back on the When.
 - **Closing:** the popover closes on a click or tap outside it, as the step one design's clicks
   outside a popover say, or on Escape, and on a tablet when a touch outside starts a scroll, as the
   tag popover does **(call)**; on desktop also once focus moves outside it, but not when the window

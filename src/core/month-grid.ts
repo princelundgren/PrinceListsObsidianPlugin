@@ -66,6 +66,12 @@ export function monthWeeks(month: Month, firstDay: Weekday): (string | null)[][]
 	return weeks;
 }
 
+/** `day`'s day of the month in `month`, or the month's last day when it's shorter. */
+export function dayInMonth(day: string, month: Month): string {
+	const last = new Date(utcTime(month.year, month.monthIndex + 1, 0)).getUTCDate();
+	return formatDay(utcTime(month.year, month.monthIndex, Math.min(new Date(utcOf(day)).getUTCDate(), last)));
+}
+
 /** The day a grid key moves to; a move outside years 1 to 9999 stays on `day`. */
 export function moveDay(day: string, key: GridKey, firstDay: Weekday): string {
 	const time = utcOf(day);
@@ -74,9 +80,7 @@ export function moveDay(day: string, key: GridKey, firstDay: Weekday): string {
 	const byDays = (days: number) => utcTime(year, monthIndex, dayOfMonth + days);
 	const byMonths = (months: number) => {
 		const target = stepMonth({ year, monthIndex }, months);
-		if (!target) return NaN;
-		const last = new Date(utcTime(target.year, target.monthIndex + 1, 0)).getUTCDate();
-		return utcTime(target.year, target.monthIndex, Math.min(dayOfMonth, last));
+		return target ? utcOf(dayInMonth(day, target)) : NaN;
 	};
 	const sinceWeekStart = (isoWeekday(time) - firstDay + 7) % 7;
 	const moved = {

@@ -35,7 +35,7 @@ function dayCell(grid: MonthGrid, day: string): HTMLElement {
 	return cell;
 }
 
-function step(grid: MonthGrid, name: 'Previous month' | 'Next month'): HTMLButtonElement {
+function step(grid: MonthGrid, name: 'Previous month' | 'Next month' | 'Previous year' | 'Next year'): HTMLButtonElement {
 	const button = grid.el.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`);
 	if (!button) throw new Error(`No ${name} button`);
 	return button;
@@ -231,4 +231,76 @@ test('a click on the next month\'s day chooses it and shows its month', () => {
 	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('January 2027');
 	expect(document.activeElement).toBe(dayCell(grid, '2027-01-02'));
 	expect(dayCell(grid, '2027-01-02').classList.contains('princelists-month-grid-outside')).toBe(false);
+});
+
+function title(grid: MonthGrid): HTMLButtonElement {
+	const button = grid.el.querySelector<HTMLButtonElement>('button.princelists-month-grid-title');
+	if (!button) throw new Error('No title button');
+	return button;
+}
+
+function monthButton(grid: MonthGrid, monthIndex: number): HTMLButtonElement {
+	const button = grid.el.querySelector<HTMLButtonElement>(`[data-month="${monthIndex}"]`);
+	if (!button) throw new Error(`No button for month ${monthIndex}`);
+	return button;
+}
+
+const isShown = (el: Element | null) => el !== null && !el.classList.contains('princelists-month-grid-unshown');
+
+test('a click on the title shows the year\'s months in the days\' place, and ‹ and › step a year', () => {
+	const grid = gridOn('2026-12-04');
+	monthGridClick(grid, title(grid));
+	expect(title(grid).textContent).toBe('2026');
+	expect(isShown(grid.el.querySelector('table'))).toBe(false);
+	expect(isShown(grid.el.querySelector('.princelists-month-grid-months'))).toBe(true);
+	expect(monthButton(grid, 0).textContent).toBe('Jan');
+	expect(monthButton(grid, 11).getAttribute('aria-label')).toBe('December 2026');
+	expect(monthButton(grid, 11).classList.contains('is-shown')).toBe(true);
+
+	monthGridClick(grid, step(grid, 'Previous year'));
+	expect(title(grid).textContent).toBe('2025');
+	expect(monthButton(grid, 11).getAttribute('aria-label')).toBe('December 2025');
+});
+
+test('choosing a month shows its days, on the same day of the month where it has one, without choosing it', () => {
+	const chosen: string[] = [];
+	const grid = gridOn('2026-12-31', (day) => chosen.push(day));
+	monthGridClick(grid, title(grid));
+	monthGridClick(grid, step(grid, 'Next year'));
+	monthButton(grid, 1).focus();
+	monthGridClick(grid, monthButton(grid, 1));
+	expect(title(grid).textContent).toBe('February 2027');
+	expect(isShown(grid.el.querySelector('table'))).toBe(true);
+	expect(isShown(grid.el.querySelector('.princelists-month-grid-months'))).toBe(false);
+	expect(grid.focusDay).toBe('2027-02-28');
+	expect(document.activeElement).toBe(dayCell(grid, '2027-02-28'));
+	expect(step(grid, 'Next month').hidden).toBe(false);
+	expect(chosen).toEqual([]);
+});
+
+test('a click on the title while choosing a month goes back to the days', () => {
+	const grid = gridOn('2026-12-04');
+	monthGridClick(grid, title(grid));
+	monthGridClick(grid, title(grid));
+	expect(title(grid).textContent).toBe('December 2026');
+	expect(isShown(grid.el.querySelector('table'))).toBe(true);
+});
+
+test('hides ‹ in year 1 and › in year 9999 while choosing a month', () => {
+	const first = gridOn('0001-06-15');
+	monthGridClick(first, title(first));
+	expect(step(first, 'Previous year').hidden).toBe(true);
+	expect(step(first, 'Next year').hidden).toBe(false);
+
+	const last = gridOn('9999-06-15');
+	monthGridClick(last, title(last));
+	expect(step(last, 'Next year').hidden).toBe(true);
+});
+
+test('a new chosen day goes back to the days', () => {
+	const grid = gridOn('2026-12-04');
+	monthGridClick(grid, title(grid));
+	showChosen(grid, '2026-12-05');
+	expect(title(grid).textContent).toBe('December 2026');
+	expect(isShown(grid.el.querySelector('table'))).toBe(true);
 });

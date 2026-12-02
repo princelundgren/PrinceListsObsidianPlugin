@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { firstWeekday, monthWeeks, moveDay, stepMonth } from '../../src/core/month-grid';
+import { dayInMonth, firstWeekday, monthWeeks, moveDay, stepMonth } from '../../src/core/month-grid';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -64,4 +64,10 @@ test('stepMonth stops at the format\'s years', () => {
 	expect(stepMonth({ year: 2026, monthIndex: 11 }, 1)).toEqual({ year: 2027, monthIndex: 0 });
 	expect(stepMonth({ year: 1, monthIndex: 0 }, -1)).toBeNull();
 	expect(stepMonth({ year: 9999, monthIndex: 11 }, 1)).toBeNull();
+});
+test('dayInMonth keeps the day of the month, or takes the last day of a shorter month', () => {
+	expect(dayInMonth('2026-12-04', { year: 2027, monthIndex: 5 })).toBe('2027-06-04');
+	expect(dayInMonth('2026-12-31', { year: 2027, monthIndex: 1 })).toBe('2027-02-28');
+	expect(dayInMonth('2024-01-29', { year: 2024, monthIndex: 1 })).toBe('2024-02-29');
+	expect(dayInMonth('2026-12-15', { year: 1, monthIndex: 0 })).toBe('0001-01-15');
 });

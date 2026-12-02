@@ -2227,17 +2227,13 @@ button.princelists-block-new-item {
 	gap: var(--size-4-1);
 }
 
-.princelists-month-grid-title {
-	flex: 1;
-	text-align: center;
-	font-weight: var(--font-semibold);
-}
-
 .princelists-month-grid-header button[hidden] {
 	display: none;
 }
 
-button.princelists-month-grid-step {
+button.princelists-month-grid-step,
+button.princelists-month-grid-title,
+button.princelists-month-grid-month {
 	flex: none;
 	height: auto;
 	padding: var(--size-2-2);
@@ -2246,15 +2242,57 @@ button.princelists-month-grid-step {
 	color: var(--icon-color);
 }
 
-button.princelists-month-grid-step:not(:focus-visible) {
+/* The title shows the months in the days' place, and back. */
+button.princelists-month-grid-title {
+	flex: 1;
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+button.princelists-month-grid-step:not(:focus-visible),
+button.princelists-month-grid-title:not(:focus-visible),
+button.princelists-month-grid-month:not(:focus-visible) {
 	box-shadow: none;
 }
 
 @media (hover: hover) {
-	button.princelists-month-grid-step:hover {
+	button.princelists-month-grid-step:hover,
+	button.princelists-month-grid-title:hover,
+	button.princelists-month-grid-month:hover {
 		background-color: var(--background-modifier-hover);
 		color: var(--icon-color-hover);
 	}
+}
+
+/* The days and the year's months in one place, as large as the larger, so switching keeps the size.
+   The one not shown is invisible rather than hidden, which would take its size away. */
+.princelists-month-grid-pages {
+	display: grid;
+}
+
+.princelists-month-grid-pages > * {
+	grid-area: 1 / 1;
+}
+
+.princelists-month-grid-unshown {
+	visibility: hidden;
+}
+
+.princelists-month-grid-months {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	grid-auto-rows: 1fr;
+	gap: var(--size-4-1);
+}
+
+button.princelists-month-grid-month {
+	color: var(--text-normal);
+}
+
+/* The month the days show, as the chosen day is; after the hover rule, so a hover keeps it. */
+button.princelists-month-grid-month.is-shown {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
 }
 
 .princelists-month-grid-step:dir(rtl) svg {

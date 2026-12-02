@@ -319,12 +319,14 @@ test('a key on a day moves in the grid, and Escape still closes the selector', (
 	expect(document.querySelector('.princelists-date-popover')).toBeNull();
 });
 
-test('tabs through Today, Tomorrow, ‹, ›, the grid, the time, then Clear', () => {
+test('tabs through Today, Tomorrow, ‹, the month, ›, the grid, the time, then Clear', () => {
 	const { view } = cardOn('- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04');
 	openDateSelector(view);
-	const stops = Array.from(view.datePopover?.el.querySelectorAll<HTMLElement>('button, input, [tabindex="0"]') ?? []).filter((each) => each.isShown() && !each.hidden);
+	// The months the title shows instead of the days are invisible, which jsdom doesn't draw.
+	const stops = Array.from(view.datePopover?.el.querySelectorAll<HTMLElement>('button, input, [tabindex="0"]') ?? [])
+		.filter((each) => each.isShown() && !each.hidden && !each.closest('.princelists-month-grid-unshown'));
 
-	expect(stops.map(nameOf)).toEqual(['Today', 'Tomorrow', 'Previous month', 'Next month', dayCell('2026-12-04').getAttribute('aria-label'), 'Time', 'Remove time', 'Clear']);
+	expect(stops.map(nameOf)).toEqual(['Today', 'Tomorrow', 'Previous month', 'December 2026', 'Next month', dayCell('2026-12-04').getAttribute('aria-label'), 'Time', 'Remove time', 'Clear']);
 });
 
 test('the time is one box: Add time while the line has no ⏰, else the time field and × at its end', () => {
