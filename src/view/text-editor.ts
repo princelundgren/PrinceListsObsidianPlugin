@@ -33,7 +33,7 @@ export function openTextEditor(view: PrinceListView, textEl: HTMLElement): void 
 	textEl.replaceWith(el);
 	const at = view.editing.track(line);
 	const editor = showNotesEditor(view, textSource(view, at), el);
-	const warning = el.createDiv({ cls: 'princelists-field-warning', text: 'A heading, checkbox or empty line here makes a heading, an item or another text when it closes.' });
+	const warning = el.createDiv({ cls: 'princelists-field-warning', text: 'A heading, checkbox or empty line here becomes a heading, an item or another text when saved.' });
 	warning.toggle(false);
 	view.textEditor = { el, editor, at, warning };
 	editor.focus();
