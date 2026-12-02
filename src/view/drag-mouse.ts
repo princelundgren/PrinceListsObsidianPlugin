@@ -4,7 +4,7 @@ import { targetOf } from './dom';
 import { carry, COUNT_ATTR, liftInPlace, type RowDragHost } from './drag-host';
 import { aimCarried, markDrop, shownRows, type RowDrop } from './move';
 import { isInNestedBlock, ownClosest } from './own-rows';
-import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf, ROWS_DRAG } from './render-list';
+import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf, ROWS_DRAG, TEXT_CLASS } from './render-list';
 
 // Each row's drag carries a type of its own, this one with a random token added. Other drags, such as
 // a file's or a row's from another vault window, which has its own `current`, are left alone.
@@ -13,14 +13,14 @@ const DRAG_TYPE = 'application/x-princelists-item';
 interface MouseDrag {
 	host: RowDragHost;
 	type: string;
-	/** The dragged item's title line, or heading's line, as the drawn rows number it; null once it can't drop. */
+	/** The dragged item's title line, heading's line or text's first, as the drawn rows number it; null once it can't drop. */
 	row: TrackedLine;
 	rowEl: HTMLElement;
 	/** The other selected rows a dragged selection carries, as `row` is tracked, empty for one; null for a row that isn't selected. */
 	others: TrackedLine[] | null;
 	kind: ShownRow['kind'];
 	drop: RowDrop | null;
-	/** The row or heading that shows the drop line. */
+	/** The row, heading or text that shows the drop line. */
 	marked: HTMLElement | null;
 	/** The lift's timer, until it fires. */
 	liftTimer: number | null;
@@ -31,13 +31,22 @@ interface MouseDrag {
 // list pane ends it.
 let current: MouseDrag | null = null;
 
-// Dragging rows and headings with the mouse, on desktop only (spec, "Dragging"). The host's rowsEl takes
+// Dragging rows, headings and texts with the mouse, on desktop only (spec, "Dragging"). The host's rowsEl takes
 // one listener per drag event. Each acts only on a drag that started in it.
 export function enableMouseDrag(host: RowDragHost): void {
 	if (!ROWS_DRAG) return;
 	const { component, rowsEl } = host;
 	const ownDrag = (evt: DragEvent) =>
 		current?.host === host && evt.dataTransfer?.types.includes(current.type) ? current : null;
+	// A press anywhere on a text drags it (text design, "At a glance"), so a link or picture in it stops
+	// being draggable before the drag can start, and the drag starts from the text. One in a row's
+	// title drags as itself. Set at the press, since embeds render after the text is drawn.
+	component.registerDomEvent(rowsEl, 'pointerdown', (evt) => {
+		const target = targetOf(evt);
+		const text = target && ownClosest(rowsEl, target, `.${TEXT_CLASS}`);
+		const own = text && target.closest<HTMLElement>('a, img');
+		if (own && text.contains(own)) own.draggable = false;
+	});
 	component.registerDomEvent(rowsEl, 'dragstart', (evt) => {
 		// A list block in the notes drags its own rows, and its drag mustn't end here.
 		const target = targetOf(evt);
@@ -81,11 +90,11 @@ function endDrag(): void {
 	current = null;
 }
 
-// Only a row or heading itself starts a drag: a link or picture in its title drags as itself. Starting
+// Only a row, heading or text itself starts a drag: a link or picture in it drags as itself. Starting
 // one closes the card the way a click elsewhere does.
 function startDrag(host: RowDragHost, evt: DragEvent): MouseDrag | null {
 	const row = targetOf(evt);
-	const kind = row?.hasClass(ITEM_CLASS) ? 'item' : host.dragsHeadings && row?.hasClass(HEADING_CLASS) ? 'heading' : null;
+	const kind = row?.hasClass(ITEM_CLASS) ? 'item' : row?.hasClass(TEXT_CLASS) ? 'text' : host.dragsHeadings && row?.hasClass(HEADING_CLASS) ? 'heading' : null;
 	const line = row && kind ? lineOf(row) : null;
 	if (!row || !kind || line === null || !evt.dataTransfer) return null;
 	const type = `${DRAG_TYPE}-${Math.random().toString(36).slice(2)}`;

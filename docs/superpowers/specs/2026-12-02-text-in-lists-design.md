@@ -1,7 +1,7 @@
 ---
-status: building
+status: live
 verified: 2026-12-02
-governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/text-actions.ts, src/core/text-lines.ts, src/core/notes-visit.ts, src/core/editing.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/list-find.ts, src/view/text-editor.ts, src/view/notes-source.ts, src/view/events.ts, src/view/redraw.ts, src/view/menus.ts, src/view/section-menus.ts, src/view/selection-menu.ts, src/view/delete.ts, styles.css]
+governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/edit-items.ts, src/core/edit-texts.ts, src/core/reorder.ts, src/core/text-actions.ts, src/core/text-lines.ts, src/core/notes-visit.ts, src/core/editing.ts, src/core/list-actions.ts, src/core/group-actions.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts, src/view/move.ts, src/view/drag-mouse.ts, src/view/drag-touch.ts, src/view/list-find.ts, src/view/text-editor.ts, src/view/notes-source.ts, src/view/notes-editor.ts, src/view/events.ts, src/view/redraw.ts, src/view/menus.ts, src/view/section-menus.ts, src/view/selection-menu.ts, src/view/delete.ts, styles.css]
 ---
 
 # PrinceLists for Obsidian: text between items
@@ -140,7 +140,10 @@ nothing is written in the background, and only documented Obsidian APIs are used
 ## Dragging
 
 - **A text drags like an item:** a press and move with the mouse, a hold and move on touch, with the
-  same drop line. A press that doesn't move is a click.
+  same drop line, from anywhere on it: a link or picture in it doesn't drag as itself, as one in a
+  title does. A press that doesn't move is a click. A hold on a text lifts it without selecting
+  it, and, as on a row, selects no word and opens no menu, since either would cancel the drag. A text
+  dropped directly under a collapsed heading opens that section, as an item does (call).
 - **Where a text can drop:** anywhere an item can, in any section. The drop line doesn't offer the
   gap above the first item of the part before the first heading, since a paragraph there joins the
   list note. Moving or deleting every item above a text there makes it the list note, as Markdown
@@ -240,6 +243,7 @@ moves alone **(owner)**.
 
 ## Left to the builder
 
-- The code's name for a text: `text-menu.ts` already names the right-click menu on selected text.
+- The code's name for a text is `text` (`TEXT_CLASS`, `text-editor.ts`): `text-menu.ts` already names
+  the right-click menu on selected text.
 - Hands-on checks on desktop and a phone: a drag that starts on a link, a hold that should drag
   rather than select a word, and a long list with many texts.

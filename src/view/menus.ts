@@ -89,11 +89,11 @@ function markWhileShown(target: HTMLElement, menu: Menu): void {
 	onMenuHide(menu, () => rowEl.removeClass(MENU_TARGET_CLASS));
 }
 
-// Obsidian makes a contextmenu on mobile after a still hold, and holding a row or a heading opens no
-// menu (spec, "Touch on mobile"). The view's listener cancels it in the capture phase. WebKit
+// Obsidian makes a contextmenu on mobile after a still hold, and holding a row, a heading or a text
+// opens no menu (spec, "Touch on mobile"). The view's listener cancels it in the capture phase. WebKit
 // still sends a click when the finger lifts, which the view swallows.
 export function cancelHoldMenu(view: PrinceListView, evt: MouseEvent, target: HTMLElement): void {
-	if (target.closest(`textarea, .${NOTES_CODEMIRROR_CLASS}`) || !target.closest(`.${ITEM_CLASS}, .${HEADING_CLASS}`)) return;
+	if (target.closest(`textarea, .${NOTES_CODEMIRROR_CLASS}`) || !target.closest(`.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}`)) return;
 	evt.preventDefault();
 	evt.stopPropagation();
 	view.swallowNextClick = true;

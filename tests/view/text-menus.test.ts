@@ -80,7 +80,7 @@ vi.mock('../../src/obsidian/marker', () => ({
 	isListText: () => true,
 }));
 
-const { showContextMenu } = await import('../../src/view/menus');
+const { cancelHoldMenu, showContextMenu } = await import('../../src/view/menus');
 const { contentStartLine } = await import('../../src/obsidian/marker');
 const { parseList } = await import('../../src/core/parse');
 
@@ -161,5 +161,15 @@ describe('Delete text', () => {
 		rightClick(view, text).clicks.get('Delete text')?.();
 		await vi.waitFor(() => expect(notices).toEqual(['Text deleted.']));
 		expect(view.editing.text).toBe('---\nprincelists: true\n---\n# H\n- [ ] a\n- [ ] b\n');
+	});
+});
+
+describe('a hold on a text', () => {
+	test('opens no menu, as a hold on a row does, so it can lift the text', () => {
+		const { view, text } = setUp();
+		const hold = new MouseEvent('contextmenu', { cancelable: true });
+		cancelHoldMenu(view, hold, text);
+		expect(hold.defaultPrevented).toBe(true);
+		expect(view.swallowNextClick).toBe(true);
 	});
 });

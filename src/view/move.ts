@@ -1,9 +1,10 @@
 import { Notice } from 'obsidian';
-import { dropAt, groupDropAt, sectionDropAt, type Drop, type GroupDrop, type SectionDrop, type ShownRow } from '../core/drop';
+import { dropAt, groupDropAt, sectionDropAt, textDropAt, type Drop, type GroupDrop, type SectionDrop, type ShownRow, type TextDrop } from '../core/drop';
 import type { TrackedLine } from '../core/editing';
 import { groupCount, landingHeading, planGroupMove, type GroupPlace } from '../core/group-actions';
 import { countPhrase } from '../core/group-edits';
 import { itemPlaceAt, itemPlaceLine, planItemMove, planSectionMove, type ItemPlace } from '../core/list-actions';
+import { placeAnchor, placeOn, planTextMove, type TextPlace } from '../core/text-actions';
 import { contentStartLine } from '../obsidian/marker';
 import { followPlace } from './add-button';
 import { expandLanded, landingHeadingFor } from './collapse';
@@ -25,15 +26,19 @@ export function shownRows(listEl: HTMLElement): ShownRow[] {
 }
 
 /**
- * A dragged item's drop, a dragged heading's, which moves its whole section, or a dragged selection's,
- * with the rows the drag carries at their lines when it was aimed.
+ * A dragged item's drop, a dragged heading's, which moves its whole section, a dragged text's, or a
+ * dragged selection's, with the rows the drag carries at their lines when it was aimed.
  */
-export type RowDrop = { item: Drop } | { section: SectionDrop } | { group: GroupDrop; rows: readonly number[] };
+export type RowDrop = { item: Drop } | { section: SectionDrop } | { text: TextDrop } | { group: GroupDrop; rows: readonly number[] };
 
 function aimDrop(shown: readonly ShownRow[], dragged: ShownRow, over: { line: number; below: boolean }): RowDrop | null {
 	if (dragged.kind === 'heading') {
 		const section = sectionDropAt(shown, dragged.line, over);
 		return section && { section };
+	}
+	if (dragged.kind === 'text') {
+		const text = textDropAt(shown, dragged.line, over);
+		return text && { text };
 	}
 	const item = dropAt(shown, dragged.line, over);
 	return item && { item };
@@ -68,16 +73,17 @@ function aimGroupDrop(shown: readonly ShownRow[], moving: readonly number[], ove
 export function markDrop(listEl: HTMLElement, marked: HTMLElement | null, drop: RowDrop | null): HTMLElement | null {
 	marked?.removeClass(DROP_ABOVE, DROP_BELOW);
 	if (!drop) return null;
-	const { line, above } = 'item' in drop ? drop.item : 'section' in drop ? drop.section : drop.group;
+	const { line, above } = 'item' in drop ? drop.item : 'section' in drop ? drop.section : 'text' in drop ? drop.text : drop.group;
 	const next = ownElement(listEl, `[${LINE_ATTR}="${line}"]`);
 	next?.addClass(above ? DROP_ABOVE : DROP_BELOW);
 	return next;
 }
 
-// `line` is the dragged row's: an item's title line, or a heading's.
+// `line` is the dragged row's: an item's title line, a heading's, or a text's first.
 export function queueDrop(view: PrinceListView, line: number, drop: RowDrop): void {
 	if ('item' in drop) queueMove(view, line, drop.item.place);
 	else if ('section' in drop) queueSectionMove(view, line, drop.section.before);
+	else if ('text' in drop) queueTextMove(view, line, drop.text.place);
 	else queueSelectionDrop(view, drop.rows, drop.group.place);
 }
 
@@ -117,6 +123,33 @@ export function queueMove(view: PrinceListView, line: number, place: ItemPlace):
 			view.editing.untrack(item);
 			if (anchor) view.editing.untrack(anchor);
 			if (landing) view.editing.untrack(landing);
+		}
+	});
+}
+
+// As queueMove, for the text that starts on `start`. Only a heading's place can be in a collapsed
+// section, which opens once the text lands there.
+function queueTextMove(view: PrinceListView, start: number, place: TextPlace): void {
+	const file = view.file;
+	if (!file) return;
+	const text = view.editing.track(start);
+	const anchor = view.editing.track(placeAnchor(place));
+	void view.enqueue(async () => {
+		try {
+			if (view.viewClosed || view.file !== file) return;
+			if (text.line === null || anchor.line === null) {
+				new Notice(CHANGED_ELSEWHERE_NOTICE);
+				return;
+			}
+			const moved = await writePlanned(view, (current) =>
+				text.line === null || anchor.line === null ? null : planTextMove(current, contentStartLine(current), text.line, placeOn(place, anchor.line)),
+			);
+			if (!moved) return;
+			if ('underHeading' in place) expandLanded(view, anchor);
+			view.render();
+		} finally {
+			view.editing.untrack(text);
+			view.editing.untrack(anchor);
 		}
 	});
 }
