@@ -20,7 +20,7 @@ export function insertText(lines: readonly Line[], model: ListModel, at: number,
 
 /**
  * Takes the text out with the empty lines around it, as moveText does, with `start` the first line
- * it took out.
+ * it took out. A text emptied in its editor, with no lines left, takes only those empty lines.
  */
 export function deleteText(lines: readonly Line[], model: ListModel, text: TextBlock): Reordered & { start: number } {
 	return { ...rewrite(lines, model, text, null), start: textRun(lines, text).start };
@@ -42,7 +42,7 @@ export function moveText(lines: readonly Line[], model: ListModel, text: TextBlo
 function rewrite(lines: readonly Line[], model: ListModel, text: TextBlock, at: number | null): Reordered {
 	const { start, end } = textRun(lines, text);
 	const expected = modelBlockKeys(lines, model).map((block) => block.key);
-	if (at === null) expected.splice(expected.indexOf(paragraphKey(lines.slice(text.start, text.end).map((line) => line.text))), 1);
+	if (at === null && text.end > text.start) expected.splice(expected.indexOf(paragraphKey(lines.slice(text.start, text.end).map((line) => line.text))), 1);
 	const besideText = model.texts.some((other) => other.end === start || other.start === end);
 	const eol = dominantEol(lines);
 	// Each entry is a line of `lines`, or null for a new empty line.
