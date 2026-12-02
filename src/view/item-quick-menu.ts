@@ -7,7 +7,7 @@ import { setStar } from '../core/star';
 import { dayAfter, dayOf, setWhen } from '../core/when';
 import { openCard } from './card';
 import { openRepeatPopover } from './card-repeat';
-import { openTagPopover } from './card-tags';
+import { openTagField } from './card-tags';
 import { revealCardTools } from './card-tools';
 import { whenClick, WHEN_INPUT_CLASS } from './card-when';
 import { queueLineEdit, queueRemoveWhen } from './line-edit';
@@ -26,7 +26,7 @@ export function itemQuickMenu(view: PrinceListView, item: ItemBlock, row: HTMLEl
 			.setIcon(done ? 'square' : 'check')
 			.onClick(atLine(anchor, (line) => queueTickAt(view, line, row, !done))),
 	);
-	menu.addItem((entry) => entry.setTitle('Tag…').setIcon('tag').onClick(atLine(anchor, (line) => tagPopover(view, line))));
+	menu.addItem((entry) => entry.setTitle('Tag…').setIcon('tag').onClick(atLine(anchor, (line) => tagField(view, line))));
 	addStarEntry(view, anchor, menu, starred);
 	menu.addSeparator();
 	menu.addItem((entry) => entry.setTitle('Set date to today').setIcon('calendar-check').onClick(setDay(() => dayOf(new Date()))));
@@ -47,11 +47,11 @@ function addStarEntry(view: PrinceListView, anchor: TrackedLine, menu: Menu, sta
 	);
 }
 
-// The item's card opens with its tag popover open. Long notes can put the card's buttons out of
-// sight, and the popover floats against them, so they're brought into view first.
-function tagPopover(view: PrinceListView, line: number): void {
+// The item's card opens with its tag field open. Long notes can put the card's buttons out of
+// sight, and the field opens in their row, so they're brought into view first.
+function tagField(view: PrinceListView, line: number): void {
 	openCard(view, line);
-	revealCardTools(view, () => openTagPopover(view));
+	revealCardTools(view, () => openTagField(view));
 }
 
 // The item's card opens with its repeat popover open, its buttons in view first, as for Tag….

@@ -10,7 +10,7 @@ import { itemAt } from '../core/parse';
 import { contentStartLine } from '../obsidian/marker';
 import { syncNewItemButton } from './add-button';
 import { buildRepeatButton, closeRepeatPopover, isInRepeatPopover, showRepeatButton } from './card-repeat';
-import { buildCardTags, buildTagButton, closeTagPopover, showCardTags } from './card-tags';
+import { buildCardTags, buildTagButton, closeTagField, showCardTags } from './card-tags';
 import { CARD_TOOLS_CLASS } from './card-tools';
 import { buildWhenPicker, showWhen } from './card-when';
 import { addHiddenLabel, fitHeight, HIDDEN_LABEL_CLASS } from './dom';
@@ -210,7 +210,7 @@ function sayFieldLost(view: PrinceListView, typed: string, field: 'title' | 'not
 
 function endCard(view: PrinceListView, card: Card): void {
 	view.card = null;
-	closeTagPopover(view);
+	closeTagField(view);
 	closeRepeatPopover(view);
 	view.editing.close();
 	card.editor?.destroy();

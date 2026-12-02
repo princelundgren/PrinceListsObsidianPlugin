@@ -24,7 +24,7 @@ import { buildNewItemButton } from './add-button';
 import type { Card } from './card';
 import { closeRepeatPopover } from './card-repeat';
 import { refloatCardPopover } from './card-float';
-import { closeTagPopover } from './card-tags';
+import { closeTagField } from './card-tags';
 import { bringBackInList } from './come-back';
 import { fitHeight } from './dom';
 import { listDragHost } from './drag-host';
@@ -64,8 +64,8 @@ export class PrinceListView extends TextFileView implements FilterHost {
 	/** None each time a list opens, as starredOnly is. */
 	litTags: LitTags = NO_LIT_TAGS;
 	card: Card | null = null;
-	/** The open card's tag popover, its field and the field's type-ahead, or null while it is closed. */
-	tagPopover: { el: HTMLElement; input: HTMLInputElement; suggest: TagSuggest } | null = null;
+	/** The open card's tag field, its text box and its type-ahead, or null while it is closed. */
+	tagField: { el: HTMLElement; input: HTMLInputElement; suggest: TagSuggest } | null = null;
 	/** The open card's repeat form, the item's line as it read and the outside changes when it opened, its draft, and on mobile the modal it's in rather than a popover; null while it is closed. */
 	repeatPopover: { el: HTMLElement; opened: DraftBase; draft: RepeatDraft | 'read-only'; modal: Modal | null } | null = null;
 	listTitle: ListTitleSession | null = null;
@@ -211,7 +211,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 
 	protected async onClose(): Promise<void> {
 		this.viewClosed = true;
-		closeTagPopover(this);
+		closeTagField(this);
 		closeRepeatPopover(this);
 		closeTagsPopover(this);
 		this.redrawFiltered.cancel();

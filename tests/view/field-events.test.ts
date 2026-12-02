@@ -22,7 +22,7 @@ const { onKeyDown } = await import('../../src/view/field-events');
 test('Escape in a text\'s editor closes it, as it closes a card', () => {
 	const el = document.body.appendChild(document.createElement('div'));
 	const content = el.appendChild(document.createElement('div'));
-	const view = { textEditor: { el }, card: null, filterField: null, tagPopover: null } as unknown as PrinceListView;
+	const view = { textEditor: { el }, card: null, filterField: null, tagField: null } as unknown as PrinceListView;
 	const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
 	content.dispatchEvent(escape);
 	onKeyDown(view, escape);

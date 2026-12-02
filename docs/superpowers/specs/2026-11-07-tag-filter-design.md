@@ -208,28 +208,23 @@ every tagged part of a list is done, such as what is left to buy.
   tail while you edit (step one, "Editing"), so a tag typed there can't be seen again in the view;
   showing them fixes that.
 - **The tag button opens a field in its own place (owner, 2026-12-02),** as the tag button in the
-  Things to-do app does: the tag icon slides to the start of a text field that widens from the
-  button. The field covers nothing. This replaces a small popover over the buttons **(owner,
-  #340)**. Opening it from a row's Tag… first scrolls the buttons into view **(owner,
-  2026-11-17)**.
-  - **Where it opens (owner, 2026-12-02):** on the buttons' line, filling the free room before the
-    star, so the star, repeat, day and ⋯ keep their place. The hidden tag button's room is part of
-    that room.
-  - **Where that room is under 10em (call),** the field takes a line of its own just above the
-    buttons' line, at the row's full width, and the buttons' line keeps the star, repeat, day and
-    ⋯ at its end. Chips that shared the buttons' line go on a line of their own above the field.
-    On a phone this is the usual case, since its buttons are larger. The field moves between the two
-    as the pane resizes while it's open **(call)**.
+  Things to-do app does: a text field with the tag icon at its start. The field covers nothing.
+  This replaces a small popover over the buttons **(owner, #340)**. Opening it from a row's Tag…
+  first scrolls the buttons into view **(owner, 2026-11-17)**.
+  - **Where it opens (owner, 2026-12-02):** in the tag button's place, just before the star, on the
+    buttons' line.
+  - **Its width:** set, not the row's free room **(owner, 2026-12-02)**, at 12em, room for a usual
+    tag after the icon **(call)**. Where the buttons don't fit beside it, they go on the line under
+    it, still at the row's end, as tags that don't fit beside the buttons do (step two's design,
+    "The card's buttons").
   - **The field (owner, 2026-12-02):** the tag icon at its start, inside its border, then the
     placeholder "Tags". The rest is **(call)**: it is the buttons' height, so its line keeps its
     height; the tag button hides while the field shows, so it carries no `aria-expanded`; a press on
     the icon or the field's padding keeps focus in the text, as the selection's popover keeps it.
-  - **The slide (call):** on the buttons' line the field widens from the button in 150 ms, and at
-    once where the system asks for reduced motion (`prefers-reduced-motion`); on a line of its own
-    it shows at full width at once. Focus moves to the text as the field reaches its width, so
-    Obsidian's suggestions open against the whole field, and focusing scrolls it into view as any
-    field's focus does, so on a phone it clears the keyboard. Closing has no slide: the field goes
-    and the tag button is back at once.
+  - **No animation (owner, 2026-12-02):** the field shows at once, and goes at once with the tag
+    button back. Focus moves to the text in the press itself, since on iOS a field brings up the
+    keyboard only then. Focusing scrolls it into view as any field's focus does, so on a phone it
+    clears the keyboard.
   - **Its suggestions are Obsidian's `AbstractInputSuggest` (owner, 2026-12-02)** (`@since`
     1.4.10, older than `minAppVersion`), at the width and with the highlight Obsidian gives them.
     A list as wide as the field would be the plugin's own, with its own keys, scrolling and roles,
@@ -366,13 +361,13 @@ Each in the pull request that makes it untrue:
 8. **The title field's width and height:** an empty, a short and a wrapping title, typing that
    wraps or unwraps it, a done item, and a narrow pane, with the field's height still fitting its
    text.
-9. **The tag field in its button's place:** with no chips, with chips that leave it less than
-   10em, in a narrow pane and on a phone with its keyboard up, the field opens where the button was,
-   or on its own line where under 10em is left, and the star, repeat, day and ⋯ keep their place on
-   their line; Obsidian's suggestions open against the field, and stay clear of the keyboard on a
-   phone. Checked on macOS and on Android, which also shows how often a phone takes the line of its
-   own. If the suggestions don't clear the keyboard there, the owner decides where the field opens
-   on a phone.
+9. **The tag field in its button's place:** with no chips, with chips that leave it no room
+   beside the buttons, in a narrow pane and on a phone with its keyboard up, the field opens where
+   the button was, and the star, repeat, day and ⋯ stay together at the row's end, beside it or on
+   the line under it; Obsidian's suggestions open against the field, and stay clear of the keyboard
+   on a phone. Checked on macOS and on Android. If the suggestions don't clear the keyboard there,
+   the owner decides where the field opens on a phone. On an iPhone, a row's Tag… focuses the field once the buttons are in view, after the
+   tap, which may leave the keyboard down; checked there, and if it does, the owner decides.
 
 ## Order (call)
 

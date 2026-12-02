@@ -8,7 +8,7 @@ import type { PrinceListView } from '../../src/view/list-view';
 const { calls, revealed } = vi.hoisted(() => ({ calls: [] as string[], revealed: [] as (() => void)[] }));
 vi.mock('obsidian', () => ({ Notice: class {}, Platform: { isMobile: false, isPhone: false } }));
 vi.mock('../../src/view/card', () => ({ openCard: () => calls.push('open card') }));
-vi.mock('../../src/view/card-tags', () => ({ openTagPopover: () => calls.push('open tag popover') }));
+vi.mock('../../src/view/card-tags', () => ({ openTagField: () => calls.push('open tag field') }));
 vi.mock('../../src/view/card-repeat', () => ({ openRepeatPopover: () => calls.push('open repeat popover') }));
 vi.mock('../../src/view/card-tools', () => ({
 	revealCardTools: (_view: unknown, then: () => void) => {
@@ -49,11 +49,11 @@ function choose(title: string): void {
 	clicks.get(title)?.();
 }
 
-// Long notes can push the card's buttons out of the list's sight, and a popover floats against them.
+// Long notes can push the card's buttons out of the list's sight, and the tag field and the repeat popover sit at them.
 test.each([
-	['Tag…', 'open tag popover'],
+	['Tag…', 'open tag field'],
 	['Repeat…', 'open repeat popover'],
-])('%s brings the card\'s buttons into view before opening its popover', (title, opened) => {
+])('%s brings the card\'s buttons into view before opening its tag field or repeat popover', (title, opened) => {
 	choose(title);
 	expect(calls).toEqual(['open card', 'reveal buttons']);
 	revealed.forEach((then) => then());

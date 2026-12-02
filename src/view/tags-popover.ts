@@ -191,7 +191,7 @@ function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 	if (target) returnFocus(view, focusAfterClose(target));
 }
 
-// Switching to another app leaves it open, as it leaves the card's tag popover.
+// Switching to another app leaves it open, as it leaves the card's tag field.
 function onFocusOut(view: PrinceListView, evt: FocusEvent): void {
 	const popover = popovers.get(view);
 	if (!popover?.open) return;

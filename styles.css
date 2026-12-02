@@ -984,7 +984,7 @@ button.princelists-new-item.princelists-new-item-lifted {
 
 /* The card's row under its notes, at its end: the item's tags, then its buttons, which keep their
    places whatever tags it has. Tags that don't fit beside the buttons take their own line above
-   them. The tag and repeat popovers open from it. */
+   them. The tag field opens in it, and the repeat popover from it. */
 .princelists-card-tools {
 	position: relative;
 	display: flex;
@@ -1505,9 +1505,8 @@ button.princelists-selection-tag-remove {
 	}
 }
 
-/* The card's tag popover, the card's repeat popover and the selection's tag popover look alike.
-   Obsidian's suggestions for their fields draw above them. */
-.princelists-tag-popover,
+/* The card's repeat popover and the selection's tag popover look alike. Obsidian's suggestions for
+   the tag popover's field draw above it. */
 .princelists-repeat-popover,
 .princelists-selection-tag-popover {
 	z-index: var(--layer-popover);
@@ -1519,17 +1518,13 @@ button.princelists-selection-tag-remove {
 	box-shadow: var(--shadow-s);
 }
 
-.theme-dark .princelists-tag-popover,
 .theme-dark .princelists-repeat-popover,
 .theme-dark .princelists-selection-tag-popover {
 	background-color: var(--background-secondary);
 }
 
-/* The card's popovers hang over its notes from its buttons, their end at the buttons' end, so
-   opening one moves nothing. Below the buttons instead where above would pass the top of the list.
-   The repeat popover's rows are wider than a tag's field, but never wider than the card. A phone
-   keeps this; elsewhere they float (the rule below). */
-.princelists-tag-popover,
+/* The card's repeat popover hangs over its notes from its buttons, its end at the buttons' end, and
+   never wider than the card, until it floats (the rule below). */
 .princelists-repeat-popover {
 	position: absolute;
 	bottom: calc(100% + var(--size-2-2));
@@ -1537,9 +1532,9 @@ button.princelists-selection-tag-remove {
 	max-width: 100%;
 }
 
-/* Over the pane, where card-float.ts places them against the buttons, so the list never scrolls to
-   show them. Fixed, so the list's scroller doesn't clip them; Obsidian's pane still does. The margin
-   is their gap from the buttons above and below them, and from the pane's top and bottom. */
+/* Over the pane, where card-float.ts places it against the buttons, so the list never scrolls to
+   show it. Fixed, so the list's scroller doesn't clip it; Obsidian's pane still does. The margin is
+   its gap from the buttons above and below it, and from the pane's top and bottom. */
 .princelists-card-popover-floating {
 	position: fixed;
 	top: var(--princelists-card-popover-top, 0px);
@@ -1552,7 +1547,6 @@ button.princelists-selection-tag-remove {
 	overflow-y: auto;
 }
 
-.princelists-tag-popover.princelists-card-popover-below,
 .princelists-repeat-popover.princelists-card-popover-below {
 	top: calc(100% + var(--size-2-2));
 	bottom: auto;
@@ -1729,6 +1723,22 @@ input.princelists-tag-input {
 	align-items: center;
 	color: var(--text-muted);
 	pointer-events: none;
+}
+
+/* The card's, in the tag button's place: a set width, on the line above the buttons where they don't
+   fit beside it. As tall as the buttons, so its line keeps its height. */
+.princelists-card-tag-field {
+	flex: none;
+	width: 12em;
+	max-width: 100%;
+}
+
+.princelists-card-tag-field input.princelists-tag-input {
+	height: calc(var(--icon-size) + 2 * var(--size-2-3));
+}
+
+.princelists-is-mobile .princelists-card-tag-field input.princelists-tag-input {
+	height: var(--input-height);
 }
 
 /* Before a suggestion's text, in the tag type-ahead. */
