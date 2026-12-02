@@ -273,7 +273,9 @@ only documented Obsidian APIs are used.
 - **New item below and New heading below (owner, 2026-11-17)** add under the selection's last row
   in list order: an item right after a selected item, or first under a selected heading; a heading
   after a selected item, or after a selected heading's section. Selecting ends as the new row opens
-  for typing. This replaces their dropping out as one-row entries **(call)**.
+  for typing. This replaces their dropping out as one-row entries **(call)**. New text below adds a
+  text in the same place as New item below: right after a selected item, or first under a selected
+  heading ([text between items](2026-12-02-text-in-lists-design.md)).
 - **Duplicate (owner, 2026-11-17)** copies each selected item, with its notes, right below itself,
   in one write. A copy is unticked and drops its done marks **(owner, 2026-11-17)**, and its
   checklist is unticked as a repeat's is **(owner, 2026-11-17)**. It leaves out block ids and Tasks

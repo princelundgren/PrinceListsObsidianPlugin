@@ -53,6 +53,9 @@ describe('planTextInsert', () => {
 });
 
 describe('planTextDelete', () => {
+	test('refuses when the line below would become the item\'s notes', () => {
+		expect(() => del('- [ ] a\n\nSep\n\n    code\n', 2)).toThrow(UnsafeEditError);
+	});
 	test('takes the text out with the empty lines around it, so tight items close up', () => {
 		expect(del('- [ ] a\n\nSep\n\n- [ ] b\n', 2)).toBe('- [ ] a\n- [ ] b\n');
 	});
@@ -86,6 +89,10 @@ describe('planTextDelete', () => {
 
 describe('planTextMove', () => {
 	const T = '- [ ] a\n- [ ] b\n\nSep\n\n- [ ] c\n- [ ] d\n';
+
+	test('refuses when the line below where it was would become the item\'s notes', () => {
+		expect(() => move('## H\n- [ ] a\n\nSep\n\n    code\n', 3, { underHeading: 0 })).toThrow(UnsafeEditError);
+	});
 
 	test('moves the text with its empty lines, and the items it left close up', () => {
 		const plan = move(T, 3, { afterItem: 6 });
