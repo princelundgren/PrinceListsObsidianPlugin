@@ -61,7 +61,7 @@ export function queueDraftEdit(
 export const REPEAT_REMOVED_NOTICE = 'The repeat was removed with the date.';
 
 // Clearing an item's date, which also ends a repeat left with no date to repeat from.
-export function queueRemoveWhen(view: PrinceListView, titleLine: number): void {
+export function queueRemoveWhen(view: PrinceListView, titleLine: number, afterWrite?: () => void): void {
 	// Set by the last planning run of `change`, and read only after that write succeeded.
 	let repeatRemoved = false;
 	queueLineEdit(
@@ -74,6 +74,7 @@ export function queueRemoveWhen(view: PrinceListView, titleLine: number): void {
 		},
 		() => {
 			if (repeatRemoved) new Notice(REPEAT_REMOVED_NOTICE);
+			afterWrite?.();
 		},
 	);
 }

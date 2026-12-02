@@ -8,10 +8,11 @@ export type OverdueLabel = (typeof OVERDUE_LABELS)[number];
 
 export const DEFAULT_OVERDUE_LABEL: OverdueLabel = 'yesterday-or-date';
 
-/** How the settings show a row's day and star: the overdue label, the overdue, Today and upcoming colors, and the star's color. */
+/** How the settings show a row's day, reminder and star: the overdue label, the overdue, Today and upcoming colors, the star's color, and the time a date-only reminder counts at. */
 export interface OverdueStyle extends DayColors {
 	readonly label: OverdueLabel;
 	readonly starColor: ThemeColor;
+	readonly defaultReminderTime: string;
 }
 
 /** A row's day: what it shows, and what a screen reader hears in its place, or null when that's the same. */
