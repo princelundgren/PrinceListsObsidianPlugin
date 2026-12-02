@@ -64,7 +64,8 @@ export function moveFromDrawn(
 	if (from === null || from === undefined) return null;
 	if (place === 'first') return { from, to: place };
 	if ('afterText' in place || 'beforeText' in place) {
-		// Straight to the text's line now: read again from the rows above, beforeText would turn afterText.
+		// Mapped straight to the text's line now. The path below reads the place again from the rows
+		// above the drop, which would turn a beforeText place into an afterText one.
 		const text = now[drawnAt('afterText' in place ? place.afterText : place.beforeText)];
 		if (text === null || text === undefined) return null;
 		return { from, to: 'afterText' in place ? { afterText: text } : { beforeText: text } };
