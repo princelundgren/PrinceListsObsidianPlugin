@@ -28,6 +28,7 @@ describe('groupEntries', () => {
 			'pickDate',
 			'removeDate',
 			'newItem',
+			'newText',
 			'newHeading',
 			'duplicate',
 			'delete',
@@ -36,7 +37,7 @@ describe('groupEntries', () => {
 
 	test('shows only the entries that change something', () => {
 		const state = { ...NONE, items: 2, anyUnticked: true, anyStarred: true };
-		expect(groupEntries(state, true)).toEqual(['move', 'tick', 'tag', 'removeStar', 'today', 'tomorrow', 'pickDate', 'newItem', 'newHeading', 'duplicate', 'delete']);
+		expect(groupEntries(state, true)).toEqual(['move', 'tick', 'tag', 'removeStar', 'today', 'tomorrow', 'pickDate', 'newItem', 'newText', 'newHeading', 'duplicate', 'delete']);
 	});
 
 	test('hides Move to heading while a heading is selected', () => {
@@ -52,13 +53,13 @@ describe('groupEntries', () => {
 	});
 
 	test('offers only Tag…, the new entries and Delete for a selection of headings', () => {
-		expect(groupEntries({ ...NONE, headings: 2 }, true)).toEqual(['tag', 'newItem', 'newHeading', 'delete']);
+		expect(groupEntries({ ...NONE, headings: 2 }, true)).toEqual(['tag', 'newItem', 'newText', 'newHeading', 'delete']);
 	});
 
 	test('keeps to one group of entries when asked', () => {
 		expect(groupEntries(MIXED, true, 'date')).toEqual(['today', 'tomorrow', 'pickDate', 'removeDate']);
-		expect(groupEntries(MIXED, true, 'more')).toEqual(['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newHeading', 'duplicate']);
-		expect(groupEntries({ ...NONE, headings: 2 }, true, 'more')).toEqual(['tag', 'newItem', 'newHeading']);
+		expect(groupEntries(MIXED, true, 'more')).toEqual(['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'duplicate']);
+		expect(groupEntries({ ...NONE, headings: 2 }, true, 'more')).toEqual(['tag', 'newItem', 'newText', 'newHeading']);
 		expect(groupEntries({ ...NONE, headings: 2 }, true, 'date')).toEqual([]);
 	});
 });
@@ -71,20 +72,24 @@ describe('placesBelow', () => {
 		{ kind: 'item', line: 7 },
 	];
 
-	test('puts a new item right after a selected item, and a new heading after it', () => {
-		expect(placesBelow(shown, [7, 3])).toEqual({ item: { after: 7 }, heading: { afterItem: 7 } });
+	test('puts a new item and a new text right after a selected item, and a new heading after it', () => {
+		expect(placesBelow(shown, [7, 3])).toEqual({ item: { after: 7 }, text: { afterItem: 7 }, heading: { afterItem: 7 } });
 	});
 
-	test('puts a new item first under a selected heading, and a new heading after its section', () => {
-		expect(placesBelow(shown, [4])).toEqual({ item: { firstUnder: 4 }, heading: { afterSection: 4 } });
+	test('puts a new item and a new text first under a selected heading, and a new heading after its section', () => {
+		expect(placesBelow(shown, [4])).toEqual({ item: { firstUnder: 4 }, text: { underHeading: 4 }, heading: { afterSection: 4 } });
 	});
 
 	test('goes by the last selected row in list order, a heading after an item too', () => {
-		expect(placesBelow(shown, [4, 3])).toEqual({ item: { firstUnder: 4 }, heading: { afterSection: 4 } });
+		expect(placesBelow(shown, [4, 3])).toEqual({ item: { firstUnder: 4 }, text: { underHeading: 4 }, heading: { afterSection: 4 } });
 	});
 
 	test('finds no place when no selected row is shown', () => {
 		expect(placesBelow(shown, [5, 9])).toBeNull();
+	});
+
+	test('passes over a text on a selected line, which can\'t be selected', () => {
+		expect(placesBelow([...shown, { kind: 'text', line: 9 }], [3, 9])).toEqual({ item: { after: 3 }, text: { afterItem: 3 }, heading: { afterItem: 3 } });
 	});
 });
 

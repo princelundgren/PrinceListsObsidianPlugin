@@ -202,7 +202,7 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 			if (section.heading) this.rowsEl.append(buildHeading(this, file.path, section.heading, this.blocks));
 			let list: HTMLUListElement | null = null;
 			for (const row of section.rows) {
-				if (row.kind === 'untouched') continue;
+				if (row.kind !== 'item') continue;
 				list ??= this.rowsEl.createEl('ul', { cls: ITEMS_CLASS });
 				list.append(buildRow(this, file.path, row, this.blocks));
 			}
