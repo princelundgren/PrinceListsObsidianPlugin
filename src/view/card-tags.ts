@@ -1,8 +1,8 @@
-import { setIcon } from 'obsidian';
-import { carriedTags, inheritedFor } from '../core/inherited-tags';
-import { itemTags } from '../core/item-tags';
+import { Platform, setIcon } from 'obsidian';
 import { addTag, removeTag } from '../core/tag-edit';
+import { cardTagsToLeaveOut } from './card-tag-choices';
 import { CARD_TAG_LINE_CLASS } from './card-tag-line';
+import { openTagSheet } from './card-tag-sheet';
 import { queueLineEdit } from './line-edit';
 import type { PrinceListView } from './list-view';
 import { buildTagField } from './tag-field';
@@ -66,9 +66,13 @@ function showsTags(box: HTMLElement, tags: readonly string[]): boolean {
 
 /**
  * Opens the tag field after the card's tags, in place of the tag button, with its type-ahead, and
- * focuses it; leaves it as it is when it's open.
+ * focuses it; leaves it as it is when it's open. On mobile it opens the tag sheet instead.
  */
 export function openTagField(view: PrinceListView): void {
+	if (Platform.isMobile) {
+		openTagSheet(view, () => tagButtonOf(view)?.focus());
+		return;
+	}
 	if (view.tagField) return;
 	const button = tagButtonOf(view);
 	const line = view.card?.el.querySelector<HTMLElement>(`.${CARD_TAG_LINE_CLASS}`);
@@ -84,11 +88,7 @@ export function openTagField(view: PrinceListView): void {
 // The open card's item when asked, which may have moved since the field opened.
 function cardTagTarget(view: PrinceListView): TagTarget {
 	return {
-		tagsToLeaveOut: () => {
-			if (view.selected === null) return [];
-			const { lines, model, inherited } = view.parse();
-			return carriedTags(itemTags(lines[view.selected]?.text ?? '').tags, inheritedFor(model, inherited, view.selected));
-		},
+		tagsToLeaveOut: () => cardTagsToLeaveOut(view),
 		choose: (tag) => {
 			if (view.selected !== null) queueLineEdit(view, view.selected, (text) => addTag(text, tag));
 			escapeTagField(view);
@@ -115,8 +115,8 @@ export function escapeTagField(view: PrinceListView): void {
 }
 
 /**
- * Opens the tag field for a click on the tag button, or takes a tag off the open card's item for one
- * on a chip's ×. Returns whether `target` was on either.
+ * Opens the tag field, or the tag sheet on mobile, for a click on the tag button, or takes a tag off
+ * the open card's item for one on a chip's ×. Returns whether `target` was on either.
  */
 export function cardTagsClick(view: PrinceListView, target: HTMLElement): boolean {
 	if (target.closest(`.${TAG_BUTTON_CLASS}`)) {

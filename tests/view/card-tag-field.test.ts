@@ -2,12 +2,15 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { PrinceListView } from '../../src/view/list-view';
 
-vi.mock('obsidian', () => ({ setIcon: () => {} }));
-const { chosen, closedSuggests, edits } = vi.hoisted(() => ({
+const { chosen, closedSuggests, edits, platform, openTagSheet } = vi.hoisted(() => ({
+	platform: { isMobile: false },
+	openTagSheet: vi.fn<(view: unknown, restoreFocus: () => void) => void>(),
 	chosen: [] as ((tag: string) => void)[],
 	closedSuggests: { count: 0 },
 	edits: [] as [number, (text: string) => string][],
 }));
+vi.mock('obsidian', () => ({ setIcon: () => {}, Platform: platform }));
+vi.mock('../../src/view/card-tag-sheet', () => ({ openTagSheet }));
 vi.mock('../../src/view/tag-suggest', () => ({
 	TagSuggest: class {
 		constructor(_view: unknown, _input: unknown, target: { choose: (tag: string) => void }) { chosen.push(target.choose); }
@@ -61,6 +64,8 @@ function openCard() {
 
 afterEach(() => {
 	document.body.replaceChildren();
+	platform.isMobile = false;
+	openTagSheet.mockClear();
 });
 
 describe("the card's tag field", () => {
@@ -108,6 +113,12 @@ describe("the card's tag field", () => {
 		expect(document.activeElement).toBe(button);
 	});
 
+	test('on desktop it opens no sheet', () => {
+		const { view } = openCard();
+		openTagField(view);
+		expect(openTagSheet).not.toHaveBeenCalled();
+	});
+
 	// The card ends with view.card already null, and the suggestions sit outside the view.
 	test('goes with its suggestions once the card has ended', () => {
 		const { view } = openCard();
@@ -119,5 +130,17 @@ describe("the card's tag field", () => {
 		expect(el?.isConnected).toBe(false);
 		expect(view.tagField).toBeNull();
 		expect(closedSuggests.count).toBe(closedBefore + 1);
+	});
+});
+
+describe("the card's tag button on a phone or tablet", () => {
+	test('opens the tag sheet, not the field, and the sheet closing sends focus to the button', () => {
+		platform.isMobile = true;
+		const { view, button } = openCard();
+		openTagField(view);
+		expect(view.tagField).toBeNull();
+		expect(openTagSheet).toHaveBeenCalledOnce();
+		openTagSheet.mock.calls[0]?.[1]();
+		expect(document.activeElement).toBe(button);
 	});
 });
