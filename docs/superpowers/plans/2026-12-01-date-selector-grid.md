@@ -197,9 +197,8 @@ export function focusMonthGrid(grid: MonthGrid): void;
 - **Never remove what may hold focus:** the grid keeps one header and a table of six rows of seven
   cells for its life. Showing a month rewrites the cells' text and attributes in place, and hides
   the rows it doesn't use, so the grid shows only the weeks the month needs. Removing a focused
-  element blurs it (`src/view/dom.ts`), and the date selector closes when focus leaves it. Before a
-  row that holds focus is hidden, or ‹ or ›
-  that holds it is hidden, focus moves to `focusDay`'s cell.
+  element blurs it (`src/view/dom.ts`), and the date selector closes when focus leaves it. Before it
+  hides a row, ‹ or › that holds focus, focus moves to `focusDay`'s cell.
 - **The drawing:** a header with ‹ (`chevron-left`, `aria-label` "Previous month"), the month and
   year (`{ month: 'long', year: 'numeric' }`, `aria-live="polite"`) and › (`chevron-right`, "Next
   month"), each hidden where `stepMonth` gives null; then a `table` with `role="grid"`, whose `th`

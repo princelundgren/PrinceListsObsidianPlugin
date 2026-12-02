@@ -15,6 +15,8 @@ export interface MonthGrid {
 	options: MonthGridOptions;
 	shown: Month;
 	focusDay: string;
+	/** Built once, since `language` never changes and building an `Intl.DateTimeFormat` is slow. */
+	formats: { day: Intl.DateTimeFormat; month: Intl.DateTimeFormat };
 }
 
 const ROWS = 6;
@@ -54,7 +56,11 @@ export function buildMonthGrid(parent: HTMLElement, options: MonthGridOptions): 
 		for (let column = 0; column < COLUMNS; column++) weekRow.createEl('td');
 	}
 
-	const grid: MonthGrid = { el, options: { ...options }, shown: monthOf(focusDay), focusDay };
+	const formats = {
+		day: new Intl.DateTimeFormat(language, { dateStyle: 'full', timeZone: 'UTC' }),
+		month: new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+	};
+	const grid: MonthGrid = { el, options: { ...options }, shown: monthOf(focusDay), focusDay, formats };
 	draw(grid);
 	return grid;
 }
@@ -132,10 +138,11 @@ function focusCell(grid: MonthGrid): HTMLElement | null {
 }
 
 function draw(grid: MonthGrid): void {
-	const { chosen, today, language, firstDay } = grid.options;
-	const dayFormat = new Intl.DateTimeFormat(language, { dateStyle: 'full', timeZone: 'UTC' });
-	const monthFormat = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-	grid.el.querySelector('.princelists-month-grid-title')?.setText(monthFormat.format(utcTime(grid.shown.year, grid.shown.monthIndex, 1)));
+	const { chosen, today, firstDay } = grid.options;
+	// The title is live: rewriting it unchanged could make a screen reader say the month again.
+	const title = grid.el.querySelector('.princelists-month-grid-title');
+	const titleText = grid.formats.month.format(utcTime(grid.shown.year, grid.shown.monthIndex, 1));
+	if (title && title.textContent !== titleText) title.setText(titleText);
 
 	const weeks = monthWeeks(grid.shown, firstDay);
 	const rows = Array.from(grid.el.querySelectorAll<HTMLElement>('tbody tr'));
@@ -143,7 +150,7 @@ function draw(grid: MonthGrid): void {
 		Array.from(row.children).forEach((cell, column) => {
 			const day = weeks[index]?.[column] ?? null;
 			writeCell(cell as HTMLElement, day, {
-				label: day ? dayFormat.format(utcOf(day)) : '',
+				label: day ? grid.formats.day.format(utcOf(day)) : '',
 				focusable: day === grid.focusDay,
 				chosen: day === chosen,
 				today: day === today,
