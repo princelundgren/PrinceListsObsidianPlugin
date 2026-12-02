@@ -1,10 +1,10 @@
 import { Menu } from 'obsidian';
 import type { TrackedLine } from '../core/editing';
-import { itemAt, type Section } from '../core/parse';
+import { itemAt, textBlockAt, type Section } from '../core/parse';
 import { isListText } from '../obsidian/marker';
 import { addItem } from './add-button';
 import { CARD_CLASS } from './card';
-import { deleteItemAt } from './delete';
+import { deleteItemAt, deleteTextAt } from './delete';
 import { NOTE_CLASS } from './fields';
 import { addHeading } from './heading-field';
 import { itemQuickMenu } from './item-quick-menu';
@@ -13,7 +13,7 @@ import { atLine, onMenuHide, trackWhileShown } from './menu-anchor';
 import { showViewMenu } from './menu-press';
 import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
 import { ownElements } from './own-rows';
-import { HEADING_CLASS, ITEM_CLASS, lineOf } from './render-list';
+import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
 import { addSelectEntry, editItemInMarkdown, headingMenu, listMenu } from './section-menus';
 import { SELECTED_CLASS } from './select';
 import { addGroupEntries, duplicateItems } from './selection-menu';
@@ -61,8 +61,8 @@ function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 	);
 }
 
-// A right-click on desktop: a row's or a heading's menu, else the list's. A field and the notes have
-// a menu of their own, and the list note gets none of the list's.
+// A right-click on desktop: a row's, a heading's or a text's menu, else the list's. A field and the
+// notes have a menu of their own, and the list note gets none of the list's.
 export function showContextMenu(view: PrinceListView, evt: MouseEvent, target: HTMLElement): void {
 	if (target.closest(`textarea, input:not([type="checkbox"]), .${NOTES_CODEMIRROR_CLASS}, .${NOTE_CLASS}`)) return;
 	const rowMenu = menuAt(view, target);
@@ -73,10 +73,10 @@ export function showContextMenu(view: PrinceListView, evt: MouseEvent, target: H
 	showViewMenu(view, menu, () => menu.showAtMouseEvent(evt));
 }
 
-// Marks the right-clicked row or heading while its own menu shows, more lightly than a selected row:
-// Select in the menu selects it, and a selected row's menu is the selection's, so it isn't marked.
+// Marks the right-clicked row, heading or text while its own menu shows, more lightly than a selected
+// row: Select in the menu selects it, and a selected row's menu is the selection's, so it isn't marked.
 function markWhileShown(target: HTMLElement, menu: Menu): void {
-	const rowEl = target.closest<HTMLElement>(`.${ITEM_CLASS}, .${HEADING_CLASS}`);
+	const rowEl = target.closest<HTMLElement>(`.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}`);
 	if (!rowEl || rowEl.hasClass(CARD_CLASS) || rowEl.hasClass(SELECTED_CLASS)) return;
 	rowEl.addClass(MENU_TARGET_CLASS);
 	onMenuHide(menu, () => rowEl.removeClass(MENU_TARGET_CLASS));
@@ -113,6 +113,8 @@ export function showCardMenu(view: PrinceListView, button: HTMLElement): void {
 }
 
 function menuAt(view: PrinceListView, target: HTMLElement): Menu | null {
+	const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
+	if (textEl) return textMenu(view, textEl);
 	const row = target.closest<HTMLElement>(`.${ITEM_CLASS}`);
 	const heading = row ? null : target.closest(`.${HEADING_CLASS}`);
 	const line = row ? lineOf(row) : heading ? lineOf(heading) : null;
@@ -139,6 +141,21 @@ function menuAt(view: PrinceListView, target: HTMLElement): Menu | null {
 	} else if (section) {
 		headingMenu(view, model, section, menu);
 	}
+	return menu;
+}
+
+// A text's own menu: Delete text.
+function textMenu(view: PrinceListView, textEl: HTMLElement): Menu | null {
+	const line = lineOf(textEl);
+	if (line === null || !textBlockAt(view.parse().model, line)) return null;
+	const menu = new Menu();
+	const anchor = trackWhileShown(view, line, menu);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Delete text')
+			.setIcon('trash-2')
+			.onClick(atLine(anchor, (start) => deleteTextAt(view, start))),
+	);
 	return menu;
 }
 
