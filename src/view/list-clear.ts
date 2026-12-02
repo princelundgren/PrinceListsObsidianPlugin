@@ -1,6 +1,7 @@
 import { NO_LIT_TAGS } from '../core/tags';
 import { dismissCard } from './card';
 import type { PrinceListView } from './list-view';
+import { dropTextEditor } from './text-editor';
 
 /**
  * Resets the view to an empty, unfiltered list for TextFileView's per-file `clear()`. Nothing here
@@ -8,6 +9,7 @@ import type { PrinceListView } from './list-view';
  */
 export function clearList(view: PrinceListView): void {
 	dismissCard(view);
+	dropTextEditor(view);
 	view.editing.reset();
 	view.editing.text = '';
 	view.listTitle = null;

@@ -130,7 +130,8 @@ interface PlannedWrite {
 	emptied: boolean;
 }
 
-function planWrite(lines: readonly Line[], span: NotesSpan, change: NotesChange): PlannedWrite {
+/** The file lines `change` writes in the span; emptying the span takes all of its lines. Throws when `change` reaches past them. */
+export function planWrite(lines: readonly Line[], span: NotesSpan, change: NotesChange): PlannedWrite {
 	const held = spanLines(lines, span);
 	if (change.from < 0 || change.from > change.to || change.to > held.length) {
 		throw new Error(`Lines ${change.from} to ${change.to} are not in the ${held.length} lines of these notes; open them again`);
@@ -169,8 +170,8 @@ function touchedLine(old: string, width: number, indent: string, text: string): 
 
 const leadingSpace = (text: string) => (/^[ \t]*/.exec(text) as RegExpExecArray)[0];
 
-// A write past the file's end starts with the empty lines the file couldn't keep there.
-function fileRun(lines: readonly Line[], from: number, to: number, texts: string[]): { from: number; to: number; run: string[] } {
+/** A write past the file's end, starting with the empty lines the file couldn't keep there. */
+export function fileRun(lines: readonly Line[], from: number, to: number, texts: string[]): { from: number; to: number; run: string[] } {
 	const start = Math.min(from, lines.length);
 	const missing = texts.length > 0 ? from - start : 0;
 	return { from: start, to: Math.min(to, lines.length), run: [...Array<string>(missing).fill(''), ...texts] };

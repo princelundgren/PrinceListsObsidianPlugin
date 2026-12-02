@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-01
+verified: 2026-12-02
 governs: [src/**, styles.css, manifest.json]
 ---
 
@@ -220,7 +220,8 @@ These are wanted later, roughly in this order. The file format already leaves ro
   Obsidian's developer policies require. Rendered notes show a picture linked from the web, because
   Obsidian's renderer loads it, as in any note, and the README says so **(owner, 2026-10-21)**.
   Once built, calendar reminders will talk to the CalDAV server the user enters and the hosts it
-  names for that account, only while the calendar is turned on, as agreed in #321
+  names for that account, only while the calendar is turned on **(owner, 2026-12-01)**, which a
+  comment on #321 records before it is built
   ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Privacy and security").
 
 ## Words used here
@@ -425,8 +426,10 @@ back only what was typed and leaves the empty line, which can be deleted like an
   after a section whose content ends in one. Preventing that needs a blank line before the item
   or heading, outside the lines the edit replaces, so that insert is refused **(call)**, as below.
   A drag isn't bound by that, so it writes the blank line.
-- **Other content is kept byte for byte where it is:** paragraphs between items, bullets without
-  a checkbox, tables, and link reference definitions.
+- **Other content is kept byte for byte where it is:** bullets without a checkbox, tables, and link
+  reference definitions. A paragraph between items is a text, which the
+  [text between items design](2026-12-02-text-in-lists-design.md) covers; the rest of this section
+  holds for every other block.
   - **The view shows it in its place as gray plain text (call),** like the list note, so it can be
     seen. That goes for the blocks above too: fenced code, HTML blocks, comments and math.
   - It is never lost and never silently reordered.
@@ -517,7 +520,11 @@ back only what was typed and leaves the empty line, which can be deleted like an
   file in any way the user didn't cause, closing a list would write to the file, which is a
   background write.
 - **A drag moves an item's whole block.** Only items change order: the blank lines between
-  items, and content the plugin leaves alone, stay where they were **(call)**.
+  items, and content the plugin leaves alone, stay where they were **(call)**. A text between items
+  splits its section for this: an item that crosses one moves as into another section, but keeps
+  its own section's blank lines in place, except one below an item between two, which goes with it
+  ([text between items](2026-12-02-text-in-lists-design.md),
+  "Dragging").
   - **Into another section (call),** the item goes without a blank line. In the section it
     leaves, the blank lines after it move to that section's end when they no longer sit directly
     between two items.
@@ -820,8 +827,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
 
 ### Item actions (owner)
 
-- **On desktop, right-click an item** for New item below, New heading below and Delete item
-  **(call)**, Duplicate, which copies it with its notes right below itself as a selection's
+- **On desktop, right-click an item** for New item below, New text below, New heading below and
+  Delete item **(call)**, Duplicate, which copies it with its notes right below itself as a selection's
   Duplicate does **(owner, 2026-11-17)**, and Select, which starts selecting with it **(owner,
   2026-11-11)** ([selecting several rows](2026-11-07-select-several-design.md), "Starting to
   select"). Delete item removes the item
@@ -857,21 +864,22 @@ back only what was typed and leaves the empty line, which can be deleted like an
     and "Remove", as in Remove image.
 - **The order (owner, 2026-11-11):** Select first, then Edit in Markdown and Delete each in a group
   of its own at the end, so a near miss reaches neither. A row's menu groups Select; Tick, Tag… and
-  the star; the date entries, with Repeat…; New item below, New heading below and Duplicate; Edit
-  in Markdown; Delete item. The card's ⋯ has Edit in Markdown and Delete item. The heading menu
-  groups Select; New item, New heading below, Rename heading and Tag…; Edit in Markdown; Collapse
-  or Expand all headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
+  the star; the date entries, with Repeat…; New item below, New text below, New heading below and
+  Duplicate; Edit in Markdown; Delete item. The card's ⋯ has Edit in Markdown and Delete item. The heading menu
+  groups Select; New item, New text, New heading below, Rename heading and Tag…; Edit in Markdown;
+  Collapse or Expand all headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
   [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus),
   which also puts the most-used entries first and destructive ones last.
 - **Right-clicking a selected row opens the selection's menu (owner, 2026-11-07),** one selected row
   included **(owner, 2026-11-11)**, instead: Move to heading…, Tick and Untick, Tag…, Add star and
-  Remove star, the four date entries, New item below, New heading below and Duplicate, and Delete,
-  naming what goes. Each change acts on every selected item at once and shows an Undo message; New
-  item below and New heading below add one row under the selection's last row and end selecting, and
+  Remove star, the four date entries, New item below, New text below, New heading below and
+  Duplicate, and Delete, naming what goes. Each change acts on every selected item at once and shows
+  an Undo message; New item below, New text below and New heading below add one row under the
+  selection's last row and end selecting, and
   a right-click on a row outside the selection opens that row's own menu ([selecting several
   rows](2026-11-07-select-several-design.md), "The actions").
-- **Right-click a heading (call)** for the heading menu: New item, New heading below, Rename
-  heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds Edit in Markdown,
+- **Right-click a heading (call)** for the heading menu: New item, New text, New heading below,
+  Rename heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds Edit in Markdown,
   Collapse all headings and Expand all headings, and a menu on the list's background (step two's
   design, "Right-click menus").
   - New item adds one as the first item under the heading. In a section without items, it goes
@@ -891,8 +899,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   the selection's actions through its bar: Move to, Date and Delete, and the rest in its More menu
   ([selecting several rows](2026-11-07-select-several-design.md), "The bar"). The button's
   accessible name is "Item actions" **(call)**.
-- **On mobile, tapping a heading opens the heading menu:** New item, New heading below, Rename
-  heading, Tag… and Delete heading **(owner, 2026-10-20)**, and Select, as on desktop **(call)**. Step two
+- **On mobile, tapping a heading opens the heading menu:** New item, New text, New heading below,
+  Rename heading, Tag… and Delete heading **(owner, 2026-10-20)**, and Select, as on desktop **(call)**. Step two
   adds Edit in Markdown, Collapse all headings and Expand all headings. It's a tap, not a
   long-press, so there is still no long-press menu. With a card open, the tap only closes the card
   ("Selecting and adding"). While selecting, the tap selects the heading instead, and the
@@ -934,9 +942,9 @@ back only what was typed and leaves the empty line, which can be deleted like an
     returns (`DragController::StartDrag`), as a row below a closing card does.
   - **The lifted row stays under the pointer (owner, 2026-11-02),** as with a touch lift: when a
     taller card above it closes, the list scrolls back by the card's shift, as far as it can.
-  - **The drop line (call)** shows under the visible item the dragged item will follow, or under a
-    heading for the first place in its section, or above the first row for the top of the list.
-    It passes over content the plugin leaves alone, since a drag changes only the order of items.
+  - **The drop line (call)** shows under the visible item or text the dragged item will follow, or
+    under a heading for the first place in its section, or above the first row for the top of the
+    list. It passes over content the plugin leaves alone, which a drag never moves.
     Dropped where it already shows, the item stays as it is in the file.
   - **A link or picture in a title drags as itself (call),** as in any note, not the row.
   - **A drag of a selected row moves every selected row,** as one block with one Undo, and a drag

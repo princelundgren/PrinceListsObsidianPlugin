@@ -84,6 +84,7 @@ Pick colors for overdue, today's and upcoming dates and for the star, and see th
 - **Back to Markdown** with **Open as Markdown**, or for good with **Turn into note**.
 - **Sections** come from headings: drag them, or collapse one or all.
 - **A note for the list** sits under its title.
+- **Texts between items:** a paragraph among the items, such as a separator or a reminder, shows as text. Click it to edit it, drag it like an item, or add one with **New text below**.
 
 **Items**
 
@@ -115,7 +116,7 @@ Pick colors for overdue, today's and upcoming dates and for the star, and see th
 **Keys and devices**
 
 - **Shortcuts:** Cmd+Enter adds an item, Cmd+F filters, Cmd+Shift+A shows or hides archived items, Cmd+Z undoes. Use Ctrl on Windows and Linux.
-- **Right-click menus** on items, headings, pictures and the list.
+- **Right-click menus** on items, headings, texts, pictures and the list.
 - **Made for touch:** finger-sized buttons, and hold to select or drag.
 - **Fits your theme,** light or dark.
 - **Settings,** in Lists, Schedule, Reminders and Appearance sections, with a preview of the colors: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, and the time shown for a reminder with only a date.
@@ -157,7 +158,7 @@ Stuff for the new apartment.
 
 - **`princelists: true`** makes a note a list.
 - **`tags`** is the list's tags, as in `tags: [home, errands]`, set with **Tag list…** in the list's menu, in Obsidian's file properties sidebar (**Show file properties**) while the list is open, or with **Edit in Markdown**. Write the tags without a `#`, or quote it: an unquoted `tags: #home` is a YAML comment and gives the list no tag. Every item counts them.
-- **Headings** are sections, **checkboxes** are items, and lines indented under an item are its notes.
+- **Headings** are sections, **checkboxes** are items, lines indented under an item are its notes, and a paragraph between items is a text.
 - **An item's date** is the [Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) plugin's scheduled date, ⏳. Other Tasks fields, such as 📅, stay as they are, except that a repeating item's 📅 and 🛫 move with its ⏳ when it comes back. Only the ⏳ date makes an item overdue, not 📅.
 - **`✔` with a time** marks when you ticked an item. Tasks still sees it as done.
 - **Only the lines you edit change.** The rest of the note stays as you wrote it. The one exception is a repeating item coming back, which changes its own line and unticks the checklist in its notes.
