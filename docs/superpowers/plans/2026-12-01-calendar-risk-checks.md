@@ -142,8 +142,8 @@ desktop Obsidian, and the replies the design's error rules depend on.
 
 ### Task 3: Phones
 
-Risk 1 on an iPhone and the Android emulator, the date selector's inputs, and risk 2's alert, alarm `UID`
-and floating time on the phone.
+Risk 1 on an iPhone and the Android emulator, the date selector's time list and week start (also
+on an iPad), and risk 2's alert, alarm `UID` and floating time on the phone.
 
 **Files:**
 - Modify: `src/spike/checks.ts`, `src/spike/settings.ts`
@@ -155,10 +155,13 @@ and floating time on the phone.
   per device, so all three run on the Mac; and a "Try the date selector" command.
 
 - [ ] **Step 1:** Add the "Try the date selector" command, run from a list rather than from
-  Settings, which is already a modal on a phone. It opens a `Modal`, as the repeat popover does on a
-  phone (`src/view/card-repeat.ts`), holding an `<input type="date">` and an `<input type="time">`.
-  On each `change` it rebuilds both inputs from the values so far, as the reminder field plan's
-  date selector redraws itself after each write, and lists every `change` with its input and value.
+  Settings, which is already a modal on a phone. On a phone it opens a `Modal`, as the repeat
+  popover does (`src/view/card-repeat.ts`); elsewhere a popover under the list's title, as the
+  design's tablet popover. Either holds a `DropdownComponent` with the times every 15 minutes from
+  00:00 to 23:45. On each `change` it refills the dropdown with the same times and its new value,
+  as the date selector redraws itself after each write, and lists every `change` with its value. It
+  also shows `navigator.language`, its `Intl.Locale`'s region, and the week's first day from
+  `getWeekInfo()` or, failing that, `weekInfo`, or that neither exists.
   Add the three commands: "Make alert events" makes a calendar and two events 15 minutes ahead, as check
   4 writes them; "Read alert events" `GET`s both; "Move the dismissed alert" updates the second
   with `If-Match`, its start 10 minutes from now, its alarm's `ACKNOWLEDGED` and any snooze
@@ -170,12 +173,13 @@ and floating time on the phone.
   into its `.obsidian/plugins/princelists/` from the Mac. Enter the test server's sign-in on each
   and run "Run calendar checks".
   Expected: Task 2's rows on each device, check 13's hex the same as the desktop's.
-- [ ] **Step 3 (maintainer):** On each phone, run "Try the date selector", then tap each input.
-  Expected: a tap on the date opens the platform's date picker and a chosen day arrives as
-  `YYYY-MM-DD`; a tap on the time opens its time picker and a chosen time arrives as `HH:mm`; one
-  pick fires one `change`; the modal and the picker stay open while the inputs are rebuilt;
-  clearing either, where the picker offers that, arrives as an empty value. Record what each
-  platform does otherwise, and how many `change` events one pick fires.
+- [ ] **Step 3 (maintainer):** On each phone and on an iPad, installed as on the iPhone, run "Try
+  the date selector", then tap the dropdown and pick a time.
+  Expected: the platform's own list or wheel shows; one pick fires one `change`, not one for each
+  step the wheel turns; the modal or popover and the list stay open while the dropdown is refilled;
+  no on-screen keyboard shows. Record what each platform does otherwise, how many `change` events
+  one pick fires, and the language, region and first day shown. Run it on the Mac too, and on
+  Windows and Linux where they are at hand, and record the language, region and first day there.
 - [ ] **Step 4 (maintainer):** Set the iPhone's time zone by hand to one an hour behind the Mac's,
   so the events' wall-clock time is still ahead there. Run "Make alert events" on the Mac, check
   that both events show in the iPhone's Calendar app, then close Obsidian on the iPhone and wait.
