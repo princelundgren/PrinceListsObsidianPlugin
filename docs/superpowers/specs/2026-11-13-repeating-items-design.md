@@ -108,8 +108,9 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
   title.
 - **The order on a line with everything (call):**
   `- [x] Physio ⭐ 🔚 5x ✔ 2026-11-14 18:05 🔁 every day ⏳ 2026-11-14 ^id`. The title, the star,
-  the end, any `✔` marks, the Tasks fields, a block ID. The star is read only at the end of the
-  title, and `✔` marks only as the run just before the Tasks fields, so the end goes between them.
+  the end, any `✔` marks, a `⏰` reminder, the Tasks fields, a block ID. The star is read only at
+  the end of the title, and `✔` marks only as the run just before the Tasks fields, so the end goes
+  between them. The `⏰` sits right of the marks (calendar reminders' design).
   The line parser takes the end as its own part, so editing the title keeps it.
 - **An end the plugin can't read** (`🔚 soon`) makes the line one it can't repeat.
 
@@ -171,6 +172,8 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
   comes back today, not days overdue, and a weekly one on its latest weekday. `when done`, and a
   `🔁` line with no date, have no rhythm: they come back on their next date however late, the line
   with no date gaining a `⏳`. Skipped dates don't use up the count.
+- **Its `⏰` goes to the `⏳` it comes back with, keeping its time;** on a line with no `⏳`, it
+  moves by as many days as the anchor does, as the other dates do **(call)**.
 - **When it's written (owner, 2026-11-14):** "when a list is opened, or when the day changes while
   one is open", by PrinceLists on the device that shows it. It is the one exception to step one's
   "Background writes" anti-goal.
@@ -216,36 +219,35 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
 
 ## Setting a repeat (call)
 
-- **"Repeat…" in the row's right-click menu,** in the date entries' group after Remove date, so the
+- **"Repeat…" in the row's right-click menu,** in the date entries' group after Remove date and Remove time, so the
   row's menu still does what the card does (the design, "Item actions", owner, 2026-10-29). From
   the row it opens the card with the popover open.
 - **In the card, its repeat button,** which every card shows ("Showing a repeat"), so the card's ⋯
   menu has no Repeat… **(owner, 2026-11-17)**.
-- **A popover:** its end at the card's buttons' end, it floats over the pane above them, or
-  below them where only below has room, and opening it never scrolls the list **(owner,
-  2026-12-01)**; it follows the buttons while open (filtering by tag's design, "The card"). Opening
-  it from a row's Repeat… first scrolls the buttons into view. The card's date is the platform's own
-  `<input type="date">` picker (step two's design, "When"), which can't hold more controls.
+- **A popover:** its end at the card's buttons' end, it floats over the pane above them, or below
+  them where only below has room, and opening it never scrolls the list **(owner, 2026-12-01)**; it
+  follows the buttons while open (filtering by tag's design, "The card"). Opening it from a row's
+  Repeat… first scrolls the buttons into view. The card's date and time have a popover of their
+  own, the date selector (calendar reminders' design, "Setting it"), and a repeat has its own form.
 - **On mobile, Obsidian's `Modal` instead (owner, 2026-11-18),** titled "Repeat", with the same
   form and buttons, as the selection's Set date… opens one (selecting several rows, "The
   actions"). On a phone the popover hung below the buttons under the keyboard, and the scroll that
   would reach the rest closed it. The modal opens with no field focused, so the keyboard comes up
-  only for a field the user taps, and it closes on Save, Remove repeat, its close button, a tap
+  only for a field the user taps, and it closes on Save, Clear, its close button, a tap
   outside it or Back, which drop the draft as Escape does. Mobile is `Platform.isMobile`, a tablet
-  included, as for the floating "+", and each label stands above its fields there. Desktop keeps
-  the popover.
+  included, as for the floating "+". Desktop keeps the popover.
 - **The popover:** how often (Day, Week, Month, Year); every how many; from its date or from when
   it's ticked; for months, the same day or the last day; an end (Never, On a date, After so many
-  times); the next three dates, updated as it changes; and Remove repeat.
-- **How the popover looks (owner, 2026-11-18):** a "Repeat" title, the form in a label column and a
-  fields column with each row on one line, then under a line the next dates, after a muted "Next"
-  and joined by " · ", and the buttons: Remove repeat at the start, Save at the end. The owner chose
-  this tidy grid over a sentence ("Every [1] [day], counted from …"), which wraps unpredictably on a
-  phone, and over presets with the form behind "Custom…", which would change this design and add
-  code. It is 25em wide, which fits its widest row, Ends with its date, and never wider than the
-  card **(owner, 2026-11-18)**. On a phone or tablet, or where the card leaves it too narrow for
-  that row, each label stands above its fields **(call)**. A rule it can't write shows the same
-  title and footer.
+  times); the next three dates, updated as it changes; and Clear, which removes the repeat.
+- **How the popover looks (owner, 2026-12-02):** as the date selector does: as wide, 16em and never
+  wider than the card, spaced as it is, and with no title. Each label stands above its fields, in
+  the small size of the date selector's "Time", and an end date takes a line of its own under Ends.
+  Then the next dates, after a muted "Next" and joined by " · ", and the buttons one under the
+  other at full width, Clear then Save. Clear and the dropdowns turn a shade under
+  the pointer, as the date selector's Clear does, also on macOS. The owner chose this tidy form
+  over a sentence ("Every [1] [day], counted from …"), which wraps unpredictably on a phone, and
+  over presets with the form behind "Custom…", which would change this design and add code
+  **(owner, 2026-11-18)**. A rule it can't write shows the same footer.
 - **Nothing is written until Save:** #320 asks to check the next dates "before it's saved". The
   popover holds a draft; Save makes one write and one Undo step, and Escape or a click outside
   drops the draft. A click in the list outside it does nothing else, and the card stays open
@@ -255,14 +257,14 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
   they set, or on the line as it reads now when the view's own edit, such as the item coming back,
   changed that line. An outside change to the item's own line takes the card's item as it does
   for the card's fields: the popover closes at once with the notice, and the card with it while
-  focus is in the popover. Save and Remove repeat then write nothing.
+  focus is in the popover. Save and Clear then write nothing.
 - **Save never writes a line it then couldn't repeat.** A title `🔚` that is no end stays in the
   title as written, so a line that keeps one, or has a date that doesn't exist, isn't saved. The
   notice says so: "This item's 🔚 end can't be read, so the repeat isn't saved." or "This item has a
   date that doesn't exist, so the repeat isn't saved." That refusal, like a failed write, reopens
   the popover with the draft.
 - **A line whose rule or end the popover can't write** (`every weekday`, written with Tasks) shows
-  that rule read-only, with only Remove repeat, so a richer rule is never overwritten without the
+  that rule read-only, with only Clear, so a richer rule is never overwritten without the
   user removing it first.
 - **A done item given a repeat (call)** comes back as any ticked repeating item does: at the next
   redraw if its next date has passed, which clears the Save's Undo step with the rest of the

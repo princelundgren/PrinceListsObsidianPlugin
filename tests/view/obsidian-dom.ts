@@ -10,7 +10,7 @@ interface ElInfo {
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, info: ElInfo = {}, parent?: HTMLElement): HTMLElementTagNameMap[K] {
 	const el = document.createElement(tag);
-	const classes = typeof info.cls === 'string' ? info.cls.split(' ') : (info.cls ?? []);
+	const classes = [info.cls ?? []].flat().flatMap((cls) => cls.split(' '));
 	el.classList.add(...classes.filter(Boolean));
 	if (info.text !== undefined) el.textContent = info.text;
 	if (info.type !== undefined) el.setAttribute('type', info.type);
@@ -37,17 +37,20 @@ Object.assign(element, {
 	removeClass(this: Element, ...classes: string[]) {
 		this.classList.remove(...classes);
 	},
+	empty(this: HTMLElement) {
+		this.replaceChildren();
+	},
+	hide(this: HTMLElement) {
+		this.style.display = 'none';
+	},
 	toggle(this: HTMLElement, show: boolean) {
 		this.style.display = show ? '' : 'none';
 	},
 	show(this: HTMLElement) {
 		this.style.display = '';
 	},
-	hide(this: HTMLElement) {
-		this.style.display = 'none';
-	},
-	empty(this: Element) {
-		this.replaceChildren();
+	isShown(this: HTMLElement) {
+		return this.isConnected && this.closest('[style*="display: none"]') === null;
 	},
 	toggleClass(this: Element, cls: string, on: boolean) {
 		this.classList.toggle(cls, on);
@@ -75,7 +78,7 @@ Object.assign(Node.prototype, {
 });
 Object.defineProperty(Node.prototype, 'doc', { configurable: true, get(this: Node) { return this.ownerDocument; } });
 Object.defineProperty(Node.prototype, 'win', { configurable: true, get(this: Node) { return this.ownerDocument?.defaultView; } });
-Object.defineProperty(UIEvent.prototype, 'targetNode', { configurable: true, get(this: UIEvent) { return this.target instanceof Node ? this.target : null; } });
+Object.defineProperty(Event.prototype, 'targetNode', { configurable: true, get(this: Event) { return this.target instanceof Node ? this.target : null; } });
 Object.assign(globalThis, {
 	createDiv: (info?: ElInfo) => make('div', info),
 	createEl: (tag: keyof HTMLElementTagNameMap, info?: ElInfo) => make(tag, info),

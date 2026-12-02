@@ -48,9 +48,10 @@ and data safety, and owner's advocate. Their findings are folded in.
 - **Step one is done** when one real list has lived only in Obsidian for two weeks.
 - **Dates use the Tasks plugin's format,** so other tools can still read your lists. Ticking writes
   `✔` with the date and time. Tasks sees the item as done, but not when.
-- **No Obsidian plugin can do these:** reminders while Obsidian is closed, home-screen widgets, or
-  quick entry from anywhere on the system. Obsidian's own iPhone widgets and Quick Capture may
-  cover part of the last two, and get tried during the two weeks.
+- **No Obsidian plugin can do these:** home-screen widgets, or quick entry from anywhere on the
+  system. Obsidian's own iPhone widgets and Quick Capture may cover part of both, and get tried
+  during the two weeks. Reminders while Obsidian is closed are to come through a calendar instead
+  ([calendar reminders](2026-12-01-calendar-reminders-design.md), being built).
 - **Everything from "Technical approach" down is for the builder.** The owner doesn't need to
   review it.
 
@@ -164,8 +165,9 @@ These are wanted later, roughly in this order. The file format already leaves ro
 - **Reminders.** The only notification the API offers is the in-app `Notice`, and plugin code runs
   only while Obsidian is open. Nothing can fire an alert at a set time while Obsidian is closed,
   least of all on the phone.
-  - Reminders are out of scope.
-  - Hooking into a calendar is a possible later direction (v2). Nobody has investigated it yet.
+  - A calendar is to raise them instead: PrinceLists will keep the items with a date in a
+    calendar of its own ([calendar reminders](2026-12-01-calendar-reminders-design.md),
+    being built, **owner, 2026-12-01**).
 - **Home-screen widgets and system-wide quick entry.** The API has nothing for either.
   - **Obsidian's app now has some of this itself,** as app features, not plugin APIs. They're on
     the iPhone (obsidian.md/changelog):
@@ -217,6 +219,10 @@ These are wanted later, roughly in this order. The file format already leaves ro
   unless one is agreed on in an issue first, and any network use is disclosed in the README, as
   Obsidian's developer policies require. Rendered notes show a picture linked from the web, because
   Obsidian's renderer loads it, as in any note, and the README says so **(owner, 2026-10-21)**.
+  Once built, calendar reminders will talk to the CalDAV server the user enters and the hosts it
+  names for that account, only while the calendar is turned on **(owner, 2026-12-01)**, which a
+  comment on #321 records before it is built
+  ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Privacy and security").
 
 ## Words used here
 
@@ -634,7 +640,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   card shows the tail's tags in the row under its notes, just before its buttons, each with an ×
   that takes it off ([filtering by tag](2026-11-07-tag-filter-design.md), "The card").
 - **An item's When (step two):** the calendar icon in the card's buttons under its notes, or the
-  day in its place, sets it, and the picker's own Clear or Reset removes it.
+  day in its place, opens the date selector, which sets it and its time, and the selector's Clear
+  removes it ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Setting it").
 - **The list title (call):** editing it renames the file when you press Enter or leave the field,
   not on every keystroke. Switching to another window or app doesn't leave the field. The rename
   uses `fileManager.renameFile`, which updates links according to the user's link settings. Escape
@@ -711,16 +718,12 @@ back only what was typed and leaves the empty line, which can be deleted like an
     click on a row or heading with Cmd or Shift held starts selecting instead: the card closes, and
     its item stays selected with the clicked row ([selecting several
     rows](2026-11-07-select-several-design.md), "Starting to select").
-  - **While the card's tag field, repeat popover or date picker is open, a click in the list outside
-    it only closes it (owner, 2026-11-18),** as for the menus below: the card stays open, and a
-    click with Cmd or Shift held starts no selection. Focus goes back to the button that opened it,
-    and stays where it was for the date picker. A press while a menu shows over the field or popover
-    closes only the menu. The tag field is desktop's: on a phone or tablet the tag button opens a
-    sheet instead ([filtering by tag](2026-11-07-tag-filter-design.md), "The card"). The date picker
-    is Chromium's own on desktop, which closes before the page hears the press and closes on Escape
-    with no event, so after the click or key that shows it the view reads its documented `:open`
-    state while it shows **(call)**. Chromium supports `:open` from version 133; an older Obsidian
-    installer keeps the old behavior, where that click also acts.
+  - **While the card's tag field, repeat popover or date selector is open, a click in the list
+    outside it only closes it (owner, 2026-11-18),** as for the menus below: the card stays open,
+    and a click with Cmd or Shift held starts no selection. Focus goes back to the button that
+    opened it. A press while a menu shows over the field or popover closes only the menu. The tag
+    field is desktop's: on a phone or tablet the tag button opens a sheet instead ([filtering by
+    tag](2026-11-07-tag-filter-design.md), "The card").
   - **While one of the view's menus is open, a click in the list only closes it (owner,
     2026-11-17),** as a click outside an open card only closes the card: it opens, ticks, selects
     and drags nothing, and an open card stays open. That covers the right-click menus, the card's ⋯,
@@ -838,15 +841,14 @@ back only what was typed and leaves the empty line, which can be deleted like an
 - **A row's right-click menu also does what the item's card does (owner, 2026-10-29),** so an item
   needn't be opened for it: Tick or Untick, Tag…, which opens the card with its tag field (its tag
   sheet on a phone or tablet) **(owner, #448)**, Add star or Remove star, then Set date to today,
-  Set date to tomorrow, Set date…, and Remove date when it has one, then Repeat…, which opens the
-  card with its repeat popover ([repeating items](2026-11-13-repeating-items-design.md), "Setting a
-  repeat"). Each entry says what the item holds when the menu opens, and does just that: Tick on an
-  item ticked meanwhile does nothing. This replaces keeping the star on the card alone **(owner,
-  2026-10-27)**.
-  - **Set date… opens the card with the platform's date picker** **(call)**. The picker needs a
-    recent user action, and with Native menus on a menu's click may not count as one; then the
-    card opens without it, and its date button opens the picker. Either way the card's buttons
-    are scrolled into view first, since long notes can push them off-screen **(owner, 2026-11-17)**.
+  Set date to tomorrow, Set date…, Remove date when it has one, and Remove time while its line has
+  a `⏰` PrinceLists reads, then Repeat…, which opens the card with its repeat popover
+  ([repeating items](2026-11-13-repeating-items-design.md), "Setting a repeat"). Each entry says
+  what the item holds when the menu opens, and does just that: Tick on an item ticked meanwhile does
+  nothing. This replaces keeping the star on the card alone **(owner, 2026-10-27)**.
+  - **Set date… opens the card with its date selector** (calendar reminders' design, "Setting
+    it"), as Repeat… opens its repeat popover. On desktop the card's buttons are scrolled into view
+    with it, since long notes can push them off-screen **(owner, 2026-11-17)**.
   - **The card's ⋯ menu, and a right-click on the open card, hold only Edit in Markdown and Delete
     item (owner, 2026-11-17).** The card shows the box and buttons for its tags, date, repeat and
     star (step two's design, "When and the Schedule view"). On desktop "+" or Cmd+Enter adds an

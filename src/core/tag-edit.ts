@@ -23,13 +23,18 @@ export function addTag(line: string, tag: string): string {
  * whitespace after it instead. Tags in the title stay.
  */
 export function removeTag(line: string, tag: string): string {
+	return removeTailFields(line, (field) => field.startsWith('#') && sameTag(field.slice(1), tag));
+}
+
+/** `line` without the tail's fields for which `isRemoved` is true, each as `removeTag` removes a tag. */
+export function removeTailFields(line: string, isRemoved: (field: string) => boolean): string {
 	const parts = parseItemLine(line);
 	if (!parts) return line;
 	const { fields, end } = splitTail(parts.tail);
 	let kept = '';
 	let copied = 0;
 	for (const { from, to } of tailFields(fields)) {
-		if (fields.charAt(from) !== '#' || !sameTag(fields.slice(from + 1, to), tag)) continue;
+		if (!isRemoved(fields.slice(from, to))) continue;
 		const runStart = findRunStart(fields, from, isWhitespace);
 		const spaceEnd = to + fields.slice(to).search(/\S|$/);
 		const isGlued = spaceEnd === to && to < fields.length;

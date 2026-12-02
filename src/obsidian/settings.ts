@@ -1,8 +1,9 @@
-import { type App, PluginSettingTab, type Plugin, type SettingDefinitionItem } from 'obsidian';
+import { type App, getLanguage, PluginSettingTab, type Plugin, type SettingDefinitionItem } from 'obsidian';
 import { type ArchiveDelayHours, DEFAULT_ARCHIVE_DELAY_HOURS } from '../core/archive';
 import type { ButtonPlatforms } from '../core/button-platforms';
 import { DEFAULT_OVERDUE_COLOR, DEFAULT_TODAY_COLOR, DEFAULT_UPCOMING_COLOR } from '../core/day-color';
 import { DEFAULT_OVERDUE_LABEL, type OverdueLabel } from '../core/overdue';
+import { DEFAULT_REMINDER_TIME, formatTime, REMINDER_TIMES } from '../core/reminder';
 import { DEFAULT_GROUP_BY_LIST } from '../core/schedule';
 import { DEFAULT_STAR_COLOR } from '../core/star';
 import { DEFAULT_TAG_STRIP_MODE, type TagStripMode } from '../core/tag-strip-mode';
@@ -26,6 +27,8 @@ export interface PrinceListsSettings {
 	upcomingColor: ThemeColor;
 	/** The theme color of an item's star. */
 	starColor: ThemeColor;
+	/** The time Add time starts at, and the time shown for a reminder with only a date, as `HH:mm`. */
+	defaultReminderTime: string;
 	/** Whether a list's header shows the "Open schedule" button. */
 	showScheduleButton: boolean;
 	/** Where a list shows the round "+" at its bottom right. */
@@ -44,6 +47,7 @@ export const DEFAULT_SETTINGS: PrinceListsSettings = {
 	todayColor: DEFAULT_TODAY_COLOR,
 	upcomingColor: DEFAULT_UPCOMING_COLOR,
 	starColor: DEFAULT_STAR_COLOR,
+	defaultReminderTime: DEFAULT_REMINDER_TIME,
 	showScheduleButton: false,
 	floatingAddButton: 'both',
 	tagStrip: DEFAULT_TAG_STRIP_MODE,
@@ -152,6 +156,17 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 						render: (setting) => {
 							setting.addButton((button) => button.setButtonText('Add to sidebar').onClick(() => void openSchedule(this.app.workspace)));
 						},
+					},
+				],
+			},
+			{
+				type: 'group',
+				heading: 'Reminders',
+				items: [
+					{
+						name: 'Default reminder time',
+						desc: 'The time Add time starts at, and the time shown for a reminder with only a date.',
+						control: { type: 'dropdown', key: 'defaultReminderTime', defaultValue: DEFAULT_SETTINGS.defaultReminderTime, options: Object.fromEntries(REMINDER_TIMES.map((time) => [time, formatTime(time, getLanguage())])) },
 					},
 				],
 			},

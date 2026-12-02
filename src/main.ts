@@ -5,6 +5,7 @@ import { buttonPlatformsOf } from './core/button-platforms';
 import { DEFAULT_OVERDUE_COLOR, DEFAULT_TODAY_COLOR, DEFAULT_UPCOMING_COLOR } from './core/day-color';
 import { overdueLabelOf } from './core/overdue';
 import { serialQueue } from './core/queue';
+import { reminderTimeOf } from './core/reminder';
 import { groupByListOf } from './core/schedule';
 import { DEFAULT_STAR_COLOR } from './core/star';
 import { tagStripModeOf } from './core/tag-strip-mode';
@@ -25,10 +26,13 @@ import { PrinceListView } from './view/list-view';
 import { ScheduleView } from './view/schedule-view';
 import { followTagStripMode } from './view/tag-strip';
 
+// The settings that change how a row's day, star or reminder reads, so every view redraws when one does.
+const LOOK_KEYS = ['overdueLabel', 'overdueColor', 'todayColor', 'upcomingColor', 'starColor', 'defaultReminderTime'] as const satisfies readonly (keyof PrinceListsSettings)[];
+
 export default class PrinceListsPlugin extends Plugin {
 	settings: PrinceListsSettings = { ...DEFAULT_SETTINGS };
 	private readonly archiveDelay = new ArchiveDelay(() => archiveDelayMs(this.settings.archiveDelayHours));
-	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor }));
+	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor, defaultReminderTime: this.settings.defaultReminderTime }));
 	private newListRequests = 0;
 	private readonly enqueueNewList = serialQueue((error) => {
 		console.error('PrinceLists: could not create the list', error);
@@ -170,14 +174,15 @@ export default class PrinceListsPlugin extends Plugin {
 
 	override async onExternalSettingsChange() {
 		const before = this.archiveDelay.ms;
-		const { floatingAddButton, tagStrip, groupScheduleByList, overdueLabel, overdueColor, todayColor, upcomingColor, starColor } = this.settings;
+		const { floatingAddButton, tagStrip, groupScheduleByList } = this.settings;
+		const look = LOOK_KEYS.map((key) => this.settings[key]);
 		await this.loadSettings();
 		if (this.archiveDelay.ms !== before) this.archiveDelay.changed();
 		if (this.settings.floatingAddButton !== floatingAddButton) this.syncAddButtons();
 		else this.syncListButtons();
 		if (this.settings.tagStrip !== tagStrip) this.followTagStripModeInViews();
 		if (this.settings.groupScheduleByList !== groupScheduleByList) this.renderSchedules();
-		if (this.settings.overdueLabel !== overdueLabel || this.settings.overdueColor !== overdueColor || this.settings.todayColor !== todayColor || this.settings.upcomingColor !== upcomingColor || this.settings.starColor !== starColor) this.overdueLook.changed();
+		if (LOOK_KEYS.some((key, at) => this.settings[key] !== look[at])) this.overdueLook.changed();
 	}
 
 	/** Called by the settings tab after it saves `key`. */
@@ -186,7 +191,7 @@ export default class PrinceListsPlugin extends Plugin {
 		if (key === 'showScheduleButton') this.syncListButtons();
 		if (key === 'floatingAddButton') this.syncAddButtons();
 		if (key === 'tagStrip') this.followTagStripModeInViews();
-		if (key === 'overdueLabel' || key === 'overdueColor' || key === 'todayColor' || key === 'upcomingColor' || key === 'starColor') this.overdueLook.changed();
+		if (LOOK_KEYS.some((each) => each === key)) this.overdueLook.changed();
 	}
 
 	private listViews(): PrinceListView[] {
@@ -233,6 +238,7 @@ export default class PrinceListsPlugin extends Plugin {
 			todayColor: themeColorOf(stored?.todayColor, DEFAULT_TODAY_COLOR),
 			upcomingColor: themeColorOf(stored?.upcomingColor, DEFAULT_UPCOMING_COLOR),
 			starColor: themeColorOf(stored?.starColor, DEFAULT_STAR_COLOR),
+			defaultReminderTime: reminderTimeOf(stored?.defaultReminderTime),
 			groupScheduleByList: groupByListOf(stored?.groupScheduleByList),
 		};
 	}

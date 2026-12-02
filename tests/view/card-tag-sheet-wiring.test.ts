@@ -14,7 +14,8 @@ vi.mock('../../src/view/card-tag-sheet', () => ({
 vi.mock('../../src/view/card-repeat', () => ({ buildRepeatButton: () => {}, closeRepeatPopover: () => {}, isInRepeatPopover: () => false, showRepeatButton: () => {} }));
 vi.mock('../../src/view/card-tags', () => ({ buildCardTags: () => {}, buildTagButton: () => {}, closeTagField: () => calls.push('close field'), showCardTags: () => {} }));
 vi.mock('../../src/view/card-tools', () => ({ CARD_TOOLS_CLASS: 'tools' }));
-vi.mock('../../src/view/card-when', () => ({ buildWhenPicker: () => {}, showWhen: () => {} }));
+vi.mock('../../src/view/card-when', () => ({ buildWhenButton: () => {}, showWhen: () => {} }));
+vi.mock('../../src/view/date-selector', () => ({ closeDateSelector: () => {}, isInDateSelector: () => false, refreshDateSelector: () => {} }));
 vi.mock('../../src/view/add-button', () => ({ syncNewItemButton: () => {} }));
 vi.mock('../../src/view/dom', () => ({ addHiddenLabel: () => {}, fitHeight: () => {}, HIDDEN_LABEL_CLASS: 'hidden-label' }));
 vi.mock('../../src/view/fields', () => ({ FIELD_CLASS: 'field', keepOneLine: () => {} }));

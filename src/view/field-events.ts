@@ -3,20 +3,20 @@ import { addItem, addItemBelowCard, hasNoItems } from './add-button';
 import { CARD_TITLE_CLASS, cardTitleBlur, cardTitleInput, closeCard, dismissCard } from './card';
 import { escapeRepeatPopover, closeRepeatPopover, isInRepeatPopover, repeatInput, saveRepeat } from './card-repeat';
 import { closeTagField, escapeTagField } from './card-tags';
-import { whenChange, whenKeyDown, WHEN_INPUT_CLASS } from './card-when';
+import { dateSelectorChange, dateSelectorFocusOut, escapeDateSelector, isDateSelectorTime, isInDateSelector, writeDateSelectorTime } from './date-selector';
 import { beginListTitle, commitListTitle, keepOneLine, TITLE_CLASS } from './fields';
 import { filterKeyDown } from './filter';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
 import { HEADING_FIELD_CLASS, headingFieldBlur, headingFieldKey } from './heading-field';
 import type { PrinceListView } from './list-view';
+import { monthGridKeyDown } from './month-grid';
 import { eventInDrawnListBlock } from './notes-blocks';
 import { pathUnder } from './own-rows';
 import { closeTextEditor } from './text-editor';
 
 export function onChange(view: PrinceListView, evt: Event): void {
 	repeatInput(view, evt);
-	const input = view.card?.el.querySelector<HTMLInputElement>(`.${WHEN_INPUT_CLASS}`);
-	if (input && evt.target === input) whenChange(view, input);
+	dateSelectorChange(view, evt);
 }
 
 // A card field undoes from its own history. Elsewhere the page has one undo history, so Cmd+Z in one
@@ -52,7 +52,8 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 	// A key that confirms an input method's composition isn't the user's Enter or Escape. One in a list
 	// block in the notes, such as Escape in its title field, is the block's.
 	if (evt.isComposing || !target?.instanceOf(HTMLElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
-	if (target.instanceOf(HTMLInputElement) && target.hasClass(WHEN_INPUT_CLASS)) whenKeyDown(target);
+	const grid = view.datePopover?.controls.grid;
+	if (grid?.el.contains(target) && monthGridKeyDown(grid, evt)) return;
 	if (evt.key === 'Escape') {
 		if (target === view.filterField?.inputEl) {
 			filterKeyDown(view, evt);
@@ -62,6 +63,9 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 		} else if (isInRepeatPopover(view, target)) {
 			evt.preventDefault();
 			escapeRepeatPopover(view);
+		} else if (isInDateSelector(view, target)) {
+			evt.preventDefault();
+			escapeDateSelector(view);
 		} else if (view.card?.el.contains(target)) {
 			evt.preventDefault();
 			closeCard(view);
@@ -83,6 +87,9 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 		if (target.instanceOf(HTMLInputElement) && isInRepeatPopover(view, target)) {
 			evt.preventDefault();
 			saveRepeat(view);
+		} else if (isDateSelectorTime(view, target)) {
+			evt.preventDefault();
+			writeDateSelectorTime(view);
 		} else if (target.hasClass(CARD_TITLE_CLASS)) {
 			evt.preventDefault();
 			if (evt.shiftKey) addItemBelowCard(view);
@@ -134,6 +141,7 @@ export function onFocusOut(view: PrinceListView, evt: FocusEvent): void {
 	if (target === view.tagField?.input && !view.tagField.el.contains(focusing) && target.doc.hasFocus()) closeTagField(view);
 	// The same for the repeat popover, which holds several controls.
 	if (isInRepeatPopover(view, target) && !isInRepeatPopover(view, focusing) && target.doc.hasFocus()) closeRepeatPopover(view);
+	dateSelectorFocusOut(view, target, focusing);
 	// A card whose item an outside change took closes once focus leaves it.
 	if (card && inCard && card.lostAt !== null && !card.el.contains(focusing)) dismissCard(view);
 }

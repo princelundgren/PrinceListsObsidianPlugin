@@ -23,7 +23,8 @@ const { openRepeatPopover } = await import('../../src/view/card-repeat');
 function openCard() {
 	const focus = vi.fn();
 	const el: Record<string, unknown> = { focus, setAttr: () => {} };
-	Object.assign(el, { closest: () => el, querySelector: () => el, createDiv: () => el, createEl: () => el });
+	const createDiv = vi.fn((_options?: { attr?: Record<string, unknown> }) => el);
+	Object.assign(el, { closest: () => el, querySelector: () => el, createDiv, createEl: () => el });
 	const view = {
 		card: { el, editor: null },
 		selected: 0,
@@ -31,11 +32,17 @@ function openCard() {
 		outsideChanges: 0,
 		repeatPopover: null,
 	} as unknown as PrinceListView;
-	return { view, focus };
+	return { view, focus, createDiv };
 }
 
 // Focus would scroll the list to the popover before it's placed, while it still hangs in the card.
 describe('opening the repeat popover', () => {
+	test('names the repeat popover "Repeat", as a dialog', () => {
+		const { view, createDiv } = openCard();
+		openRepeatPopover(view);
+		expect(createDiv.mock.calls[0]?.[0]?.attr).toMatchObject({ role: 'dialog', 'aria-label': 'Repeat' });
+	});
+
 	test('focuses the repeat form without scrolling the list', () => {
 		const { view, focus } = openCard();
 		openRepeatPopover(view);

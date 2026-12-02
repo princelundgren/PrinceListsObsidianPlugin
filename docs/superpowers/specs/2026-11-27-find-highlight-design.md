@@ -75,8 +75,9 @@ variables and no `:has()`.
   lines match as the editor holds them **(call)**, so a word only in a hidden part, such as a link's
   target while the editor isn't focused, finds the item but shows no color. Not the card's title,
   which is a text field: a highlight colors only the page's text, not the text inside a field.
-- **Not the When (call).** It matches as the file writes it, `2026-11-28`, while the row shows
-  "Tomorrow", so there's no shown text to color.
+- **Not the When or the `⏰` (call).** Each matches as the file writes it, `2026-11-28` or
+  `2026-11-28 18:00`, while the row shows "Tomorrow" or a bell and a time, so there's no shown text
+  to color.
 - **Only while Find holds text.** Emptying the field or closing it takes every color away.
 
 ## How it's drawn

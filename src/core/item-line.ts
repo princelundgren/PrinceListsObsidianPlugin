@@ -36,6 +36,10 @@ const ID = '[a-zA-Z0-9\\-_]+';
 const TRAILING_FIELDS = [
 	`(?:🔺|⏫|🔼|🔽|⏬)${VS16}$`,
 	`(?:🛫|➕|⏳|⌛|📅|📆|🗓|✅|❌)${VS16} *\\d{4}-\\d{2}-\\d{2}$`,
+	// PrinceLists' own, which Tasks doesn't read: it peels `⏰` so a Tasks field before it still reads.
+	// `FIELD_END` doesn't end a field at a glued `⏰`, so in `⏳ 2026-12-04⏰ 2026-12-04 09:00` the
+	// reminder reads and the When doesn't.
+	`⏰${VS16} *\\d{4}-\\d{2}-\\d{2}(?: \\d{2}:\\d{2})?$`,
 	// Tasks' pattern has ` *` before a class that takes spaces too, so the two would split a run every way.
 	`🔁${VS16}[a-zA-Z0-9, !]+$`,
 	`🏁${VS16} *[a-zA-Z]+$`,

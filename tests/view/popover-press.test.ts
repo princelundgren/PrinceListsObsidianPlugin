@@ -6,7 +6,7 @@ import type { PrinceListView } from '../../src/view/list-view';
 const { escapeTagField } = vi.hoisted(() => ({ escapeTagField: vi.fn() }));
 vi.mock('../../src/view/card-repeat', () => ({ escapeRepeatPopover: () => {}, isInRepeatPopover: () => false }));
 vi.mock('../../src/view/card-tags', () => ({ escapeTagField }));
-vi.mock('../../src/view/card-when', () => ({ forgetPicker: () => {}, pickerShowed: () => false, WHEN_INPUT_CLASS: 'princelists-when-input' }));
+vi.mock('../../src/view/date-selector', () => ({ isInDateSelector: () => false, pressOutsideDateSelector: () => {} }));
 
 const { registerPopoverPress } = await import('../../src/view/popover-press');
 

@@ -72,12 +72,15 @@ async function tickMoveAndAdd(session) {
 	await sleep(300);
 	// Set while the card is short enough to show its buttons, under the notes, and before the notes
 	// have focus: they keep it through a press on the buttons, so the arrows would move their caret.
+	// The When opens the date selector with focus on today in its month grid; Escape then closes it.
 	await glideTo('.princelists-card .princelists-when-button');
 	await mouse.click();
 	await sleep(300);
 	for (let i = 0; i < 2; i++) await pressKey(session, 'ArrowRight');
 	await pressEnter(session);
 	await sleep(800);
+	await pressEscape(session);
+	await sleep(300);
 	await glideTo('.princelists-card .princelists-card-star');
 	await mouse.click();
 	await sleep(700);
