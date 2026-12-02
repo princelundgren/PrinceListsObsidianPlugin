@@ -1,5 +1,6 @@
 import { Notice, type TFile } from 'obsidian';
 import { planHeadingDelete, planItemDelete, type PlannedDelete } from '../core/list-actions';
+import { planTextDelete } from '../core/text-actions';
 import { contentStartLine } from '../obsidian/marker';
 import { closeCard, isNewEmptyItem } from './card';
 import type { PrinceListView } from './list-view';
@@ -14,6 +15,11 @@ export function deleteItemAt(view: PrinceListView, titleLine: number): void {
 
 export function deleteHeadingAt(view: PrinceListView, headingLine: number): void {
 	deleteWithUndo(view, headingLine, planHeadingDelete, 'Heading deleted.');
+}
+
+/** Delete text: the text and its empty lines go, with an Undo (text design, "Adding and deleting"). */
+export function deleteTextAt(view: PrinceListView, start: number): void {
+	deleteWithUndo(view, start, planTextDelete, 'Text deleted.');
 }
 
 function deleteWithUndo(

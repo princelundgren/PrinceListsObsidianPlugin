@@ -1,10 +1,11 @@
 import { Menu } from 'obsidian';
 import type { TrackedLine } from '../core/editing';
-import { itemAt, type Section } from '../core/parse';
+import type { PlacesBelow } from '../core/group-menu';
+import { itemAt, textBlockAt, type Section } from '../core/parse';
 import { isListText } from '../obsidian/marker';
 import { addItem } from './add-button';
 import { CARD_CLASS } from './card';
-import { deleteItemAt } from './delete';
+import { deleteItemAt, deleteTextAt } from './delete';
 import { NOTE_CLASS } from './fields';
 import { addHeading } from './heading-field';
 import { itemQuickMenu } from './item-quick-menu';
@@ -13,39 +14,61 @@ import { atLine, onMenuHide, trackWhileShown } from './menu-anchor';
 import { showViewMenu } from './menu-press';
 import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
 import { ownElements } from './own-rows';
-import { HEADING_CLASS, ITEM_CLASS, lineOf } from './render-list';
+import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
 import { addSelectEntry, editItemInMarkdown, headingMenu, listMenu } from './section-menus';
 import { SELECTED_CLASS } from './select';
-import { addGroupEntries, duplicateItems } from './selection-menu';
+import { addGroupEntries, duplicateItems, duplicateText } from './selection-menu';
+import { openNewText, TEXT_ICON } from './text-editor';
 
 const MENU_TARGET_CLASS = 'princelists-menu-target';
 
-// A row's New item below, New heading below and Duplicate, after its own entries (spec, "Item
-// actions").
-function addInsertEntries(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
+// What a row's insert entries do: where each new row goes after the row on a line, and its Duplicate.
+interface RowInserts {
+	places: (line: number) => PlacesBelow;
+	duplicate: (view: PrinceListView, line: number) => void;
+}
+
+const AFTER_ITEM: RowInserts = {
+	places: (line) => ({ item: { after: line }, text: { afterItem: line }, heading: { afterItem: line } }),
+	duplicate: (view, line) => duplicateItems(view, [line]),
+};
+
+const AFTER_TEXT: RowInserts = {
+	places: (line) => ({ item: { afterText: line }, text: { afterText: line }, heading: { afterText: line } }),
+	duplicate: duplicateText,
+};
+
+// A row's New item below, New text below, New heading below and Duplicate, after its own entries
+// (spec, "Item actions"; text design, "Adding and deleting").
+function addInsertEntries(view: PrinceListView, anchor: TrackedLine, menu: Menu, inserts: RowInserts): void {
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New item below')
 			.setIcon('list-plus')
-			.onClick(atLine(anchor, (line) => addItem(view, { after: line }))),
+			.onClick(atLine(anchor, (line) => addItem(view, inserts.places(line).item))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('New text below')
+			.setIcon(TEXT_ICON)
+			.onClick(atLine(anchor, (line) => openNewText(view, inserts.places(line).text))),
 	);
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New heading below')
 			.setIcon('heading')
-			.onClick(atLine(anchor, (line) => addHeading(view, { afterItem: line }))),
+			.onClick(atLine(anchor, (line) => addHeading(view, inserts.places(line).heading))),
 	);
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Duplicate')
 			.setIcon('copy')
-			.onClick(atLine(anchor, (line) => duplicateItems(view, [line]))),
+			.onClick(atLine(anchor, (line) => inserts.duplicate(view, line))),
 	);
 	menu.addSeparator();
 }
 
-// Edit in Markdown and Delete item: the whole of the open card's menus, and the end of a row's.
-function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
+function addEditInMarkdownEntry(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Edit in Markdown')
@@ -53,6 +76,11 @@ function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 			.onClick(atLine(anchor, (line) => editItemInMarkdown(view, line))),
 	);
 	menu.addSeparator();
+}
+
+// Edit in Markdown and Delete item: the whole of the open card's menus, and the end of a row's.
+function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
+	addEditInMarkdownEntry(view, anchor, menu);
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Delete item')
@@ -61,8 +89,8 @@ function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 	);
 }
 
-// A right-click on desktop: a row's or a heading's menu, else the list's. A field and the notes have
-// a menu of their own, and the list note gets none of the list's.
+// A right-click on desktop: a row's, a heading's or a text's menu, else the list's. A field and the
+// notes have a menu of their own, and the list note gets none of the list's.
 export function showContextMenu(view: PrinceListView, evt: MouseEvent, target: HTMLElement): void {
 	if (target.closest(`textarea, input:not([type="checkbox"]), .${NOTES_CODEMIRROR_CLASS}, .${NOTE_CLASS}`)) return;
 	const rowMenu = menuAt(view, target);
@@ -73,20 +101,20 @@ export function showContextMenu(view: PrinceListView, evt: MouseEvent, target: H
 	showViewMenu(view, menu, () => menu.showAtMouseEvent(evt));
 }
 
-// Marks the right-clicked row or heading while its own menu shows, more lightly than a selected row:
-// Select in the menu selects it, and a selected row's menu is the selection's, so it isn't marked.
+// Marks the right-clicked row, heading or text while its own menu shows, more lightly than a selected
+// row: Select in the menu selects it, and a selected row's menu is the selection's, so it isn't marked.
 function markWhileShown(target: HTMLElement, menu: Menu): void {
-	const rowEl = target.closest<HTMLElement>(`.${ITEM_CLASS}, .${HEADING_CLASS}`);
+	const rowEl = target.closest<HTMLElement>(`.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}`);
 	if (!rowEl || rowEl.hasClass(CARD_CLASS) || rowEl.hasClass(SELECTED_CLASS)) return;
 	rowEl.addClass(MENU_TARGET_CLASS);
 	onMenuHide(menu, () => rowEl.removeClass(MENU_TARGET_CLASS));
 }
 
-// Obsidian makes a contextmenu on mobile after a still hold, and holding a row or a heading opens no
-// menu (spec, "Touch on mobile"). The view's listener cancels it in the capture phase. WebKit
+// Obsidian makes a contextmenu on mobile after a still hold, and holding a row, a heading or a text
+// opens no menu (spec, "Touch on mobile"). The view's listener cancels it in the capture phase. WebKit
 // still sends a click when the finger lifts, which the view swallows.
 export function cancelHoldMenu(view: PrinceListView, evt: MouseEvent, target: HTMLElement): void {
-	if (target.closest(`textarea, .${NOTES_CODEMIRROR_CLASS}`) || !target.closest(`.${ITEM_CLASS}, .${HEADING_CLASS}`)) return;
+	if (target.closest(`textarea, .${NOTES_CODEMIRROR_CLASS}`) || !target.closest(`.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}`)) return;
 	evt.preventDefault();
 	evt.stopPropagation();
 	view.swallowNextClick = true;
@@ -113,6 +141,8 @@ export function showCardMenu(view: PrinceListView, button: HTMLElement): void {
 }
 
 function menuAt(view: PrinceListView, target: HTMLElement): Menu | null {
+	const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
+	if (textEl) return textMenu(view, textEl);
 	const row = target.closest<HTMLElement>(`.${ITEM_CLASS}`);
 	const heading = row ? null : target.closest(`.${HEADING_CLASS}`);
 	const line = row ? lineOf(row) : heading ? lineOf(heading) : null;
@@ -133,12 +163,29 @@ function menuAt(view: PrinceListView, target: HTMLElement): Menu | null {
 		if (!row.classList.contains(CARD_CLASS)) {
 			addSelectEntry(view, anchor, menu);
 			itemQuickMenu(view, item, row, anchor, menu);
-			addInsertEntries(view, anchor, menu);
+			addInsertEntries(view, anchor, menu, AFTER_ITEM);
 		}
 		itemMenu(view, anchor, menu);
 	} else if (section) {
 		headingMenu(view, model, section, menu);
 	}
+	return menu;
+}
+
+// A text's own menu: an item's entries that fit a text, with Delete text.
+function textMenu(view: PrinceListView, textEl: HTMLElement): Menu | null {
+	const line = lineOf(textEl);
+	if (line === null || !textBlockAt(view.parse().model, line)) return null;
+	const menu = new Menu();
+	const anchor = trackWhileShown(view, line, menu);
+	addInsertEntries(view, anchor, menu, AFTER_TEXT);
+	addEditInMarkdownEntry(view, anchor, menu);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Delete text')
+			.setIcon('trash-2')
+			.onClick(atLine(anchor, (start) => deleteTextAt(view, start))),
+	);
 	return menu;
 }
 
