@@ -218,8 +218,8 @@ every tagged part of a list is done, such as what is left to buy.
     beside them, the two go on lines of their own above the buttons, from the line's start, the field
     after the tags. This replaces the buttons moving to the line under the field. Where they fit,
     they stay packed against the buttons at the row's end **(owner, 2026-12-02)**.
-  - **Its width:** set, not the row's free room **(owner, 2026-12-02)**, at 12em, room for a usual
-    tag after the icon **(call)**, and no wider than the card.
+  - **Its width:** set, not the row's free room, at 8.5em **(owner, 2026-12-02)**: room for a short
+    tag after the icon, and no wider than the card.
   - **The field (owner, 2026-12-02):** the tag icon at its start, inside its border, then the
     placeholder "Tags". The rest is **(call)**: it is the buttons' height, so its line keeps its
     height; the tag button hides while the field shows, so it carries no `aria-expanded`; a press on

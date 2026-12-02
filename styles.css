@@ -1736,7 +1736,7 @@ input.princelists-tag-input {
    line keeps its height. */
 .princelists-card-tag-field {
 	flex: none;
-	width: 12em;
+	width: 8.5em;
 	max-width: 100%;
 }
 
