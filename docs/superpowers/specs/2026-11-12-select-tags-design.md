@@ -1,7 +1,7 @@
 ---
 status: live
 governs: [src/**, styles.css]
-verified: 2026-11-18
+verified: 2026-12-02
 tracking: ["#361", "#443", "#450"]
 ---
 
@@ -19,15 +19,15 @@ builder may revisit it. #361 asked for Add tag… and Remove tag as two menu ent
 one popover instead, after seeing both as mockups. It builds on
 [selecting several rows](2026-11-07-select-several-design.md) (the bar, the selection's menu, the
 Undo message) and [filtering by tag](2026-11-07-tag-filter-design.md) (what a tag is, the card's
-tag popover, `addTag` and `removeTag`). Their rules hold unless this design says otherwise.
+tag field, `addTag` and `removeTag`). Their rules hold unless this design says otherwise.
 
 ## At a glance
 
 - **Tag… in the selection bar's More menu (owner, 2026-11-17).** This replaces a Tag button in the
   bar beside Star and Date **(owner)** ("The bar's Tag button").
-- **Tag… opens a tag popover,** as the open card's tag button does. This replaces one press of the
-  bar's own Tag button opening it, with no menu first **(owner)**.
-  It shows the tags the selected items and headings carry, each with a × that takes it off them all,
+- **Tag… opens a tag popover,** with a field like the one the open card's tag button opens. This
+  replaces one press of the bar's own Tag button opening it, with no menu first **(owner)**. It
+  shows the tags the selected items and headings carry, each with a × that takes it off them all,
   and a field that suggests the list's tags and `New tag: #<tag>`.
 - **A pick gives the tag to every selected item that lacks it (owner),** and heading **(owner,
   2026-11-16)**, in one write with an Undo message **(owner)**. The popover closes and the selection
@@ -49,13 +49,14 @@ tag popover, `addTag` and `removeTag`). Their rules hold unless this design says
 
 ## The popover
 
-- **The plugin's own element, as the card's is (call),** for the same reasons
-  ([filtering by tag](2026-11-07-tag-filter-design.md), "The tag button opens a small popover"):
+- **The plugin's own element, as the card's repeat popover is (call),** for the reasons in
+  [filtering by tag](2026-11-07-tag-filter-design.md) ("The card's repeat popover is the plugin's
+  own element" and "The selection's, a heading's and the list's tag popovers stay popovers"):
   the card's border, radius and shadow variables, at `--layer-popover`. It sits above the bar's
   More button, right-aligned with it, and stays inside the view. The bar is on the view's container,
-  outside the content element that the card's popover listens on, so this one needs focus, Escape
-  and outside-press handling of its own. A heading's and the list's popovers share it
-  ([tag from menus](2026-11-16-tag-from-menus-design.md)).
+  outside the content element that the card's tag field and repeat popover listen on, so this one
+  needs focus, Escape and outside-press handling of its own. A heading's and the list's popovers
+  share it ([tag from menus](2026-11-16-tag-from-menus-design.md)).
 - **First, the selection's tags (owner):** a chip per tag in the selected items' tails and at the
   end of the selected headings' text, as a heading's Tag… shows them **(call)**, each with a ×. A
   tag only some carry shows how many, as `#pantry 2 of 5` **(owner)**; one all carry shows as

@@ -163,8 +163,8 @@ every tagged part of a list is done, such as what is left to buy.
 - **A row's tags are gray (owner, 2026-11-17),** normal text on a gray pill, as the strip's are, so
   a list with many tags reads calmly. A tag typed in a row's title, in a list or the Schedule, or in
   a heading is gray too **(owner, 2026-11-17)**: the view sets Obsidian's documented `--tag-*`
-  variables there, so the renderer draws it that way. The open card's chips and the tag popover keep
-  Obsidian's tag colors.
+  variables there, so the renderer draws it that way. The open card's chips and the other tag
+  popovers' keep Obsidian's tag colors.
 - **The row's chips are the tags in its tail,** read with the rule above **(call)**. A tag in the
   title already shows inside the title, which Obsidian's renderer draws, so it gets no second chip.
   A tap on it does what a tap on a link in a row does (step one, "Layout"), which is Obsidian's,
@@ -207,41 +207,108 @@ every tagged part of a list is done, such as what is left to buy.
   title stays in the title field, where it's edited as text **(call)**. Today the card hides the
   tail while you edit (step one, "Editing"), so a tag typed there can't be seen again in the view;
   showing them fixes that.
-- **The tag button opens a small popover (owner, #340),** over the list, so opening it moves
-  nothing. Where it floats is under "Opening it never scrolls the list" below; this replaces a
-  popover under the button in the card's head. It holds one field with Obsidian's
-  `AbstractInputSuggest` (`@since` 1.4.10, older than `minAppVersion`). It suggests this
-  list's tags **(call)**, the same set the strip shows with no tag lit, less the item's own and
-  those it inherits, and `New tag: #<tag>` for anything else. Other lists' tags aren't offered: the
-  metadata cache would hold them, but with their notes' tags, which this design doesn't count. A
-  leading `#` is optional, and text that isn't a tag (a space, only numbers) isn't offered
-  **(call)**.
-  - **The popover is the plugin's own element in the card's buttons row (call),** with its end edge
-    at the end of their row, and no wider than the card **(owner, 2026-11-17)**. It uses the card's
-    border, radius and shadow variables, at `--layer-popover` (30 in Obsidian 1.15). Obsidian adds
-    its suggestions to the page's body at z-index 60, above it (checked in 1.15). The HTML `popover`
-    attribute would draw it in the browser's top layer, above those suggestions. Of what Obsidian
-    documents, a `Menu` can't hold a field, a `Modal` can't sit at a button, `HoverPopover` is a
-    hover preview, shown after a wait, and `PopoverSuggest` is the base of the suggestion list
-    itself.
+- **The tag button opens a field in its own place (owner, 2026-12-02),** as the tag button in the
+  Things to-do app does: the tag icon slides to the start of a text field that widens from the
+  button. The field covers nothing. This replaces the small popover over the buttons from #340.
+  Opening it from a row's Tag… first scrolls the buttons into view **(owner, 2026-11-17)**.
+  - **Where it opens (owner, 2026-12-02):** on the buttons' line, filling the free room before the
+    star, so the star, repeat, day and ⋯ keep their place. The hidden tag button's room is part of
+    that room.
+  - **Where that room is under 10em (call),** the field takes a line of its own just above the
+    buttons' line, at the row's full width, and the buttons' line keeps the star, repeat, day and ⋯
+    at its end. Chips that shared the buttons' line go on a line of their own above the field. That
+    happens in a narrow pane or split. The field moves between the two as the pane resizes while
+    it's open **(call)**.
+  - **The field (owner, 2026-12-02):** the tag icon at its start, inside its border, then the
+    placeholder "Tags". The rest is **(call)**: it is the buttons' height, so its line keeps its
+    height; the tag button hides while the field shows, so it carries no `aria-expanded`; a press on
+    the icon or the field's padding keeps focus in the text, as the selection's popover keeps it.
+  - **The slide (call):** on the buttons' line the field widens from the button in 150 ms, and at
+    once where the system asks for reduced motion (`prefers-reduced-motion`); on a line of its own
+    it shows at full width at once. Focus moves to the text as the field reaches its width, so
+    Obsidian's suggestions open against the whole field, and focusing scrolls it into view as any
+    field's focus does. Closing has no slide: the field goes and the tag button is back at once.
+  - **Its suggestions are Obsidian's `AbstractInputSuggest` (owner, 2026-12-02)** (`@since`
+    1.4.10, older than `minAppVersion`), at the width and with the highlight Obsidian gives them.
+    A list as wide as the field would be the plugin's own, with its own keys, scrolling and roles,
+    since the plugin doesn't style Obsidian's elements. Each suggestion, `New tag: #<tag>`
+    included, shows the tag icon before its text, in an element of the plugin's own inside the one
+    Obsidian renders it into **(call)**. It suggests this list's tags **(call)**, the same set the
+    strip shows with no tag lit, less the item's own and those it inherits, and `New tag: #<tag>`
+    for anything else. Other lists' tags aren't offered: the metadata cache would hold them, but
+    with their notes' tags, which this design doesn't count. A leading `#` is optional, and text
+    that isn't a tag (a space, only numbers) isn't offered **(call)**. Obsidian adds its
+    suggestions to the page's body at z-index 60, above the card (checked in 1.15).
+  - **It closes on a pick, on Escape, or on a press outside it (owner, #340).** A press in the list
+    outside it only closes it: the card stays open, and the press does nothing else **(owner,
+    2026-11-18)**. That holds for the card's own chips and buttons too, so a press on a chip's × or
+    on the star while the field is open only closes the field **(call)**. A press outside is focus
+    leaving the field for another part of the window; switching to another app leaves it open, as it
+    leaves the list's title field **(call)**. When the card closes, the field goes with it.
+  - **While Obsidian's suggestions show, the first Escape closes only them (owner, #340),** as in
+    Obsidian's own fields: their keys are Obsidian's while they show, and an Escape it takes never
+    reaches the plugin (checked in 1.15). The next Escape closes the field.
+  - **After a pick, Escape or a press in the list outside the field, focus goes back to the tag
+    button (call),** so another tag is one more press. A second Escape closes the card. When focus
+    left for another part of the window, it stays there.
+  - **A screen reader (call):** the field's label is "Add tag", not only its placeholder, given as
+    the plugin's other fields' labels are, so it shows no tooltip. Obsidian's suggestions carry no
+    roles (checked in 1.15), and the plugin doesn't add any to Obsidian's elements, so a screen
+    reader isn't told what's suggested; Enter adds the highlighted one, the first unless the arrows
+    move it.
+- **On a phone or tablet the tag button opens a sheet, not the field (owner, 2026-12-02),** an
+  Obsidian `Modal`, as the repeat form is on mobile (below) and the selection's Set date is on
+  phones. Mobile is `Platform.isMobile`, a tablet included, as for the repeat modal. Obsidian draws
+  a modal full screen on a phone, and on a tablet as it draws its other modals there. This replaces
+  the field there only; desktop keeps it. In the maintainer's check on an iPhone, the keyboard took
+  the bottom half, the field sat half-width above the buttons, and Obsidian's suggestions had no
+  room.
+  - **What it shows (owner, 2026-12-02):** the item's tags, each with its ×, then a Tags field, the
+    shared tag field's icon and placeholder, then the list's other tags as a list to tap, filtered
+    as you type, with `New tag: #<tag>` for anything typed that isn't there. The tags are the
+    field's set: this list's, less the item's own and those it inherits. It shows no Obsidian
+    suggestion dropdown.
+  - **It stays open after a pick (owner, 2026-12-02),** so several tags go on in a row. It closes as
+    Obsidian's modals close: its ×, Back, and a swipe down on a phone. Each add or remove is its own
+    write and its own Undo, and the sheet draws again from the line after each.
+  - **No field takes focus as it opens (call),** as the repeat modal's: the keyboard would cover
+    the list of tags at once. A tap in the field raises it.
+  - **Enter in the field adds the first match, or the typed tag as new, and clears the field
+    (call).** Text that isn't a tag adds nothing.
+  - **Every tag, ×, and the field is at least 44 px high (call),** as other touch targets are.
+  - **An outside change that takes the item closes it with the notice (call),** as for the repeat
+    modal.
+  - **The card stays open behind it (call).** A row's Tag… opens the card, then the sheet. When
+    the sheet closes with focus nowhere, focus goes back to the card's tag button.
+  - **A screen reader (call):** the sheet's title is "Tags"; its field is labeled "Add tag", as the
+    desktop field is; each × is "Remove tag", as on the card's tags; and each tag to tap is a
+    button named by its text.
+- **The card's repeat popover is the plugin's own element in its buttons row (call),** with its end
+  edge at the end of their row, and no wider than the card **(owner, 2026-11-17)**. It uses the card's
+  border, radius and shadow variables, at `--layer-popover` (30 in Obsidian 1.15). Of what Obsidian
+  documents, a `Menu` can't hold a field, a `Modal` can't sit at a button, `HoverPopover` is a hover
+  preview, shown after a wait, and `PopoverSuggest` is the base of a suggestion list. On mobile the
+  repeat form is a `Modal` instead (repeating items' design, "On mobile, Obsidian's `Modal` instead"),
+  so the rules below are desktop's.
   - **Opening it never scrolls the list (owner, 2026-12-01).** It floats over the pane, as
     Obsidian's menus float over the window: above the buttons where it fits, else below them, kept
-    inside the pane and clear of desktop's status bar, mobile's navigation bar and, on desktop, the
-    floating "+". Where neither side has room it covers part of the card **(owner, 2026-12-01)**,
-    at the pane's edge on the roomier side **(call)**. Where it's taller than the pane, it's cut to
-    the pane's height and scrolls inside, so none of it is out of reach, where a long desktop menu
-    cuts off its last entries **(call)**. Opening it from a row's Tag… first scrolls the buttons
-    into view **(owner, 2026-11-17)**; that scroll brings its anchor into view, and the popover adds
-    none. Focus goes into it without scrolling, since until it's placed it still hangs in the card.
+    inside the pane and clear of the status bar and the floating "+". Where neither side has room
+    it covers part of the card **(owner, 2026-12-01)**, at the pane's edge on the roomier side
+    **(call)**. Where it's taller than the pane, it's cut to the pane's height and scrolls inside,
+    so none of it is out of reach, where a long desktop menu cuts off its last entries **(call)**.
+    Opening it from a row's Repeat… first scrolls the buttons into view **(owner, 2026-11-17)**;
+    that scroll brings its anchor into view, and the popover adds none. Focus goes into it without
+    scrolling, since until it's placed it still hangs in the card.
   - **It floats over the list's pane, not the whole window (owner, 2026-12-01),** because Obsidian
     gives each pane, `.workspace-leaf`, `contain: strict` (checked in 1.15.1). That clips everything
     inside it to the pane and makes the pane the containing block of a fixed element, so nothing in
     the view can draw past its pane. Only an element moved out of the view could, which would lose
     the view's delegated listeners and its checks of what's in the card, or the browser's top layer,
-    which would cover Obsidian's suggestions (below). The pane takes in the view's header, so the
-    popover can cover it. The popover is `position: fixed`, so the list's scroller, which isn't in
-    its containing block chain, doesn't clip it, and `card-float.ts` places it from the buttons'
-    `getBoundingClientRect()`, taking its containing block's origin from where it is.
+    which would draw over Obsidian's menus, such as a right-click menu opened while it shows. The
+    pane takes in the view's header, so the popover can cover it. The popover is `position: fixed`,
+    so the list's scroller, which isn't in its containing block chain, doesn't clip it, and
+    `card-float.ts` places it from the buttons' `getBoundingClientRect()`, taking its containing
+    block's origin from where it is.
   - **While it's open it follows its buttons (call).** As the list scrolls, by wheel or trackpad, or
     redraws, it moves with them and keeps the side it opened on, as it did inside the card, so a
     nudge of the wheel doesn't lose a half-filled repeat form. Where they leave the pane it stops at
@@ -250,32 +317,16 @@ every tagged part of a list is done, such as what is left to buy.
     it's placed afresh by the rule it opened by, so it may move to the other side where only that
     side has room now **(call)**: a form that grew over its own buttons would hide them. A
     `ResizeObserver` watches it, ended when it closes or the view unloads. The selection's popover
-    follows its anchor too, but chooses its side again on each scroll. A touch in the list outside
-    it, which starts any touch scroll, still closes it (below).
-  - **On a phone it stays inside the card (call),** over the notes from the buttons, or below them
-    where above would pass the top of the list, and is scrolled into view. That place keeps it
-    clear of the keyboard, and the floating one hasn't been checked against a phone's keyboard.
-  - **It closes on a pick, on Escape, or on a tap outside it (owner, #340),** and a second press of
-    the tag button closes it too **(call)**. A tap in the list outside it only closes it: the card
-    stays open, and the tap does nothing else **(owner, 2026-11-18)**; a touch that starts a scroll
-    closes it too **(call)**. Otherwise a tap outside is focus leaving its field for another part of
-    the window; switching to another app leaves it open, as it leaves the list's title field
-    **(call)**.
-  - **While Obsidian's suggestions show, the first Escape closes only them (owner, #340),** as in
-    Obsidian's own fields: their keys are Obsidian's while they show, and an Escape it takes never
-    reaches the plugin (checked in 1.15). The next Escape closes the popover.
-  - **After a pick, Escape, a second press of the tag button or a tap in the list outside the
-    popover, focus goes back to the tag button (call),** so another tag is one more press. A second
-    Escape closes the card.
-  - **A screen reader (call):** the tag button says whether the popover is open
-    (`aria-expanded`), and the field's label is "Add tag", not only its placeholder, given as the
-    plugin's other fields' labels are, so it shows no tooltip. Opening it moves focus to the
-    field. Obsidian's suggestions carry no roles (checked in 1.15), and the
-    plugin doesn't add any to Obsidian's elements, so a screen reader isn't told what's suggested;
-    Enter adds the highlighted one, the first unless the arrows move it.
-- **The popover has a second home, over the selection bar's More button,** where it adds a tag to
-  every selected item or heading or takes one off them all
-  ([tagging a selection](2026-11-12-select-tags-design.md)).
+    follows its anchor too, but chooses its side again on each scroll.
+- **The selection's, a heading's and the list's tag popovers stay popovers (owner, 2026-12-02):**
+  Tag… in the selection bar's More menu, a heading's Tag…, and the list's Tag list… and its title's
+  tag button open the field in a popover, where it adds a tag to every selected item or heading or
+  takes one off them all ([tagging a selection](2026-11-12-select-tags-design.md)), or to the
+  heading or the list ([tag from menus](2026-11-16-tag-from-menus-design.md)). None of them opens
+  from a card's buttons. It's the plugin's own element at `--layer-popover`, under Obsidian's
+  suggestions; the HTML `popover` attribute would draw it in the browser's top layer, above them.
+  Its field has the card's tag icon and "Tags" placeholder **(owner, 2026-12-02)**, and its
+  suggestions the card's icons **(call)**, so every tag field looks alike.
 - **Typing a tag at the end of the title keeps working (owner):** the file reads it as the tail, as
   it does today, and it then shows in the card with the others.
 - **Adding or removing a tag changes only the item's line (call),** like setting a When:
@@ -287,8 +338,8 @@ every tagged part of a list is done, such as what is left to buy.
     line with no title, such as `- [ ] #errand` or `- [ ]  ⭐ #errand`, the space after `]` stays,
     so the line is still an item, as step two's star rule keeps it (step two, "Star (owner)").
   - Cmd+Z undoes it, as it does the plugin's other edits (step one, the "Undo" rule under "Saving,
-    outside changes, sync conflicts, undo"), from the tag button once the popover closes. In the
-    popover's field, Cmd+Z and Cmd+Shift+Z step through the list's history while it's empty and
+    outside changes, sync conflicts, undo"), from the tag button once the field closes. In the
+    field, Cmd+Z and Cmd+Shift+Z step through the list's history while it's empty and
     undo the typing once it has text, as in other fields **(call)**.
 
 ## The Schedule
@@ -333,13 +384,19 @@ Each in the pull request that makes it untrue:
 5. **Tap targets:** strip tags and the clear button meet 24 by 24 CSS pixels on a phone.
 6. **A pick by click or tap:** if a press on one of Obsidian's suggestions takes focus from the
    field before the pick lands, closing on focus loss would drop the pick. Checked on macOS and on
-   Android before that rule is kept; if it fails, the owner decides how the popover closes.
-7. **The popover near the list's end and on a phone:** opened on the last row on desktop, it floats
-   inside the pane, and above a phone's keyboard it's scrolled into view, with the suggestions under
-   it. Checked on macOS and on Android.
+   Android before that rule is kept; if it fails, the owner decides how the field closes.
+7. **The repeat popover near the list's end:** opened on the last row, it floats inside the pane.
+   Checked on macOS.
 8. **The title field's width and height:** an empty, a short and a wrapping title, typing that
    wraps or unwraps it, a done item, and a narrow pane, with the field's height still fitting its
    text.
+9. **The tag field in its button's place:** with no chips and with chips that leave it less than
+   10em, in a narrow pane, the field opens where the button was, or on its own line where under
+   10em is left, and the star, repeat, day and ⋯ keep their place on their line; Obsidian's
+   suggestions open against the field. Checked on macOS.
+10. **The tag sheet on a phone and a tablet:** it opens with the keyboard down, full screen on a
+    phone, a tap in the field raises the keyboard without hiding the tags to tap, a tapped tag goes
+    on and leaves the sheet open, and its × closes it, as does a swipe down on a phone.
 
 ## Order (call)
 
@@ -349,5 +406,7 @@ Each in the pull request that makes it untrue:
 3. The strip, filtering and the clear button in a list, with the setting.
 4. The card's tag button, chips and type-ahead.
 5. The Schedule's strip.
-6. The card's tag popover (#340).
+6. The card's tag popover (#340), replaced by 8.
 7. The card's tags after the title (#340).
+8. The card's tag field in its button's place.
+9. The card's tag sheet on a phone or tablet.

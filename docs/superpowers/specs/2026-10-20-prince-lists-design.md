@@ -718,11 +718,12 @@ back only what was typed and leaves the empty line, which can be deleted like an
     click on a row or heading with Cmd or Shift held starts selecting instead: the card closes, and
     its item stays selected with the clicked row ([selecting several
     rows](2026-11-07-select-several-design.md), "Starting to select").
-  - **While the card's tag popover, repeat popover or date selector is open, a click in the list
+  - **While the card's tag field, repeat popover or date selector is open, a click in the list
     outside it only closes it (owner, 2026-11-18),** as for the menus below: the card stays open,
-    and a click with Cmd or Shift held starts no selection. Focus goes back to the popover's button.
-    A press while a menu shows over the popover closes only the menu. On a phone, a touch that
-    starts a scroll closes the tag popover too **(call)**.
+    and a click with Cmd or Shift held starts no selection. Focus goes back to the button that
+    opened it. A press while a menu shows over the field or popover closes only the menu. The tag
+    field is desktop's: on a phone or tablet the tag button opens a sheet instead ([filtering by
+    tag](2026-11-07-tag-filter-design.md), "The card").
   - **While one of the view's menus is open, a click in the list only closes it (owner,
     2026-11-17),** as a click outside an open card only closes the card: it opens, ticks, selects
     and drags nothing, and an open card stays open. That covers the right-click menus, the card's ⋯,
@@ -753,7 +754,7 @@ back only what was typed and leaves the empty line, which can be deleted like an
   ([selecting several rows](2026-11-07-select-several-design.md), "The bar").
   - **On mobile it hides while editing (owner, 2026-11-17):** while a card is open, and while a
     text field in the list view has focus, such as an item's title or notes, a heading's rename
-    field, the list's title or note, the filter field or a tag popover's field, so it isn't in the
+    field, the list's title or note, the filter field or a tag field, so it isn't in the
     way of typing. It comes back once the card closes and no field has focus. Focus moving from one
     field to another keeps it hidden, and so does an item or heading being added until its card or
     field opens, while the file is written, so ending selecting or leaving a field just before an
@@ -838,10 +839,10 @@ back only what was typed and leaves the empty line, which can be deleted like an
   row outside the selection would otherwise look added to it. A selected row and the open card
   aren't marked.
 - **A row's right-click menu also does what the item's card does (owner, 2026-10-29),** so an item
-  needn't be opened for it: Tick or Untick, Tag…, which opens the card with its tag popover
-  **(owner, #448)**, Add star or Remove star, then Set date to today, Set date to tomorrow, Set
-  date…, Remove date when it has one, and Remove time while its line has a `⏰` PrinceLists reads,
-  then Repeat…, which opens the card with its repeat popover
+  needn't be opened for it: Tick or Untick, Tag…, which opens the card with its tag field (its tag
+  sheet on a phone or tablet) **(owner, #448)**, Add star or Remove star, then Set date to today,
+  Set date to tomorrow, Set date…, Remove date when it has one, and Remove time while its line has
+  a `⏰` PrinceLists reads, then Repeat…, which opens the card with its repeat popover
   ([repeating items](2026-11-13-repeating-items-design.md), "Setting a repeat"). Each entry says
   what the item holds when the menu opens, and does just that: Tick on an item ticked meanwhile does
   nothing. This replaces keeping the star on the card alone **(owner, 2026-10-27)**.
