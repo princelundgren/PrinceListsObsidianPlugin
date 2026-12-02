@@ -1,38 +1,41 @@
-// What Obsidian adds to the DOM and these modules use; jsdom has none of it.
-interface ElementOptions {
+// Obsidian adds DOM helpers to every element and to the window; jsdom has none of them. These stand in
+// for the ones the drawing code calls, with Obsidian's documented behavior (obsidian.d.ts).
+
+interface ElInfo {
 	cls?: string | string[];
 	text?: string;
+	attr?: Record<string, string | number | boolean | null>;
 	type?: string;
-	attr?: Record<string, string | number>;
 }
-function createEl(this: HTMLElement, tag: string, options: ElementOptions = {}): HTMLElement {
-	const el = this.ownerDocument.createElement(tag);
-	if (options.cls) el.classList.add(...[options.cls].flat().flatMap((cls) => cls.split(' ')));
-	if (options.text) el.textContent = options.text;
-	if (options.type) el.setAttribute('type', options.type);
-	for (const [name, value] of Object.entries(options.attr ?? {})) el.setAttribute(name, String(value));
-	this.appendChild(el);
+
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, info: ElInfo = {}, parent?: HTMLElement): HTMLElementTagNameMap[K] {
+	const el = document.createElement(tag);
+	const classes = [info.cls ?? []].flat().flatMap((cls) => cls.split(' '));
+	el.classList.add(...classes.filter(Boolean));
+	if (info.text !== undefined) el.textContent = info.text;
+	if (info.type !== undefined) el.setAttribute('type', info.type);
+	for (const [name, value] of Object.entries(info.attr ?? {})) el.setAttr(name, value);
+	parent?.appendChild(el);
 	return el;
 }
-Object.assign(HTMLElement.prototype, {
-	createEl,
-	createDiv(this: HTMLElement, options?: ElementOptions) {
-		return createEl.call(this, 'div', options);
+
+const element = Element.prototype as unknown as Record<string, unknown>;
+Object.assign(element, {
+	getAttr(this: Element, name: string) {
+		return this.getAttribute(name);
 	},
-	createSpan(this: HTMLElement, options?: ElementOptions) {
-		return createEl.call(this, 'span', options);
+	setAttr(this: Element, name: string, value: string | number | boolean | null) {
+		if (value === null) this.removeAttribute(name);
+		else this.setAttribute(name, String(value));
 	},
-	setAttr(this: HTMLElement, name: string, value: string) {
-		this.setAttribute(name, value);
+	hasClass(this: Element, cls: string) {
+		return this.classList.contains(cls);
 	},
-	setText(this: HTMLElement, text: string) {
-		this.textContent = text;
+	addClass(this: Element, ...classes: string[]) {
+		this.classList.add(...classes);
 	},
-	addClass(this: HTMLElement, cls: string) {
-		this.classList.add(cls);
-	},
-	toggleClass(this: HTMLElement, cls: string, value: boolean) {
-		this.classList.toggle(cls, value);
+	removeClass(this: Element, ...classes: string[]) {
+		this.classList.remove(...classes);
 	},
 	empty(this: HTMLElement) {
 		this.replaceChildren();
@@ -46,12 +49,34 @@ Object.assign(HTMLElement.prototype, {
 	isShown(this: HTMLElement) {
 		return this.isConnected && this.closest('[style*="display: none"]') === null;
 	},
+	toggleClass(this: Element, cls: string, on: boolean) {
+		this.classList.toggle(cls, on);
+	},
+	setText(this: Element, text: string) {
+		this.textContent = text;
+	},
+	setCssProps(this: HTMLElement, props: Record<string, string>) {
+		for (const [name, value] of Object.entries(props)) this.style.setProperty(name, value);
+	},
+	createEl(this: HTMLElement, tag: keyof HTMLElementTagNameMap, info?: ElInfo) {
+		return make(tag, info, this);
+	},
+	createDiv(this: HTMLElement, info?: ElInfo) {
+		return make('div', info, this);
+	},
+	createSpan(this: HTMLElement, info?: ElInfo) {
+		return make('span', info, this);
+	},
 });
-Object.defineProperty(Node.prototype, 'doc', { configurable: true, get(this: Node) { return this.ownerDocument; } });
-Object.defineProperty(Node.prototype, 'win', { configurable: true, get(this: Node) { return this.ownerDocument?.defaultView; } });
 Object.assign(Node.prototype, {
-	instanceOf(this: Node, type: new () => unknown) {
+	instanceOf(this: Node, type: abstract new () => Node) {
 		return this instanceof type;
 	},
 });
-Object.defineProperty(Event.prototype, 'targetNode', { configurable: true, get(this: Event) { return this.target; } });
+Object.defineProperty(Node.prototype, 'doc', { configurable: true, get(this: Node) { return this.ownerDocument; } });
+Object.defineProperty(Node.prototype, 'win', { configurable: true, get(this: Node) { return this.ownerDocument?.defaultView; } });
+Object.defineProperty(Event.prototype, 'targetNode', { configurable: true, get(this: Event) { return this.target instanceof Node ? this.target : null; } });
+Object.assign(globalThis, {
+	createDiv: (info?: ElInfo) => make('div', info),
+	createEl: (tag: keyof HTMLElementTagNameMap, info?: ElInfo) => make(tag, info),
+});

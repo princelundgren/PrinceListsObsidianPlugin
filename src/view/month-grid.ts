@@ -17,6 +17,8 @@ export interface MonthGrid {
 	focusDay: string;
 	/** Whether it shows the shown year's months in place of the days. */
 	picking: boolean;
+	/** Built once, since `language` never changes and building an `Intl.DateTimeFormat` is slow. */
+	formats: { day: Intl.DateTimeFormat; month: Intl.DateTimeFormat; year: Intl.DateTimeFormat };
 }
 
 const ROWS = 6;
@@ -72,7 +74,12 @@ export function buildMonthGrid(parent: HTMLElement, options: MonthGridOptions): 
 		});
 	}
 
-	const grid: MonthGrid = { el, options: { ...options }, shown: monthOf(focusDay), focusDay, picking: false };
+	const formats = {
+		day: new Intl.DateTimeFormat(language, { dateStyle: 'full', timeZone: 'UTC' }),
+		month: new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+		year: new Intl.DateTimeFormat(language, { year: 'numeric', timeZone: 'UTC' }),
+	};
+	const grid: MonthGrid = { el, options: { ...options }, shown: monthOf(focusDay), focusDay, picking: false, formats };
 	draw(grid);
 	return grid;
 }
@@ -180,16 +187,15 @@ function focusCell(grid: MonthGrid): HTMLElement | null {
 }
 
 function draw(grid: MonthGrid): void {
-	const { chosen, today, language, firstDay } = grid.options;
-	const dayFormat = new Intl.DateTimeFormat(language, { dateStyle: 'full', timeZone: 'UTC' });
-	const monthFormat = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-	const yearFormat = new Intl.DateTimeFormat(language, { year: 'numeric', timeZone: 'UTC' });
+	const { chosen, today, firstDay } = grid.options;
 	const shownTime = utcTime(grid.shown.year, grid.shown.monthIndex, 1);
+	// The title is live: rewriting it unchanged could make a screen reader say the month again.
 	const title = grid.el.querySelector<HTMLElement>(`.${TITLE_CLASS}`);
-	title?.setText((grid.picking ? yearFormat : monthFormat).format(shownTime));
+	const titleText = (grid.picking ? grid.formats.year : grid.formats.month).format(shownTime);
+	if (title && title.textContent !== titleText) title.setText(titleText);
 	title?.setAttr('aria-expanded', String(grid.picking));
 	grid.el.querySelectorAll<HTMLElement>('[data-month]').forEach((button, monthIndex) => {
-		button.setAttr('aria-label', monthFormat.format(utcTime(grid.shown.year, monthIndex, 1)));
+		button.setAttr('aria-label', grid.formats.month.format(utcTime(grid.shown.year, monthIndex, 1)));
 		button.toggleClass('is-shown', monthIndex === grid.shown.monthIndex);
 	});
 
@@ -199,7 +205,7 @@ function draw(grid: MonthGrid): void {
 		Array.from(row.children).forEach((cell, column) => {
 			const day = weeks[index]?.[column] ?? null;
 			writeCell(cell as HTMLElement, day, {
-				label: day ? dayFormat.format(utcOf(day)) : '',
+				label: day ? grid.formats.day.format(utcOf(day)) : '',
 				focusable: day === grid.focusDay,
 				chosen: day === chosen,
 				today: day === today,

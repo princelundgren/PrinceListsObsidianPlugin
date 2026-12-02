@@ -24,7 +24,7 @@ risk 1 and "Docs the build changes".
 - Styling with Obsidian's CSS variables and Lucide icons only; no `:has()` (`tests/styles.test.ts`
   checks).
 - Interface text in sentence case: "Today", "Tomorrow", "Add time", "Clear", "Previous month",
-  "Next month", "Date", "Time", "Remove time", "Set date".
+  "Next month", "Date", "Time", "Remove time", "Set date", "Mixed".
 - The view's own elements use one delegated listener per container; a modal's content takes its
   own listeners, as `DateSelectorModal` does now.
 - Writes only through `moveWhen`, `setTime`, `setReminder`, `queueLineEdit` and `queueRemoveWhen`,
@@ -199,9 +199,8 @@ export function focusMonthGrid(grid: MonthGrid): void;
 - **Never remove what may hold focus:** the grid keeps one header and a table of six rows of seven
   cells for its life. Showing a month rewrites the cells' text and attributes in place, and hides
   the rows it doesn't use, so the grid shows only the weeks the month needs. Removing a focused
-  element blurs it (`src/view/dom.ts`), and the date selector closes when focus leaves it. Before a
-  row that holds focus is hidden, or ‹ or ›
-  that holds it is hidden, focus moves to `focusDay`'s cell.
+  element blurs it (`src/view/dom.ts`), and the date selector closes when focus leaves it. Before it
+  hides a row, ‹ or › that holds focus, focus moves to `focusDay`'s cell.
 - **The drawing:** a header with ‹ (`chevron-left`, `aria-label` "Previous month"), the month and
   year (`{ month: 'long', year: 'numeric' }`, `aria-live="polite"`) and › (`chevron-right`, "Next
   month"), each hidden where `stepMonth` gives null; then a `table` with `role="grid"`, whose `th`
@@ -250,8 +249,9 @@ test('swaps Left and Right in a right-to-left page', () => { /* dir="rtl" on bod
 test('showChosen keeps the month paged to unless the chosen day changes', () => { /* chosen 12-04, › to January, showChosen('2026-12-04') keeps January; showChosen('2026-12-05') shows December */ });
 // jsdom fires no focusout on a removed element, so each step checks that the focused element is the
 // same one, still attached: a grid that rebuilt itself and focused the new cell would fail.
-test('keeps focus across a redraw', () => { /* onChoose calls showChosen(grid, day); focus 12-10's cell, click it: activeElement toBe that cell, isConnected; PageDown from 12-31: the cell focused before is still connected, and activeElement is 2027-01-31's; ›.focus(), click: activeElement toBe the same ›, isConnected */ });
-test('hides ‹ in January 0001', () => { /* chosen '0001-01-15'; the title is exactly "January 1" */ });
+test('keeps focus across a redraw', () => { /* onChoose calls showChosen(grid, day); focus 12-10's cell, click it: activeElement toBe that cell, isConnected; PageDown from 12-31: the cell focused before is still connected, and activeElement is 2027-01-31's; ›.focus(), click: activeElement toBe the same ›, isConnected; chosen '0001-02-15', ‹.focus(), click: ‹ hidden and activeElement is 0001-01-15's cell */ });
+test('hides ‹ in January 0001', () => { /* chosen '0001-01-15': ‹ hidden, › not, the title exactly "January 1" */ });
+test('hides › in December 9999', () => { /* chosen '9999-12-31': › hidden; ArrowRight there leaves focusDay '9999-12-31' */ });
 test('shows only the weeks the month needs', () => { /* February 2027: 4 rows of days, then 2 hidden rows with no data-day; August 2026: 6 rows of days, none hidden */ });
 ```
 
@@ -288,6 +288,8 @@ Expected: PASS, no warnings.
 
 **Starts once risk 1's date selector results are in the design** (the risk-check plan's Task 3,
 Step 3, then its Task 6). A result the design doesn't cover goes back to the maintainer first.
+It builds on the selector the reminder field plan's Task 5 built, with its date and time inputs,
+and `setTime` and `timeFromInput` in `src/core/reminder.ts`; this task replaces those inputs.
 
 **Interfaces:**
 - Consumes: Task 1's `firstWeekday`; Task 2's `buildMonthGrid`, `showChosen`, `monthGridClick`,
@@ -337,7 +339,10 @@ Step 3, then its Task 6). A result the design doesn't cover goes back to the mai
   from `card-when.ts`, with `closePopoverAt`'s case for a showing picker. `buildMonthGrid` gets
   `firstWeekday(navigator.language)`.
 - **The scene:** `list-desktop` no longer clicks the date input: focus is on today as the
-  selector opens, so its two ArrowRight presses and Enter stay; its comment says so.
+  selector opens, so its two ArrowRight presses and Enter stay. Enter now chooses the day and
+  leaves the selector open, showing it, and the Escape after the 800 ms wait closes it; its comment
+  says so. The README picture it takes, `docs/images/list-desktop.gif`, is retaken at the next
+  release, as AGENTS.md's Releases step 1 does for each picture whose view of the plugin changed.
 
 - [ ] **Step 1: Rewrite the failing tests** in `tests/view/date-selector.test.ts`: the date input's
   tests become the grid's, and these are added:
@@ -405,7 +410,8 @@ git commit -m "Set an item's date and time with the month grid and a time field"
 
 - **The modal:** titled "Set date", it holds Today, Tomorrow and the grid, opened on `chosen`'s
   month with it chosen, else today's month with none. A day, Today or Tomorrow closes it, then
-  calls `onSet`. No Cancel or Set. Focus goes to the grid only when `Platform.isDesktop`. Today
+  calls `onSet`; Task 5 changes this, keeping it open for a time, so the two land in that order.
+  No Cancel or Set. Focus goes to the grid only when `Platform.isDesktop`. Today
   and Tomorrow carry the same icons as in the date selector, and the grid gets
   `firstWeekday(navigator.language)`.
 - **Removed:** `whenClick`, `WHEN_INPUT_CLASS` and any CSS left for the date input; the picker
@@ -438,7 +444,7 @@ Expected: FAIL.
 - [ ] **Step 4: Run every check**
 
 Run: `npm test && npm run lint && npm run build && node scripts/check-docs.mjs`
-Expected: all pass, and `grep -rn "when-input\|whenClick\|type: 'date'" src styles.css` prints nothing.
+Expected: all pass, and `grep -rniE "when_input|when-input|whenClick|type: 'date'" src styles.css` prints nothing.
 
 - [ ] **Step 5: Update the select-several design's "Set date…"** to the spec's bullet, and run
   `node scripts/check-docs.mjs`.
@@ -476,7 +482,7 @@ selector's time row and stays open after a day.
     `buildSelector` uses them, with no change to what it draws (its own commit).
   - `commonTime(text, contentStart, rows, defaultTime): { kind: 'none' } | { kind: 'same'; time: string } | { kind: 'mixed' }`
     in `src/core/group-edits.ts`, read from the selected items that have a When.
-  - `GroupChange` gains `'setTime'`, whose message is "Time set on 3 items."
+  - `GroupChange` in `src/core/group-menu.ts` gains `'setTime'`, whose message is "Time set on 3 items."
   - `openSelectionDate(view)` in `src/view/selection-date.ts`, which `pickDate` calls;
     `refreshSelectionDate(view)`, which `syncSelectionBar` calls after every render: it shows the
     lines as they now read, and closes the modal once the selection is empty; and
@@ -499,12 +505,13 @@ test('commonTime reads the dated items\' times', () => {
   it on every item", "× removes every item's time", "shows Mixed when the times differ", "shows the
   shared time with ×", "closes once the selection is empty", "closes with the view", "on a phone
   or tablet shows Mixed after the label", and Add time and × handing their focus on; and in
-  `tests/view/selection-bar.test.ts`, "a sync refreshes an open Set date". The Task 4 test "a day
-  sets it and closes" becomes the first of these.
+  `tests/view/selection-bar.test.ts`, "a sync refreshes an open Set date"; and in
+  `tests/core/group-menu.test.ts`, `changeMessage('setTime', { changed: 4, skipped: 0 })` is "Time
+  set on 4 items.". The Task 4 test "a day sets it and closes" becomes the first of these.
 
 - [ ] **Step 2: Run them and see them fail**
 
-Run: `npx vitest run tests/core/group-edits.test.ts tests/core/group-menu.test.ts tests/view/date-modal.test.ts`
+Run: `npx vitest run tests/core/group-edits.test.ts tests/core/group-menu.test.ts tests/view/date-modal.test.ts tests/view/selection-bar.test.ts`
 Expected: FAIL.
 
 - [ ] **Step 3: Move the time row** into `src/view/time-row.ts`, run `npm test`, and commit it

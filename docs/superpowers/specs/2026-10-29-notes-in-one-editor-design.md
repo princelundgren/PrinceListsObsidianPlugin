@@ -25,7 +25,9 @@ used.
 ## At a glance
 
 - **One editor** holds a card's notes, and another the list note **(owner)**, both in the same
-  release, replacing step two's "Editing notes a block at a time".
+  release, replacing step two's "Editing notes a block at a time". A text between items is a third
+  kind, edited in the same editor while it's open
+  ([text between items](2026-12-02-text-in-lists-design.md), "Editing").
 - **It looks like a note:** Markdown shows only where the cursor is, as in Obsidian's Live Preview.
   Tables, code blocks, callouts, math and embedded notes are drawn by Obsidian's renderer until the
   cursor enters them **(owner)**.
@@ -53,8 +55,9 @@ used.
   a click puts the caret where it lands, so step one's `caretPositionFromPoint` rule goes. Empty
   notes show the gray "Notes", and a card's stay two lines tall (step one, "A card's notes are at
   least two lines tall").
-- **Each open card has one,** and the list note one; the Schedule view and a list inside another
-  note have no cards and no editor. Closing the card or the view destroys it.
+- **Each open card has one,** the list note one, and a text one while a click has it open; the
+  Schedule view and a list inside another note have no cards and no editor. Closing the card, the
+  text's editor or the view destroys it.
 - **Listeners:** clicks on drawn checkboxes, links and blocks go through one
   `EditorView.domEventHandlers` per editor, as AGENTS.md's one delegated listener per container
   asks.

@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-01
+verified: 2026-12-02
 governs: [src/**, styles.css]
 tracking: ["#325", "#340", "#383"]
 ---
@@ -70,7 +70,7 @@ are used.
 
 - **Where it sits (owner):** between the list note and the rows. With the filter field open, the
   strip is below the field **(call)**, so it is always directly above the rows.
-- **What's in it:** each tag the list's items carry, once **(owner)**, their heading's included but
+- **What's in it:** each tag the list's items and texts carry, once **(owner)**, their heading's included but
   not the list's own ([inherited tags](2026-11-15-inherited-tags-design.md)), sorted alphabetically,
   ignoring case **(call)**. Archived items' tags are in it only while "Show archived items" is on
   **(call)**, since their items show only then. A list with no tags shows no strip **(owner)**.
@@ -91,6 +91,9 @@ are used.
   ways out **(owner)**. It is an icon button with the tooltip "Clear tags" **(call)**.
 
 ## Filtering
+
+A text between items is filtered as an item is, here and under No tag
+([text between items](2026-12-02-text-in-lists-design.md), "Filters").
 
 - **Tapping a tag lights it,** and only items carrying it show. Tapping a lit tag turns it off
   **(owner)**.

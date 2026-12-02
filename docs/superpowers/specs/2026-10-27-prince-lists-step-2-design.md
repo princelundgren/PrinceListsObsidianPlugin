@@ -173,7 +173,8 @@ this met on 2026-10-30 **(owner)**.
 - **Every heading shows while filtering (owner, 2026-11-07),** whether or not one of its items
   matches, so the list keeps its shape. Headings themselves aren't searched.
 - **Content the plugin leaves alone hides while filtering (call),** since it isn't an item and
-  can't match.
+  can't match. A paragraph between items is a text, which matches as an item does
+  ([text between items](2026-12-02-text-in-lists-design.md), "Filters").
 - **Archived items are searched only while "Show archived items" is on.**
 - **"Show starred only" hides every item that isn't starred (owner, 2026-11-06),** in a list and
   in the Schedule. A star toggle in the field's row, before a list's archived toggle, turns it on
@@ -435,10 +436,10 @@ this met on 2026-10-30 **(owner)**.
     stored value that isn't true or false is read as the default.
   - **No setting (owner, 2026-11-15):** the button is the one place to switch it; a toggle on the
     settings page for the same value was dropped as a second way to do one thing.
-  - **Subheadings go by list name,** then by path, so two lists of one name in different folders get
-    one each **(call)**. Within one, items go by day, then by reminder time as above, then by their order in
-    the list. A list with no
-    item shown gets no subheading, as an empty group gets no heading.
+  - **Subheadings go by list name,** then by path, so two lists of one name in different folders
+    get one each **(call)**. Within one, items go by day, then by reminder time as above, then by
+    their order in the list. A list with no item shown gets no subheading, as an empty group gets
+    no heading.
   - **A subheading shows (owner, 2026-11-15)** the plugin's `list-checks` icon in the checkboxes'
     column, so it doesn't read as an item, the list's name in the text's color, and its folder path
     smaller and gray after it. A list at the vault's root has no folder to show. The folder always
@@ -451,15 +452,15 @@ this met on 2026-10-30 **(owner)**.
     and folder are a button, so Tab reaches it, with Obsidian's focus ring, and Enter opens the
     list too **(owner, 2026-11-15)**; the button is styled as the subheading's text.
 - **Each row shows** a checkbox, the title, the star, the list's name in gray unless grouped by
-  list, the day and its reminder, if it has one. The list's name is smaller, so it doesn't read as part of the title **(owner,
-  2026-10-28)**, and at the row's right edge, since at the title's start it read as part of the
-  item **(owner, 2026-11-15)**. In a pane wider than 480 px it ends the title's line, and takes a
-  line of its own at the right when that line is full; in a narrower one it goes under the day,
-  which already ends the line there **(owner, 2026-11-15)**. It shows the name only, and the list's
-  path in a tooltip on hover, for a list in a folder **(owner, 2026-11-15)**: the folder on every
-  row made the Schedule busy. The star and the day stay right after the title, however long the
-  list's name, and go to the row's right edge in a narrow pane, as in every row ("Where the star
-  and the day sit").
+  list, the day and its reminder, if it has one. The list's name is smaller, so it doesn't read as
+  part of the title **(owner, 2026-10-28)**, and at the row's right edge, since at the title's start
+  it read as part of the item **(owner, 2026-11-15)**. In a pane wider than 480 px it ends the
+  title's line, and takes a line of its own at the right when that line is full; in a narrower one
+  it goes under the day, which already ends the line there **(owner, 2026-11-15)**. It shows the
+  name only, and the list's path in a tooltip on hover, for a list in a folder **(owner,
+  2026-11-15)**: the folder on every row made the Schedule busy. The star and the day stay right
+  after the title, however long the list's name, and go to the row's right edge in a narrow pane, as
+  in every row ("Where the star and the day sit").
   - **Today's items show "Today" too (owner, 2026-10-28),** as in a list. Without it, a row in
     Today with no day read as an item with no date beside the overdue ones, which always show a
     label.
@@ -687,15 +688,16 @@ The block fields this section described are gone.
 
 - **The heading menu gains "Edit in Markdown",** with the caret at the end of the heading's line,
   on desktop and on mobile, and Collapse or Expand all headings ("Collapsing a heading").
-- **Right-clicking the list's background on desktop** opens the list menu: New item, New heading,
-  Tag list…, Edit in Markdown, Show archived items, Show starred only, Collapse or Expand all headings, and
+- **Right-clicking the list's background on desktop** opens the list menu: New item, New text,
+  New heading, Tag list…, Edit in Markdown, Show archived items, Show starred only, Collapse or Expand all headings, and
   Open schedule. The background is anywhere a click lands on no row, heading, field, link or notes
   editor: the list note is its editor, and gets no list menu ([notes in one
   editor](2026-10-29-notes-in-one-editor-design.md), "Keys and touch").
-  - New item and New heading go at the end of the section the click is in: under the nearest
-    heading above it, or in the part before the first heading **(owner)**. New item goes after the
-    section's last item, before any text below it that isn't an item, which an item can't follow
-    without joining it **(call)**.
+  - New item, New text and New heading go at the end of the section the click is in: under the
+    nearest heading above it, or in the part before the first heading **(owner)**. New item goes
+    after the section's last item, before any text below it that isn't an item, which an item can't
+    follow without joining it **(call)**. New text goes after the section's last row ([text between
+    items](2026-12-02-text-in-lists-design.md), "Adding and deleting").
   - Edit in Markdown puts the caret at the end of that section's last line **(call)**.
   - Show archived items, Show starred only and Open schedule do what they do in the pane's ⋯ menu,
     which has Tag list… too, on a list ([tag from menus](2026-11-16-tag-from-menus-design.md)).
@@ -790,11 +792,11 @@ the plugin as it was before the page existed, except the Add button's, below, an
 #### Reminders
 
 - **Default reminder time (owner, 2026-12-01):** "The time Add time starts at, and the time shown
-  for a reminder with only a date." A `dropdown` control with a value per hour, `00:00` to
-  `23:00`, each shown as `getLanguage()`'s clock writes it, saved as `HH:mm` in
-  `defaultReminderTime`, `09:00` by default. A stored value that is none of them is read as the
-  default, as the delay's is. A change redraws the rows and the Schedule through the look's
-  `Events` object, and again when Sync brings one. It writes nothing to any list.
+  for a reminder with only a date." A `dropdown` control with a value per hour, `00:00` to `23:00`,
+  each shown as `getLanguage()`'s clock writes it, saved as `HH:mm` in `defaultReminderTime`,
+  `09:00` by default. A stored value that is none of them is read as the default, as the delay's is.
+  A change redraws the rows and the Schedule through the look's `Events` object, and again when Sync
+  brings one. It writes nothing to any list.
 
 #### Appearance
 
