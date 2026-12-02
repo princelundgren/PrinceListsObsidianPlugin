@@ -54,10 +54,14 @@ textarea.princelists-field:focus {
 	}
 }
 
+/* In the row's font, not a button's, and not stretched to the button's height, so its tags are a
+   row's size. */
 button.princelists-list-tags {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: var(--size-4-1);
+	font-size: inherit;
 	height: auto;
 	padding: 0;
 	white-space: normal;
@@ -997,14 +1001,15 @@ button.princelists-new-item.princelists-new-item-lifted {
 
 /* The card's tags, then the tag field while it's open: packed against the buttons where they fit
    beside them, and otherwise on lines of their own above the buttons, from the start, which the view
-   marks on the row (card-tag-line.ts). */
+   marks on the row (card-tag-line.ts). Lines of chips 8 apart, for the same reason as the strip's:
+   each × is smaller than 24 pixels. */
 .princelists-card-tag-line {
 	min-width: 0;
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: flex-end;
 	align-items: center;
-	gap: var(--size-4-1);
+	gap: var(--size-4-2) var(--size-4-1);
 }
 
 .princelists-tags-above > .princelists-card-tag-line {
@@ -1390,7 +1395,8 @@ button.princelists-when-button.is-dated {
 	border: var(--tag-border-width) solid var(--tag-border-color);
 	padding: var(--tag-padding-y) var(--tag-padding-x);
 	border-radius: var(--tag-radius);
-	line-height: var(--line-height-tight);
+	/* Obsidian's own tags' line height, so every pill, ours and the renderer's, is one size. */
+	line-height: 1;
 	overflow-wrap: break-word;
 }
 
@@ -1436,12 +1442,13 @@ button.princelists-when-button.is-dated {
 	color: var(--checklist-done-color);
 }
 
-/* The tag strip above the rows, which wraps onto more lines when its tags don't fit across. */
+/* The tag strip above the rows, which wraps onto more lines when its tags don't fit across. Lines
+   of tags 8 apart keep each tag's 24-pixel circle off the next line's. */
 .princelists-tag-strip {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--size-4-1);
+	gap: var(--size-4-2) var(--size-4-1);
 	margin-block: var(--size-4-2);
 }
 
@@ -1455,20 +1462,18 @@ button.princelists-strip-tag {
 	border: var(--border-width) solid var(--background-modifier-border);
 	padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));
 	border-radius: var(--tag-radius);
-	line-height: var(--line-height-tight);
+	line-height: 1;
 	max-width: 100%;
 	white-space: normal;
 	overflow-wrap: anywhere;
 }
 
-/* WCAG 2.2's minimum target size. */
-button.princelists-strip-tag,
-button.princelists-strip-no-tag,
+/* WCAG 2.2's minimum target size. A strip tag, No tag and a chip's × are a tag's size instead, and
+   meet it through their spacing. */
 button.princelists-clear-tags,
 button.princelists-card-tag-button,
 button.princelists-card-repeat,
 button.princelists-card-star,
-button.princelists-card-tag-remove,
 button.princelists-list-tags,
 button.princelists-list-tag-button {
 	min-width: 24px;
@@ -1489,7 +1494,7 @@ button.princelists-strip-no-tag {
 	/* The dashed border takes the place of padding, so No tag is a tag's size. */
 	padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));
 	border-radius: var(--tag-radius);
-	line-height: var(--line-height-tight);
+	line-height: 1;
 	color: var(--text-muted);
 	background-color: transparent;
 	border: var(--border-width) dashed var(--background-modifier-border);
@@ -1523,12 +1528,13 @@ button.princelists-strip-no-tag.is-lit {
 	display: contents;
 }
 
+/* 4 pixels after the ×, with the 2 before the next target, keep its 24-pixel circle clear of it. */
 .princelists-card-tag,
 .princelists-selection-tag {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--size-2-1);
-	padding-inline-end: var(--size-2-1);
+	padding-inline-end: var(--size-2-2);
 }
 
 /* A tag wider than the card breaks within its text. */
@@ -1711,10 +1717,11 @@ input.princelists-repeat-count {
 	border-radius: var(--radius-l);
 }
 
+/* Lines of chips 8 apart, as on the card. */
 .princelists-selection-tags {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--size-4-1);
+	gap: var(--size-4-2) var(--size-4-1);
 	min-height: 0;
 	overflow-y: auto;
 }

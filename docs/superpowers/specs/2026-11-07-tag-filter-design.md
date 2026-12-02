@@ -76,8 +76,10 @@ are used.
   **(call)**, since their items show only then. A list with no tags shows no strip **(owner)**.
 - **It wraps onto more lines** when the tags don't fit across the pane **(call)**, and a tag wider
   than the pane wraps inside its pill **(call)**.
-- **Each tag is a toggle button,** with `aria-pressed` as the field's toggles have, at least 24 by
-  24 CSS pixels, the minimum in WCAG 2.2's "Target Size (Minimum)" **(call)**. It has a tag's
+- **Each tag is a toggle button,** with `aria-pressed` as the field's toggles have, the size of a
+  tag Obsidian draws in a note, as every tag pill in the view is **(owner, 2026-12-02)**. It meets
+  WCAG 2.2's "Target Size (Minimum)" through its spacing: lines of tags are 8 pixels apart, so each
+  tag's 24-pixel circle stays off the next line's **(call)**. It has a tag's
   shape and size from Obsidian's tag CSS variables, but is an outline, muted text in a hairline of
   the theme's border color with no fill, and a lit tag takes the accent color **(owner,
   2026-12-02)**. Obsidian's tag colors made a list with many tags purple all over; a gray fill in
@@ -383,7 +385,8 @@ Each in the pull request that makes it untrue:
 4. **A long strip on a phone:** a list with many tags wraps without pushing the rows off the first
    screen in a way that makes the strip worse than no strip. Checked by hand on a phone; if it
    does, the owner decides between a fixed height and scrolling sideways.
-5. **Tap targets:** strip tags and the clear button meet 24 by 24 CSS pixels on a phone.
+5. **Tap targets:** on a phone, the clear button is at least 24 by 24 CSS pixels, and strip tags
+   and the × of the card's and the tag popovers' chips meet WCAG 2.2's spacing exception.
 6. **A pick by click or tap:** if a press on one of Obsidian's suggestions takes focus from the
    field before the pick lands, closing on focus loss would drop the pick. Checked on macOS and on
    Android before that rule is kept; if it fails, the owner decides how the field closes.
