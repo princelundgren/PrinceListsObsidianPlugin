@@ -10,8 +10,7 @@ this project.
 - **An Obsidian community plugin** that shows plain Markdown notes as todo lists. It's written in
   TypeScript and bundled to `main.js`, which Obsidian loads.
 - **Targets:** Obsidian on desktops (macOS, Windows, Linux), tablets (iPadOS, Android) and phones
-  (iOS, Android). `isDesktopOnly` is `false`. Hands-on checks have run on macOS, an iPhone (step
-  one), an Android emulator (step two) and Windows so far.
+  (iOS, Android). `isDesktopOnly` is `false`.
 - **Release artifacts:** `main.js`, `manifest.json` and `styles.css`.
 - **Read before working:**
   - [The design](docs/superpowers/specs/2026-10-20-prince-lists-design.md) says what the plugin does
