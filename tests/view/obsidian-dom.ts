@@ -46,6 +46,9 @@ Object.assign(element, {
 	setText(this: Element, text: string) {
 		this.textContent = text;
 	},
+	setCssProps(this: HTMLElement, props: Record<string, string>) {
+		for (const [name, value] of Object.entries(props)) this.style.setProperty(name, value);
+	},
 	createEl(this: HTMLElement, tag: keyof HTMLElementTagNameMap, info?: ElInfo) {
 		return make(tag, info, this);
 	},
