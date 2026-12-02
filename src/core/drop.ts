@@ -4,7 +4,7 @@ import type { ItemPlace } from './list-actions';
 /** A row or heading the view shows, by its first line. Hidden rows aren't shown. */
 export interface ShownRow {
 	line: number;
-	kind: 'heading' | 'item' | 'untouched';
+	kind: 'heading' | 'item' | 'untouched' | 'text';
 }
 
 /** Where a dragged item goes, and the row or heading the drop line shows under, or above when `above`. */

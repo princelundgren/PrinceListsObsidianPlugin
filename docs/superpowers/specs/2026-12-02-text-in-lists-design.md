@@ -1,6 +1,7 @@
 ---
-status: approved
+status: building
 verified: 2026-12-02
+governs: [src/core/parse.ts, src/core/display.ts, src/core/drop.ts, src/core/group-menu.ts, src/view/select.ts, src/view/render-list.ts, src/view/list-block.ts]
 ---
 
 # PrinceLists for Obsidian: text between items
@@ -51,15 +52,17 @@ nothing is written in the background, and only documented Obsidian APIs are used
 - **Exactly a top-level `paragraph` in CommonMark's parse of the file** (`src/core/parse.ts`), which
   is untouched content today. An item's own notes, indented under it, are not a text, nor is a line
   with no empty line above it that CommonMark adds to the item above, nor a paragraph indented 4
-  spaces, which is code. CommonMark has no tables, so it reads a table as a paragraph; one whose
-  second line is a table's delimiter row, such as `| - |`, is a table and stays untouched.
+  spaces, which is code. CommonMark has no tables, so it reads a table as a paragraph; one with a
+  table's delimiter row with a pipe, such as `| - |` or `--- | ---`, on any line after its first
+  holds a table and stays untouched, since a table may start right under a line of text.
 - **One paragraph (owner).** Two paragraphs with an empty line between are two texts, each moved on
   its own. The reason: Markdown can't tell a heading's text from a separator, so if a run of
   paragraphs were one text, deleting the items between a heading's text and a separator would fuse
   them into one for good.
 - **Only paragraphs (owner).** Comments (`%%`), math (`$$`), HTML, fenced and indented code, tables,
   quotes and callouts, plain bullets and link reference definitions stay gray untouched content as
-  today, and can't be edited or moved in the view. Comments and link definitions render as nothing,
+  today, and can't be edited or moved in the view. A comment or math that opens and closes on one
+  line, such as `%% note %%`, is one too, though CommonMark reads it as a paragraph. Comments and link definitions render as nothing,
   so there would be no row to grab, and moving an open fence or comment could swallow the items
   below it.
 - **Obsidian's own syntax in a paragraph (call):** a paragraph that is only a block ID (`^id`)

@@ -420,8 +420,10 @@ back only what was typed and leaves the empty line, which can be deleted like an
   after a section whose content ends in one. Preventing that needs a blank line before the item
   or heading, outside the lines the edit replaces, so that insert is refused **(call)**, as below.
   A drag isn't bound by that, so it writes the blank line.
-- **Other content is kept byte for byte where it is:** paragraphs between items, bullets without
-  a checkbox, tables, and link reference definitions.
+- **Other content is kept byte for byte where it is:** bullets without a checkbox, tables, and link
+  reference definitions. A paragraph between items is a text, which the
+  [text between items design](2026-12-02-text-in-lists-design.md) covers; the rest of this section
+  holds for every other block.
   - **The view shows it in its place as gray plain text (call),** like the list note, so it can be
     seen. That goes for the blocks above too: fenced code, HTML blocks, comments and math.
   - It is never lost and never silently reordered.
