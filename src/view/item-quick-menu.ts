@@ -8,12 +8,12 @@ import { moveWhen, reminderOf, setReminder } from '../core/reminder';
 import { dayAfter, dayOf } from '../core/when';
 import { openCard } from './card';
 import { openRepeatPopover } from './card-repeat';
-import { openTagField } from './card-tags';
 import { revealCardTools } from './card-tools';
 import { openDateSelector } from './date-selector';
 import { queueLineEdit, queueRemoveWhen } from './line-edit';
 import type { PrinceListView } from './list-view';
 import { atLine } from './menu-anchor';
+import { openRowTags } from './row-tags';
 import { queueTickAt } from './tick';
 
 // What the item's card does, from its row's right-click menu: tick, tags, star, the date and the repeat. Each entry
@@ -28,7 +28,7 @@ export function itemQuickMenu(view: PrinceListView, item: ItemBlock, row: HTMLEl
 			.setIcon(done ? 'square' : 'check')
 			.onClick(atLine(anchor, (line) => queueTickAt(view, line, row, !done))),
 	);
-	menu.addItem((entry) => entry.setTitle('Tag…').setIcon('tag').onClick(atLine(anchor, (line) => tagField(view, line))));
+	menu.addItem((entry) => entry.setTitle('Tag…').setIcon('tag').onClick(atLine(anchor, (line) => openRowTags(view, line))));
 	addStarEntry(view, anchor, menu, starred);
 	menu.addSeparator();
 	menu.addItem((entry) => entry.setTitle('Set date to today').setIcon('calendar-check').onClick(setDay(() => dayOf(new Date()))));
@@ -50,20 +50,14 @@ function addStarEntry(view: PrinceListView, anchor: TrackedLine, menu: Menu, sta
 	);
 }
 
-// The item's card opens with its tag field open, or its tag sheet on mobile. Long notes can put the
-// card's buttons out of sight, and the field opens in their row, so they're brought into view first.
-function tagField(view: PrinceListView, line: number): void {
-	openCard(view, line);
-	revealCardTools(view, () => openTagField(view));
-}
-
-// The item's card opens with its repeat popover open, its buttons in view first, as for Tag….
+// The item's card opens with its repeat popover open. Long notes can put the card's buttons out of
+// sight, and the popover floats against them, so they're brought into view first.
 function repeatPopover(view: PrinceListView, line: number): void {
 	openCard(view, line);
 	revealCardTools(view, () => openRepeatPopover(view));
 }
 
-// The item's card opens with its date selector open, its buttons in view first, as for Tag….
+// The item's card opens with its date selector open, its buttons in view first, as for Repeat….
 function dateSelector(view: PrinceListView, line: number): void {
 	openCard(view, line);
 	revealCardTools(view, () => openDateSelector(view));

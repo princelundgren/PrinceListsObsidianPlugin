@@ -9,7 +9,6 @@ const { calls, revealed } = vi.hoisted(() => ({ calls: [] as string[], revealed:
 const TIMED = '- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04';
 vi.mock('obsidian', () => ({ Notice: class {}, Platform: { isMobile: false, isPhone: false } }));
 vi.mock('../../src/view/card', () => ({ openCard: () => calls.push('open card') }));
-vi.mock('../../src/view/card-tags', () => ({ openTagField: () => calls.push('open tag field') }));
 vi.mock('../../src/view/card-repeat', () => ({ openRepeatPopover: () => calls.push('open repeat popover') }));
 vi.mock('../../src/view/card-tools', () => ({
 	revealCardTools: (_view: unknown, then: () => void) => {
@@ -22,6 +21,7 @@ vi.mock('../../src/view/line-edit', () => ({
 	queueLineEdit: (_view: unknown, _line: number, change: (text: string) => string) => calls.push(change(TIMED)),
 	queueRemoveWhen: () => {},
 }));
+vi.mock('../../src/view/row-tags', () => ({ openRowTags: (_view: unknown, line: number) => calls.push(`open row tags ${line}`) }));
 vi.mock('../../src/view/tick', () => ({ queueTickAt: () => {} }));
 
 const { itemQuickMenu } = await import('../../src/view/item-quick-menu');
@@ -54,16 +54,20 @@ function choose(title: string, text = '- [ ] a'): string[] {
 	return [...clicks.keys()];
 }
 
-// Long notes can push the card's buttons out of the list's sight, and the tag field and the popovers sit at them.
+// Long notes can push the card's buttons out of the list's sight, and the popovers sit at them.
 test.each([
-	['Tag…', 'open tag field'],
 	['Repeat…', 'open repeat popover'],
 	['Set date…', 'open date selector'],
-])('%s brings the card\'s buttons into view before opening its tag field or popover', (title, opened) => {
+])('%s brings the card\'s buttons into view before opening its popover', (title, opened) => {
 	choose(title);
 	expect(calls).toEqual(['open card', 'reveal buttons']);
 	revealed.forEach((then) => then());
 	expect(calls).toEqual(['open card', 'reveal buttons', opened]);
+});
+
+test("Tag… opens the row's tag popover, with no card", () => {
+	choose('Tag…');
+	expect(calls).toEqual(['open row tags 0']);
 });
 
 test('Remove time shows only for an item with a time, and removes it', () => {
