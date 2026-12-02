@@ -124,7 +124,7 @@ export function parseList(lines: readonly Line[], contentStart: number): ListMod
 
 const TABLE_DELIMITER_ROW = /^ {0,3}\|?[ \t]*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const BLOCK_ID = /^ {0,3}\^[A-Za-z0-9-]+[ \t]*$/;
-const ONE_LINE_REGION = /^(%%|\$\$)[^]*\1$/;
+const ONE_LINE_REGION = /^(%%|\$\$)(?:(?!\1).)*\1$/;
 
 // A paragraph is a text unless CommonMark, which has no tables, read a table as one, it is only a
 // block ID, which names the block above it, or it is a comment or math that the mask left alone

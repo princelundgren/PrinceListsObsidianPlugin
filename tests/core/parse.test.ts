@@ -318,6 +318,9 @@ test.each<[string, { start: number; end: number }[], { start: number; end: numbe
 	['- [ ] a\n\n%% note %%\n', [], [{ start: 2, end: 3 }]], // a one-line comment
 	['- [ ] a\n\n$$ x^2 $$\n', [], [{ start: 2, end: 3 }]], // one line of math
 	['- [ ] a\n\nSee %% why %% here\n', [{ start: 2, end: 3 }], []], // a comment inside a paragraph
+	['- [ ] a\n\n%% a %% words %% b %%\n', [{ start: 2, end: 3 }], []], // words between two comments
+	['- [ ] a\n\n%% a %%\nsee also %% b %%\n', [{ start: 2, end: 4 }], []], // two lines, each with a comment
+	['- [ ] a\n\n$$x$$ and\nmore $$y$$\n', [{ start: 2, end: 4 }], []], // two lines, each with math
 	['- [ ] a\n\n![[pic.png]]\n', [{ start: 2, end: 3 }], []], // an embed
 ])('%j has texts %j and untouched %j', (text, texts, untouched) => {
 	const model = parse(text);
