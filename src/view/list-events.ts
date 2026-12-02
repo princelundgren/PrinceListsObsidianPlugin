@@ -1,4 +1,5 @@
 import { Platform } from 'obsidian';
+import { registerCardPopoverFollow } from './card-float';
 import { registerFieldEvents } from './events';
 import type { PrinceListView } from './list-view';
 import { registerMenuPress } from './menu-press';
@@ -23,6 +24,7 @@ export function registerListEvents(view: PrinceListView): void {
 	registerFieldEvents(view);
 	registerMenuPress(view);
 	registerPopoverPress(view);
+	registerCardPopoverFollow(view);
 	focusListWhenActive(view);
 	registerFileRedraws(view);
 	view.contentEl.toggleClass('princelists-is-phone', Platform.isPhone);

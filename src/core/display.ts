@@ -5,10 +5,10 @@ import { getItemNotes } from './edit-items';
 import type { WordSearch } from './find-spans';
 import { isDoneStatus, parseItemLine, type ItemLineParts } from './item-line';
 import { carriedTags, inheritedTags, withoutListTags, type InheritedTags } from './inherited-tags';
-import { itemTags } from './item-tags';
+import { inlineTags, itemTags } from './item-tags';
 import type { Line } from './lines';
 import { isOverdue } from './overdue';
-import type { ItemBlock, ListModel } from './parse';
+import type { ItemBlock, ListModel, TextBlock } from './parse';
 import { backDay, repeatOf } from './repeat-line';
 import { splitStar } from './star';
 import { isAnyLit, meetsLitTags, stripTags, type LitTags } from './tags';
@@ -45,7 +45,17 @@ export interface UntouchedRow {
 	text: string;
 }
 
-export type ListRow = ItemRow | UntouchedRow;
+/** A paragraph between items, which the view draws and edits as a text. */
+export interface TextRow {
+	kind: 'text';
+	start: number;
+	/** The paragraph's lines as written. */
+	text: string;
+	/** The tags written in it, without their `#`. */
+	tags: string[];
+}
+
+export type ListRow = ItemRow | UntouchedRow | TextRow;
 
 export interface SectionRows {
 	/** null for the unnamed section before the first heading. */
@@ -74,7 +84,10 @@ export interface RowFilter {
 	find: Find | null;
 	/** What the tag strip has lit. */
 	lit: LitTags;
-	/** The open card's item, which shows whether or not it matches or its section is collapsed. */
+	/**
+	 * The open card's item or the open text's first line, which shows whether or not it matches or its
+	 * section is collapsed.
+	 */
 	keepLine: number | null;
 	/** The heading lines whose sections show only the heading while nothing filters the list. */
 	collapsed: ReadonlySet<number>;
@@ -84,8 +97,8 @@ const SETEXT_UNDERLINE = /^ {0,3}(?:=+|-+)[ \t]*$/;
 
 // Every heading stays, even when all of its items are hidden. Content the plugin leaves alone stays
 // too, except while a query, "Show starred only", a lit tag or No tag filters the list: then only the items
-// that match show under the headings. A collapsed section shows only its heading, unless the list
-// is filtered.
+// and texts that match show under the headings. A collapsed section shows only its heading, unless
+// the list is filtered.
 // Archived is worked out from `now` on each redraw, never written down (spec, "Done and archived").
 export function visibleSections(lines: readonly Line[], model: ListModel, now: Date, filter: RowFilter, inherited: InheritedTags): SectionRows[] {
 	const filtering = isFiltered(filter);
@@ -100,9 +113,15 @@ export function visibleSections(lines: readonly Line[], model: ListModel, now: D
 			if (filtering) return (!filter.starredOnly || row.starred) && meetsLitTags(carriedTags(row.tags, inherited.bySection[i] ?? inherited.list), filter.lit) && itemMatches(lines, item, row, filter.find) ? [row] : [];
 			return collapsed ? [] : [row];
 		});
+		const carried = inherited.bySection[i] ?? inherited.list;
+		for (const block of model.texts) {
+			if (block.start < start || block.start >= end) continue;
+			const row = textRow(lines, block);
+			if (block.start === filter.keepLine) shown.push(row);
+			else if (filtering ? textMatches(row, carried, filter) : !collapsed) shown.push(row);
+		}
 		const heading = headingLine === null ? null : { line: headingLine, text: headingText(lines, headingLine) };
-		if (filtering) return { heading, rows: shown, collapsed };
-		if (collapsed) return { heading, rows: shown, collapsed };
+		if (filtering || collapsed) return { heading, rows: shown.sort((a, b) => firstLine(a) - firstLine(b)), collapsed };
 		for (const block of model.untouched) {
 			if (block.start < start || block.start >= end) continue;
 			const text = lines.slice(block.start, block.end).map((line) => line.text).join('\n');
@@ -112,7 +131,7 @@ export function visibleSections(lines: readonly Line[], model: ListModel, now: D
 	});
 }
 
-/** Whether a filter is on and `sections`, visibleSections' for `filter`, show none of the list's items. */
+/** Whether a filter is on in a list with items and `sections`, visibleSections' for `filter`, show no row. */
 export function findsNothing(model: ListModel, filter: RowFilter, sections: readonly SectionRows[]): boolean {
 	const hasItems = model.sections.some(({ items }) => items.length > 0);
 	return isFiltered(filter) && hasItems && sections.every(({ rows }) => rows.length === 0);
@@ -133,8 +152,9 @@ export function listInheritedTags(lines: readonly Line[], model: ListModel, list
 
 /**
  * The tags the strip offers for a list: those of every item shown (archived ones only while
- * `shown.showArchived`), in file order, and the lit ones, whether or not an item carries them. An
- * item counts its heading's tags too, but not the list's own, which every item carries.
+ * `shown.showArchived`) and every text, in file order, and the lit ones, whether or not anything
+ * carries them. An item or text counts its heading's tags too, but not the list's own, which every
+ * item and text carries.
  */
 export function listStripTags(
 	lines: readonly Line[],
@@ -144,16 +164,33 @@ export function listStripTags(
 	lit: readonly string[],
 	inherited: InheritedTags,
 ): string[] {
+	const sectionTags = (section: number) => inherited.bySection[section] ?? inherited.list;
 	const carried = model.sections.flatMap(({ items }, i) => items.map((item) => ({ item, section: i }))).flatMap(({ item, section }) => {
 		const row = itemRow((lines[item.titleLine] as Line).text, item.titleLine, now, shown.archiveDelayMs);
-		return isShown(row, shown.showArchived) ? [withoutListTags(carriedTags(row.tags, inherited.bySection[section] ?? inherited.list), inherited.list)] : [];
+		return isShown(row, shown.showArchived) ? [withoutListTags(carriedTags(row.tags, sectionTags(section)), inherited.list)] : [];
 	});
-	return stripTags(carried, lit);
+	const fromTexts = model.texts.map((block) => withoutListTags(carriedTags(textRow(lines, block).tags, sectionTags(sectionIndexOf(model, block.start))), inherited.list));
+	return stripTags([...carried, ...fromTexts], lit);
 }
 
 /** Whether visibleSections draws the item on `titleLine` as a row. */
 export function isItemVisible(lines: readonly Line[], model: ListModel, now: Date, filter: RowFilter, titleLine: number, inherited: InheritedTags): boolean {
 	return visibleSections(lines, model, now, filter, inherited).some(({ rows }) => rows.some((row) => row.kind === 'item' && row.titleLine === titleLine));
+}
+
+function textRow(lines: readonly Line[], block: TextBlock): TextRow {
+	const text = lines.slice(block.start, block.end).map((line) => line.text).join('\n');
+	return { kind: 'text', start: block.start, text, tags: inlineTags(text) };
+}
+
+// Under a filter a text shows as an item would, but it has no star and no notes.
+function textMatches(row: TextRow, inherited: readonly string[], filter: RowFilter): boolean {
+	return !filter.starredOnly && meetsLitTags(carriedTags(row.tags, inherited), filter.lit) && (filter.find === null || filter.find.matches(row.text));
+}
+
+function sectionIndexOf(model: ListModel, line: number): number {
+	const after = model.sections.findIndex(({ headingLine }) => headingLine !== null && headingLine > line);
+	return (after === -1 ? model.sections.length : after) - 1;
 }
 
 function itemMatches(lines: readonly Line[], item: ItemBlock, row: ItemRow, find: Find | null): boolean {

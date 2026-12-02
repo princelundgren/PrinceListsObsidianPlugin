@@ -73,7 +73,8 @@ export function openTagPopover(view: PrinceListView): void {
 	addHiddenLabel(input, 'Add tag');
 	view.tagPopover = { el, input, suggest: new TagSuggest(view, input, cardTagTarget(view)) };
 	button.setAttr('aria-expanded', 'true');
-	input.focus();
+	// Before it's placed it hangs in the card, so focus mustn't scroll the list to it.
+	input.focus({ preventScroll: true });
 	placeCardPopover(view, el);
 }
 

@@ -37,11 +37,9 @@ test('styles.css lets a strip tag wider than the strip wrap, past Obsidian\'s no
 	expect(rule).toContain('overflow-wrap: anywhere;');
 });
 
-test('styles.css keeps a desktop card\'s buttons and a popover below them clear of the floating "+"', () => {
-	const rule = styles.match(/\.princelists-has-floating-add:not\(\.princelists-is-mobile\) \.princelists-card-tools,([^{]*)\{([^}]*)\}/);
-	expect(rule?.[1]).toContain('.princelists-tag-popover.princelists-card-popover-below');
-	expect(rule?.[1]).toContain('.princelists-repeat-popover.princelists-card-popover-below');
-	expect(rule?.[2]).toContain('scroll-margin-bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));');
+test('styles.css keeps a desktop card\'s buttons, and the popover floating from them, clear of the floating "+"', () => {
+	const rule = styles.match(/\.princelists-has-floating-add:not\(\.princelists-is-mobile\) \.princelists-card-tools \{([^}]*)\}/);
+	expect(rule?.[1]).toContain('scroll-margin-bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));');
 });
 
 test('styles.css keeps every icon button\'s own padding on a tablet, past Obsidian\'s padding for a tablet\'s buttons', () => {
@@ -52,4 +50,29 @@ test('styles.css keeps every icon button\'s own padding on a tablet, past Obsidi
 	for (const button of [...buttons, 'button.princelists-block-trash']) expect(tablet).toContain(`.princelists-is-mobile ${button}`);
 	const card = styles.match(/\.princelists-is-mobile \.princelists-card-buttons button,\n\.princelists-is-mobile \.princelists-format-bar button \{([^}]*)\}/)?.[1];
 	expect(card).toContain('padding: var(--size-2-3);');
+});
+
+test('styles.css draws a text and its editor in the normal color, starting where an item\'s title starts', () => {
+	const rule = styles.match(/\.princelists-text,\n\.princelists-text-editor \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('color: var(--text-normal);');
+	expect(rule).toContain('calc(var(--checkbox-size) + var(--size-4-2))');
+});
+
+// A phone's long press would select a word in a text, which cancels the drag a hold starts.
+test('styles.css lets a hold on a text select nothing, as on a row', () => {
+	const selectors = styles.match(/\n([^{}]*)\{\n\t-webkit-user-select: none;/)?.[1];
+	expect(selectors?.split(',').map((selector) => selector.trim())).toContain('.princelists-text');
+});
+
+// Obsidian styles its editors and rendered blocks only inside its own views; without these a text's
+// editor takes CodeMirror's monospace font and padding, and a table or code in a text is drawn bare.
+test('styles.css gives a text\'s editor the notes editors\' look, and a text the notes\' tables and code', () => {
+	const shared = (selector: string) => styles.match(new RegExp(`(?:^|\\n)([^{}]*\\.princelists-card-notes ${selector},\\n[^{]*)\\{`))?.[1] ?? '';
+	for (const part of ['.cm-scroller', '.cm-content', '.cm-line', '.cm-focused', '.cm-placeholder']) {
+		expect(shared(part)).toContain(`.princelists-text-editor ${part}`);
+	}
+	for (const part of ['table', 'th', 'code', 'pre', 'pre code']) {
+		expect(shared(part)).toContain(`.princelists-text ${part}`);
+		expect(shared(part)).toContain(`.princelists-text-editor ${part}`);
+	}
 });
