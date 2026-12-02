@@ -1733,10 +1733,18 @@ button.princelists-date-tomorrow,
 	gap: var(--size-4-2);
 }
 
+.princelists-date-days,
 .princelists-date-selector > .princelists-month-grid,
 .princelists-time-row,
 button.princelists-date-clear {
 	align-self: stretch;
+}
+
+/* Today and Tomorrow share their row's width, half each. */
+button.princelists-date-today,
+button.princelists-date-tomorrow {
+	flex: 1;
+	justify-content: center;
 }
 
 /* Clear's hover, as Obsidian's buttons have one except on macOS. */
@@ -1756,7 +1764,6 @@ button.princelists-date-clear {
 button.princelists-date-today,
 button.princelists-date-tomorrow,
 button.princelists-remove-time {
-	flex: none;
 	border-radius: var(--clickable-icon-radius);
 	background-color: transparent;
 	color: var(--icon-color);

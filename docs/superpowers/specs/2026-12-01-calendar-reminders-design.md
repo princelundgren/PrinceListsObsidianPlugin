@@ -142,7 +142,7 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 - **The date selector (owner, 2026-12-01).** Tapping the When in the open card opens a date
   selector of PrinceLists' own, as the repeat button opens its popover. It holds, top to bottom:
   - "Today" (`calendar-check`) and "Tomorrow" (`calendar-plus`), the item menu's icons, alone in
-    their row **(owner, 2026-12-01)**;
+    their row **(owner, 2026-12-01)**, which they share half and half **(owner, 2026-12-02)**;
   - a month grid PrinceLists draws: the month and year between ‹ and › buttons, named "Previous
     month" and "Next month", the weekdays' short names, and the month's days. It opens on the month
     of the item's date, else today's. Today is marked, and the item's day is shown chosen. Choosing
