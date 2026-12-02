@@ -180,7 +180,7 @@ export function renderList(
 export interface ListDrawn {
 	/** Rows inside `skip` were left out. */
 	heldBack: boolean;
-	/** A filter is on and no item or text matches it. */
+	/** A filter is on in a list with items, and no item or text matches it. A list with none shows its own hint. */
 	foundNothing: boolean;
 }
 
