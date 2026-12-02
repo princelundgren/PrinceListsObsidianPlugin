@@ -246,8 +246,9 @@ test('swaps Left and Right in a right-to-left page', () => { /* dir="rtl" on bod
 test('showChosen keeps the month paged to unless the chosen day changes', () => { /* chosen 12-04, › to January, showChosen('2026-12-04') keeps January; showChosen('2026-12-05') shows December */ });
 // jsdom fires no focusout on a removed element, so each step checks that the focused element is the
 // same one, still attached: a grid that rebuilt itself and focused the new cell would fail.
-test('keeps focus across a redraw', () => { /* onChoose calls showChosen(grid, day); focus 12-10's cell, click it: activeElement toBe that cell, isConnected; PageDown from 12-31: the cell focused before is still connected, and activeElement is 2027-01-31's; ›.focus(), click: activeElement toBe the same ›, isConnected */ });
-test('hides ‹ in January 0001', () => { /* chosen '0001-01-15'; the title is exactly "January 1" */ });
+test('keeps focus across a redraw', () => { /* onChoose calls showChosen(grid, day); focus 12-10's cell, click it: activeElement toBe that cell, isConnected; PageDown from 12-31: the cell focused before is still connected, and activeElement is 2027-01-31's; ›.focus(), click: activeElement toBe the same ›, isConnected; chosen '0001-02-15', ‹.focus(), click: ‹ hidden and activeElement is 0001-01-15's cell */ });
+test('hides ‹ in January 0001', () => { /* chosen '0001-01-15': ‹ hidden, › not, the title exactly "January 1" */ });
+test('hides › in December 9999', () => { /* chosen '9999-12-31': › hidden; ArrowRight there leaves focusDay '9999-12-31' */ });
 ```
 
   `dayCell(grid, day)` is the test's own `grid.el.querySelector(`[data-day="${day}"]`)`.
@@ -281,6 +282,8 @@ Expected: PASS, no warnings.
 
 **Starts once risk 1's date selector results are in the design** (the risk-check plan's Task 3,
 Step 3, then its Task 6). A result the design doesn't cover goes back to the maintainer first.
+It builds on the selector the reminder field plan's Task 5 built, with its date and time inputs,
+and `setTime` and `timeFromInput` in `src/core/reminder.ts`; this task replaces those inputs.
 
 **Interfaces:**
 - Consumes: Task 1's `firstWeekday`, `timeChoices`; Task 2's `buildMonthGrid`, `showChosen`,
@@ -319,7 +322,10 @@ Step 3, then its Task 6). A result the design doesn't cover goes back to the mai
   following it a frame later: `whenKeyDown` takes the select too, under a name that says so. `buildMonthGrid` gets
   `firstWeekday(navigator.language)`.
 - **The scene:** `list-desktop` no longer clicks the date input: focus is on today as the
-  selector opens, so its two ArrowRight presses and Enter stay; its comment says so.
+  selector opens, so its two ArrowRight presses and Enter stay. Enter now chooses the day and
+  leaves the selector open, showing it, and the Escape after the 800 ms wait closes it; its comment
+  says so. The README picture it takes, `docs/images/list-desktop.gif`, is retaken at the next
+  release, as AGENTS.md's Releases step 1 does for each picture whose view of the plugin changed.
 
 - [ ] **Step 1: Rewrite the failing tests** in `tests/view/date-selector.test.ts`: the date input's
   tests become the grid's, and these are added:
@@ -420,7 +426,7 @@ Expected: FAIL.
 - [ ] **Step 4: Run every check**
 
 Run: `npm test && npm run lint && npm run build && node scripts/check-docs.mjs`
-Expected: all pass, and `grep -rn "when-input\|whenClick\|type: 'date'" src styles.css` prints nothing.
+Expected: all pass, and `grep -rniE "when_input|when-input|whenClick|type: 'date'" src styles.css` prints nothing.
 
 - [ ] **Step 5: Update the select-several design's "Set date…"** to the spec's bullet, and run
   `node scripts/check-docs.mjs`.
