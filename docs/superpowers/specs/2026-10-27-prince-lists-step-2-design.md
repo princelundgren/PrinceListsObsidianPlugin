@@ -65,7 +65,10 @@ this met on 2026-10-30 **(owner)**.
   and trailing whitespace if the line has them. Clearing it removes the field and the space before it.
 - **Several scheduled fields on one line (call),** for example after a Sync merge: the view shows
   the earliest, and setting or clearing a When replaces them all.
-- **A day, no time:** Tasks' format has none.
+- **A day, no time:** Tasks' format has none. An item's `⏰` holds its time (calendar reminders'
+  design).
+- **Setting a When moves the `⏰` (owner, 2026-12-01):** a valid one goes to the new date, keeping its
+  time. Removing the When removes the `⏰`; a `⏰` on an item with no When stays.
 
 ### Star (owner)
 

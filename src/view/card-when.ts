@@ -1,5 +1,6 @@
 import { Platform, setIcon } from 'obsidian';
-import { dayOf, setWhen } from '../core/when';
+import { moveWhen } from '../core/reminder';
+import { dayOf } from '../core/when';
 import type { Card } from './card';
 import { queueLineEdit, queueRemoveWhen } from './line-edit';
 import type { PrinceListView } from './list-view';
@@ -85,5 +86,5 @@ function setDay(view: PrinceListView, day: string | null): void {
 	const line = view.editing.selected;
 	if (line === null) return;
 	if (day === null) queueRemoveWhen(view, line);
-	else queueLineEdit(view, line, (text) => setWhen(text, day));
+	else queueLineEdit(view, line, (text) => moveWhen(text, day));
 }

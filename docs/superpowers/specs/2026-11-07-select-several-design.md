@@ -254,7 +254,9 @@ only documented Obsidian APIs are used.
   while any selected item is unticked, Untick while any is ticked, both for a mix. Each changes only
   the items that need it. A repeating item is ticked like any other. An item the plugin can't
   repeat is skipped, and a message says how many were.
-- **Set date to today, Set date to tomorrow, Set date… and Remove date (call),** as on one item. Set
+- **Set date to today, Set date to tomorrow, Set date… and Remove date (call),** as on one item:
+  each move puts a valid `⏰` on the new date, keeping its time, and Remove date removes the `⏰`
+  too **(owner, 2026-12-01)**. Set
   date… can't open a card for several items, so it opens a date picker of its own, titled "Set
   date" **(call)**. It is a `Modal` with a date input, which opens the platform's own date picker
   when the user clicks or taps it. Neither phone opens that picker from code: iOS has no

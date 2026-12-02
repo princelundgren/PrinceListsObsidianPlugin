@@ -172,6 +172,8 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
   comes back today, not days overdue, and a weekly one on its latest weekday. `when done`, and a
   `🔁` line with no date, have no rhythm: they come back on their next date however late, the line
   with no date gaining a `⏳`. Skipped dates don't use up the count.
+- **Its `⏰` goes to the `⏳` it comes back with, keeping its time;** on a line with no `⏳`, it
+  moves by as many days as the anchor does, as the other dates do **(call)**.
 - **When it's written (owner, 2026-11-14):** "when a list is opened, or when the day changes while
   one is open", by PrinceLists on the device that shows it. It is the one exception to step one's
   "Background writes" anti-goal.
