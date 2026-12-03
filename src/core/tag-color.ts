@@ -1,4 +1,4 @@
-/** A tag color as the settings' dropdown stores it: none (muted outline), Obsidian's own tag style, or a theme color. */
+/** A tag color as the settings' dropdown stores it: none (muted outline in lists, Obsidian's tag colors with outline on open cards and popovers), Obsidian's own tag style everywhere, or a theme color. */
 export const TAG_COLORS = ['none', 'obsidian', 'red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'pink'] as const;
 export type TagColor = (typeof TAG_COLORS)[number];
 
