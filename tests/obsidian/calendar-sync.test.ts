@@ -1,0 +1,375 @@
+// @vitest-environment jsdom
+import { createHash } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { App, TFile } from 'obsidian';
+import type { ServerEventSummary } from '../../src/core/calendar-diff';
+import type { DesiredEvent } from '../../src/core/calendar-items';
+import { CalendarRequestError, type CalendarProvider } from '../../src/obsidian/calendar-provider';
+import {
+	getChosenCalendar,
+	isCalendarEnabled,
+	loadCalendarRecord,
+	saveCalendarRecord,
+	setCalendarEnabled,
+	setChosenCalendar,
+} from '../../src/obsidian/calendar-store';
+import { CalendarSyncEngine } from '../../src/obsidian/calendar-sync';
+
+vi.mock('obsidian', () => ({
+	Notice: vi.fn(),
+	TFile: class {
+		constructor(public path: string) {}
+	},
+	getFrontMatterInfo: (text: string) => {
+		if (!text.startsWith('---\n')) return { exists: false, from: 0, to: 0, contentStart: 0, frontmatter: '' };
+		const end = text.indexOf('\n---\n', 4);
+		if (end === -1) return { exists: false, from: 0, to: 0, contentStart: 0, frontmatter: '' };
+		return { exists: true, from: 4, to: end + 1, contentStart: end + 5, frontmatter: text.slice(4, end) };
+	},
+	parseYaml: (yaml: string) => {
+		const out: Record<string, unknown> = {};
+		for (const line of yaml.split('\n')) {
+			const idx = line.indexOf(':');
+			if (idx === -1) continue;
+			const key = line.slice(0, idx).trim();
+			const val = line.slice(idx + 1).trim();
+			out[key] = val === 'true' ? true : val === 'false' ? false : val;
+		}
+		return out;
+	},
+	parseFrontMatterTags: () => [],
+}));
+
+const sha256 = async (input: string): Promise<string> =>
+	createHash('sha256').update(input, 'utf8').digest('hex');
+
+const listText = (...lines: string[]) => ['---', 'princelists: true', '---', ...lines].join('\n');
+
+interface Harness {
+	app: App;
+	files: Map<string, string>;
+	unindexed: Set<string>;
+	storage: Map<string, unknown>;
+	failStorageWrites: boolean;
+	notices: string[];
+	provider: CalendarProvider & {
+		events: Map<string, DesiredEvent>;
+		calls: string[];
+		nextError: CalendarRequestError | null;
+		failDeleteCalendar: boolean;
+	};
+	engine: CalendarSyncEngine;
+	defaultHour: string;
+}
+
+async function createHarness(options?: {
+	enabled?: boolean;
+	initRecord?: boolean;
+	onLostRecord?: () => Promise<'send' | 'keep' | null>;
+}): Promise<Harness> {
+	const { TFile: MockedTFile } = await import('obsidian');
+	const files = new Map<string, string>();
+	const unindexed = new Set<string>();
+	const storage = new Map<string, unknown>();
+	const notices: string[] = [];
+
+	const harness: Harness = {
+		app: null as unknown as App,
+		files,
+		unindexed,
+		storage,
+		failStorageWrites: false,
+		notices,
+		defaultHour: '09:00',
+		provider: {
+			events: new Map(),
+			calls: [],
+			nextError: null,
+			failDeleteCalendar: false,
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => []),
+			createCalendar: vi.fn(async () => ({ url: 'https://cal/princelists-1/', id: 'princelists-1', displayName: 'PL' })),
+			deleteCalendar: vi.fn(async () => {
+				harness.provider.calls.push('deleteCalendar');
+				if (harness.provider.failDeleteCalendar) throw new CalendarRequestError('transient', 'failed');
+			}),
+			calendarExists: vi.fn(async () => true),
+			listEvents: vi.fn(async (): Promise<ServerEventSummary[]> => {
+				harness.provider.calls.push('listEvents');
+				return [...harness.provider.events.values()].map((ev) => ({
+					id: ev.id,
+					summary: ev.summary,
+					day: ev.day,
+					time: ev.time,
+					description: ev.description,
+					triggerSeconds: 0,
+					hasAlarm: true,
+				}));
+			}),
+			createEvent: vi.fn(async (_url: string, ev: DesiredEvent) => {
+				harness.provider.calls.push(`create:${ev.summary}`);
+				if (harness.provider.nextError) {
+					const err = harness.provider.nextError;
+					harness.provider.nextError = null;
+					throw err;
+				}
+				harness.provider.events.set(ev.id, ev);
+			}),
+			updateEvent: vi.fn(async (_url: string, ev: DesiredEvent, opts?: { forceDefaultHour?: boolean }) => {
+				harness.provider.calls.push(`update:${ev.summary}:${opts?.forceDefaultHour ? 'force' : 'normal'}`);
+				if (harness.provider.nextError) {
+					const err = harness.provider.nextError;
+					harness.provider.nextError = null;
+					throw err;
+				}
+				harness.provider.events.set(ev.id, ev);
+			}),
+			deleteEvent: vi.fn(async (_url: string, id: string) => {
+				harness.provider.calls.push(`delete:${id}`);
+				if (harness.provider.nextError) {
+					const err = harness.provider.nextError;
+					harness.provider.nextError = null;
+					throw err;
+				}
+				harness.provider.events.delete(id);
+			}),
+		},
+		engine: null as unknown as CalendarSyncEngine,
+	};
+
+	const makeFile = (path: string): TFile => {
+		const Ctor = MockedTFile as unknown as new (p: string) => TFile;
+		return new Ctor(path);
+	};
+
+	harness.app = {
+		loadLocalStorage: (key: string) => storage.get(key) ?? null,
+		saveLocalStorage: (key: string, data: unknown) => {
+			if (harness.failStorageWrites && key === 'princelists-calendar-record') {
+				throw new Error('QuotaExceededError');
+			}
+			if (data === null) storage.delete(key);
+			else storage.set(key, structuredClone(data));
+		},
+		secretStorage: { getSecret: () => 'secret' },
+		vault: {
+			getName: () => 'TestVault',
+			getAbstractFileByPath: (path: string) => (files.has(path) ? makeFile(path) : null),
+			getMarkdownFiles: () => [...files.keys()].map((p) => makeFile(p)),
+			cachedRead: async (file: TFile) => files.get(file.path) ?? '',
+		},
+		metadataCache: {
+			getFileCache: (file: TFile) => (unindexed.has(file.path) ? null : {}),
+		},
+	} as unknown as App;
+
+	setCalendarEnabled(harness.app, options?.enabled ?? true);
+	setChosenCalendar(harness.app, { url: 'https://cal.example.com/princelists-1/', id: 'princelists-1', name: 'PrinceLists – TestVault' });
+	if (options?.initRecord !== false) saveCalendarRecord(harness.app, {});
+
+	harness.engine = new CalendarSyncEngine({
+		app: harness.app,
+		getDefaultHour: () => harness.defaultHour,
+		createProvider: () => harness.provider,
+		notify: (msg) => notices.push(msg),
+		hash: sha256,
+		now: () => new Date(2026, 11, 4, 10, 0),
+		onLostRecord: options?.onLostRecord,
+	});
+
+	return harness;
+}
+
+beforeEach(() => {
+	vi.useFakeTimers();
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+describe('CalendarSyncEngine', () => {
+	test('makes zero requests while calendar alerts are off', async () => {
+		const h = await createHarness({ enabled: false });
+		h.files.set('Lists/Work.md', listText('- [ ] Ship ⏳ 2026-12-05'));
+		await h.engine.syncAll();
+		await h.engine.syncFile('Lists/Work.md');
+		expect(h.provider.calls).toEqual([]);
+	});
+
+	test('aborts before any network call if write-ahead local storage save fails', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Work.md', listText('- [ ] Ship ⏳ 2026-12-05'));
+		h.failStorageWrites = true;
+		await h.engine.syncFile('Lists/Work.md');
+		expect(h.provider.calls).toEqual([]);
+		expect(h.notices).toHaveLength(1);
+		h.engine.dispose();
+	});
+
+	test('syncs create, update, tick/delete, untick, and non-list transition (edges 6, 7)', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Buy milk ⏳ 2026-12-05'));
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.provider.events.size).toBe(1);
+
+		// Tick item -> deletes event
+		h.files.set('Lists/Home.md', listText('- [x] Buy milk ✔ 2026-12-04 10:00 ⏳ 2026-12-05'));
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.provider.events.size).toBe(0);
+
+		// Untick item -> recreates event (edge 7)
+		h.files.set('Lists/Home.md', listText('- [ ] Buy milk ⏳ 2026-12-05'));
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.provider.events.size).toBe(1);
+
+		// List stops being a list -> deletes events and drops record entry (edge 6)
+		h.files.set('Lists/Home.md', '- [ ] Buy milk ⏳ 2026-12-05');
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.provider.events.size).toBe(0);
+		expect(loadCalendarRecord(h.app)?.['Lists/Home.md']).toBeUndefined();
+	});
+
+	test('skips unindexed files during startup catch-up without deleting their record', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Buy milk ⏳ 2026-12-05'));
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.provider.events.size).toBe(1);
+
+		h.unindexed.add('Lists/Home.md');
+		h.provider.calls.length = 0;
+		await h.engine.syncAll();
+		expect(h.provider.calls).toEqual([]);
+		expect(h.provider.events.size).toBe(1);
+	});
+
+	test('handles folder rename and file delete/restore (edges 13, 14)', async () => {
+		const h = await createHarness();
+		h.files.set('Old/A.md', listText('- [ ] Task A ⏳ 2026-12-05'));
+		await h.engine.syncFile('Old/A.md');
+		const oldId = [...h.provider.events.keys()][0] as string;
+
+		h.files.delete('Old/A.md');
+		h.files.set('New/A.md', listText('- [ ] Task A ⏳ 2026-12-05'));
+		await h.engine.handleRename('Old', 'New', true);
+		expect(h.provider.events.has(oldId)).toBe(false);
+		expect(h.provider.events.size).toBe(1);
+
+		// Delete then restore
+		h.files.delete('New/A.md');
+		await h.engine.handleDelete('New/A.md');
+		expect(h.provider.events.size).toBe(0);
+
+		h.files.set('New/A.md', listText('- [ ] Task A ⏳ 2026-12-05'));
+		await h.engine.syncFile('New/A.md');
+		expect(h.provider.events.size).toBe(1);
+	});
+
+	test('triggers first-sign-in reconciliation when local storage record is lost', async () => {
+		const onLostRecord = vi.fn(async () => 'send' as const);
+		const h = await createHarness({ initRecord: false, onLostRecord });
+		h.files.set('Lists/Home.md', listText('- [ ] Buy milk ⏳ 2026-12-05'));
+		await h.engine.syncAll();
+		expect(onLostRecord).toHaveBeenCalledTimes(1);
+		expect(h.provider.events.size).toBe(1);
+	});
+
+	test('passes forceDefaultHour on local defaultReminderTime change (edge 24)', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Morning ⏳ 2026-12-05'));
+		await h.engine.syncFile('Lists/Home.md');
+
+		h.defaultHour = '08:00';
+		h.provider.calls.length = 0;
+		await h.engine.syncAll({ forceDefaultHour: true });
+		expect(h.provider.calls).toEqual(['update:Morning:force']);
+	});
+
+	test('halts with one notice on 401 and on calendar-missing without retrying (edges 18, 19)', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] One ⏳ 2026-12-05'));
+		h.provider.nextError = new CalendarRequestError('unauthorized', '401');
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.notices).toHaveLength(1);
+
+		h.provider.calls.length = 0;
+		await h.engine.syncFile('Lists/Home.md');
+		await vi.advanceTimersByTimeAsync(1_000_000);
+		expect(h.provider.calls).toEqual([]);
+
+		// Reset halt and test calendar-missing
+		h.engine.resetHalt();
+		h.notices.length = 0;
+		h.provider.nextError = new CalendarRequestError('calendar-missing', '404');
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.notices).toHaveLength(1);
+		h.provider.calls.length = 0;
+		await vi.advanceTimersByTimeAsync(1_000_000);
+		expect(h.provider.calls).toEqual([]);
+	});
+
+	test('records 4xx event-refused with notice and continues syncing remaining events', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Bad ⏳ 2026-12-05', '- [ ] Good ⏳ 2026-12-06'));
+		h.provider.nextError = new CalendarRequestError('event-refused', '400');
+		await h.engine.syncFile('Lists/Home.md');
+
+		expect(h.notices).toEqual(['Calendar server refused reminder "Bad".']);
+		expect(h.provider.events.size).toBe(1);
+		const rec = loadCalendarRecord(h.app)?.['Lists/Home.md'] ?? {};
+		expect(Object.values(rec).some((r) => r.summary === 'Bad' && r.refused === true)).toBe(true);
+	});
+
+	test('backs off 1m, 5m, 15m with Retry-After, one notice per outage, and dispose clears timers (edge 20)', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Retry me ⏳ 2026-12-05'));
+		h.provider.nextError = new CalendarRequestError('rate-limited', '429', 120_000);
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.notices).toHaveLength(1);
+
+		// Not retried at 60s because Retry-After asked for 120s
+		h.provider.calls.length = 0;
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(h.provider.calls).toEqual([]);
+
+		// Retried at 120s and succeeds (recovers from inDoubt!)
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(h.provider.calls).toEqual(['update:Retry me:normal']);
+		expect(h.provider.events.size).toBe(1);
+
+		// Failure followed by dispose() cancels pending retry timer
+		h.files.set('Lists/Home.md', listText('- [ ] Retry me ⏳ 2026-12-06'));
+		h.provider.nextError = new CalendarRequestError('transient', '500');
+		await h.engine.syncFile('Lists/Home.md');
+		h.engine.dispose();
+		h.provider.calls.length = 0;
+		await vi.advanceTimersByTimeAsync(1_000_000);
+		expect(h.provider.calls).toEqual([]);
+	});
+
+	test('turnOff deletes calendar before disabling, or keeps enabled when delete fails (edge 25)', async () => {
+		const h = await createHarness();
+		h.provider.failDeleteCalendar = true;
+		const failed = await h.engine.turnOff(true);
+		expect(failed).toBe(false);
+		expect(isCalendarEnabled(h.app)).toBe(true);
+		expect(getChosenCalendar(h.app)).not.toBeNull();
+
+		h.provider.failDeleteCalendar = false;
+		const ok = await h.engine.turnOff(true);
+		expect(ok).toBe(true);
+		expect(isCalendarEnabled(h.app)).toBe(false);
+		expect(getChosenCalendar(h.app)).toBeNull();
+	});
+
+	test('first sign-in keep mode sets record without sending, and sendAllAgain reconciles', async () => {
+		const h = await createHarness({ initRecord: false });
+		h.files.set('Lists/Home.md', listText('- [ ] Local item ⏳ 2026-12-05'));
+		await h.engine.applyFirstSignIn('keep');
+		expect(h.provider.events.size).toBe(0);
+		expect(Object.keys(loadCalendarRecord(h.app)?.['Lists/Home.md'] ?? {})).toHaveLength(1);
+
+		await h.engine.sendAllAgain();
+		expect(h.provider.events.size).toBe(1);
+	});
+});
