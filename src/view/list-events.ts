@@ -6,7 +6,7 @@ import type { PrinceListView } from './list-view';
 import { registerMenuPress } from './menu-press';
 import { registerFileRedraws } from './notes-drawing';
 import { registerPopoverPress } from './popover-press';
-import { showStarColor } from './row-marks';
+import { showStarColor, showTagColor } from './row-marks';
 import { focusListWhenActive } from './select';
 import { onWindowReturn } from './window-return';
 
@@ -14,8 +14,10 @@ import { onWindowReturn } from './window-return';
 export function registerListEvents(view: PrinceListView): void {
 	view.registerEvent(view.archiveDelay.onChange(() => view.render()));
 	showStarColor(view.contentEl, view.overdueLook.style.starColor);
+	showTagColor(view.contentEl, view.overdueLook.style.tagColor);
 	view.registerEvent(view.overdueLook.onChange(() => {
 		showStarColor(view.contentEl, view.overdueLook.style.starColor);
+		showTagColor(view.contentEl, view.overdueLook.style.tagColor);
 		view.render();
 	}));
 	view.registerEvent(view.app.workspace.on('active-leaf-change', (leaf) => {
