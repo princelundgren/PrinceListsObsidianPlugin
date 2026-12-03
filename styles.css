@@ -1097,9 +1097,11 @@ button.princelists-find-button {
 }
 
 /* The card's buttons and every format bar's, the list note's too, are Apple's default macOS control
-   size, 28 px, which a phone's finger-sized box already exceeds. */
+   size, 28 px, which a phone's finger-sized box already exceeds. Setting min-height keeps text-only
+   buttons like a set date the same height as the icon buttons beside them. */
 .princelists-card-buttons button,
 .princelists-format-bar button {
+	min-height: calc(var(--icon-size) + 2 * var(--size-2-3));
 	padding: var(--size-2-3);
 }
 
@@ -1396,42 +1398,115 @@ button.princelists-when-button.is-dated {
 }
 
 /* Every tag pill (on rows, beside the list's title, on an open card, in a tag popover and in the
-   mobile tag sheet) is an outline in muted text, so tags read calmly alongside dates and buttons
-   and their edge still shows on a black background. The border takes the place of padding, so the
-   pill keeps a tag's size. */
+   mobile tag sheet) defaults to an outline in muted text, so tags read calmly alongside dates and
+   buttons and their edge still shows on a black background; Tag color in Appearance can switch it
+   to Obsidian's tag style or a theme color. The border takes the place of padding, so the pill
+   keeps a tag's size. */
 .princelists-tag {
 	font-size: var(--tag-size);
 	font-weight: var(--tag-weight);
-	color: var(--text-muted);
-	background-color: transparent;
-	border: var(--border-width) solid var(--background-modifier-border);
-	padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));
+	color: var(--princelists-tag-color, var(--text-muted));
+	background-color: var(--princelists-tag-bg, transparent);
+	border: var(--princelists-tag-border-width, var(--border-width)) solid var(--princelists-tag-border-color, var(--background-modifier-border));
+	padding: calc(var(--tag-padding-y) - var(--princelists-tag-border-width, var(--border-width))) calc(var(--tag-padding-x) - var(--princelists-tag-border-width, var(--border-width)));
 	border-radius: var(--tag-radius);
 	/* Obsidian's own tags' line height, so every pill, ours and the renderer's, is one size. */
 	line-height: 1;
 	overflow-wrap: break-word;
 }
 
-/* Obsidian's tag padding, kept on the view and on a list block in a note, so the rule below can
-   take the border out of it. */
+/* Obsidian's tag padding, kept on each root so headings and titles can take the border out of it
+   without a custom-property cycle. */
 .princelists-content,
-.princelists-block {
+.princelists-block,
+.princelists-tag-sheet,
+.princelists-selection-tag-popover,
+.princelists-settings-preview-rows {
 	--princelists-tag-padding-x: var(--tag-padding-x);
 	--princelists-tag-padding-y: var(--tag-padding-y);
 }
 
-/* A tag typed in a heading or a row's title, which Obsidian's renderer draws, is outlined the same way. */
+/* Tag color from Appearance settings: muted outline (default), Obsidian's own tag style, or a
+   theme color outline. */
+.princelists-tag-color-none {
+	--princelists-tag-color: var(--text-muted);
+	--princelists-tag-bg: transparent;
+	--princelists-tag-border-width: var(--border-width);
+	--princelists-tag-border-color: var(--background-modifier-border);
+}
+
+/* Evaluated on the view/block/sheet/preview root (above headings and titles), so reading Obsidian's
+   --tag-* variables here has no custom-property cycle. */
+.princelists-tag-color-obsidian {
+	--princelists-tag-color: var(--tag-color);
+	--princelists-tag-bg: var(--tag-background);
+	--princelists-tag-border-width: var(--tag-border-width);
+	--princelists-tag-border-color: var(--tag-border-color);
+}
+
+.princelists-tag-color-red {
+	--princelists-tag-color: var(--color-red);
+	--princelists-tag-border-color: var(--color-red);
+}
+
+.princelists-tag-color-orange {
+	--princelists-tag-color: var(--color-orange);
+	--princelists-tag-border-color: var(--color-orange);
+}
+
+.princelists-tag-color-yellow {
+	--princelists-tag-color: var(--color-yellow);
+	--princelists-tag-border-color: var(--color-yellow);
+}
+
+.princelists-tag-color-green {
+	--princelists-tag-color: var(--color-green);
+	--princelists-tag-border-color: var(--color-green);
+}
+
+.princelists-tag-color-cyan {
+	--princelists-tag-color: var(--color-cyan);
+	--princelists-tag-border-color: var(--color-cyan);
+}
+
+.princelists-tag-color-blue {
+	--princelists-tag-color: var(--color-blue);
+	--princelists-tag-border-color: var(--color-blue);
+}
+
+.princelists-tag-color-purple {
+	--princelists-tag-color: var(--color-purple);
+	--princelists-tag-border-color: var(--color-purple);
+}
+
+.princelists-tag-color-pink {
+	--princelists-tag-color: var(--color-pink);
+	--princelists-tag-border-color: var(--color-pink);
+}
+
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+	.princelists-tag-color-red { --princelists-tag-border-color: color-mix(in srgb, var(--color-red) 45%, transparent); }
+	.princelists-tag-color-orange { --princelists-tag-border-color: color-mix(in srgb, var(--color-orange) 45%, transparent); }
+	.princelists-tag-color-yellow { --princelists-tag-border-color: color-mix(in srgb, var(--color-yellow) 45%, transparent); }
+	.princelists-tag-color-green { --princelists-tag-border-color: color-mix(in srgb, var(--color-green) 45%, transparent); }
+	.princelists-tag-color-cyan { --princelists-tag-border-color: color-mix(in srgb, var(--color-cyan) 45%, transparent); }
+	.princelists-tag-color-blue { --princelists-tag-border-color: color-mix(in srgb, var(--color-blue) 45%, transparent); }
+	.princelists-tag-color-purple { --princelists-tag-border-color: color-mix(in srgb, var(--color-purple) 45%, transparent); }
+	.princelists-tag-color-pink { --princelists-tag-border-color: color-mix(in srgb, var(--color-pink) 45%, transparent); }
+}
+
+/* A tag typed in a heading or a row's title, which Obsidian's renderer draws, follows Tag color too. */
 .princelists-heading,
 .princelists-item-title {
-	--tag-color: var(--text-muted);
-	--tag-color-hover: var(--text-muted);
-	--tag-background: transparent;
-	--tag-background-hover: transparent;
-	--tag-border-width: var(--border-width);
-	--tag-border-color: var(--background-modifier-border);
-	--tag-border-color-hover: var(--background-modifier-border);
-	--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));
-	--tag-padding-y: calc(var(--princelists-tag-padding-y) - var(--border-width));
+	--tag-color: var(--princelists-tag-color, var(--text-muted));
+	--tag-color-hover: var(--princelists-tag-color, var(--text-muted));
+	--tag-background: var(--princelists-tag-bg, transparent);
+	--tag-background-hover: var(--princelists-tag-bg, transparent);
+	--tag-border-width: var(--princelists-tag-border-width, var(--border-width));
+	--tag-border-color: var(--princelists-tag-border-color, var(--background-modifier-border));
+	--tag-border-color-hover: var(--princelists-tag-border-color, var(--background-modifier-border));
+	--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--princelists-tag-border-width, var(--border-width)));
+	--tag-padding-y: calc(var(--princelists-tag-padding-y) - var(--princelists-tag-border-width, var(--border-width)));
 }
 
 /* Tags inside rendered notes keep Obsidian's tag colors, with a hairline outline so their edge
@@ -1460,6 +1535,8 @@ button.princelists-when-button.is-dated {
 
 .princelists-item.is-done .princelists-tags .princelists-tag {
 	color: var(--checklist-done-color);
+	background-color: transparent;
+	border-color: var(--background-modifier-border);
 }
 
 /* The tag strip above the rows, which wraps onto more lines when its tags don't fit across. Lines
@@ -1472,15 +1549,15 @@ button.princelists-when-button.is-dated {
 	margin-block: var(--size-4-2);
 }
 
-/* Each strip tag is a button shaped as a tag in a note, outlined as a row's tags are. */
+/* Each strip tag is a button shaped as a tag in a note, following Tag color when unlit. */
 button.princelists-strip-tag {
 	height: auto;
 	font-size: var(--tag-size);
 	font-weight: var(--tag-weight);
-	color: var(--text-muted);
-	background-color: transparent;
-	border: var(--border-width) solid var(--background-modifier-border);
-	padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));
+	color: var(--princelists-tag-color, var(--text-muted));
+	background-color: var(--princelists-tag-bg, transparent);
+	border: var(--princelists-tag-border-width, var(--border-width)) solid var(--princelists-tag-border-color, var(--background-modifier-border));
+	padding: calc(var(--tag-padding-y) - var(--princelists-tag-border-width, var(--border-width))) calc(var(--tag-padding-x) - var(--princelists-tag-border-width, var(--border-width)));
 	border-radius: var(--tag-radius);
 	line-height: 1;
 	max-width: 100%;
@@ -1555,6 +1632,15 @@ button.princelists-strip-no-tag.is-lit {
 	align-items: center;
 	gap: var(--size-2-1);
 	padding-inline-end: var(--size-2-2);
+}
+
+/* Under the default Tag color, open card chips, mobile tag sheet chips and tag popovers keep
+   Obsidian's tag colors with a hairline outline so added tags stand out clearly across themes. */
+.princelists-tag-color-none .princelists-card-tag,
+.princelists-tag-color-none .princelists-selection-tag {
+	color: var(--tag-color);
+	background-color: var(--tag-background);
+	border: var(--border-width) solid var(--background-modifier-border);
 }
 
 /* A tag wider than the card breaks within its text. */
@@ -2061,11 +2147,6 @@ button.princelists-remove-time {
 	.princelists-repeat svg {
 		position: relative;
 		top: calc((1em - 1cap) / 2);
-	}
-
-	/* A day's button holds only text, and is as tall as the ⋯. */
-	.princelists-when-button.is-dated {
-		padding-block: calc((var(--icon-size) + 2 * var(--size-2-3) - var(--line-height-normal) * 1em) / 2);
 	}
 }
 

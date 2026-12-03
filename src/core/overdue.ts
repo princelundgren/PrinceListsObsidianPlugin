@@ -1,4 +1,5 @@
 import type { DayColors } from './day-color';
+import type { TagColor } from './tag-color';
 import type { ThemeColor } from './theme-color';
 import { dayLabel, daysFrom } from './when';
 
@@ -8,10 +9,11 @@ export type OverdueLabel = (typeof OVERDUE_LABELS)[number];
 
 export const DEFAULT_OVERDUE_LABEL: OverdueLabel = 'yesterday-or-date';
 
-/** How the settings show a row's day, reminder and star: the overdue label, the overdue, Today and upcoming colors, the star's color, and the time a date-only reminder counts at. */
+/** How the settings show a row's day, reminder, star and tags: the overdue label, the overdue, Today and upcoming colors, the star's and tags' colors, and the time a date-only reminder counts at. */
 export interface OverdueStyle extends DayColors {
 	readonly label: OverdueLabel;
 	readonly starColor: ThemeColor;
+	readonly tagColor: TagColor;
 	readonly defaultReminderTime: string;
 }
 

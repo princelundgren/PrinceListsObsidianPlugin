@@ -18,7 +18,7 @@ import { FindPaint } from './find-highlight';
 import { FIND_KEY_NAME } from './keys';
 import type { MarkdownHost } from './notes';
 import { HEADING_CLASS, ITEM_TITLE_CLASS, ITEMS_CLASS } from './render-list';
-import { showStarColor } from './row-marks';
+import { showStarColor, showTagColor } from './row-marks';
 import { GROUP_BUTTON_CLASS, onScheduleClick } from './schedule-click';
 import { isList, listChanged, listDeleted, listRenamed, readList, type ReadList } from './schedule-lists';
 import { buildListHeading, buildScheduleRow, LIST_NAME_CLASS, ROW_LIST_CLASS } from './schedule-row';
@@ -145,8 +145,10 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		this.registerEvent(vault.on('delete', (file) => listDeleted(this, file.path)));
 		this.registerEvent(this.archiveDelay.onChange(() => this.draw()));
 		showStarColor(this.contentEl, this.overdueLook.style.starColor);
+		showTagColor(this.contentEl, this.overdueLook.style.tagColor);
 		this.registerEvent(this.overdueLook.onChange(() => {
 			showStarColor(this.contentEl, this.overdueLook.style.starColor);
+			showTagColor(this.contentEl, this.overdueLook.style.tagColor);
 			this.draw();
 		}));
 		this.registerDomEvent(this.contentEl, 'click', (evt) => onScheduleClick(this, evt));
