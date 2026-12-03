@@ -1,0 +1,288 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import type { DesiredEvent } from '../../src/core/calendar-items';
+import { buildEventIcs } from '../../src/core/calendar-ics';
+import { CalDavProvider } from '../../src/obsidian/caldav-client';
+import { CalendarRequestError, extractCalendarId } from '../../src/obsidian/calendar-provider';
+
+interface MockRequest {
+	url: string;
+	method?: string;
+	headers?: Record<string, string>;
+	body?: string | ArrayBuffer;
+	throw?: boolean;
+}
+
+interface MockResponse {
+	status: number;
+	headers: Record<string, string>;
+	text: string;
+}
+
+type Handler = (req: MockRequest) => Promise<MockResponse> | MockResponse;
+
+const mockRequestUrl = vi.fn<Handler>();
+
+vi.mock('obsidian', () => ({
+	requestUrl: (req: MockRequest) => mockRequestUrl(req),
+}));
+
+const sampleEvent = (overrides: Partial<DesiredEvent> = {}): DesiredEvent => ({
+	id: 'pl1-ev1',
+	summary: 'Call dentist',
+	day: '2026-12-05',
+	time: '14:30',
+	atDefaultHour: false,
+	description: 'obsidian://open?vault=V&file=List.md',
+	pastDays: -1,
+	...overrides,
+});
+
+const PRINCIPAL_XML = `<?xml version="1.0" encoding="utf-8"?>
+<d:multistatus xmlns:d="DAV:">
+  <d:response>
+    <d:href>/</d:href>
+    <d:propstat>
+      <d:prop>
+        <d:current-user-principal><d:href>/123/principal/</d:href></d:current-user-principal>
+      </d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+</d:multistatus>`;
+
+const HOME_XML = (homeHost: string) => `<?xml version="1.0" encoding="utf-8"?>
+<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+  <d:response>
+    <d:href>/123/principal/</d:href>
+    <d:propstat>
+      <d:prop>
+        <c:calendar-home-set><d:href>https://${homeHost}/123/calendars/</d:href></c:calendar-home-set>
+      </d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+</d:multistatus>`;
+
+const CALENDARS_XML = (calUrl: string, displayName: string) => `<?xml version="1.0" encoding="utf-8"?>
+<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+  <d:response>
+    <d:href>${calUrl}</d:href>
+    <d:propstat>
+      <d:prop>
+        <d:resourcetype><d:collection/><c:calendar/></d:resourcetype>
+        <d:displayname>${displayName}</d:displayname>
+        <c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set>
+      </d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+</d:multistatus>`;
+
+const XML_HEADERS = { 'content-type': 'application/xml; charset=utf-8' };
+
+beforeEach(() => {
+	mockRequestUrl.mockReset();
+});
+
+describe('CalDavProvider', () => {
+	test('confirms newly discovered host before sending Authorization, and aborts when declined', async () => {
+		const seenHosts: string[] = [];
+		const confirmHost = vi.fn(async (host: string) => {
+			seenHosts.push(host);
+			return false;
+		});
+
+		mockRequestUrl.mockImplementation((req) => {
+			const url = new URL(req.url);
+			if (url.pathname === '/' || url.pathname === '/.well-known/caldav') return { status: 207, headers: XML_HEADERS, text: PRINCIPAL_XML };
+			if (url.pathname === '/123/principal/') return { status: 207, headers: XML_HEADERS, text: HOME_XML('p42-caldav.icloud.com') };
+			return { status: 207, headers: XML_HEADERS, text: CALENDARS_XML('/123/calendars/princelists-aaa/', 'PrinceLists – V') };
+		});
+
+		const allowedHosts = new Set(['caldav.icloud.com']);
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.icloud.com/',
+			username: 'user@example.com',
+			password: 'app-password',
+			allowedHosts,
+			confirmHost,
+		});
+
+		await provider.discover();
+		await expect(provider.listPrinceListsCalendars()).rejects.toMatchObject({ kind: 'host-declined' });
+		expect(seenHosts).toEqual(['p42-caldav.icloud.com']);
+		// Verify no request was ever sent to the unconfirmed host.
+		expect(mockRequestUrl.mock.calls.every(([r]) => new URL(r.url).host === 'caldav.icloud.com')).toBe(true);
+	});
+
+	test('allows discovered host when confirmHost accepts and persists it in allowedHosts', async () => {
+		const confirmHost = vi.fn(async () => true);
+		mockRequestUrl.mockImplementation((req) => {
+			const url = new URL(req.url);
+			if (url.pathname === '/' || url.pathname === '/.well-known/caldav') return { status: 207, headers: XML_HEADERS, text: PRINCIPAL_XML };
+			if (url.pathname === '/123/principal/') return { status: 207, headers: XML_HEADERS, text: HOME_XML('p42-caldav.icloud.com') };
+			return { status: 207, headers: XML_HEADERS, text: CALENDARS_XML('/123/calendars/princelists-abc123/', 'PrinceLists – V') };
+		});
+
+		const allowedHosts = new Set(['caldav.icloud.com']);
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.icloud.com/',
+			username: 'user@example.com',
+			password: 'app-password',
+			allowedHosts,
+			confirmHost,
+		});
+
+		const calendars = await provider.listPrinceListsCalendars();
+		expect(confirmHost).toHaveBeenCalledWith('p42-caldav.icloud.com');
+		expect(allowedHosts.has('p42-caldav.icloud.com')).toBe(true);
+		expect(calendars).toEqual([
+			{
+				url: 'https://p42-caldav.icloud.com/123/calendars/princelists-abc123/',
+				id: 'princelists-abc123',
+				displayName: 'PrinceLists – V',
+			},
+		]);
+	});
+
+	test('rejects non-https URLs before calling requestUrl', async () => {
+		const provider = new CalDavProvider({
+			serverUrl: 'http://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+			allowedHosts: new Set(['caldav.example.com']),
+		});
+		await expect(provider.discover()).rejects.toBeInstanceOf(CalendarRequestError);
+		expect(mockRequestUrl).not.toHaveBeenCalled();
+	});
+
+	test('MKCALENDAR creates a VEVENT-only calendar whose id matches extractCalendarId', async () => {
+		let mkBody = '';
+		mockRequestUrl.mockImplementation((req) => {
+			const url = new URL(req.url);
+			if (req.method === 'MKCALENDAR') {
+				mkBody = typeof req.body === 'string' ? req.body : '';
+				return { status: 201, headers: {}, text: '' };
+			}
+			if (url.pathname === '/' || url.pathname === '/.well-known/caldav') return { status: 207, headers: XML_HEADERS, text: PRINCIPAL_XML };
+			return { status: 207, headers: XML_HEADERS, text: HOME_XML('caldav.example.com') };
+		});
+
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+			allowedHosts: new Set(['caldav.example.com']),
+		});
+
+		const created = await provider.createCalendar('PrinceLists – Demo');
+		expect(created.id.startsWith('princelists-')).toBe(true);
+		expect(extractCalendarId(created.url)).toBe(created.id);
+		expect(mkBody).toContain('VEVENT');
+		expect(mkBody).toContain('PrinceLists – Demo');
+	});
+
+	test('createEvent uses If-None-Match: * and falls through to updateEvent on 412, skipping PUT when unchanged (edge 1)', async () => {
+		const ev = sampleEvent();
+		const ics = buildEventIcs(ev);
+		const methods: string[] = [];
+
+		mockRequestUrl.mockImplementation((req): MockResponse => {
+			methods.push(`${req.method}:${req.headers?.['If-None-Match'] ?? ''}`);
+			if (req.method === 'PUT') return { status: 412, headers: {}, text: '' };
+			if (req.method === 'GET') return { status: 200, headers: { etag: '"e1"' }, text: ics };
+			return { status: 200, headers: {}, text: '' };
+		});
+
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+			allowedHosts: new Set(['caldav.example.com']),
+		});
+
+		await provider.createEvent('https://caldav.example.com/cal/princelists-1/', ev);
+		expect(methods).toEqual(['PUT:*', 'GET:']);
+	});
+
+	test('updateEvent retries If-Match up to 3 times on 412 and handles iCloud Check 11 (412 then 404 -> create)', async () => {
+		const ev = sampleEvent({ summary: 'Updated' });
+		const oldIcs = buildEventIcs(sampleEvent({ summary: 'Old' }));
+		let phase = 0;
+
+		mockRequestUrl.mockImplementation((req): MockResponse => {
+			if (req.method === 'GET') {
+				phase++;
+				if (phase === 1) return { status: 200, headers: { etag: '"e1"' }, text: oldIcs };
+				// Second GET finds event deleted (iCloud Check 11).
+				return { status: 404, headers: {}, text: '' };
+			}
+			if (req.method === 'PUT' && req.headers?.['If-Match']) {
+				return { status: 412, headers: {}, text: '' };
+			}
+			if (req.method === 'PROPFIND') return { status: 207, headers: {}, text: '' };
+			if (req.method === 'PUT' && req.headers?.['If-None-Match'] === '*') {
+				return { status: 201, headers: {}, text: '' };
+			}
+			return { status: 500, headers: {}, text: '' };
+		});
+
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+			allowedHosts: new Set(['caldav.example.com']),
+		});
+
+		await provider.updateEvent('https://caldav.example.com/cal/princelists-1/', ev);
+		expect(mockRequestUrl.mock.calls.some(([r]) => r.method === 'PUT' && r.headers?.['If-None-Match'] === '*')).toBe(true);
+	});
+
+	test('deleteEvent succeeds on 204 (iCloud Check 12) and checks calendarExists on 404/409', async () => {
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+			allowedHosts: new Set(['caldav.example.com']),
+		});
+
+		mockRequestUrl.mockResolvedValueOnce({ status: 204, headers: {}, text: '' });
+		await expect(provider.deleteEvent('https://caldav.example.com/cal/princelists-1/', 'pl1-a')).resolves.toBeUndefined();
+
+		mockRequestUrl
+			.mockResolvedValueOnce({ status: 409, headers: {}, text: '' })
+			.mockResolvedValueOnce({ status: 404, headers: {}, text: '' });
+		await expect(provider.deleteEvent('https://caldav.example.com/cal/princelists-1/', 'pl1-a'))
+			.rejects.toMatchObject({ kind: 'calendar-missing' });
+	});
+
+	test('maps 401, 429 with Retry-After, 4xx refusal, 5xx, and timeout to CalendarRequestError kinds', async () => {
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+			allowedHosts: new Set(['caldav.example.com']),
+			timeoutMs: 25,
+		});
+		const calUrl = 'https://caldav.example.com/cal/princelists-1/';
+
+		mockRequestUrl.mockResolvedValueOnce({ status: 401, headers: {}, text: '' });
+		await expect(provider.createEvent(calUrl, sampleEvent())).rejects.toMatchObject({ kind: 'unauthorized' });
+
+		mockRequestUrl.mockResolvedValueOnce({ status: 429, headers: { 'retry-after': '120' }, text: '' });
+		await expect(provider.createEvent(calUrl, sampleEvent())).rejects.toMatchObject({
+			kind: 'rate-limited',
+			retryAfterMs: 120_000,
+		});
+
+		mockRequestUrl.mockResolvedValueOnce({ status: 400, headers: {}, text: '' });
+		await expect(provider.createEvent(calUrl, sampleEvent())).rejects.toMatchObject({ kind: 'event-refused' });
+
+		mockRequestUrl.mockResolvedValueOnce({ status: 502, headers: {}, text: '' });
+		await expect(provider.createEvent(calUrl, sampleEvent())).rejects.toMatchObject({ kind: 'transient' });
+
+		mockRequestUrl.mockImplementationOnce(() => new Promise(() => {}));
+		await expect(provider.createEvent(calUrl, sampleEvent())).rejects.toMatchObject({ kind: 'transient' });
+	});
+});
