@@ -87,6 +87,10 @@ test('styles.css outlines a row\'s, the strip\'s and a title\'s tags in the them
 	expect(strip).toContain(`border: ${edge};`);
 	expect(title).toContain('--tag-border-width: var(--border-width);');
 	expect(title).toContain('--tag-border-color: var(--background-modifier-border);');
+	expect(title).toContain('--tag-color-hover: var(--text-muted);');
+	expect(title).toContain('--tag-background-hover: transparent;');
+	const renderedTag = styles.match(/\.princelists-heading a\.tag,\n\.princelists-item-title a\.tag \{([^}]*)\}/)?.[1];
+	expect(renderedTag).toContain('pointer-events: none;');
 	// The border takes the place of the padding, so a pill keeps a tag's size.
 	const padding = 'padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));';
 	expect(row).toContain(padding);

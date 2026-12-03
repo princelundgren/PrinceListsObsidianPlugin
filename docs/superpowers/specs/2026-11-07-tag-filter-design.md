@@ -171,8 +171,9 @@ every tagged part of a list is done, such as what is left to buy.
   pill keeps a tag's size. The open card's chips and the tag popovers keep Obsidian's tag colors.
 - **The row's chips are the tags in its tail,** read with the rule above **(call)**. A tag in the
   title already shows inside the title, which Obsidian's renderer draws, so it gets no second chip.
-  A tap on it does what a tap on a link in a row does (step one, "Layout"), which is Obsidian's,
-  not the card's; the build checks what that is (risk 3).
+  Tags rendered inside a heading or a row's title are plain labels, not clickable links **(owner,
+  2026-12-03)**: they show no hover state or pointer cursor, and clicks pass through to the row or
+  heading.
 - **The tags follow the title's last word at every width (owner, 2026-11-17),** a space after it,
   and wrap onto the next line as words do. With the tags beside the title's box, a title that
   wrapped took the row's width, which left its tags in a column at the right, apart from the title.

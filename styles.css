@@ -1423,14 +1423,21 @@ button.princelists-when-button.is-dated {
 .princelists-heading,
 .princelists-item-title {
 	--tag-color: var(--text-muted);
-	--tag-color-hover: var(--text-normal);
+	--tag-color-hover: var(--text-muted);
 	--tag-background: transparent;
-	--tag-background-hover: var(--background-modifier-hover);
+	--tag-background-hover: transparent;
 	--tag-border-width: var(--border-width);
 	--tag-border-color: var(--background-modifier-border);
 	--tag-border-color-hover: var(--background-modifier-border);
 	--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));
 	--tag-padding-y: calc(var(--princelists-tag-padding-y) - var(--border-width));
+}
+
+/* Rendered tags in a heading or row title are labels, not links: Obsidian's renderer draws them as
+   anchors, which otherwise show a pointer cursor and swallow clicks without doing anything here. */
+.princelists-heading a.tag,
+.princelists-item-title a.tag {
+	pointer-events: none;
 }
 
 /* A heading's tag is in normal weight, as on a row, not the heading's bold. */
