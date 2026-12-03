@@ -111,7 +111,7 @@ test('styles.css outlines every tag pill, the strip\'s and a title\'s tags by de
 	expect(strip).toContain(padding);
 	expect(title).toContain('--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--princelists-tag-border-width, var(--border-width)));');
 	// A list block in a note has no view around it, and an undefined padding would draw its tags with none.
-	expect(styles).toMatch(/\n\.princelists-content,\n\.princelists-block,\n\.princelists-tag-sheet,\n\.princelists-settings-preview-rows \{\n\t--princelists-tag-padding-x: var\(--tag-padding-x\);/);
+	expect(styles).toMatch(/\n\.princelists-content,\n\.princelists-block,\n\.princelists-tag-sheet,\n\.princelists-selection-tag-popover,\n\.princelists-settings-preview-rows \{\n\t--princelists-tag-padding-x: var\(--tag-padding-x\);/);
 });
 
 // Obsidian draws a tag typed in a title or heading at line-height 1; a pill of ours at any other is a different size beside it.
