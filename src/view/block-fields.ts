@@ -3,7 +3,7 @@ import type { TrackedLine } from '../core/editing';
 import { planRemoval, type InsertedItem } from '../core/empty-item';
 import { parseItemLine } from '../core/item-line';
 import { splitLines } from '../core/lines';
-import { planItemDelete, planItemInsert, planItemLineEdit, type ItemPlace, type PlannedDelete } from '../core/list-actions';
+import { itemPlaceLine, planItemDelete, planItemInsert, planItemLineEdit, type ItemPlace, type PlannedDelete } from '../core/list-actions';
 import { lostFieldNotice } from '../core/missing-typing';
 import { setTitleKeepingStar, splitStar } from '../core/star';
 import { joinTypedLines } from '../core/title-field';
@@ -90,7 +90,7 @@ export function noticeLostField(field: BlockField): void {
 
 // Saves an open field, then adds an empty item at `place` and opens its field.
 export function addBlockItem(block: ListBlock, place: ItemPlace): void {
-	const anchor = place === 'first' ? null : 'after' in place ? place.after : place.firstUnder;
+	const anchor = itemPlaceLine(place);
 	const pending = anchor === null ? null : block.editing.track(anchor);
 	closeBlockField(block, true);
 	void block.enqueue(async () => {

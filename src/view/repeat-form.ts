@@ -10,7 +10,7 @@ const LABEL_CLASS = 'princelists-repeat-label';
 const FIELDS_CLASS = 'princelists-repeat-fields';
 /** On the form's Save button. */
 export const SAVE_CLASS = 'princelists-repeat-save';
-/** On the form's Remove repeat button. */
+/** On the form's Clear button, which removes the repeat. */
 export const REMOVE_CLASS = 'princelists-repeat-remove';
 const NEXT_COUNT = 3;
 const DEFAULT_TIMES = 5;
@@ -41,14 +41,14 @@ const controlsOf = new WeakMap<HTMLElement, Controls>();
 
 /**
  * Fills `el` with the repeat form for the line `text`, showing `draft`: its controls, or a rule it
- * can't write read-only, then the next dates, Save, and Remove repeat where the line repeats.
+ * can't write read-only, then the next dates, Save, and Clear, which removes the repeat, where the line repeats.
  */
 export function buildRepeatForm(el: HTMLElement, text: string, draft: RepeatDraft | 'read-only'): void {
 	const body = el.createDiv({ cls: 'princelists-repeat-body' });
 	const footer = el.createDiv({ cls: 'princelists-repeat-footer' });
 	const actions = draft === 'read-only' ? buildReadOnly(body, footer, text) : buildControls(el, body, footer, draft, anchorOf(text));
 	if (repeatOf(text) !== null) {
-		const remove = new ButtonComponent(actions).setButtonText('Remove repeat').buttonEl;
+		const remove = new ButtonComponent(actions).setButtonText('Clear').buttonEl;
 		remove.addClass(REMOVE_CLASS);
 		actions.prepend(remove);
 	}

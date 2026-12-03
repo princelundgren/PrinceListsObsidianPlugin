@@ -1,30 +1,34 @@
-import { setIcon } from 'obsidian';
-import { carriedTags, inheritedFor } from '../core/inherited-tags';
-import { itemTags } from '../core/item-tags';
+import { Platform, setIcon } from 'obsidian';
 import { addTag, removeTag } from '../core/tag-edit';
-import { CARD_TOOLS_CLASS, placeCardPopover } from './card-tools';
-import { addHiddenLabel } from './dom';
+import { cardTagsToLeaveOut } from './card-tag-choices';
+import { CARD_TAG_LINE_CLASS } from './card-tag-line';
+import { openTagSheet } from './card-tag-sheet';
 import { queueLineEdit } from './line-edit';
 import type { PrinceListView } from './list-view';
+import { buildTagField } from './tag-field';
 import { TagSuggest, type TagTarget } from './tag-suggest';
 
 const CARD_TAGS_CLASS = 'princelists-card-tags';
 const CARD_TAG_CLASS = 'princelists-card-tag';
 const TAG_BUTTON_CLASS = 'princelists-card-tag-button';
 const TAG_REMOVE_CLASS = 'princelists-card-tag-remove';
-const TAG_POPOVER_CLASS = 'princelists-tag-popover';
-export const TAG_INPUT_CLASS = 'princelists-tag-input';
+const CARD_TAG_FIELD_CLASS = 'princelists-card-tag-field';
 
 const tagOfRemove = new WeakMap<HTMLElement, string>();
 
 /** Adds the "Add tag" button to `buttons`; call it first, so they read tag, star, repeat, day, ⋯. */
 export function buildTagButton(buttons: HTMLElement): void {
-	setIcon(buttons.createEl('button', { cls: TAG_BUTTON_CLASS, attr: { 'aria-label': 'Add tag', 'aria-expanded': 'false' } }), 'tag');
+	setIcon(buttons.createEl('button', { cls: TAG_BUTTON_CLASS, attr: { 'aria-label': 'Add tag' } }), 'tag');
 }
 
-/** Adds the card's tags box to `tools`, before its buttons, hidden until it has a tag. */
+/**
+ * Adds the card's tag line to `tools`, before its buttons: its tags box, and the tag field while it's
+ * open. Hidden while it has neither.
+ */
 export function buildCardTags(tools: HTMLElement): void {
-	tools.createDiv({ cls: CARD_TAGS_CLASS }).hide();
+	const line = tools.createDiv({ cls: CARD_TAG_LINE_CLASS });
+	line.createDiv({ cls: CARD_TAGS_CLASS }).hide();
+	line.hide();
 }
 
 /**
@@ -45,6 +49,13 @@ export function showCardTags(cardEl: HTMLElement, tags: readonly string[]): void
 		}
 	}
 	box.toggle(tags.length > 0);
+	showTagLine(box.parentElement);
+}
+
+// The tag line shows while it has a tag or the tag field.
+function showTagLine(line: HTMLElement | null): void {
+	const box = line?.querySelector<HTMLElement>(`.${CARD_TAGS_CLASS}`);
+	line?.toggle(Boolean(line.querySelector(`.${CARD_TAG_FIELD_CLASS}`)) || (box?.childElementCount ?? 0) > 0);
 }
 
 // Exactly as written, not by sameTag: a tag whose case changed shows again.
@@ -53,69 +64,63 @@ function showsTags(box: HTMLElement, tags: readonly string[]): boolean {
 	return shown.length === tags.length && shown.every((tag, i) => tag === tags[i]);
 }
 
-/** Opens the tag popover, or closes it if it's open, focusing the tag button. */
-export function toggleTagPopover(view: PrinceListView): void {
-	if (view.tagPopover) escapeTagPopover(view);
-	else openTagPopover(view);
-}
-
 /**
- * Opens the tag popover over the open card's buttons, with its type-ahead, and focuses its field;
- * leaves it as it is when it's open.
+ * Opens the tag field after the card's tags, in place of the tag button, with its type-ahead, and
+ * focuses it; leaves it as it is when it's open. On mobile it opens the tag sheet instead.
  */
-export function openTagPopover(view: PrinceListView): void {
-	if (view.tagPopover) return;
+export function openTagField(view: PrinceListView): void {
+	if (Platform.isMobile) {
+		openTagSheet(view, () => tagButtonOf(view)?.focus());
+		return;
+	}
+	if (view.tagField) return;
 	const button = tagButtonOf(view);
-	const tools = button?.closest<HTMLElement>(`.${CARD_TOOLS_CLASS}`);
-	if (!button || !tools) return;
-	const el = tools.createDiv({ cls: TAG_POPOVER_CLASS });
-	const input = el.createEl('input', { cls: TAG_INPUT_CLASS, type: 'text', attr: { placeholder: 'Tag' } });
-	addHiddenLabel(input, 'Add tag');
-	view.tagPopover = { el, input, suggest: new TagSuggest(view, input, cardTagTarget(view)) };
-	button.setAttr('aria-expanded', 'true');
-	// Before it's placed it hangs in the card, so focus mustn't scroll the list to it.
-	input.focus({ preventScroll: true });
-	placeCardPopover(view, el);
+	const line = view.card?.el.querySelector<HTMLElement>(`.${CARD_TAG_LINE_CLASS}`);
+	if (!button || !line) return;
+	const { el, input } = buildTagField(line);
+	el.addClass(CARD_TAG_FIELD_CLASS);
+	showTagLine(line);
+	button.hide();
+	view.tagField = { el, input, suggest: new TagSuggest(view, input, cardTagTarget(view)) };
+	input.focus();
 }
 
-// The open card's item when asked, which may have moved since the popover opened.
+// The open card's item when asked, which may have moved since the field opened.
 function cardTagTarget(view: PrinceListView): TagTarget {
 	return {
-		tagsToLeaveOut: () => {
-			if (view.selected === null) return [];
-			const { lines, model, inherited } = view.parse();
-			return carriedTags(itemTags(lines[view.selected]?.text ?? '').tags, inheritedFor(model, inherited, view.selected));
-		},
+		tagsToLeaveOut: () => cardTagsToLeaveOut(view),
 		choose: (tag) => {
 			if (view.selected !== null) queueLineEdit(view, view.selected, (text) => addTag(text, tag));
-			escapeTagPopover(view);
+			escapeTagField(view);
 		},
 	};
 }
 
-/** Closes the tag popover and its suggestions, whose own popover sits outside the view's element. */
-export function closeTagPopover(view: PrinceListView): void {
-	const open = view.tagPopover;
+/** Closes the tag field and its suggestions, whose own popover sits outside the view's element, and shows the tag button again. */
+export function closeTagField(view: PrinceListView): void {
+	const open = view.tagField;
 	if (!open) return;
-	view.tagPopover = null;
+	view.tagField = null;
 	open.suggest.close();
+	const line = open.el.parentElement;
 	open.el.remove();
-	tagButtonOf(view)?.setAttr('aria-expanded', 'false');
+	showTagLine(line);
+	tagButtonOf(view)?.show();
 }
 
-/** Closes the tag popover and focuses the tag button, so the card keeps focus. */
-export function escapeTagPopover(view: PrinceListView): void {
-	closeTagPopover(view);
+/** Closes the tag field and focuses the tag button, so the card keeps focus. */
+export function escapeTagField(view: PrinceListView): void {
+	closeTagField(view);
 	tagButtonOf(view)?.focus();
 }
 
 /**
- * Opens or closes the tag popover for a click on the tag button, or takes a tag off the open card's
- * item for one on a chip's ×. Returns whether `target` was on either.
+ * Opens the tag field, or the tag sheet on mobile, for a click on the tag button, or takes a tag off
+ * the open card's item for one on a chip's ×. Returns whether `target` was on either.
  */
 export function cardTagsClick(view: PrinceListView, target: HTMLElement): boolean {
 	if (target.closest(`.${TAG_BUTTON_CLASS}`)) {
-		toggleTagPopover(view);
+		openTagField(view);
 		return true;
 	}
 	const remove = target.closest<HTMLElement>(`.${TAG_REMOVE_CLASS}`);

@@ -1,4 +1,4 @@
-import { AbstractInputSuggest } from 'obsidian';
+import { AbstractInputSuggest, setIcon } from 'obsidian';
 import { listStripTags } from '../core/display';
 import { tagChoices, type TagChoice } from '../core/tag-choices';
 import type { PrinceListView } from './list-view';
@@ -39,8 +39,10 @@ export class TagSuggest extends AbstractInputSuggest<TagChoice> {
 		return tagChoices(stripTagOrder(this.listView), this.target.tagsToLeaveOut(), query);
 	}
 
+	// The icon and text are the plugin's own elements in Obsidian's row, so its styles reach only them.
 	override renderSuggestion(choice: TagChoice, el: HTMLElement): void {
-		el.setText(choice.isNew ? `New tag: #${choice.tag}` : `#${choice.tag}`);
+		setIcon(el.createSpan({ cls: 'princelists-tag-suggestion-icon' }), 'tag');
+		el.createSpan({ text: choice.isNew ? `New tag: #${choice.tag}` : `#${choice.tag}` });
 	}
 
 	override selectSuggestion(choice: TagChoice): void {

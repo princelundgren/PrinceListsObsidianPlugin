@@ -9,6 +9,7 @@ import { showViewMenu } from './menu-press';
 import { clearSelection, focusList } from './select';
 import { addMoveChoices } from './move-menu';
 import { addGroupEntries, deleteSelection, listHasHeadings, moveSelectionTo } from './selection-menu';
+import { refreshSelectionDate } from './selection-date';
 import { openSelectionTagPopover } from './selection-tag-popover';
 import { closeTagsPopover, isInTagsPopover, syncTagsPopover } from './tags-popover';
 
@@ -109,17 +110,19 @@ export function syncSelectionBar(view: PrinceListView): void {
 		for (const [button, buttonEl] of bar.buttons) buttonEl.disabled = !enabled[button];
 	}
 	syncTagsPopover(view);
+	refreshSelectionDate(view);
 	if (!view.selecting && bar.el.contains(bar.el.doc.activeElement)) focusList(view);
 	bar.el.toggle(view.selecting);
 }
 
 /**
- * Opens the selection's tag popover over the bar's More button, for a menu's Tag…; nothing while the
+ * Opens the selection's tag popover over the bar, for a menu's Tag…; nothing while the bar's More
  * button is missing or disabled.
  */
 export function openSelectionTags(view: PrinceListView): void {
-	const button = bars.get(view)?.buttons.get('more');
-	if (button && !button.disabled) openSelectionTagPopover(view, button);
+	const bar = bars.get(view);
+	const button = bar?.buttons.get('more');
+	if (bar && button && !button.disabled) openSelectionTagPopover(view, bar.el, button);
 }
 
 /**

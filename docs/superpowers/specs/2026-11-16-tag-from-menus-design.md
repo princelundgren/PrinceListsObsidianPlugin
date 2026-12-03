@@ -1,7 +1,7 @@
 ---
 status: live
 governs: [src/**, styles.css]
-verified: 2026-11-18
+verified: 2026-12-03
 tracking: ["#434", "#442", "#446"]
 ---
 
@@ -27,7 +27,7 @@ frontmatter is never re-serialized, so `processFrontMatter` stays out.
 - **Tag… in the heading menu (owner),** from a right-click on desktop and a tap on mobile.
 - **Tag list… in the list's menus (owner):** the background's right-click menu on desktop, and the
   pane's ⋯ menu on desktop and mobile.
-- **Each opens a tag popover (owner),** as the card's tag button and the selection's Tag… do: the
+- **Each opens a tag popover (owner),** as the selection's Tag… does: the
   heading's or list's own tags as chips with a ×, then a field with suggestions.
 - **A heading's tag is ` #tag` in its text (owner),** written as Rename heading writes a name.
 - **The list's tags are its `tags` property (owner),** edited line by line in whichever form it is
@@ -52,7 +52,7 @@ A heading has one way: its tags are in its text, so the tag goes in the text.
 ## The menus
 
 - **Tag… (owner)** goes in the heading menu after Rename heading, in its group, so the heading
-  menu groups Select; New item, New heading below, Rename heading and Tag…; Edit in Markdown;
+  menu groups Select; New item, New text, New heading below, Rename heading and Tag…; Edit in Markdown;
   Collapse or Expand all headings; Delete heading **(call)**. The name is the selection's menu's
   ([tagging a selection](2026-11-12-select-tags-design.md), "The selection's menu").
 - **Tag list… (owner)** goes in the background's menu after New heading, and in the pane's ⋯ menu
@@ -65,15 +65,19 @@ A heading has one way: its tags are in its text, so the tag goes in the text.
 
 - **The selection's popover, given a target (call):** the plugin's own element on the view's
   container, with its focus, Escape and outside-press handling and its look. The selection, a
-  heading and the list each give it their chips, suggestions and writes, rather than a third copy
-  of the popover. It lives in `src/view/tags-popover.ts`, and each target says when it is stale
-  (`isStale`), which closes it: the selection's, once the view isn't selecting or its rows or their
-  text changed. Chips, button and where focus returns are the target's too.
-- **Where it opens (call):** against the heading for Tag…, and against the list's title for Tag
-  list…, scrolled into view if needed, inside the view and right-aligned with it as far as the
-  view's width allows. Either opens above its anchor when there is more room there than below, so
-  the field never opens off the view's bottom. It follows its anchor as the list scrolls
-  and as the view draws again, and closes once the anchor isn't drawn.
+  heading, an item from its row's Tag… **(owner, 2026-12-02)** and the list each give it their
+  chips, suggestions and writes, rather than another copy of the popover. It lives in
+  `src/view/tags-popover.ts`, and each target says when it is stale (`isStale`), which closes it:
+  the selection's, once the view isn't selecting or its rows or their text changed. Chips, button
+  and where focus returns are the target's too.
+- **Where it opens (call):** against the heading for Tag…, the row for a row's Tag…, and
+  against the list's title for Tag list…, scrolled into view if needed, inside the view. A row's
+  Tag… is left-aligned with the row **(owner, 2026-12-03)**, under its checkbox and title, and
+  highlights the row while open **(owner, 2026-12-03)**, as a right-clicked row is highlighted; the
+  others are right-aligned with their anchor as far as the view's width allows. Each opens below its
+  anchor while it fits there (flipping above only when it wouldn't fit below and there is more room
+  above), so Obsidian's suggestions don't cover the row's title. It follows its anchor as the list
+  scrolls and as the view draws again, and closes once the anchor isn't drawn.
 - **The chips (owner)** are the target's own tags, each with a × named "Remove #work":
   - **A heading's chips are the tags at the end of its text (call),** after its last word that
     isn't a tag, as a row's chips are the tags in its tail. A tag earlier in the text, as in
@@ -86,9 +90,10 @@ A heading has one way: its tags are in its text, so the tag goes in the text.
   list's tags in the strip's order, then `New tag: #<tag>`, as the card's does **(call)**, leaving
   out the tags the target already carries **(owner)**:
   - for a heading, every tag in its text and the list's own;
+  - for an item, every tag on its line and those it inherits, as the card's field does;
   - for the list, its own. A heading's tag stays, since putting it on the list covers every item.
 - **A pick or a × writes, and the popover closes (call),** as the selection's does, with no
-  message: one target changes, as with the card's popover. Focus goes back to the list, or to the
+  message: one target changes, as with the card's tag field. Focus goes back to the list, or to the
   chips that opened it.
 
 ## A heading's tags
@@ -163,7 +168,7 @@ had failed **(owner, 2026-11-16, #442)**.
   press on the tags doesn't show it. Where the title keeps the row's width (no `field-sizing`), it
   takes a line under the title while shown. This replaces showing it only on a list with no tags,
   where the chips were the only way in once it had some.
-- **The rows' tag look (owner, 2026-11-17):** gray pills in a tag's shape, as a row's own tags
+- **The rows' tag look (owner, 2026-12-02):** outlined pills in a tag's shape, as a row's own tags
   are ([filtering by tag](2026-11-07-tag-filter-design.md), "Rows"). This replaces Obsidian's tag
   colors.
 - **They follow the title's text (call)** and wrap onto a line of their own under it when the title
@@ -188,7 +193,8 @@ simplest, but not where the owner chose.
 - **Tagging a heading or list from the Schedule.** The Schedule has no heading or list menu.
 - **Showing a heading's tags anywhere new.** A heading shows them in its text, as today.
 - **Other lists' tags as suggestions,** for the same reason the card leaves them out (filtering by
-  tag, "The tag button opens a small popover"). Typing `work` still offers `New tag: #work`.
+  tag, "Its suggestions are Obsidian's `AbstractInputSuggest`"). Typing `work` still offers
+  `New tag: #work`.
 
 ## Docs to update in the build
 

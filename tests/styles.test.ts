@@ -51,3 +51,72 @@ test('styles.css keeps every icon button\'s own padding on a tablet, past Obsidi
 	const card = styles.match(/\.princelists-is-mobile \.princelists-card-buttons button,\n\.princelists-is-mobile \.princelists-format-bar button \{([^}]*)\}/)?.[1];
 	expect(card).toContain('padding: var(--size-2-3);');
 });
+
+test('styles.css draws a text and its editor in the normal color, starting where an item\'s title starts', () => {
+	const rule = styles.match(/\.princelists-text,\n\.princelists-text-editor \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('color: var(--text-normal);');
+	expect(rule).toContain('calc(var(--checkbox-size) + var(--size-4-2))');
+});
+
+// A phone's long press would select a word in a text, which cancels the drag a hold starts.
+test('styles.css lets a hold on a text select nothing, as on a row', () => {
+	const selectors = styles.match(/\n([^{}]*)\{\n\t-webkit-user-select: none;/)?.[1];
+	expect(selectors?.split(',').map((selector) => selector.trim())).toContain('.princelists-text');
+});
+
+// Obsidian styles its editors and rendered blocks only inside its own views; without these a text's
+// editor takes CodeMirror's monospace font and padding, and a table or code in a text is drawn bare.
+test('styles.css gives a text\'s editor the notes editors\' look, and a text the notes\' tables and code', () => {
+	const shared = (selector: string) => styles.match(new RegExp(`(?:^|\\n)([^{}]*\\.princelists-card-notes ${selector},\\n[^{]*)\\{`))?.[1] ?? '';
+	for (const part of ['.cm-scroller', '.cm-content', '.cm-line', '.cm-focused', '.cm-placeholder']) {
+		expect(shared(part)).toContain(`.princelists-text-editor ${part}`);
+	}
+	for (const part of ['table', 'th', 'code', 'pre', 'pre code']) {
+		expect(shared(part)).toContain(`.princelists-text ${part}`);
+		expect(shared(part)).toContain(`.princelists-text-editor ${part}`);
+	}
+});
+
+// On a pure black theme a tag's faint fill vanishes; its edge is what shows.
+test('styles.css outlines a row\'s, the strip\'s and a title\'s tags in the theme\'s border color', () => {
+	const edge = 'var(--border-width) solid var(--background-modifier-border)';
+	const row = styles.match(/\.princelists-tags \.princelists-tag,\n\.princelists-list-tags \.princelists-tag \{([^}]*)\}/)?.[1];
+	const strip = styles.match(/\nbutton\.princelists-strip-tag \{([^}]*)\}/)?.[1];
+	const title = styles.match(/\.princelists-heading,\n\.princelists-item-title \{([^}]*)\}/)?.[1];
+	expect(row).toContain(`border: ${edge};`);
+	expect(strip).toContain(`border: ${edge};`);
+	expect(title).toContain('--tag-border-width: var(--border-width);');
+	expect(title).toContain('--tag-border-color: var(--background-modifier-border);');
+	expect(title).toContain('--tag-color-hover: var(--text-muted);');
+	expect(title).toContain('--tag-background-hover: transparent;');
+	const renderedTag = styles.match(/\.princelists-heading a\.tag,\n\.princelists-item-title a\.tag \{([^}]*)\}/)?.[1];
+	expect(renderedTag).toContain('pointer-events: none;');
+	// The border takes the place of the padding, so a pill keeps a tag's size.
+	const padding = 'padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));';
+	expect(row).toContain(padding);
+	expect(strip).toContain(padding);
+	expect(title).toContain('--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));');
+	// A list block in a note has no view around it, and an undefined padding would draw its tags with none.
+	expect(styles).toMatch(/\n\.princelists-content,\n\.princelists-block \{\n\t--princelists-tag-padding-x: var\(--tag-padding-x\);/);
+});
+
+// Obsidian draws a tag typed in a title or heading at line-height 1; a pill of ours at any other is a different size beside it.
+test('styles.css gives a chip and a strip tag the line height of a tag Obsidian draws', () => {
+	const chip = styles.match(/\n\.princelists-tag \{([^}]*)\}/)?.[1];
+	const strip = styles.match(/\nbutton\.princelists-strip-tag \{([^}]*)\}/)?.[1];
+	expect(chip).toContain('line-height: 1;');
+	expect(strip).toContain('line-height: 1;');
+});
+
+// A chip's × is 14 pixels, so its 24-pixel circle needs 5 pixels clear on each side; the card's tools put 2 after the chip.
+test('styles.css ends a chip 4 pixels after its ×', () => {
+	const chip = styles.match(/\n\.princelists-card-tag,\n\.princelists-selection-tag \{([^}]*)\}/)?.[1];
+	expect(chip).toContain('padding-inline-end: var(--size-2-2);');
+});
+
+// Rows and Schedule lines use an 8 px flex gap; a day and its reminder time sit 4 px apart, like
+// the card's When button, so they read as one date-and-time.
+test('styles.css keeps a reminder time 4 px after its day on rows and Schedule lines', () => {
+	const rule = styles.match(/\.princelists-when \+ \.princelists-reminder \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('margin-inline-start: calc(var(--size-4-1) - var(--size-4-2));');
+});

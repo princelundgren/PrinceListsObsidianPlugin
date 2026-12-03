@@ -6,6 +6,7 @@ import { isDoneStatus, parseItemLine } from './item-line';
 import { joinLines, splitLines } from './lines';
 import { planHeadingDelete, planItemDelete } from './list-actions';
 import { itemAt, parseList, type ListModel } from './parse';
+import { reminderOf, timeOf } from './reminder';
 import { isStarred } from './star';
 import { whenOf } from './when';
 
@@ -25,12 +26,35 @@ export interface GroupState {
 	anyUnstarred: boolean;
 	anyStarred: boolean;
 	anyDated: boolean;
+	anyTimed: boolean;
 }
+
+/** The time the selected items with a date share: none has one, all have the same, or they differ. */
+export type CommonTime = { kind: 'none' } | { kind: 'same'; time: string } | { kind: 'mixed' };
 
 /** A place a group of rows can move to: under the heading on `headingLine`, or the top when null. */
 export interface HeadingChoice {
 	label: string;
 	headingLine: number | null;
+}
+
+/**
+ * The time of the items on `rows` that have a When, headings and undated items left out. A date-only
+ * `⏰` counts at `defaultTime`, and a `⏰` that doesn't read as none.
+ */
+export function commonTime(text: string, contentStart: number, rows: readonly number[], defaultTime: string): CommonTime {
+	const lines = splitLines(text);
+	const model = parseList(lines, contentStart);
+	const times = new Set<string | null>();
+	for (const row of new Set(rows)) {
+		const line = lines[row]?.text;
+		if (line === undefined || isHeading(model, row) || !itemAt(model, row) || whenOf(line) === null) continue;
+		const reminder = reminderOf(line);
+		times.add(reminder === null ? null : timeOf(reminder, defaultTime));
+	}
+	const [only] = times;
+	if (times.size > 1) return { kind: 'mixed' };
+	return only === undefined || only === null ? { kind: 'none' } : { kind: 'same', time: only };
 }
 
 /** Counts the items and headings in `rows`; a row that is neither counts for nothing. */
@@ -45,6 +69,7 @@ export function groupState(text: string, contentStart: number, rows: readonly nu
 		anyUnstarred: false,
 		anyStarred: false,
 		anyDated: false,
+		anyTimed: false,
 	};
 	for (const row of new Set(rows)) {
 		if (isHeading(model, row)) {
@@ -60,8 +85,26 @@ export function groupState(text: string, contentStart: number, rows: readonly nu
 		if (isStarred(line)) state.anyStarred = true;
 		else state.anyUnstarred = true;
 		if (whenOf(line) !== null) state.anyDated = true;
+		if (reminderOf(line) !== null) state.anyTimed = true;
 	}
 	return state;
+}
+
+/**
+ * The When every item on `rows` has, headings left out; null when there is no item, or one has no
+ * When or another one.
+ */
+export function commonWhen(text: string, contentStart: number, rows: readonly number[]): string | null {
+	const lines = splitLines(text);
+	const model = parseList(lines, contentStart);
+	let shared: string | null = null;
+	for (const row of new Set(rows)) {
+		if (isHeading(model, row) || !itemAt(model, row)) continue;
+		const when = whenOf(lines[row]?.text ?? '');
+		if (when === null || (shared !== null && when !== shared)) return null;
+		shared = when;
+	}
+	return shared;
 }
 
 /**

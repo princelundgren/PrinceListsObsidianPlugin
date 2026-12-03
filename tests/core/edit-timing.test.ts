@@ -8,8 +8,9 @@ import type { ItemBlock, Section } from '../../src/core/parse';
 import { list, saveWholeListNote } from './edit-helpers';
 
 // About 3,000 lines: 1,500 items under 10 headings, every other one with a note, then a section
-// where moving d below g needs two passes of empty lines.
-const CASCADE = '## Z\n2. [ ] d\n- [ ] a\n\n\t```\n\tx\n\t```\nText\n- [ ] g\n\n\tnote\n';
+// where moving d below g needs two passes of empty lines. ^t is untouched content, not a text that
+// would keep d on its side of it.
+const CASCADE = '## Z\n2. [ ] d\n- [ ] a\n\n\t```\n\tx\n\t```\n^t\n- [ ] g\n\n\tnote\n';
 let text = '';
 for (let h = 0; h < 10; h++) {
 	text += `## Section ${h}\n`;
@@ -60,7 +61,7 @@ test('moveItem, when it needs passes of empty lines, takes under 500 ms on a lis
 	const d = items[items.length - 3] as ItemBlock;
 	const g = items[items.length - 1] as ItemBlock;
 	const { result, ms } = timed(() => moveItem(lines, model, d, { after: g }));
-	expect(joinLines(result).endsWith('- [ ] g\n\n\tnote\n\nText\n\n2. [ ] d\n')).toBe(true);
+	expect(joinLines(result).endsWith('- [ ] g\n\n\tnote\n\n^t\n\n2. [ ] d\n')).toBe(true);
 	expect(splitLines(joinLines(result)).length).toBe(lines.length + 2);
 	expect(ms).toBeLessThan(500);
 });

@@ -6,7 +6,7 @@ import { repeatClick } from './card-repeat';
 import { cardTagsClick } from './card-tags';
 import { toggleCardStar } from './card-star';
 import { CARD_TOOLS_CLASS } from './card-tools';
-import { whenClick, WHEN_INPUT_CLASS } from './card-when';
+import { dateSelectorClick } from './date-selector';
 import { COLLAPSE_CLASS } from './collapse';
 import { targetOf } from './dom';
 import { focusListTitleEnd, TITLE_ROW_CLASS } from './fields';
@@ -24,9 +24,10 @@ import { applyNotesFormat } from './notes-keys';
 import { eventInNestedBlock, isInNestedBlock, pathUnder } from './own-rows';
 import { showPictureMenu } from './picture-menu';
 import { registerPictureEvents } from './pictures';
-import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, OPEN_AS_MARKDOWN_CLASS, TICK_SELECTOR } from './render-list';
+import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, OPEN_AS_MARKDOWN_CLASS, TEXT_CLASS, TICK_SELECTOR } from './render-list';
 import { keepTextUnselected, onSelectClick } from './select';
 import { stripClick } from './tag-strip';
+import { closeTextEditor, openTextEditor } from './text-editor';
 import { showTextMenu } from './text-menu';
 import { queueTick } from './tick';
 
@@ -101,10 +102,6 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 	if (stripClick(view, target)) return;
 	if (handleLinkClick(view.app, view.sourcePath, evt, target)) return;
 	if (onSelectClick(view, evt, target)) return;
-	if (target.instanceOf(HTMLInputElement) && target.hasClass(WHEN_INPUT_CLASS)) {
-		whenClick(target);
-		return;
-	}
 	// The room the card's hidden format bar keeps is part of its notes.
 	if (target.hasClass(FORMAT_BAR_CLASS) && view.card?.el.contains(target) && !view.card.editor?.hasFocus) {
 		focusCardNotesEnd(view);
@@ -142,7 +139,7 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 		return;
 	}
 	if (view.card?.el.contains(target)) {
-		if (cardTagsClick(view, target) || repeatClick(view, target)) return;
+		if (cardTagsClick(view, target) || repeatClick(view, target) || dateSelectorClick(view, target)) return;
 		if (target.closest(`.${CARD_STAR_CLASS}`)) {
 			toggleCardStar(view);
 			return;
@@ -151,7 +148,18 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 		if (actions) showCardMenu(view, actions);
 		return;
 	}
-	// Anything else is a click elsewhere, which only closes an open card (spec, "Selecting and adding").
+	// A link in it followed above; anywhere else it opens its editor, closing an open card.
+	const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
+	if (textEl) {
+		openTextEditor(view, textEl);
+		return;
+	}
+	// Anything else is a click elsewhere, which only closes an open card (spec, "Selecting and adding"), or
+	// a text's editor that focus left the view from, so no blur closed it.
+	if (view.textEditor && !view.textEditor.el.contains(target)) {
+		closeTextEditor(view, null);
+		return;
+	}
 	if (view.card) {
 		closeCard(view);
 		return;
@@ -167,9 +175,10 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 	if (Platform.isMobile) showHeadingMenu(view, evt, target);
 }
 
-// The notes editor whose format bar `target` is on: the open card's or the list note's.
+// The notes editor whose format bar `target` is on: the open card's, the list note's or the open text's.
 function barEditor(view: PrinceListView, target: HTMLElement): EditorView | null {
 	if (view.card?.el.contains(target)) return view.card.editor;
+	if (view.textEditor?.el.contains(target)) return view.textEditor.editor;
 	return view.listNoteEl?.contains(target) ? view.listNoteEditor : null;
 }
 
@@ -190,7 +199,7 @@ function keepFocusBesideTitle(evt: MouseEvent): void {
 
 // Leaving the notes draws the caret's line as it reads, a link as its label, so a press on the card's
 // buttons that took focus could pull them from under the pointer before the click. The notes keep
-// focus through the click. A phone's tap lowers the keyboard for the date picker.
+// focus through the click. A phone's tap lowers the keyboard for the date selector.
 function keepNotesFocused(view: PrinceListView, evt: MouseEvent): void {
 	if (Platform.isMobile || !view.card?.editor?.hasFocus) return;
 	if (targetOf(evt)?.closest(`.${CARD_TOOLS_CLASS}`)) evt.preventDefault();
