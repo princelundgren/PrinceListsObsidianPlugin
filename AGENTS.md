@@ -47,9 +47,10 @@ this project.
     [find highlight](docs/superpowers/plans/2026-11-27-find-highlight.md),
     [text between items](docs/superpowers/plans/2026-12-02-text-in-lists.md),
     [the reminder field](docs/superpowers/plans/2026-12-01-reminder-field.md),
-    [the date selector's month grid](docs/superpowers/plans/2026-12-01-date-selector-grid.md) and
-    [calendar risk checks](docs/superpowers/plans/2026-12-01-calendar-risk-checks.md), a spike
-    that never merges and whose tasks don't each open a pull request, and
+    [the date selector's month grid](docs/superpowers/plans/2026-12-01-date-selector-grid.md),
+    [calendar risk checks](docs/superpowers/plans/2026-12-01-calendar-risk-checks.md) (a spike
+    that never merges and whose tasks don't each open a pull request) and
+    [calendar sync and alerts](docs/superpowers/plans/2026-12-03-calendar-sync.md), and
     [picture tooling](docs/superpowers/plans/2026-10-30-picture-tooling.md) covers the
     README's and the listing's pictures. Implement a task as written, one task per pull request.
   - [CONTRIBUTING.md](CONTRIBUTING.md) covers the pull request process.
