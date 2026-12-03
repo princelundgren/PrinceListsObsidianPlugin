@@ -603,8 +603,9 @@ Each one gets a test in the plan.
   - the README: its "Private" line, the network disclosure, that the alerts need a calendar
     account (the developer policies' "Disclosures"), and "turn the calendar off before turning
     PrinceLists off" and "tick repeating items with a time in PrinceLists" in Good to know;
-  - `SECURITY.md`: "it makes no network requests", and its scope gains the stored password and
-    the CalDAV traffic;
+  - `SECURITY.md`: "it makes no network requests", and its scope gains the stored password,
+    the CalDAV traffic, and the `requestUrl` redirect trust note (the entered server is trusted
+    not to redirect credentials elsewhere);
   - AGENTS.md's list of runtime dependencies;
   - the step one design's "At a glance", reminders and privacy passages; its "Editing", where the
     date selector sets the When and its Clear removes it; its clicks outside a popover,
@@ -704,8 +705,9 @@ deleted calendar (19) and a refused event (Requests).
    times and conditional requests.
 
    **Checked (2026-12-03):** not checked yet (no local Docker daemon running for Nextcloud and no
-   Fastmail test account at hand); Plan 3 will add automated CalDAV integration tests against a
-   real local server container.
+   Fastmail test account at hand); Plan 3 covers CalDAV protocol behavior with an in-memory mock
+   CalDAV server in Vitest, with live Nextcloud and Fastmail checks deferred until a container or
+   test account is at hand.
 5. **Paths in two Unicode forms:** whether a list whose name has an accented letter reaches the
    vault in the same form on macOS, iOS, Android and Windows through Sync. The path is in every ID,
    and AGENTS.md forbids `String.prototype.normalize` in `src/`, so two forms would give two sets
@@ -724,9 +726,9 @@ emulator, its date selector part also on an iPad, and risk 4 on a Nextcloud the 
 locally and on Fastmail where an account is at hand.
 
 - **Risk 1 fails for tsdav:** CalDAV is written by hand over `requestUrl`. **Fails for
-  `requestUrl` itself on a phone, or it forwards the password across hosts or over `http://`:** the
-  design stops and goes back to the owner (desktop cross-host forwarding was accepted by the owner
-  on 2026-12-03 as an Obsidian platform limitation).
+  `requestUrl` itself on a phone over `https://`:** the design stops and goes back to the owner.
+  Desktop cross-host redirect forwarding was accepted as an Obsidian platform limitation **(owner,
+  2026-12-03)**; mobile and `https://`-to-`http://` redirects were not checked.
 - **Risk 1 finds no region in `navigator.language` on a platform:** the week starts on Monday
   there, as for a device that names none **(call)**.
 - **Risk 2 or 4 fails on floating time:** each event carries the time zone the calendar was created
