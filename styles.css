@@ -1686,6 +1686,12 @@ input.princelists-repeat-count {
 	max-height: calc(100% - var(--princelists-tag-popover-top) - var(--size-4-1) - var(--size-4-2));
 }
 
+/* Aligned with its anchor's start edge instead of its end, still kept inside the view. */
+.princelists-selection-tag-popover.princelists-tags-popover-start {
+	left: clamp(var(--size-4-2), var(--princelists-tag-popover-start), 100% - var(--size-4-2) - min(16em, 100% - 2 * var(--size-4-2)));
+	right: auto;
+}
+
 /* As wide as its anchor, such as the selection bar, with the bar's corners, and as far above it as
    the bar's padding. */
 .princelists-selection-tag-popover.princelists-tags-popover-anchor-width {

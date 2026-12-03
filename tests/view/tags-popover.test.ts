@@ -17,7 +17,7 @@ function rect(top: number, right: number, bottom: number, left: number): DOMRect
 	return { top, right, bottom, left, width: right - left, height: bottom - top, x: left, y: top, toJSON: () => ({}) };
 }
 
-function openOn(width: TagsPopoverTarget['width']) {
+function openOn(options: Pick<TagsPopoverTarget, 'width' | 'align'> = {}) {
 	const containerEl = createDiv();
 	containerEl.getBoundingClientRect = () => rect(0, 440, 600, 0);
 	const anchor = containerEl.createDiv();
@@ -29,7 +29,7 @@ function openOn(width: TagsPopoverTarget['width']) {
 		label: 'Tag the selection',
 		anchor: () => anchor,
 		side: 'above',
-		width,
+		...options,
 		button: null,
 		chips: [],
 		tagsToLeaveOut: () => [],
@@ -42,18 +42,27 @@ function openOn(width: TagsPopoverTarget['width']) {
 
 describe('the tag popover', () => {
 	test('a target as wide as its anchor puts it over the whole anchor, its end and width the anchor\'s', () => {
-		const popover = openOn('anchor');
+		const popover = openOn({ width: 'anchor' });
 
 		expect(popover.hasClass('princelists-tags-popover-anchor-width')).toBe(true);
+		expect(popover.hasClass('princelists-tags-popover-start')).toBe(false);
 		expect(popover.style.getPropertyValue('--princelists-tag-popover-width')).toBe('400px');
 		expect(popover.style.getPropertyValue('--princelists-tag-popover-end')).toBe('20px');
 		expect(popover.style.getPropertyValue('--princelists-tag-popover-bottom')).toBe('100px');
 	});
 
 	test('any other target keeps the popover\'s own width', () => {
-		const popover = openOn(undefined);
+		const popover = openOn();
 
 		expect(popover.hasClass('princelists-tags-popover-anchor-width')).toBe(false);
+		expect(popover.hasClass('princelists-tags-popover-start')).toBe(false);
 		expect(popover.style.getPropertyValue('--princelists-tag-popover-width')).toBe('');
+	});
+
+	test('a start-aligned target lines up with the anchor\'s left edge', () => {
+		const popover = openOn({ align: 'start' });
+
+		expect(popover.hasClass('princelists-tags-popover-start')).toBe(true);
+		expect(popover.style.getPropertyValue('--princelists-tag-popover-start')).toBe('20px');
 	});
 });

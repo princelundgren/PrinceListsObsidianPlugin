@@ -20,6 +20,7 @@ export function openRowTags(view: PrinceListView, line: number): void {
 		label: 'Tag the item',
 		anchor: () => ownElement(view.contentEl, `.${ITEM_CLASS}[${LINE_ATTR}="${line}"]`),
 		side: 'below',
+		align: 'start',
 		button: null,
 		chips: tags.tailTags.map((tag) => ({ tag, text: `#${tag}` })),
 		tagsToLeaveOut: () => {

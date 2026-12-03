@@ -7,6 +7,7 @@ import { TagSuggest } from './tag-suggest';
 
 const POPOVER_CLASS = 'princelists-selection-tag-popover';
 const BELOW_CLASS = 'princelists-tags-popover-below';
+const START_CLASS = 'princelists-tags-popover-start';
 const ANCHOR_WIDTH_CLASS = 'princelists-tags-popover-anchor-width';
 const CHIPS_CLASS = 'princelists-selection-tags';
 const CHIP_CLASS = 'princelists-selection-tag';
@@ -26,6 +27,8 @@ export interface TagsPopoverTarget {
 	anchor(): HTMLElement | null;
 	/** 'above' always opens above the anchor; 'below' opens below it, or above when there is more room above. */
 	side: 'above' | 'below';
+	/** 'start' lines it up with the anchor's start edge; otherwise it right-aligns with the anchor. */
+	align?: 'start';
 	/** 'anchor' makes it as wide as its anchor, such as the selection bar; otherwise it keeps its own width. */
 	width?: 'anchor';
 	/** The button it opens from, whose aria-expanded follows it and which takes focus back; null for a menu's targets. */
@@ -118,8 +121,9 @@ export function closeTagsPopover(view: PrinceListView): void {
 }
 
 /**
- * Places the open popover against its anchor, right-aligned with it: above it, or below it when the
- * target asks and there is at least as much room below as above in the view. The CSS keeps it inside the view.
+ * Places the open popover against its anchor, right-aligned with it unless the target asks for
+ * 'start': above it, or below it when the target asks and there is at least as much room below as
+ * above in the view. The CSS keeps it inside the view.
  */
 export function placeTagsPopover(view: PrinceListView): void {
 	const popover = popovers.get(view);
@@ -129,13 +133,15 @@ export function placeTagsPopover(view: PrinceListView): void {
 	const container = view.containerEl.getBoundingClientRect();
 	const anchor = anchorEl.getBoundingClientRect();
 	const below = open.target.side === 'below' && container.bottom - anchor.bottom >= anchor.top - container.top;
+	const start = open.target.align === 'start';
 	const anchorWidth = open.target.width === 'anchor';
 	popover.el.toggleClass(BELOW_CLASS, below);
+	popover.el.toggleClass(START_CLASS, start);
 	popover.el.toggleClass(ANCHOR_WIDTH_CLASS, anchorWidth);
 	popover.el.setCssProps({
 		'--princelists-tag-popover-width': anchorWidth ? `${anchor.width}px` : '',
 		[below ? '--princelists-tag-popover-top' : '--princelists-tag-popover-bottom']: `${below ? anchor.bottom - container.top : container.bottom - anchor.top}px`,
-		'--princelists-tag-popover-end': `${container.right - anchor.right}px`,
+		[start ? '--princelists-tag-popover-start' : '--princelists-tag-popover-end']: `${start ? anchor.left - container.left : container.right - anchor.right}px`,
 	});
 }
 
