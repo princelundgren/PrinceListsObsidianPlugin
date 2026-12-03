@@ -134,3 +134,11 @@ test('styles.css keeps a reminder time 4 px after its day on rows and Schedule l
 	const rule = styles.match(/\.princelists-when \+ \.princelists-reminder \{([^}]*)\}/)?.[1];
 	expect(rule).toContain('margin-inline-start: calc(var(--size-4-1) - var(--size-4-2));');
 });
+
+// A text-only date button in the card's footer must match the icon buttons' height instead of
+// shrinking to its line height.
+test('styles.css gives every card footer button the icon buttons\' min-height', () => {
+	const rule = styles.match(/\n\.princelists-card-buttons button,\n\.princelists-format-bar button \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('min-height: calc(var(--icon-size) + 2 * var(--size-2-3));');
+	expect(styles).not.toContain('.princelists-when-button.is-dated {\n\t\tpadding-block:');
+});

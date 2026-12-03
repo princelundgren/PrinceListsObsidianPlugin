@@ -1096,9 +1096,11 @@ button.princelists-find-button {
 }
 
 /* The card's buttons and every format bar's, the list note's too, are Apple's default macOS control
-   size, 28 px, which a phone's finger-sized box already exceeds. */
+   size, 28 px, which a phone's finger-sized box already exceeds. Setting min-height keeps text-only
+   buttons like a set date the same height as the icon buttons beside them. */
 .princelists-card-buttons button,
 .princelists-format-bar button {
+	min-height: calc(var(--icon-size) + 2 * var(--size-2-3));
 	padding: var(--size-2-3);
 }
 
@@ -2134,11 +2136,6 @@ button.princelists-remove-time {
 	.princelists-repeat svg {
 		position: relative;
 		top: calc((1em - 1cap) / 2);
-	}
-
-	/* A day's button holds only text, and is as tall as the ⋯. */
-	.princelists-when-button.is-dated {
-		padding-block: calc((var(--icon-size) + 2 * var(--size-2-3) - var(--line-height-normal) * 1em) / 2);
 	}
 }
 
