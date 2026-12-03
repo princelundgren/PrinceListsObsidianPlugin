@@ -46,7 +46,14 @@ export function getCalendarProvider(app: App): CalendarProviderPreset {
 export function setCalendarProvider(app: App, provider: CalendarProviderPreset): void {
 	app.saveLocalStorage(KEY.provider, provider);
 	const presetUrl = PROVIDER_PRESET_URLS[provider];
-	if (presetUrl) app.saveLocalStorage(KEY.serverUrl, presetUrl);
+	if (presetUrl) {
+		app.saveLocalStorage(KEY.serverUrl, presetUrl);
+	} else {
+		const current = getCalendarServerUrl(app);
+		if (Object.values(PROVIDER_PRESET_URLS).includes(current)) {
+			app.saveLocalStorage(KEY.serverUrl, '');
+		}
+	}
 }
 
 export function getCalendarServerUrl(app: App): string {

@@ -263,17 +263,17 @@ export async function runSignInFlow(
 			? await provider.createCalendar(`PrinceLists – ${vaultName}`)
 			: choice.calendar;
 
-		setChosenCalendar(app, { url: calendar.url, id: calendar.id, name: calendar.displayName });
-		syncEngine.resetHalt();
-
-		const inspection = await syncEngine.inspectFirstSignIn(provider);
-		if (choice.kind === 'create' || inspection.ops.length === 0) {
-			await syncEngine.applyFirstSignIn('send', inspection, provider);
-		} else {
-			const mode = await askFirstSignInDiff(app, inspection.ops.length);
-			if (!mode) return;
-			await syncEngine.applyFirstSignIn(mode, inspection, provider);
+		const chosenCalendar = { url: calendar.url, id: calendar.id, name: calendar.displayName };
+		const inspection = await syncEngine.inspectFirstSignIn(provider, chosenCalendar);
+		let mode: 'send' | 'keep' = 'send';
+		if (choice.kind !== 'create' && inspection.ops.length > 0) {
+			const picked = await askFirstSignInDiff(app, inspection.ops.length);
+			if (!picked) return;
+			mode = picked;
 		}
+		setChosenCalendar(app, chosenCalendar);
+		syncEngine.resetHalt();
+		await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
 		refresh();
 		new Notice(`Connected to "${calendar.displayName}".`);
 	} catch (err) {
