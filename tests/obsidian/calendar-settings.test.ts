@@ -94,6 +94,10 @@ describe('calendar settings presets and storage routing', () => {
 		expect(effectiveServerUrl(app)).toBe('https://caldav.fastmail.com/');
 		expect(getCalendarServerUrl(app)).toBe('https://caldav.fastmail.com/');
 
+		// Switching from a preset to Nextcloud clears the stored preset URL.
+		await setCalendarControlValue(app, engine, 'calendarProvider', 'nextcloud', refresh);
+		expect(getCalendarServerUrl(app)).toBe('');
+
 		// Fresh app with pre-existing serverUrl and no stored provider opens as custom.
 		const legacyApp = makeApp();
 		setCalendarServerUrl(legacyApp, 'https://dav.example.org/');
