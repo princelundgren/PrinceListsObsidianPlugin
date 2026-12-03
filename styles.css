@@ -2603,3 +2603,18 @@ button.princelists-month-grid-month.is-shown {
 	width: 44px;
 	height: 44px;
 }
+
+.princelists-modal-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-4);
+}
+
+.princelists-calendar-choices {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-3);
+}
