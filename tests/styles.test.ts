@@ -113,3 +113,10 @@ test('styles.css ends a chip 4 pixels after its ×', () => {
 	const chip = styles.match(/\n\.princelists-card-tag,\n\.princelists-selection-tag \{([^}]*)\}/)?.[1];
 	expect(chip).toContain('padding-inline-end: var(--size-2-2);');
 });
+
+// Rows and Schedule lines use an 8 px flex gap; a day and its reminder time sit 4 px apart, like
+// the card's When button, so they read as one date-and-time.
+test('styles.css keeps a reminder time 4 px after its day on rows and Schedule lines', () => {
+	const rule = styles.match(/\.princelists-when \+ \.princelists-reminder \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('margin-inline-start: calc(var(--size-4-1) - var(--size-4-2));');
+});
