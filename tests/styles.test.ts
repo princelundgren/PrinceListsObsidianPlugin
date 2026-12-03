@@ -78,12 +78,14 @@ test('styles.css gives a text\'s editor the notes editors\' look, and a text the
 });
 
 // On a pure black theme a tag's faint fill vanishes; its edge is what shows.
-test('styles.css outlines a row\'s, the strip\'s and a title\'s tags in the theme\'s border color', () => {
+test('styles.css outlines every tag pill, the strip\'s and a title\'s tags in the theme\'s border color', () => {
 	const edge = 'var(--border-width) solid var(--background-modifier-border)';
-	const row = styles.match(/\.princelists-tags \.princelists-tag,\n\.princelists-list-tags \.princelists-tag \{([^}]*)\}/)?.[1];
+	const pill = styles.match(/\n\.princelists-tag \{([^}]*)\}/)?.[1];
 	const strip = styles.match(/\nbutton\.princelists-strip-tag \{([^}]*)\}/)?.[1];
 	const title = styles.match(/\.princelists-heading,\n\.princelists-item-title \{([^}]*)\}/)?.[1];
-	expect(row).toContain(`border: ${edge};`);
+	expect(pill).toContain('color: var(--text-muted);');
+	expect(pill).toContain('background-color: transparent;');
+	expect(pill).toContain(`border: ${edge};`);
 	expect(strip).toContain(`border: ${edge};`);
 	expect(title).toContain('--tag-border-width: var(--border-width);');
 	expect(title).toContain('--tag-border-color: var(--background-modifier-border);');
@@ -93,7 +95,7 @@ test('styles.css outlines a row\'s, the strip\'s and a title\'s tags in the them
 	expect(renderedTag).toContain('pointer-events: none;');
 	// The border takes the place of the padding, so a pill keeps a tag's size.
 	const padding = 'padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));';
-	expect(row).toContain(padding);
+	expect(pill).toContain(padding);
 	expect(strip).toContain(padding);
 	expect(title).toContain('--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));');
 	// A list block in a note has no view around it, and an undefined padding would draw its tags with none.
