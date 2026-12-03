@@ -325,9 +325,10 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   **Apple iCloud Calendar** (default, auto-fills and hides `https://caldav.icloud.com/`, labels the
   user field for the Apple Account email, and gives short guided steps for generating an
   app-specific password), **Fastmail** (auto-fills and hides `https://caldav.fastmail.com/`, with
-  Fastmail app-password guidance), **Nextcloud** (shows the `https://` server URL field with
-  Nextcloud app-password guidance), and **Custom CalDAV server** (shows the `https://` server URL
-  field, since the password goes in every request); the user name; the password through
+  Fastmail app-password guidance; unverified in risk 4), **Nextcloud** (shows the `https://` server
+  URL field with Nextcloud app-password guidance; unverified in risk 4), and **Custom CalDAV
+  server** (shows the `https://` server URL field, since the password goes in every request; any
+  existing stored server URL with no provider set opens as Custom); the user name; the password through
   the settings' secret control (`SettingSecretControl`, since 1.13.2, which this repo's declarative
   settings use; below `minAppVersion` 1.15.0); and a button that signs in and finds or creates the
   calendar, which does nothing while the toggle is off.
@@ -422,11 +423,11 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   sign-in, and the user agrees to it before the password goes there **(call)**, even iCloud's own
   calendar-home host: telling a shared suffix such as `co.uk` or `github.io` from one owner's domain
   would need the Public Suffix List, which the plugin doesn't carry. Risk 1 found that desktop
-  `requestUrl` follows HTTP 302 redirects automatically and forwards `Authorization` to the
+  `requestUrl` follows an HTTP 302 redirect across hosts and forwards `Authorization` to the
   redirect target, with no `redirect` option in `RequestUrlParam`. Accepted as an Obsidian platform
   limitation **(owner, 2026-12-03)**: PrinceLists still initiates only `https://` requests and
-  confirms XML-discovered hosts, and `SECURITY.md` notes that the entered server is trusted not to
-  redirect credentials elsewhere.
+  confirms XML-discovered hosts, and `SECURITY.md` will note (under "Docs the build changes" below)
+  that the entered server is trusted not to redirect credentials elsewhere.
 - **Text into iCalendar and XML** goes through ical.js and tsdav, which escape it, never by string
   building.
 
@@ -485,7 +486,7 @@ the file asks for what the record holds, the check sends nothing.
 | A list's text changed while Obsidian is open: edited in Markdown, or brought in by Obsidian Sync, iCloud Drive, Syncthing and the like | the metadata cache's `changed`, which comes once the file is indexed, with its text (whether other sync tools' writes reach it: risk 3) | that file |
 | A list made, restored, renamed, moved or deleted, or turned into a note or back, or a folder of lists renamed | Vault `create`, `rename` and `delete`, registered in `onLayoutReady` so loading the vault doesn't fire `create` for every file, and `changed` for the frontmatter | that file; for a folder, every list in it at the new path and every path in the record under the old one |
 | Anything changed while Obsidian was closed or the calendar was off | `onLayoutReady`, or the calendar turned on | every list in the vault and in the record; a file the metadata cache hasn't indexed yet waits for its `changed` |
-| A phone app coming back from the background, or a desktop window restored | `visibilitychange` with `visibilityState` `visible`, plus `window` `focus` and `pageshow` (on iOS `visibilitychange` didn't fire on Home-screen background and return), through `registerDomEvent` | every list, as at start |
+| A phone app coming back from the background, or a desktop window restored | `visibilitychange` with `visibilityState` `visible`, plus `window` `focus` and `pageshow` sharing one debounced catch-up (on iOS `visibilitychange` didn't fire on Home-screen background and return; `focus` and `pageshow` on iOS return are unverified), through `registerDomEvent` | every list, as at start |
 | Another calendar chosen at sign-in | the setting | a first sign-in to that calendar |
 | The default hour changed in Settings | the setting | every list, as edge 24 says |
 
@@ -674,10 +675,10 @@ deleted calendar (19) and a refused event (Requests).
      `PUT` `404`, `REPORT` `404`, `DELETE` `204`. Check 13 (SHA-256 `crypto.subtle.digest`) gave
      the same hex on macOS, iOS and Android 16. Authenticated iCloud requests on Android were not
      checked (no credentials on the emulator).
-   - **Redirects:** on macOS desktop, `requestUrl` followed a cross-host `302` (`127.0.0.1` to
-     `localhost`) and forwarded `Authorization` (`200` with `Authorization` present). An
-     `https://` to `http://` check via `httpbin.org` returned `404` (not checked); mobile redirect
-     checks were not run once desktop confirmed forwarding. Accepted as an Obsidian platform
+   - **Redirects:** one plain-`http://` cross-host `302` on macOS desktop (`127.0.0.1` to
+     `localhost`) showed `requestUrl` following the redirect and forwarding `Authorization` (`200`
+     with `Authorization` present). An `https://` to `http://` check via `httpbin.org` returned
+     `404` (not checked); mobile redirect checks were not run. Accepted as an Obsidian platform
      limitation **(owner, 2026-12-03)**.
    - **Date selector and locale:** `navigator.language` carried a region and `getWeekInfo()` existed
      on macOS (`en-GB`, `firstDay=1`), iOS (`en-GB`, `firstDay=1`) and Android 16 (`en-US`,
@@ -724,7 +725,8 @@ locally and on Fastmail where an account is at hand.
 
 - **Risk 1 fails for tsdav:** CalDAV is written by hand over `requestUrl`. **Fails for
   `requestUrl` itself on a phone, or it forwards the password across hosts or over `http://`:** the
-  design stops and goes back to the owner.
+  design stops and goes back to the owner (desktop cross-host forwarding was accepted by the owner
+  on 2026-12-03 as an Obsidian platform limitation).
 - **Risk 1 finds no region in `navigator.language` on a platform:** the week starts on Monday
   there, as for a device that names none **(call)**.
 - **Risk 2 or 4 fails on floating time:** each event carries the time zone the calendar was created
