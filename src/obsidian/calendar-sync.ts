@@ -10,6 +10,7 @@ import {
 	saveCalendarRecord,
 	setCalendarEnabled,
 	setChosenCalendar,
+	type ChosenCalendar,
 } from './calendar-store';
 import {
 	buildInitialRecord,
@@ -112,8 +113,11 @@ export class CalendarSyncEngine {
 		return this.drainQueue();
 	}
 
-	async inspectFirstSignIn(providerOverride?: CalendarProvider): Promise<FirstSignInInspection> {
-		const calendar = getChosenCalendar(this.app);
+	async inspectFirstSignIn(
+		providerOverride?: CalendarProvider,
+		calendarOverride?: ChosenCalendar,
+	): Promise<FirstSignInInspection> {
+		const calendar = calendarOverride ?? getChosenCalendar(this.app);
 		const provider = providerOverride ?? this.createProvider();
 		if (!calendar || !provider) throw new CalendarRequestError('transient', 'Calendar sign-in is incomplete.');
 		const desiredByFile = await this.extractAllVaultLists(calendar.id);
@@ -121,22 +125,28 @@ export class CalendarSyncEngine {
 		return { ops: diffServerEvents([...desiredByFile.values()].flat(), serverEvents), desiredByFile };
 	}
 
-	async applyFirstSignIn(mode: 'send' | 'keep', inspection?: FirstSignInInspection, providerOverride?: CalendarProvider): Promise<void> {
-		const calendar = getChosenCalendar(this.app);
+	async applyFirstSignIn(
+		mode: 'send' | 'keep',
+		inspection?: FirstSignInInspection,
+		providerOverride?: CalendarProvider,
+		calendarOverride?: ChosenCalendar,
+	): Promise<boolean> {
+		const calendar = calendarOverride ?? getChosenCalendar(this.app);
 		const provider = providerOverride ?? this.createProvider();
-		if (!calendar || !provider) return;
+		if (!calendar || !provider) return false;
 
-		const data = inspection ?? await this.inspectFirstSignIn(provider);
+		const data = inspection ?? await this.inspectFirstSignIn(provider, calendar);
 		if (mode === 'keep') {
-			saveCalendarRecord(this.app, buildInitialRecord(data.desiredByFile, new Set()));
+			if (!saveCalendarRecord(this.app, buildInitialRecord(data.desiredByFile, new Set()))) {
+				return this.failWriteAhead();
+			}
 			this.resetHalt();
-			return;
+			return true;
 		}
 		const pendingIds = new Set(data.ops.map((op) => (op.kind === 'delete' ? op.id : op.event.id)));
 		const record = buildInitialRecord(data.desiredByFile, pendingIds);
 		if (!saveCalendarRecord(this.app, record)) {
-			this.failWriteAhead();
-			return;
+			return this.failWriteAhead();
 		}
 		const fileMap = new Map<string, string>();
 		for (const [path, events] of data.desiredByFile) {
@@ -157,9 +167,11 @@ export class CalendarSyncEngine {
 			onInDoubt: () => this.scheduleRetry(),
 		});
 		if (!failed) {
-			saveCalendarRecord(this.app, record);
+			if (!saveCalendarRecord(this.app, record)) return this.failWriteAhead();
 			this.resetHalt();
+			return true;
 		}
+		return false;
 	}
 
 	async sendAllAgain(): Promise<void> {
@@ -239,8 +251,7 @@ export class CalendarSyncEngine {
 				const inspection = await this.inspectFirstSignIn(provider);
 				const choice = this.onLostRecord ? await this.onLostRecord(inspection) : 'send';
 				if (choice === null) return false;
-				await this.applyFirstSignIn(choice, inspection, provider);
-				return true;
+				return await this.applyFirstSignIn(choice, inspection, provider);
 			} catch (err) {
 				this.handleError(err);
 				return false;
@@ -266,14 +277,21 @@ export class CalendarSyncEngine {
 
 		for (const path of paths) {
 			if (!this.canSync()) return false;
-			const { desired, isList } = await readListDesiredEvents({
-				app: this.app,
-				path,
-				calendarId: calendar.id,
-				defaultHour,
-				today,
-				hash: this.hash,
-			});
+			let desired: DesiredEvent[];
+			let isList: boolean;
+			try {
+				({ desired, isList } = await readListDesiredEvents({
+					app: this.app,
+					path,
+					calendarId: calendar.id,
+					defaultHour,
+					today,
+					hash: this.hash,
+				}));
+			} catch (err) {
+				this.handleError(err);
+				return false;
+			}
 			if (!isList && !(path in record)) continue;
 
 			const ops = diffFileEvents(desired, record[path], { forceDefaultHour });
