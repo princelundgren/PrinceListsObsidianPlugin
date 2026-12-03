@@ -1394,28 +1394,21 @@ button.princelists-when-button.is-dated {
 	margin-block: 0 var(--size-4-1);
 }
 
+/* Every tag pill (on rows, beside the list's title, on an open card, in a tag popover and in the
+   mobile tag sheet) is an outline in muted text, so tags read calmly alongside dates and buttons
+   and their edge still shows on a black background. The border takes the place of padding, so the
+   pill keeps a tag's size. */
 .princelists-tag {
 	font-size: var(--tag-size);
 	font-weight: var(--tag-weight);
-	color: var(--tag-color);
-	background-color: var(--tag-background);
-	border: var(--tag-border-width) solid var(--tag-border-color);
-	padding: var(--tag-padding-y) var(--tag-padding-x);
-	border-radius: var(--tag-radius);
-	/* Obsidian's own tags' line height, so every pill, ours and the renderer's, is one size. */
-	line-height: 1;
-	overflow-wrap: break-word;
-}
-
-/* On rows and beside the list's title, a tag is an outline in muted text, so a list with many reads
-   calmly and its edge still shows on a black background; the card's chips and the tag popover keep
-   Obsidian's tag colors. The border takes the place of padding, so the pill keeps a tag's size. */
-.princelists-tags .princelists-tag,
-.princelists-list-tags .princelists-tag {
 	color: var(--text-muted);
 	background-color: transparent;
 	border: var(--border-width) solid var(--background-modifier-border);
 	padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));
+	border-radius: var(--tag-radius);
+	/* Obsidian's own tags' line height, so every pill, ours and the renderer's, is one size. */
+	line-height: 1;
+	overflow-wrap: break-word;
 }
 
 /* Obsidian's tag padding, kept on the view and on a list block in a note, so the rule below can
@@ -1572,6 +1565,7 @@ button.princelists-selection-tag-remove {
 @media (hover: hover) {
 	button.princelists-card-tag-remove:hover,
 	button.princelists-selection-tag-remove:hover {
+		color: var(--text-normal);
 		background-color: var(--background-modifier-hover);
 	}
 }
