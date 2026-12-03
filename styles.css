@@ -346,11 +346,12 @@ textarea.princelists-heading-field {
 	border-start-end-radius: var(--radius-s);
 }
 
-/* A right-clicked row or heading while its menu shows, and one a finger presses until its hold
-   selects it: as a hovered file in Obsidian's file list, lighter than a selected row, and reaching
-   into the side margin as one does. */
+/* A right-clicked row or heading while its menu shows, a row while its tag popover is open, and one
+   a finger presses until its hold selects it: as a hovered file in Obsidian's file list, lighter
+   than a selected row, and reaching into the side margin as one does. */
 .princelists-menu-target:not(.princelists-selected),
-.princelists-pressed:not(.princelists-selected) {
+.princelists-pressed:not(.princelists-selected),
+.princelists-tags-target:not(.princelists-selected) {
 	--princelists-reach: var(--size-4-2);
 	background-color: var(--nav-item-background-hover);
 	border-radius: var(--radius-s);
@@ -1663,10 +1664,10 @@ input.princelists-repeat-count {
 	white-space: nowrap;
 }
 
-/* It sits above its anchor, such as a heading's, its end at the anchor's, and stays inside
-   the view with --size-4-2 to spare each side and above; tags-popover.ts sets where the anchor is.
-   The chips wrap above the field, which takes the full width, and scroll once they would reach the
-   view's top, so the field stays in view. */
+/* By default it sits above its anchor, its end at the anchor's, and stays inside the view with
+   --size-4-2 to spare each side and above; tags-popover.ts sets where the anchor is. The chips wrap
+   above the field, which takes the full width, and scroll once they would reach the view's top, so
+   the field stays in view. */
 .princelists-selection-tag-popover {
 	position: absolute;
 	bottom: calc(var(--princelists-tag-popover-bottom) + var(--size-4-1));
@@ -1684,6 +1685,12 @@ input.princelists-repeat-count {
 	top: calc(var(--princelists-tag-popover-top) + var(--size-4-1));
 	bottom: auto;
 	max-height: calc(100% - var(--princelists-tag-popover-top) - var(--size-4-1) - var(--size-4-2));
+}
+
+/* Aligned with its anchor's start edge instead of its end, still kept inside the view. */
+.princelists-selection-tag-popover.princelists-tags-popover-start {
+	left: clamp(var(--size-4-2), var(--princelists-tag-popover-start), 100% - var(--size-4-2) - min(16em, 100% - 2 * var(--size-4-2)));
+	right: auto;
 }
 
 /* As wide as its anchor, such as the selection bar, with the bar's corners, and as far above it as
