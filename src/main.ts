@@ -12,7 +12,17 @@ import { tagColorOf } from './core/tag-color';
 import { tagStripModeOf } from './core/tag-strip-mode';
 import { themeColorOf } from './core/theme-color';
 import { ArchiveDelay } from './obsidian/archive-delay';
+import { CalDavProvider } from './obsidian/caldav-client';
+import { registerCalendarEvents } from './obsidian/calendar-events';
+import {
+	effectiveServerUrl,
+	getAllowedHosts,
+	getCalendarPassword,
+	getCalendarUsername,
+} from './obsidian/calendar-store';
+import { CalendarSyncEngine } from './obsidian/calendar-sync';
 import { createList, openNewList } from './obsidian/create-list';
+import { askConfirmSendAll, askFirstSignInDiff } from './view/calendar-modals';
 import { isListText } from './obsidian/marker';
 import { OverdueLook } from './obsidian/overdue-look';
 import { addScheduleTab, openSchedule } from './obsidian/open-schedule';
@@ -34,6 +44,7 @@ export default class PrinceListsPlugin extends Plugin {
 	settings: PrinceListsSettings = { ...DEFAULT_SETTINGS };
 	private readonly archiveDelay = new ArchiveDelay(() => archiveDelayMs(this.settings.archiveDelayHours));
 	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor, tagColor: this.settings.tagColor, defaultReminderTime: this.settings.defaultReminderTime }));
+	private calendarSync!: CalendarSyncEngine;
 	private newListRequests = 0;
 	private readonly enqueueNewList = serialQueue((error) => {
 		console.error('PrinceLists: could not create the list', error);
@@ -42,8 +53,28 @@ export default class PrinceListsPlugin extends Plugin {
 
 	override async onload() {
 		await this.loadSettings();
-		this.addSettingTab(new PrinceListsSettingTab(this.app, this, this.overdueLook));
-		this.registerView(VIEW_TYPE_LIST, (leaf) => new PrinceListView(leaf, this.archiveDelay, this.overdueLook, () => this.settings));
+		this.calendarSync = new CalendarSyncEngine({
+			app: this.app,
+			getDefaultHour: () => this.settings.defaultReminderTime,
+			createProvider: () => {
+				const serverUrl = effectiveServerUrl(this.app);
+				const username = getCalendarUsername(this.app);
+				const password = getCalendarPassword(this.app);
+				if (!serverUrl || !username || !password) return null;
+				return new CalDavProvider({
+					serverUrl,
+					username,
+					password,
+					allowedHosts: getAllowedHosts(this.app),
+				});
+			},
+			onLostRecord: (inspection) => askFirstSignInDiff(this.app, inspection.ops.length),
+		});
+		this.addSettingTab(new PrinceListsSettingTab(this.app, this, this.overdueLook, this.calendarSync));
+		this.registerView(
+			VIEW_TYPE_LIST,
+			(leaf) => new PrinceListView(leaf, this.archiveDelay, this.overdueLook, () => this.settings, (path) => void this.calendarSync.syncFile(path)),
+		);
 		this.registerView(VIEW_TYPE_SCHEDULE, (leaf) =>
 			new ScheduleView(leaf, this.archiveDelay, this.overdueLook, () => this.settings.tagStrip, {
 				byList: () => this.settings.groupScheduleByList,
@@ -54,6 +85,15 @@ export default class PrinceListsPlugin extends Plugin {
 			ctx.addChild(new ListBlock(this.app, el, source, ctx.sourcePath, this.archiveDelay, this.overdueLook)),
 		);
 		registerAutoSwitch(this);
+		registerCalendarEvents(this, this.calendarSync);
+
+		this.addCommand({
+			id: 'send-all-reminders-again',
+			name: 'Send all reminders again',
+			callback: async () => {
+				if (await askConfirmSendAll(this.app)) await this.calendarSync.sendAllAgain();
+			},
+		});
 
 		this.addCommand({
 			id: 'new-list',
@@ -169,6 +209,10 @@ export default class PrinceListsPlugin extends Plugin {
 		);
 	}
 
+	override onunload() {
+		this.calendarSync?.dispose();
+	}
+
 	override onUserEnable() {
 		void addScheduleTab(this.app.workspace);
 	}
@@ -192,6 +236,7 @@ export default class PrinceListsPlugin extends Plugin {
 		if (key === 'showScheduleButton') this.syncListButtons();
 		if (key === 'floatingAddButton') this.syncAddButtons();
 		if (key === 'tagStrip') this.followTagStripModeInViews();
+		if (key === 'defaultReminderTime') void this.calendarSync.syncAll({ forceDefaultHour: true });
 		if (LOOK_KEYS.some((each) => each === key)) this.overdueLook.changed();
 	}
 

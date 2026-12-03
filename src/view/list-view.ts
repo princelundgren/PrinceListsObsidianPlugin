@@ -143,6 +143,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 		readonly archiveDelay: ArchiveDelay,
 		readonly overdueLook: OverdueLook,
 		readonly settings: () => Readonly<PrinceListsSettings>,
+		readonly onFileWritten?: (path: string) => void,
 	) {
 		super(leaf);
 		this.contentEl.addClass('princelists-content');
@@ -173,6 +174,11 @@ export class PrinceListView extends TextFileView implements FilterHost {
 
 	getViewData(): string {
 		return this.text;
+	}
+
+	override async save(clear?: boolean): Promise<void> {
+		await super.save(clear);
+		if (this.file && this.file.parent !== null) this.onFileWritten?.(this.file.path);
 	}
 
 	setViewData(data: string, clear: boolean): void {

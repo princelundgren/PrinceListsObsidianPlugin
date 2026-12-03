@@ -11,6 +11,13 @@ import { DEFAULT_TAG_COLOR, type TagColor } from '../core/tag-color';
 import { DEFAULT_TAG_STRIP_MODE, type TagStripMode } from '../core/tag-strip-mode';
 import type { ThemeColor } from '../core/theme-color';
 import { drawSettingsPreview } from '../view/settings-preview';
+import {
+	calendarSettingItems,
+	getCalendarControlValue,
+	isCalendarControlKey,
+	setCalendarControlValue,
+} from './calendar-settings';
+import type { CalendarSyncEngine } from './calendar-sync';
 import { openSchedule } from './open-schedule';
 import type { OverdueLook } from './overdue-look';
 
@@ -119,11 +126,21 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 		app: App,
 		private readonly host: SettingsHost,
 		private readonly overdueLook: OverdueLook,
+		private readonly calendarSync: CalendarSyncEngine,
 	) {
 		super(app, host);
 	}
 
+	override getControlValue(key: string): unknown {
+		if (isCalendarControlKey(key)) return getCalendarControlValue(this.app, key);
+		return super.getControlValue(key);
+	}
+
 	override async setControlValue(key: string, value: unknown): Promise<void> {
+		if (isCalendarControlKey(key)) {
+			await setCalendarControlValue(this.app, this.calendarSync, key, value, () => this.update());
+			return;
+		}
 		await super.setControlValue(key, value);
 		this.host.settingChanged(key as keyof PrinceListsSettings);
 	}
@@ -191,6 +208,7 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 							options: withDefaultOption(Object.fromEntries(REMINDER_TIMES.map((time) => [time, formatTime(time, getLanguage())])), DEFAULT_SETTINGS.defaultReminderTime),
 						},
 					},
+					...calendarSettingItems(this.app, this.calendarSync, () => this.update()),
 				],
 			},
 			{
