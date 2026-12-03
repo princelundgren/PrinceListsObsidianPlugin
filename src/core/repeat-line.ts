@@ -1,5 +1,5 @@
-import { tickedAt } from './archive';
-import { END_MARK, endOf, FIELD_END, findRunStart, joinItemLine, parseItemLine, splitTail, tailFields, untickLine, type ItemLineParts } from './item-line';
+import { tickedAt, type DoneAt } from './archive';
+import { END_MARK, endOf, FIELD_END, findRunStart, isDoneStatus, joinItemLine, MARK_PATTERN, markTime, parseItemLine, splitTail, tailFields, untickLine, type ItemLineParts } from './item-line';
 import { addDays, nextDay, readEnd, readRule, stepDay, writeEnd, writeRule, type RepeatEnd, type RepeatRule } from './repeat';
 import { moveWhen, reminderOf, setReminder } from './reminder';
 import { dayOf, daysFrom, isRealDay, setWhen, whenOf } from './when';
@@ -49,6 +49,7 @@ const DAY_LENGTH = '2026-11-13'.length;
 // Due, scheduled, then start: Tasks' order. Each kind reads as one, as `whenOf` reads ⏳ and ⌛.
 const ANCHOR_KINDS = [['📅', '📆', '🗓'], ['⏳', '⌛'], ['🛫']];
 const DATE_FIELD = new RegExp(`(📅|📆|🗓|⏳|⌛|🛫)\uFE0F? *(\\d{4}-\\d{2}-\\d{2})${FIELD_END}`, 'g');
+const EVERY_MARK = new RegExp(MARK_PATTERN, 'g');
 
 interface DateField {
 	mark: string;
@@ -111,6 +112,21 @@ export function comeBack(line: string, now: Date): string | null {
 			next = stepDay(due, rule);
 		}
 	}
+	return applyComeback(line, comeback, due);
+}
+
+/**
+ * The line a ticked repeating item will become on its next repeat date, worked out from the line
+ * text alone without `now`, so every device projects the same next repeat regardless of local clock
+ * or time zone. Null when the line isn't a ticked repeating item that comes back or has no readable
+ * tick day or anchor.
+ */
+export function nextRepeatLine(line: string): string | null {
+	const comeback = comebackOf(line, null);
+	return comeback === null ? null : applyComeback(line, comeback, comeback.day);
+}
+
+function applyComeback(line: string, { end, anchor }: Comeback, due: string): string | null {
 	const open = parseItemLine(untickLine(line));
 	if (!open) return null;
 	const counted = { ...open, end: countDown(open.end, end) };
@@ -242,13 +258,14 @@ function anchorIn(fields: string): string | null {
 	return null;
 }
 
-// Reads the line's fields once for both `backDay` and `comeBack`.
-function comebackOf(line: string, now: Date): Comeback | null {
+// Reads the line's fields once for `backDay`, `comeBack`, and `nextRepeatLine`.
+// Passing `now = null` reads the earliest valid ✔ mark without comparing against a clock.
+function comebackOf(line: string, now: Date | null): Comeback | null {
 	// Most lines don't repeat, and a list checks every line on each redraw: skip them before parsing.
 	if (!line.includes(REPEAT_MARK)) return null;
 	const parts = parseItemLine(line);
 	if (!parts) return null;
-	const done = tickedAt(parts, now);
+	const done = now === null ? earliestTickWithoutClock(parts) : tickedAt(parts, now);
 	if (!done) return null;
 	// A done 🔁 line with no ✔ is a Tasks history line.
 	if (!parts.marks.includes('✔')) return null;
@@ -259,12 +276,23 @@ function comebackOf(line: string, now: Date): Comeback | null {
 	const anchor = anchorIn(fields);
 	const tickDay = done.kind === 'at' ? dayOf(done.time) : anchor;
 	let next: string | null;
-	if (tickDay === null) next = dayOf(now);
+	if (tickDay === null) next = now === null ? null : dayOf(now);
 	else if (anchor === null || rule.whenDone) next = stepDay(tickDay, rule);
 	else next = nextDay(anchor, rule, tickDay);
 	if (next === null || isLastTime(end, next)) return null;
 	if (anchor !== null && moveDates(fields, daysFrom(anchor, next)) === null) return null;
 	return { rule, end, anchor, day: next };
+}
+
+function earliestTickWithoutClock(parts: ItemLineParts): DoneAt | null {
+	if (!isDoneStatus(parts.status)) return null;
+	let earliest: Date | null = null;
+	for (const [mark] of parts.marks.matchAll(EVERY_MARK)) {
+		const time = markTime(mark);
+		if (!time) continue;
+		if (!earliest || time < earliest) earliest = time;
+	}
+	return earliest ? { kind: 'at', time: earliest } : { kind: 'longAgo' };
 }
 
 function repeatSpan(fields: string): { from: number; to: number } | undefined {
