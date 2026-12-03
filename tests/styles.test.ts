@@ -76,3 +76,40 @@ test('styles.css gives a text\'s editor the notes editors\' look, and a text the
 		expect(shared(part)).toContain(`.princelists-text-editor ${part}`);
 	}
 });
+
+// On a pure black theme a tag's faint fill vanishes; its edge is what shows.
+test('styles.css outlines a row\'s, the strip\'s and a title\'s tags in the theme\'s border color', () => {
+	const edge = 'var(--border-width) solid var(--background-modifier-border)';
+	const row = styles.match(/\.princelists-tags \.princelists-tag,\n\.princelists-list-tags \.princelists-tag \{([^}]*)\}/)?.[1];
+	const strip = styles.match(/\nbutton\.princelists-strip-tag \{([^}]*)\}/)?.[1];
+	const title = styles.match(/\.princelists-heading,\n\.princelists-item-title \{([^}]*)\}/)?.[1];
+	expect(row).toContain(`border: ${edge};`);
+	expect(strip).toContain(`border: ${edge};`);
+	expect(title).toContain('--tag-border-width: var(--border-width);');
+	expect(title).toContain('--tag-border-color: var(--background-modifier-border);');
+	expect(title).toContain('--tag-color-hover: var(--text-muted);');
+	expect(title).toContain('--tag-background-hover: transparent;');
+	const renderedTag = styles.match(/\.princelists-heading a\.tag,\n\.princelists-item-title a\.tag \{([^}]*)\}/)?.[1];
+	expect(renderedTag).toContain('pointer-events: none;');
+	// The border takes the place of the padding, so a pill keeps a tag's size.
+	const padding = 'padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));';
+	expect(row).toContain(padding);
+	expect(strip).toContain(padding);
+	expect(title).toContain('--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));');
+	// A list block in a note has no view around it, and an undefined padding would draw its tags with none.
+	expect(styles).toMatch(/\n\.princelists-content,\n\.princelists-block \{\n\t--princelists-tag-padding-x: var\(--tag-padding-x\);/);
+});
+
+// Obsidian draws a tag typed in a title or heading at line-height 1; a pill of ours at any other is a different size beside it.
+test('styles.css gives a chip and a strip tag the line height of a tag Obsidian draws', () => {
+	const chip = styles.match(/\n\.princelists-tag \{([^}]*)\}/)?.[1];
+	const strip = styles.match(/\nbutton\.princelists-strip-tag \{([^}]*)\}/)?.[1];
+	expect(chip).toContain('line-height: 1;');
+	expect(strip).toContain('line-height: 1;');
+});
+
+// A chip's × is 14 pixels, so its 24-pixel circle needs 5 pixels clear on each side; the card's tools put 2 after the chip.
+test('styles.css ends a chip 4 pixels after its ×', () => {
+	const chip = styles.match(/\n\.princelists-card-tag,\n\.princelists-selection-tag \{([^}]*)\}/)?.[1];
+	expect(chip).toContain('padding-inline-end: var(--size-2-2);');
+});
