@@ -285,4 +285,47 @@ describe('CalDavProvider', () => {
 		mockRequestUrl.mockImplementationOnce(() => new Promise(() => {}));
 		await expect(provider.createEvent(calUrl, sampleEvent())).rejects.toMatchObject({ kind: 'transient' });
 	});
+
+	test('bounds createEvent <-> updateEvent fallback when PUT returns 412 and GET returns 404', async () => {
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+			allowedHosts: new Set(['caldav.example.com']),
+		});
+		const calUrl = 'https://caldav.example.com/cal/princelists-1/';
+
+		mockRequestUrl.mockImplementation((req): MockResponse => {
+			if (req.method === 'PUT') return { status: 412, headers: {}, text: '' };
+			if (req.method === 'GET') return { status: 404, headers: {}, text: '' };
+			if (req.method === 'PROPFIND') return { status: 207, headers: XML_HEADERS, text: '' };
+			return { status: 500, headers: {}, text: '' };
+		});
+
+		await expect(provider.createEvent(calUrl, sampleEvent())).rejects.toMatchObject({ kind: 'transient' });
+		expect(mockRequestUrl).toHaveBeenCalledTimes(3);
+	});
+
+	test('deleteCalendar refuses non-princelists calendars and calendarExists checks depth-0 PROPFIND', async () => {
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+			allowedHosts: new Set(['caldav.example.com']),
+		});
+
+		await expect(provider.deleteCalendar('https://caldav.example.com/cal/personal/')).rejects.toMatchObject({
+			kind: 'event-refused',
+		});
+		expect(mockRequestUrl).not.toHaveBeenCalled();
+
+		mockRequestUrl.mockResolvedValueOnce({ status: 204, headers: {}, text: '' });
+		await expect(provider.deleteCalendar('https://caldav.example.com/cal/princelists-1/')).resolves.toBeUndefined();
+
+		mockRequestUrl.mockResolvedValueOnce({ status: 207, headers: XML_HEADERS, text: '' });
+		expect(await provider.calendarExists('https://caldav.example.com/cal/princelists-1/')).toBe(true);
+
+		mockRequestUrl.mockResolvedValueOnce({ status: 404, headers: {}, text: '' });
+		expect(await provider.calendarExists('https://caldav.example.com/cal/princelists-1/')).toBe(false);
+	});
 });
