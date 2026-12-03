@@ -142,3 +142,22 @@ test('styles.css gives every card footer button the icon buttons\' min-height', 
 	expect(rule).toContain('min-height: calc(var(--icon-size) + 2 * var(--size-2-3));');
 	expect(styles).not.toContain('.princelists-when-button.is-dated {\n\t\tpadding-block:');
 });
+
+test('styles.css draws the floating "+" as a neutral elevated circle with a border', () => {
+	const rule = styles.match(/\nbutton\.princelists-new-item \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('background-color: var(--background-secondary);');
+	expect(rule).toContain('color: var(--text-normal);');
+	expect(rule).toContain('border: var(--border-width) solid var(--background-modifier-border);');
+	expect(rule).toContain('box-shadow: var(--shadow-s);');
+	const hover = styles.match(/button\.princelists-new-item:hover \{([^}]*)\}/)?.[1];
+	expect(hover).toContain('background-color: var(--interactive-hover);');
+});
+
+test('styles.css outlines tags inside rendered notes in the theme\'s border color', () => {
+	const rule = styles.match(/\.princelists-card-notes,\n\.princelists-list-note,\n\.princelists-text \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('--tag-border-width: var(--border-width);');
+	expect(rule).toContain('--tag-border-color: var(--background-modifier-border);');
+	expect(rule).toContain('--tag-border-color-hover: var(--background-modifier-border-hover);');
+	expect(rule).toContain('--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));');
+	expect(rule).toContain('--tag-padding-y: calc(var(--princelists-tag-padding-y) - var(--border-width));');
+});

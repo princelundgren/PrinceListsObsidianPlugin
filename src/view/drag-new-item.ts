@@ -54,7 +54,9 @@ function roundPicture(button: HTMLElement): HTMLImageElement | null {
 	for (const [name, value] of [['x', (size - iconSize) / 2], ['y', (size - iconSize) / 2], ['width', iconSize], ['height', iconSize]] as const) glyph.setAttribute(name, String(value));
 	// Lucide's icons stroke in currentColor.
 	glyph.setAttribute('color', style.color);
-	const circle = `<circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="${style.backgroundColor}"/>`;
+	const borderWidth = Number.parseFloat(style.borderTopWidth) || 0;
+	const stroke = borderWidth > 0 ? ` stroke="${style.borderTopColor}" stroke-width="${borderWidth}"` : '';
+	const circle = `<circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - borderWidth / 2}" fill="${style.backgroundColor}"${stroke}/>`;
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${circle}${new XMLSerializer().serializeToString(glyph)}</svg>`;
 	const picture = button.doc.createElement('img');
 	picture.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;

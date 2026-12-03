@@ -746,7 +746,9 @@ back only what was typed and leaves the empty line, which can be deleted like an
 - **No "+" in the pane's header (owner, 2026-11-15, #423):** the floating "+" below and Cmd+Enter
   add an item, so a second "+" in the header was removed with its setting.
 - **The floating "+" button (owner)** sits at the bottom right of the list pane, under the thumb.
-  It stays put while the list scrolls. Its name and tooltip are "New item" with its key on
+  It is a neutral elevated circle (`--background-secondary`, `--text-normal`, `--background-modifier-border`
+  hairline and `--shadow-s`, **(owner, 2026-12-03)**) so it stays readable over scrolled rows without
+  standing out as bright solid accent. It stays put while the list scrolls. Its name and tooltip are "New item" with its key on
   desktop: "New item (Cmd+Enter)" on macOS and "New item (Ctrl+Enter)" on Windows and Linux, and
   "New item" alone on mobile, which usually has no keyboard **(owner, 2026-11-05)**. It shows on
   desktop and mobile by default, and the "Add button" setting can keep it to one of them

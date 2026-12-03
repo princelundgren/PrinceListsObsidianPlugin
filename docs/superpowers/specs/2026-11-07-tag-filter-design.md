@@ -173,7 +173,10 @@ every tagged part of a list is done, such as what is left to buy.
   `--background-modifier-border` **(owner, 2026-12-03)**, so added tags stand out clearly when an
   item is open while the list stays calm. Appearance's **Tag color** setting defaults to `None` and
   lets the user switch tags to Obsidian's own tag style or any of Obsidian's eight theme colors
-  **(owner, 2026-12-03)**; every settings dropdown marks its default option with `(default)`.
+  **(owner, 2026-12-03)**; every settings dropdown marks its default option with `(default)`. Tags
+  inside rendered notes (card notes, list notes and texts) keep Obsidian's tag colors with a
+  hairline outline in `--background-modifier-border` **(owner, 2026-12-03)**, so their edge stays
+  clear across themes and accent colors.
 - **The row's chips are the tags in its tail,** read with the rule above **(call)**. A tag in the
   title already shows inside the title, which Obsidian's renderer draws, so it gets no second chip.
   Tags rendered inside a heading or a row's title are plain labels, not clickable links **(owner,
