@@ -2603,3 +2603,16 @@ button.princelists-month-grid-month.is-shown {
 	width: 44px;
 	height: 44px;
 }
+
+.princelists-spike-popover {
+	position: fixed;
+	top: var(--spike-popover-top);
+	left: var(--spike-popover-left);
+	z-index: 60;
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	padding: 12px;
+	box-shadow: var(--shadow-s);
+	max-width: 320px;
+}

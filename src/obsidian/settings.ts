@@ -11,6 +11,7 @@ import { DEFAULT_TAG_COLOR, type TagColor } from '../core/tag-color';
 import { DEFAULT_TAG_STRIP_MODE, type TagStripMode } from '../core/tag-strip-mode';
 import type { ThemeColor } from '../core/theme-color';
 import { drawSettingsPreview } from '../view/settings-preview';
+import { getSpikeSetting, isSpikeSettingKey, setSpikeSetting, spikeSettingGroup } from '../spike/settings';
 import { openSchedule } from './open-schedule';
 import type { OverdueLook } from './overdue-look';
 
@@ -123,7 +124,16 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 		super(app, host);
 	}
 
+	override getControlValue(key: string): unknown {
+		if (isSpikeSettingKey(key)) return getSpikeSetting(this.app, key);
+		return super.getControlValue(key);
+	}
+
 	override async setControlValue(key: string, value: unknown): Promise<void> {
+		if (isSpikeSettingKey(key)) {
+			setSpikeSetting(this.app, key, value);
+			return;
+		}
 		await super.setControlValue(key, value);
 		this.host.settingChanged(key as keyof PrinceListsSettings);
 	}
@@ -248,6 +258,7 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 					},
 				],
 			},
+			spikeSettingGroup(),
 		];
 	}
 }

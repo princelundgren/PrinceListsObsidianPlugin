@@ -26,6 +26,10 @@ import { syncAddButtons, syncButtons } from './view/list-buttons';
 import { PrinceListView } from './view/list-view';
 import { ScheduleView } from './view/schedule-view';
 import { followTagStripMode } from './view/tag-strip';
+import { makeAlertEvents, moveDismissedAlert, readAlertEvents } from './spike/alert-checks';
+import { deleteSpikeCalendars, runCalendarChecks, runRedirectCheck } from './spike/checks';
+import { openDateSelectorCheck } from './spike/date-selector-check';
+import { listPathsCheck, VaultWatcher } from './spike/vault-checks';
 
 // The settings that change how a row's day, star, tags or reminder reads, so every view redraws when one does.
 const LOOK_KEYS = ['overdueLabel', 'overdueColor', 'todayColor', 'upcomingColor', 'starColor', 'tagColor', 'defaultReminderTime'] as const satisfies readonly (keyof PrinceListsSettings)[];
@@ -35,6 +39,7 @@ export default class PrinceListsPlugin extends Plugin {
 	private readonly archiveDelay = new ArchiveDelay(() => archiveDelayMs(this.settings.archiveDelayHours));
 	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor, tagColor: this.settings.tagColor, defaultReminderTime: this.settings.defaultReminderTime }));
 	private newListRequests = 0;
+	private readonly vaultWatcher = new VaultWatcher(this);
 	private readonly enqueueNewList = serialQueue((error) => {
 		console.error('PrinceLists: could not create the list', error);
 		new Notice("Couldn't create the list.");
@@ -167,6 +172,56 @@ export default class PrinceListsPlugin extends Plugin {
 				);
 			}),
 		);
+
+		this.addCommand({
+			id: 'spike-run-calendar-checks',
+			name: 'Run calendar checks',
+			callback: () => void runCalendarChecks(this.app),
+		});
+		this.addCommand({
+			id: 'spike-delete-calendars',
+			name: 'Delete spike calendars',
+			callback: () => void deleteSpikeCalendars(this.app),
+		});
+		this.addCommand({
+			id: 'spike-try-date-selector',
+			name: 'Try the date selector',
+			callback: () => openDateSelectorCheck(this.app),
+		});
+		this.addCommand({
+			id: 'spike-make-alert-events',
+			name: 'Make alert events',
+			callback: () => void makeAlertEvents(this.app),
+		});
+		this.addCommand({
+			id: 'spike-read-alert-events',
+			name: 'Read alert events',
+			callback: () => void readAlertEvents(this.app),
+		});
+		this.addCommand({
+			id: 'spike-move-dismissed-alert',
+			name: 'Move the dismissed alert',
+			callback: () => void moveDismissedAlert(this.app),
+		});
+		this.addCommand({
+			id: 'spike-try-redirect',
+			name: 'Try a redirect',
+			callback: () => void runRedirectCheck(this.app),
+		});
+		this.addCommand({
+			id: 'spike-watch-vault',
+			name: 'Watch the vault',
+			callback: () => this.vaultWatcher.toggle(),
+		});
+		this.addCommand({
+			id: 'spike-list-paths',
+			name: 'List paths',
+			callback: () => void listPathsCheck(this.app),
+		});
+	}
+
+	override onunload() {
+		this.vaultWatcher.stop();
 	}
 
 	override onUserEnable() {

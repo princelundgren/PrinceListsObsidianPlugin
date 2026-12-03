@@ -36,6 +36,8 @@
 	"dependencies": {
 		"@codemirror/lang-markdown": "^6.5.2",
 		"@lezer/markdown": "^1.8.1",
-		"commonmark": "^0.31.2"
+		"commonmark": "^0.31.2",
+		"ical.js": "^2.2.1",
+		"tsdav": "^2.5.2"
 	}
 }
