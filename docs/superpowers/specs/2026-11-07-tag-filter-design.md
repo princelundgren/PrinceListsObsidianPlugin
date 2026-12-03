@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-02
+verified: 2026-12-03
 governs: [src/**, styles.css]
 tracking: ["#325", "#340", "#383"]
 ---
@@ -76,11 +76,14 @@ are used.
   **(call)**, since their items show only then. A list with no tags shows no strip **(owner)**.
 - **It wraps onto more lines** when the tags don't fit across the pane **(call)**, and a tag wider
   than the pane wraps inside its pill **(call)**.
-- **Each tag is a toggle button,** with `aria-pressed` as the field's toggles have, at least 24 by
-  24 CSS pixels, the minimum in WCAG 2.2's "Target Size (Minimum)" **(call)**. It has a tag's
-  shape and size from Obsidian's tag CSS variables, but is gray, normal text on a gray pill, and a
-  lit tag takes the accent color **(owner, 2026-11-17)**. This replaces Obsidian's tag colors,
-  which made a list with many tags purple all over.
+- **Each tag is a toggle button,** with `aria-pressed` as the field's toggles have, the size of a
+  tag Obsidian draws in a note, as every tag pill in the view is **(owner, 2026-12-02)**. It meets
+  WCAG 2.2's "Target Size (Minimum)" through its spacing: lines of tags are 8 pixels apart, so each
+  tag's 24-pixel circle stays off the next line's **(call)**. It has a tag's
+  shape and size from Obsidian's tag CSS variables, but is an outline, muted text in a hairline of
+  the theme's border color with no fill, and a lit tag takes the accent color **(owner,
+  2026-12-02)**. Obsidian's tag colors made a list with many tags purple all over; a gray fill in
+  normal text drew the eye on a desktop and vanished on a pure black phone theme.
 - **A press keeps focus where it was (call),** as a press on the field's toggles does, so a phone's
   keyboard stays up while the field is open.
 - **The strip keeps every tag while filtering (owner),** not only those of the items still shown,
@@ -124,7 +127,7 @@ together ([tagging a selection](2026-11-12-select-tags-design.md)), or to see wh
 every tagged part of a list is done, such as what is left to buy.
 
 - **A toggle button first in the strip,** before the tags, labeled "No tag", without a `#`. It
-  has a strip tag's shape and size without its gray pill, with a dashed border, so it doesn't read
+  has a strip tag's shape and size with a dashed border in place of its solid one, so it doesn't read
   as a tag named `#notag` **(call)**; lit, it takes the accent color as a lit tag does.
 - **It is in every strip,** a list's and the Schedule's, so a list with no tags, which has no
   strip, has no No tag. It stays when every item has a tag; lit, it then finds nothing.
@@ -160,15 +163,17 @@ every tagged part of a list is done, such as what is left to buy.
 
 - **A row shows its tags as labels (owner),** like its star and day: tapping one does what tapping
   the row does, which opens its card. Only the strip filters **(owner)**.
-- **A row's tags are gray (owner, 2026-11-17),** normal text on a gray pill, as the strip's are, so
-  a list with many tags reads calmly. A tag typed in a row's title, in a list or the Schedule, or in
-  a heading is gray too **(owner, 2026-11-17)**: the view sets Obsidian's documented `--tag-*`
-  variables there, so the renderer draws it that way. The open card's chips and the other tag
-  popovers' keep Obsidian's tag colors.
+- **A row's tags are outlines (owner, 2026-12-02),** muted text in a hairline of the theme's border
+  color, as the strip's are, so a list with many tags reads calmly and they still show on a pure
+  black background. A tag typed in a row's title, in a list or the Schedule, or in a heading is
+  outlined too **(owner, 2026-12-02)**: the view sets Obsidian's documented `--tag-*` variables
+  there, so the renderer draws it that way. The border takes the place of the tag's padding, so a
+  pill keeps a tag's size. The open card's chips and the tag popovers keep Obsidian's tag colors.
 - **The row's chips are the tags in its tail,** read with the rule above **(call)**. A tag in the
   title already shows inside the title, which Obsidian's renderer draws, so it gets no second chip.
-  A tap on it does what a tap on a link in a row does (step one, "Layout"), which is Obsidian's,
-  not the card's; the build checks what that is (risk 3).
+  Tags rendered inside a heading or a row's title are plain labels, not clickable links **(owner,
+  2026-12-03)**: they show no hover state or pointer cursor, and clicks pass through to the row or
+  heading.
 - **The tags follow the title's last word at every width (owner, 2026-11-17),** a space after it,
   and wrap onto the next line as words do. With the tags beside the title's box, a title that
   wrapped took the row's width, which left its tags in a column at the right, apart from the title.
@@ -210,7 +215,6 @@ every tagged part of a list is done, such as what is left to buy.
 - **The tag button opens a field after the item's tags, in place of the button (owner,
   2026-12-02),** as the tag button in the Things to-do app does: a text field with the tag icon at
   its start. The field covers nothing. This replaces the small popover over the buttons from #340.
-  Opening it from a row's Tag… first scrolls the buttons into view **(owner, 2026-11-17)**.
   - **Where it opens (owner, 2026-12-02):** after the item's tags, just before the star while they
     fit beside the buttons, with the tag button hidden.
   - **The tags and the field move together; the buttons never do (owner, 2026-12-02).** The star,
@@ -278,8 +282,8 @@ every tagged part of a list is done, such as what is left to buy.
   - **Every tag, ×, and the field is at least 44 px high (call),** as other touch targets are.
   - **An outside change that takes the item closes it with the notice (call),** as for the repeat
     modal.
-  - **The card stays open behind it (call).** A row's Tag… opens the card, then the sheet. When
-    the sheet closes with focus nowhere, focus goes back to the card's tag button.
+  - **The card stays open behind it (call).** When the sheet closes with focus nowhere, focus goes
+    back to the card's tag button.
   - **A screen reader (call):** the sheet's title is "Tags"; its field is labeled "Add tag", as the
     desktop field is; each × is "Remove tag", as on the card's tags; and each tag to tap is a
     button named by its text.
@@ -318,11 +322,12 @@ every tagged part of a list is done, such as what is left to buy.
     side has room now **(call)**: a form that grew over its own buttons would hide them. A
     `ResizeObserver` watches it, ended when it closes or the view unloads. The selection's popover
     follows its anchor too, but chooses its side again on each scroll.
-- **The selection's, a heading's and the list's tag popovers stay popovers (owner, 2026-12-02):**
-  Tag… in the selection bar's More menu, a heading's Tag…, and the list's Tag list… and its title's
-  tag button open the field in a popover, where it adds a tag to every selected item or heading or
-  takes one off them all ([tagging a selection](2026-11-12-select-tags-design.md)), or to the
-  heading or the list ([tag from menus](2026-11-16-tag-from-menus-design.md)). None of them opens
+- **The selection's, a heading's, a row's and the list's tag popovers stay popovers (owner,
+  2026-12-02):** Tag… in the selection bar's More menu, a heading's or a row's Tag…, and the list's
+  Tag list… and its title's tag button open the field in a popover, where it adds a tag to every
+  selected item or heading or takes one off them all ([tagging a
+  selection](2026-11-12-select-tags-design.md)), or to the heading, the item or the list ([tag from
+  menus](2026-11-16-tag-from-menus-design.md)). None of them opens
   from a card's buttons. It's the plugin's own element at `--layer-popover`, under Obsidian's
   suggestions; the HTML `popover` attribute would draw it in the browser's top layer, above them.
   Its field has the card's tag icon and "Tags" placeholder **(owner, 2026-12-02)**, and its
@@ -381,7 +386,8 @@ Each in the pull request that makes it untrue:
 4. **A long strip on a phone:** a list with many tags wraps without pushing the rows off the first
    screen in a way that makes the strip worse than no strip. Checked by hand on a phone; if it
    does, the owner decides between a fixed height and scrolling sideways.
-5. **Tap targets:** strip tags and the clear button meet 24 by 24 CSS pixels on a phone.
+5. **Tap targets:** on a phone, the clear button is at least 24 by 24 CSS pixels, and strip tags
+   and the × of the card's and the tag popovers' chips meet WCAG 2.2's spacing exception.
 6. **A pick by click or tap:** if a press on one of Obsidian's suggestions takes focus from the
    field before the pick lands, closing on focus loss would drop the pick. Checked on macOS and on
    Android before that rule is kept; if it fails, the owner decides how the field closes.
