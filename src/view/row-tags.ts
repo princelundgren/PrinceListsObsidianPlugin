@@ -8,10 +8,11 @@ import { ITEM_CLASS, LINE_ATTR } from './render-list';
 import { openTagsPopover } from './tags-popover';
 
 /**
- * Opens the tag popover under the item row on `line`, or above it when there's more room above, as
- * the selection's and a heading's open: the tags at the end of its title as chips, each with a ×
- * that takes it off, and a field whose pick adds a tag there. It closes once the Markdown differs
- * from what it opened with, or the row isn't drawn. Nothing opens when the row isn't drawn.
+ * Opens the tag popover below the item row on `line` while it fits, else on the roomier side,
+ * left-aligned with the row, which it highlights while open: the tags at the end of its title as
+ * chips, each with a × that takes it off, and a field whose pick adds a tag there. It closes once
+ * the Markdown differs from what it opened with, or the row isn't drawn. Nothing opens when the row
+ * isn't drawn.
  */
 export function openRowTags(view: PrinceListView, line: number): void {
 	const opened = view.text;
