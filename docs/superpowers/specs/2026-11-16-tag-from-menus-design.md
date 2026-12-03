@@ -72,11 +72,12 @@ A heading has one way: its tags are in its text, so the tag goes in the text.
   and where focus returns are the target's too.
 - **Where it opens (call):** against the heading for Tag…, the row for a row's Tag…, and
   against the list's title for Tag list…, scrolled into view if needed, inside the view. A row's
-  Tag… is left-aligned with the row **(owner, 2026-12-03)**, under its checkbox and title; the
-  others are right-aligned with their anchor as far as the view's width allows. Each opens above its
-  anchor when there is more room there than below, so the field never opens off the view's bottom.
-  It follows its anchor as the list scrolls and as the view draws again, and closes once the anchor
-  isn't drawn.
+  Tag… is left-aligned with the row **(owner, 2026-12-03)**, under its checkbox and title, and
+  highlights the row while open **(owner, 2026-12-03)**, as a right-clicked row is highlighted; the
+  others are right-aligned with their anchor as far as the view's width allows. Each opens below its
+  anchor while it fits there (flipping above only when it wouldn't fit below and there is more room
+  above), so Obsidian's suggestions don't cover the row's title. It follows its anchor as the list
+  scrolls and as the view draws again, and closes once the anchor isn't drawn.
 - **The chips (owner)** are the target's own tags, each with a × named "Remove #work":
   - **A heading's chips are the tags at the end of its text (call),** after its last word that
     isn't a tag, as a row's chips are the tags in its tail. A tag earlier in the text, as in

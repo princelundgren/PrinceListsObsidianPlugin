@@ -50,11 +50,12 @@ beforeEach(() => {
 });
 
 describe("a row's tag popover", () => {
-	test('opens below its own row, left-aligned, not a list block\'s, with the tags at the end of its title as chips', () => {
+	test('opens below its own row, left-aligned and highlighted, not a list block\'s, with the tags at the end of its title as chips', () => {
 		const { row, target } = openOn(1);
 		expect(target.anchor()).toBe(row);
 		expect(target.side).toBe('below');
 		expect(target.align).toBe('start');
+		expect(target.highlight).toBe(true);
 		expect(target.chips).toEqual([{ tag: 'dairy', text: '#dairy' }]);
 	});
 
