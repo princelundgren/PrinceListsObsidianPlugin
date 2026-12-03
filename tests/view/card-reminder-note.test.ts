@@ -33,6 +33,28 @@ describe('reminderStatusNote', () => {
 			now,
 		});
 		expect(note).toContain('outside the vault');
+
+		// Outside-vault item with When only (no ⏰) still shows outside-vault note while calendar is on.
+		expect(reminderStatusNote({
+			done: false,
+			when: '2026-12-05',
+			reminder: null,
+			defaultHour: '09:00',
+			calendarEnabled: true,
+			outsideVault: true,
+			now,
+		})).toContain('outside the vault');
+
+		// Outside-vault item with When only while calendar is off shows no note.
+		expect(reminderStatusNote({
+			done: false,
+			when: '2026-12-05',
+			reminder: null,
+			defaultHour: '09:00',
+			calendarEnabled: false,
+			outsideVault: true,
+			now,
+		})).toBeNull();
 	});
 
 	test('calendar-off note takes precedence over past-time when calendar is off', () => {
@@ -70,6 +92,17 @@ describe('reminderStatusNote', () => {
 			outsideVault: false,
 			now,
 		})).toBeNull();
+
+		// Date-only ⏰ uses defaultHour for past check (09:00 < 14:30)
+		expect(reminderStatusNote({
+			done: false,
+			when: '2026-12-04',
+			reminder: { day: '2026-12-04', time: null },
+			defaultHour: '09:00',
+			calendarEnabled: true,
+			outsideVault: false,
+			now,
+		})).toContain("won't alert");
 
 		// Done item -> no past-time note
 		expect(reminderStatusNote({
