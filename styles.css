@@ -1290,6 +1290,12 @@ button.princelists-when-button.is-dated {
 	font-size: var(--font-ui-small);
 }
 
+/* Keep a reminder's time a space after its day, so the two read as one date-and-time instead of
+   separate items in a row's or Schedule line's 8 px flex gap. */
+.princelists-when + .princelists-reminder {
+	margin-inline-start: calc(var(--size-4-1) - var(--size-4-2));
+}
+
 /* The star's color, as the settings pick it from the theme's colors, for the stars under a view's root or the settings' preview. */
 .princelists-star-color-none {
 	--princelists-star-color: var(--text-muted);

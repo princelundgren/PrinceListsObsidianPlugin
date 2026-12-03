@@ -76,3 +76,10 @@ test('styles.css gives a text\'s editor the notes editors\' look, and a text the
 		expect(shared(part)).toContain(`.princelists-text-editor ${part}`);
 	}
 });
+
+// Rows and Schedule lines use an 8 px flex gap; a day and its reminder time sit 4 px apart, like
+// the card's When button, so they read as one date-and-time.
+test('styles.css keeps a reminder time 4 px after its day on rows and Schedule lines', () => {
+	const rule = styles.match(/\.princelists-when \+ \.princelists-reminder \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('margin-inline-start: calc(var(--size-4-1) - var(--size-4-2));');
+});
