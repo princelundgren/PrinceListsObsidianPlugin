@@ -8,6 +8,7 @@ import { serialQueue } from './core/queue';
 import { reminderTimeOf } from './core/reminder';
 import { groupByListOf } from './core/schedule';
 import { DEFAULT_STAR_COLOR } from './core/star';
+import { tagColorOf } from './core/tag-color';
 import { tagStripModeOf } from './core/tag-strip-mode';
 import { themeColorOf } from './core/theme-color';
 import { ArchiveDelay } from './obsidian/archive-delay';
@@ -26,13 +27,13 @@ import { PrinceListView } from './view/list-view';
 import { ScheduleView } from './view/schedule-view';
 import { followTagStripMode } from './view/tag-strip';
 
-// The settings that change how a row's day, star or reminder reads, so every view redraws when one does.
-const LOOK_KEYS = ['overdueLabel', 'overdueColor', 'todayColor', 'upcomingColor', 'starColor', 'defaultReminderTime'] as const satisfies readonly (keyof PrinceListsSettings)[];
+// The settings that change how a row's day, star, tags or reminder reads, so every view redraws when one does.
+const LOOK_KEYS = ['overdueLabel', 'overdueColor', 'todayColor', 'upcomingColor', 'starColor', 'tagColor', 'defaultReminderTime'] as const satisfies readonly (keyof PrinceListsSettings)[];
 
 export default class PrinceListsPlugin extends Plugin {
 	settings: PrinceListsSettings = { ...DEFAULT_SETTINGS };
 	private readonly archiveDelay = new ArchiveDelay(() => archiveDelayMs(this.settings.archiveDelayHours));
-	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor, defaultReminderTime: this.settings.defaultReminderTime }));
+	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor, tagColor: this.settings.tagColor, defaultReminderTime: this.settings.defaultReminderTime }));
 	private newListRequests = 0;
 	private readonly enqueueNewList = serialQueue((error) => {
 		console.error('PrinceLists: could not create the list', error);
@@ -238,6 +239,7 @@ export default class PrinceListsPlugin extends Plugin {
 			todayColor: themeColorOf(stored?.todayColor, DEFAULT_TODAY_COLOR),
 			upcomingColor: themeColorOf(stored?.upcomingColor, DEFAULT_UPCOMING_COLOR),
 			starColor: themeColorOf(stored?.starColor, DEFAULT_STAR_COLOR),
+			tagColor: tagColorOf(stored?.tagColor),
 			defaultReminderTime: reminderTimeOf(stored?.defaultReminderTime),
 			groupScheduleByList: groupByListOf(stored?.groupScheduleByList),
 		};

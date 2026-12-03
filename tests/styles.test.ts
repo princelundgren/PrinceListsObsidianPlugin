@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { TAG_COLORS } from '../src/core/tag-color';
 import { THEME_COLORS } from '../src/core/theme-color';
 
 const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
@@ -10,6 +11,17 @@ test('styles.css has no :has(), which the community directory review warns again
 
 test.each(THEME_COLORS)('styles.css gives the star a color for %s', (color) => {
 	expect(styles).toContain(`.princelists-star-color-${color} {`);
+});
+
+test.each(TAG_COLORS)('styles.css gives tags a style for %s', (color) => {
+	expect(styles).toContain(`\n.princelists-tag-color-${color} {`);
+});
+
+test('styles.css keeps Obsidian\'s tag colors with a hairline outline on card and popover chips by default', () => {
+	const rule = styles.match(/\.princelists-tag-color-none \.princelists-card-tag,\n\.princelists-tag-color-none \.princelists-selection-tag \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('color: var(--tag-color);');
+	expect(rule).toContain('background-color: var(--tag-background);');
+	expect(rule).toContain('border: var(--border-width) solid var(--background-modifier-border);');
 });
 
 test('styles.css lays the settings preview out under its name', () => {
@@ -78,28 +90,28 @@ test('styles.css gives a text\'s editor the notes editors\' look, and a text the
 });
 
 // On a pure black theme a tag's faint fill vanishes; its edge is what shows.
-test('styles.css outlines every tag pill, the strip\'s and a title\'s tags in the theme\'s border color', () => {
-	const edge = 'var(--border-width) solid var(--background-modifier-border)';
+test('styles.css outlines every tag pill, the strip\'s and a title\'s tags by default and lets Tag color override them', () => {
+	const edge = 'var(--princelists-tag-border-width, var(--border-width)) solid var(--princelists-tag-border-color, var(--background-modifier-border))';
 	const pill = styles.match(/\n\.princelists-tag \{([^}]*)\}/)?.[1];
 	const strip = styles.match(/\nbutton\.princelists-strip-tag \{([^}]*)\}/)?.[1];
 	const title = styles.match(/\.princelists-heading,\n\.princelists-item-title \{([^}]*)\}/)?.[1];
-	expect(pill).toContain('color: var(--text-muted);');
-	expect(pill).toContain('background-color: transparent;');
+	expect(pill).toContain('color: var(--princelists-tag-color, var(--text-muted));');
+	expect(pill).toContain('background-color: var(--princelists-tag-bg, transparent);');
 	expect(pill).toContain(`border: ${edge};`);
 	expect(strip).toContain(`border: ${edge};`);
-	expect(title).toContain('--tag-border-width: var(--border-width);');
-	expect(title).toContain('--tag-border-color: var(--background-modifier-border);');
-	expect(title).toContain('--tag-color-hover: var(--text-muted);');
-	expect(title).toContain('--tag-background-hover: transparent;');
+	expect(title).toContain('--tag-border-width: var(--princelists-tag-border-width, var(--border-width));');
+	expect(title).toContain('--tag-border-color: var(--princelists-tag-border-color, var(--background-modifier-border));');
+	expect(title).toContain('--tag-color-hover: var(--princelists-tag-color, var(--text-muted));');
+	expect(title).toContain('--tag-background-hover: var(--princelists-tag-bg, transparent);');
 	const renderedTag = styles.match(/\.princelists-heading a\.tag,\n\.princelists-item-title a\.tag \{([^}]*)\}/)?.[1];
 	expect(renderedTag).toContain('pointer-events: none;');
 	// The border takes the place of the padding, so a pill keeps a tag's size.
-	const padding = 'padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));';
+	const padding = 'padding: calc(var(--tag-padding-y) - var(--princelists-tag-border-width, var(--border-width))) calc(var(--tag-padding-x) - var(--princelists-tag-border-width, var(--border-width)));';
 	expect(pill).toContain(padding);
 	expect(strip).toContain(padding);
-	expect(title).toContain('--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));');
+	expect(title).toContain('--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--princelists-tag-border-width, var(--border-width)));');
 	// A list block in a note has no view around it, and an undefined padding would draw its tags with none.
-	expect(styles).toMatch(/\n\.princelists-content,\n\.princelists-block \{\n\t--princelists-tag-padding-x: var\(--tag-padding-x\);/);
+	expect(styles).toMatch(/\n\.princelists-content,\n\.princelists-block,\n\.princelists-tag-sheet,\n\.princelists-selection-tag-popover,\n\.princelists-settings-preview-rows \{\n\t--princelists-tag-padding-x: var\(--tag-padding-x\);/);
 });
 
 // Obsidian draws a tag typed in a title or heading at line-height 1; a pill of ours at any other is a different size beside it.

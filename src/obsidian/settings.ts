@@ -5,7 +5,9 @@ import { DEFAULT_OVERDUE_COLOR, DEFAULT_TODAY_COLOR, DEFAULT_UPCOMING_COLOR } fr
 import { DEFAULT_OVERDUE_LABEL, type OverdueLabel } from '../core/overdue';
 import { DEFAULT_REMINDER_TIME, formatTime, REMINDER_TIMES } from '../core/reminder';
 import { DEFAULT_GROUP_BY_LIST } from '../core/schedule';
+import { withDefaultOption } from '../core/setting-options';
 import { DEFAULT_STAR_COLOR } from '../core/star';
+import { DEFAULT_TAG_COLOR, type TagColor } from '../core/tag-color';
 import { DEFAULT_TAG_STRIP_MODE, type TagStripMode } from '../core/tag-strip-mode';
 import type { ThemeColor } from '../core/theme-color';
 import { drawSettingsPreview } from '../view/settings-preview';
@@ -27,6 +29,8 @@ export interface PrinceListsSettings {
 	upcomingColor: ThemeColor;
 	/** The theme color of an item's star. */
 	starColor: ThemeColor;
+	/** The color style of tags on rows, in the strip, on open cards and in tag menus. */
+	tagColor: TagColor;
 	/** The time Add time starts at, and the time shown for a reminder with only a date, as `HH:mm`. */
 	defaultReminderTime: string;
 	/** Whether a list's header shows the "Open schedule" button. */
@@ -47,6 +51,7 @@ export const DEFAULT_SETTINGS: PrinceListsSettings = {
 	todayColor: DEFAULT_TODAY_COLOR,
 	upcomingColor: DEFAULT_UPCOMING_COLOR,
 	starColor: DEFAULT_STAR_COLOR,
+	tagColor: DEFAULT_TAG_COLOR,
 	defaultReminderTime: DEFAULT_REMINDER_TIME,
 	showScheduleButton: false,
 	floatingAddButton: 'both',
@@ -71,6 +76,19 @@ const OVERDUE_LABEL_NAMES: Record<OverdueLabel, string> = {
 
 const THEME_COLOR_NAMES: Record<ThemeColor, string> = {
 	none: 'None',
+	red: 'Red',
+	orange: 'Orange',
+	yellow: 'Yellow',
+	green: 'Green',
+	cyan: 'Cyan',
+	blue: 'Blue',
+	purple: 'Purple',
+	pink: 'Pink',
+};
+
+const TAG_COLOR_NAMES: Record<TagColor, string> = {
+	none: 'None',
+	obsidian: 'Obsidian',
 	red: 'Red',
 	orange: 'Orange',
 	yellow: 'Yellow',
@@ -124,18 +142,18 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 					{
 						name: 'Hide ticked items after',
 						desc: 'How long a ticked item stays in its list. One ticked on a day with no time counts from the end of that day.',
-						control: { type: 'dropdown', key: 'archiveDelayHours', defaultValue: DEFAULT_SETTINGS.archiveDelayHours, options: ARCHIVE_DELAY_NAMES },
+						control: { type: 'dropdown', key: 'archiveDelayHours', defaultValue: DEFAULT_SETTINGS.archiveDelayHours, options: withDefaultOption(ARCHIVE_DELAY_NAMES, DEFAULT_SETTINGS.archiveDelayHours) },
 					},
 					{
 						name: 'Add button',
 						desc: "The round + at a list's bottom right.",
 						aliases: ['Floating add button'],
-						control: { type: 'dropdown', key: 'floatingAddButton', defaultValue: DEFAULT_SETTINGS.floatingAddButton, options: BUTTON_PLATFORM_NAMES },
+						control: { type: 'dropdown', key: 'floatingAddButton', defaultValue: DEFAULT_SETTINGS.floatingAddButton, options: withDefaultOption(BUTTON_PLATFORM_NAMES, DEFAULT_SETTINGS.floatingAddButton) },
 					},
 					{
 						name: 'Tag strip',
 						desc: 'The row of tags to filter by, in lists and the Schedule.',
-						control: { type: 'dropdown', key: 'tagStrip', defaultValue: DEFAULT_SETTINGS.tagStrip, options: TAG_STRIP_NAMES },
+						control: { type: 'dropdown', key: 'tagStrip', defaultValue: DEFAULT_SETTINGS.tagStrip, options: withDefaultOption(TAG_STRIP_NAMES, DEFAULT_SETTINGS.tagStrip) },
 					},
 				],
 			},
@@ -166,7 +184,12 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 					{
 						name: 'Default reminder time',
 						desc: 'The time Add time starts at, and the time shown for a reminder with only a date.',
-						control: { type: 'dropdown', key: 'defaultReminderTime', defaultValue: DEFAULT_SETTINGS.defaultReminderTime, options: Object.fromEntries(REMINDER_TIMES.map((time) => [time, formatTime(time, getLanguage())])) },
+						control: {
+							type: 'dropdown',
+							key: 'defaultReminderTime',
+							defaultValue: DEFAULT_SETTINGS.defaultReminderTime,
+							options: withDefaultOption(Object.fromEntries(REMINDER_TIMES.map((time) => [time, formatTime(time, getLanguage())])), DEFAULT_SETTINGS.defaultReminderTime),
+						},
 					},
 				],
 			},
@@ -194,29 +217,34 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 						name: 'Overdue label',
 						desc: 'What the date says once an unticked item is past due.',
 						aliases: ['Overdue dates show'],
-						control: { type: 'dropdown', key: 'overdueLabel', defaultValue: DEFAULT_SETTINGS.overdueLabel, options: OVERDUE_LABEL_NAMES },
+						control: { type: 'dropdown', key: 'overdueLabel', defaultValue: DEFAULT_SETTINGS.overdueLabel, options: withDefaultOption(OVERDUE_LABEL_NAMES, DEFAULT_SETTINGS.overdueLabel) },
 					},
 					{
 						name: 'Overdue color',
 						desc: "The date of an item that's past due.",
 						aliases: ['Overdue date color'],
-						control: { type: 'dropdown', key: 'overdueColor', defaultValue: DEFAULT_SETTINGS.overdueColor, options: THEME_COLOR_NAMES },
+						control: { type: 'dropdown', key: 'overdueColor', defaultValue: DEFAULT_SETTINGS.overdueColor, options: withDefaultOption(THEME_COLOR_NAMES, DEFAULT_SETTINGS.overdueColor) },
 					},
 					{
 						name: 'Today color',
 						desc: 'The date of an item due today.',
 						aliases: ['Today date color'],
-						control: { type: 'dropdown', key: 'todayColor', defaultValue: DEFAULT_SETTINGS.todayColor, options: THEME_COLOR_NAMES },
+						control: { type: 'dropdown', key: 'todayColor', defaultValue: DEFAULT_SETTINGS.todayColor, options: withDefaultOption(THEME_COLOR_NAMES, DEFAULT_SETTINGS.todayColor) },
 					},
 					{
 						name: 'Upcoming color',
 						desc: 'The date of an item due after today.',
-						control: { type: 'dropdown', key: 'upcomingColor', defaultValue: DEFAULT_SETTINGS.upcomingColor, options: THEME_COLOR_NAMES },
+						control: { type: 'dropdown', key: 'upcomingColor', defaultValue: DEFAULT_SETTINGS.upcomingColor, options: withDefaultOption(THEME_COLOR_NAMES, DEFAULT_SETTINGS.upcomingColor) },
 					},
 					{
 						name: 'Star color',
 						desc: "A starred item's star.",
-						control: { type: 'dropdown', key: 'starColor', defaultValue: DEFAULT_SETTINGS.starColor, options: THEME_COLOR_NAMES },
+						control: { type: 'dropdown', key: 'starColor', defaultValue: DEFAULT_SETTINGS.starColor, options: withDefaultOption(THEME_COLOR_NAMES, DEFAULT_SETTINGS.starColor) },
+					},
+					{
+						name: 'Tag color',
+						desc: 'Tags on rows, in the tag strip, on open cards and in tag menus.',
+						control: { type: 'dropdown', key: 'tagColor', defaultValue: DEFAULT_SETTINGS.tagColor, options: withDefaultOption(TAG_COLOR_NAMES, DEFAULT_SETTINGS.tagColor) },
 					},
 				],
 			},

@@ -5,6 +5,7 @@ import { cardTagChoices } from './card-tag-choices';
 import { targetOf } from './dom';
 import { queueLineEdit } from './line-edit';
 import type { PrinceListView } from './list-view';
+import { showTagColor } from './row-marks';
 import { buildTagField } from './tag-field';
 import { TagModal } from './tag-modal';
 
@@ -37,6 +38,7 @@ export function openTagSheet(view: PrinceListView, restoreFocus: () => void): vo
 		view.app,
 		(contentEl) => {
 			const el = contentEl.createDiv({ cls: SHEET_CLASS });
+			if (view.overdueLook) showTagColor(el, view.overdueLook.style.tagColor);
 			const chipsEl = el.createDiv({ cls: CHIPS_CLASS });
 			const { input } = buildTagField(el);
 			const choicesEl = el.createDiv({ cls: CHOICES_CLASS });

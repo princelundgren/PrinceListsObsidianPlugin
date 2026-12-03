@@ -168,9 +168,12 @@ every tagged part of a list is done, such as what is left to buy.
   black background. A tag typed in a row's title, in a list or the Schedule, or in a heading is
   outlined too **(owner, 2026-12-02)**: the view sets Obsidian's documented `--tag-*` variables
   there, so the renderer draws it that way. The border takes the place of the tag's padding, so a
-  pill keeps a tag's size. The open card's chips, the mobile tag sheet's chips and the tag popovers
-  use the same muted outline **(owner, 2026-12-03)**, so they don't stand out against the card's
-  muted icons or compete with its date.
+  pill keeps a tag's size. Under the default `None` **Tag color**, the open card's chips, the mobile
+  tag sheet's chips and the tag popovers keep Obsidian's tag colors with a hairline outline in
+  `--background-modifier-border` **(owner, 2026-12-03)**, so added tags stand out clearly when an
+  item is open while the list stays calm. Appearance's **Tag color** setting defaults to `None` and
+  lets the user switch tags to Obsidian's own tag style or any of Obsidian's eight theme colors
+  **(owner, 2026-12-03)**; every settings dropdown marks its default option with `(default)`.
 - **The row's chips are the tags in its tail,** read with the rule above **(call)**. A tag in the
   title already shows inside the title, which Obsidian's renderer draws, so it gets no second chip.
   Tags rendered inside a heading or a row's title are plain labels, not clickable links **(owner,
