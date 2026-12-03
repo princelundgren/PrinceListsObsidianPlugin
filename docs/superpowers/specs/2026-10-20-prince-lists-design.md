@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-11-27
+verified: 2026-12-03
 governs: [src/**, styles.css, manifest.json]
 ---
 
@@ -48,9 +48,10 @@ and data safety, and owner's advocate. Their findings are folded in.
 - **Step one is done** when one real list has lived only in Obsidian for two weeks.
 - **Dates use the Tasks plugin's format,** so other tools can still read your lists. Ticking writes
   `✔` with the date and time. Tasks sees the item as done, but not when.
-- **No Obsidian plugin can do these:** reminders while Obsidian is closed, home-screen widgets, or
-  quick entry from anywhere on the system. Obsidian's own iPhone widgets and Quick Capture may
-  cover part of the last two, and get tried during the two weeks.
+- **No Obsidian plugin can do these:** home-screen widgets, or quick entry from anywhere on the
+  system. Obsidian's own iPhone widgets and Quick Capture may cover part of both, and get tried
+  during the two weeks. Reminders while Obsidian is closed are to come through a calendar instead
+  ([calendar reminders](2026-12-01-calendar-reminders-design.md), being built).
 - **Everything from "Technical approach" down is for the builder.** The owner doesn't need to
   review it.
 
@@ -164,8 +165,9 @@ These are wanted later, roughly in this order. The file format already leaves ro
 - **Reminders.** The only notification the API offers is the in-app `Notice`, and plugin code runs
   only while Obsidian is open. Nothing can fire an alert at a set time while Obsidian is closed,
   least of all on the phone.
-  - Reminders are out of scope.
-  - Hooking into a calendar is a possible later direction (v2). Nobody has investigated it yet.
+  - A calendar is to raise them instead: PrinceLists will keep the items with a date in a
+    calendar of its own ([calendar reminders](2026-12-01-calendar-reminders-design.md),
+    being built, **owner, 2026-12-01**).
 - **Home-screen widgets and system-wide quick entry.** The API has nothing for either.
   - **Obsidian's app now has some of this itself,** as app features, not plugin APIs. They're on
     the iPhone (obsidian.md/changelog):
@@ -217,6 +219,10 @@ These are wanted later, roughly in this order. The file format already leaves ro
   unless one is agreed on in an issue first, and any network use is disclosed in the README, as
   Obsidian's developer policies require. Rendered notes show a picture linked from the web, because
   Obsidian's renderer loads it, as in any note, and the README says so **(owner, 2026-10-21)**.
+  Once built, calendar reminders will talk to the CalDAV server the user enters and the hosts it
+  names for that account, only while the calendar is turned on **(owner, 2026-12-01)**, which a
+  comment on #321 records before it is built
+  ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Privacy and security").
 
 ## Words used here
 
@@ -420,8 +426,10 @@ back only what was typed and leaves the empty line, which can be deleted like an
   after a section whose content ends in one. Preventing that needs a blank line before the item
   or heading, outside the lines the edit replaces, so that insert is refused **(call)**, as below.
   A drag isn't bound by that, so it writes the blank line.
-- **Other content is kept byte for byte where it is:** paragraphs between items, bullets without
-  a checkbox, tables, and link reference definitions.
+- **Other content is kept byte for byte where it is:** bullets without a checkbox, tables, and link
+  reference definitions. A paragraph between items is a text, which the
+  [text between items design](2026-12-02-text-in-lists-design.md) covers; the rest of this section
+  holds for every other block.
   - **The view shows it in its place as gray plain text (call),** like the list note, so it can be
     seen. That goes for the blocks above too: fenced code, HTML blocks, comments and math.
   - It is never lost and never silently reordered.
@@ -512,7 +520,11 @@ back only what was typed and leaves the empty line, which can be deleted like an
   file in any way the user didn't cause, closing a list would write to the file, which is a
   background write.
 - **A drag moves an item's whole block.** Only items change order: the blank lines between
-  items, and content the plugin leaves alone, stay where they were **(call)**.
+  items, and content the plugin leaves alone, stay where they were **(call)**. A text between items
+  splits its section for this: an item that crosses one moves as into another section, but keeps
+  its own section's blank lines in place, except one below an item between two, which goes with it
+  ([text between items](2026-12-02-text-in-lists-design.md),
+  "Dragging").
   - **Into another section (call),** the item goes without a blank line. In the section it
     leaves, the blank lines after it move to that section's end when they no longer sit directly
     between two items.
@@ -628,7 +640,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   card shows the tail's tags in the row under its notes, just before its buttons, each with an ×
   that takes it off ([filtering by tag](2026-11-07-tag-filter-design.md), "The card").
 - **An item's When (step two):** the calendar icon in the card's buttons under its notes, or the
-  day in its place, sets it, and the picker's own Clear or Reset removes it.
+  day in its place, opens the date selector, which sets it and its time, and the selector's Clear
+  removes it ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Setting it").
 - **The list title (call):** editing it renames the file when you press Enter or leave the field,
   not on every keystroke. Switching to another window or app doesn't leave the field. The rename
   uses `fileManager.renameFile`, which updates links according to the user's link settings. Escape
@@ -705,15 +718,12 @@ back only what was typed and leaves the empty line, which can be deleted like an
     click on a row or heading with Cmd or Shift held starts selecting instead: the card closes, and
     its item stays selected with the clicked row ([selecting several
     rows](2026-11-07-select-several-design.md), "Starting to select").
-  - **While the card's tag popover, repeat popover or date picker is open, a click in the list
+  - **While the card's tag field, repeat popover or date selector is open, a click in the list
     outside it only closes it (owner, 2026-11-18),** as for the menus below: the card stays open,
-    and a click with Cmd or Shift held starts no selection. Focus goes back to the popover's button,
-    and stays where it was for the date picker. A press while a menu shows over the popover closes
-    only the menu. On a phone, a touch that starts a scroll closes the tag popover too
-    **(call)**. The date picker is Chromium's own on desktop, which closes before the page hears the
-    press and closes on Escape with no event, so after the click or key that shows it the view reads
-    its documented `:open` state while it shows **(call)**. Chromium supports `:open` from version
-    133; an older Obsidian installer keeps the old behavior, where that click also acts.
+    and a click with Cmd or Shift held starts no selection. Focus goes back to the button that
+    opened it. A press while a menu shows over the field or popover closes only the menu. The tag
+    field is desktop's: on a phone or tablet the tag button opens a sheet instead ([filtering by
+    tag](2026-11-07-tag-filter-design.md), "The card").
   - **While one of the view's menus is open, a click in the list only closes it (owner,
     2026-11-17),** as a click outside an open card only closes the card: it opens, ticks, selects
     and drags nothing, and an open card stays open. That covers the right-click menus, the card's ⋯,
@@ -744,7 +754,7 @@ back only what was typed and leaves the empty line, which can be deleted like an
   ([selecting several rows](2026-11-07-select-several-design.md), "The bar").
   - **On mobile it hides while editing (owner, 2026-11-17):** while a card is open, and while a
     text field in the list view has focus, such as an item's title or notes, a heading's rename
-    field, the list's title or note, the filter field or a tag popover's field, so it isn't in the
+    field, the list's title or note, the filter field or a tag field, so it isn't in the
     way of typing. It comes back once the card closes and no field has focus. Focus moving from one
     field to another keeps it hidden, and so does an item or heading being added until its card or
     field opens, while the file is written, so ending selecting or leaving a field just before an
@@ -815,8 +825,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
 
 ### Item actions (owner)
 
-- **On desktop, right-click an item** for New item below, New heading below and Delete item
-  **(call)**, Duplicate, which copies it with its notes right below itself as a selection's
+- **On desktop, right-click an item** for New item below, New text below, New heading below and
+  Delete item **(call)**, Duplicate, which copies it with its notes right below itself as a selection's
   Duplicate does **(owner, 2026-11-17)**, and Select, which starts selecting with it **(owner,
   2026-11-11)** ([selecting several rows](2026-11-07-select-several-design.md), "Starting to
   select"). Delete item removes the item
@@ -829,16 +839,16 @@ back only what was typed and leaves the empty line, which can be deleted like an
   row outside the selection would otherwise look added to it. A selected row and the open card
   aren't marked.
 - **A row's right-click menu also does what the item's card does (owner, 2026-10-29),** so an item
-  needn't be opened for it: Tick or Untick, Tag…, which opens the card with its tag popover
-  **(owner, #448)**, Add star or Remove star, then Set date to today, Set date to tomorrow, Set
-  date…, and Remove date when it has one, then Repeat…, which opens the card with its repeat popover
+  needn't be opened for it: Tick or Untick, Tag…, which opens the tag popover against the row, as a
+  heading's Tag… does, with no card **(owner, 2026-12-02)**, Add star or Remove star, then Set date
+  to today, Set date to tomorrow, Set date…, Remove date when it has one, and Remove time while its
+  line has a `⏰` PrinceLists reads, then Repeat…, which opens the card with its repeat popover
   ([repeating items](2026-11-13-repeating-items-design.md), "Setting a repeat"). Each entry says
   what the item holds when the menu opens, and does just that: Tick on an item ticked meanwhile does
   nothing. This replaces keeping the star on the card alone **(owner, 2026-10-27)**.
-  - **Set date… opens the card with the platform's date picker** **(call)**. The picker needs a
-    recent user action, and with Native menus on a menu's click may not count as one; then the
-    card opens without it, and its date button opens the picker. Either way the card's buttons
-    are scrolled into view first, since long notes can push them off-screen **(owner, 2026-11-17)**.
+  - **Set date… opens the card with its date selector** (calendar reminders' design, "Setting
+    it"), as Repeat… opens its repeat popover. On desktop the card's buttons are scrolled into view
+    with it, since long notes can push them off-screen **(owner, 2026-11-17)**.
   - **The card's ⋯ menu, and a right-click on the open card, hold only Edit in Markdown and Delete
     item (owner, 2026-11-17).** The card shows the box and buttons for its tags, date, repeat and
     star (step two's design, "When and the Schedule view"). On desktop "+" or Cmd+Enter adds an
@@ -851,21 +861,22 @@ back only what was typed and leaves the empty line, which can be deleted like an
     and "Remove", as in Remove image.
 - **The order (owner, 2026-11-11):** Select first, then Edit in Markdown and Delete each in a group
   of its own at the end, so a near miss reaches neither. A row's menu groups Select; Tick, Tag… and
-  the star; the date entries, with Repeat…; New item below, New heading below and Duplicate; Edit
-  in Markdown; Delete item. The card's ⋯ has Edit in Markdown and Delete item. The heading menu
-  groups Select; New item, New heading below, Rename heading and Tag…; Edit in Markdown; Collapse
-  or Expand all headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
+  the star; the date entries, with Repeat…; New item below, New text below, New heading below and
+  Duplicate; Edit in Markdown; Delete item. The card's ⋯ has Edit in Markdown and Delete item. The heading menu
+  groups Select; New item, New text, New heading below, Rename heading and Tag…; Edit in Markdown;
+  Collapse or Expand all headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
   [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus),
   which also puts the most-used entries first and destructive ones last.
 - **Right-clicking a selected row opens the selection's menu (owner, 2026-11-07),** one selected row
   included **(owner, 2026-11-11)**, instead: Move to heading…, Tick and Untick, Tag…, Add star and
-  Remove star, the four date entries, New item below, New heading below and Duplicate, and Delete,
-  naming what goes. Each change acts on every selected item at once and shows an Undo message; New
-  item below and New heading below add one row under the selection's last row and end selecting, and
+  Remove star, the four date entries, New item below, New text below, New heading below and
+  Duplicate, and Delete, naming what goes. Each change acts on every selected item at once and shows
+  an Undo message; New item below, New text below and New heading below add one row under the
+  selection's last row and end selecting, and
   a right-click on a row outside the selection opens that row's own menu ([selecting several
   rows](2026-11-07-select-several-design.md), "The actions").
-- **Right-click a heading (call)** for the heading menu: New item, New heading below, Rename
-  heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds Edit in Markdown,
+- **Right-click a heading (call)** for the heading menu: New item, New text, New heading below,
+  Rename heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds Edit in Markdown,
   Collapse all headings and Expand all headings, and a menu on the list's background (step two's
   design, "Right-click menus").
   - New item adds one as the first item under the heading. In a section without items, it goes
@@ -885,8 +896,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   the selection's actions through its bar: Move to, Date and Delete, and the rest in its More menu
   ([selecting several rows](2026-11-07-select-several-design.md), "The bar"). The button's
   accessible name is "Item actions" **(call)**.
-- **On mobile, tapping a heading opens the heading menu:** New item, New heading below, Rename
-  heading, Tag… and Delete heading **(owner, 2026-10-20)**, and Select, as on desktop **(call)**. Step two
+- **On mobile, tapping a heading opens the heading menu:** New item, New text, New heading below,
+  Rename heading, Tag… and Delete heading **(owner, 2026-10-20)**, and Select, as on desktop **(call)**. Step two
   adds Edit in Markdown, Collapse all headings and Expand all headings. It's a tap, not a
   long-press, so there is still no long-press menu. With a card open, the tap only closes the card
   ("Selecting and adding"). While selecting, the tap selects the heading instead, and the
@@ -928,9 +939,9 @@ back only what was typed and leaves the empty line, which can be deleted like an
     returns (`DragController::StartDrag`), as a row below a closing card does.
   - **The lifted row stays under the pointer (owner, 2026-11-02),** as with a touch lift: when a
     taller card above it closes, the list scrolls back by the card's shift, as far as it can.
-  - **The drop line (call)** shows under the visible item the dragged item will follow, or under a
-    heading for the first place in its section, or above the first row for the top of the list.
-    It passes over content the plugin leaves alone, since a drag changes only the order of items.
+  - **The drop line (call)** shows under the visible item or text the dragged item will follow, or
+    under a heading for the first place in its section, or above the first row for the top of the
+    list. It passes over content the plugin leaves alone, which a drag never moves.
     Dropped where it already shows, the item stays as it is in the file.
   - **A link or picture in a title drags as itself (call),** as in any note, not the row.
   - **A drag of a selected row moves every selected row,** as one block with one Undo, and a drag

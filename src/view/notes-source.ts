@@ -1,14 +1,15 @@
 import { getItemNotes, notesStartLine } from '../core/edit-items';
 import { listNoteStartLine } from '../core/edit-list-note';
-import type { Typed } from '../core/editing';
+import type { TrackedLine, Typed } from '../core/editing';
 import type { NotesChange } from '../core/notes-lines';
 import type { NotesVisit } from '../core/notes-visit';
-import { itemAt } from '../core/parse';
+import { itemAt, textBlockAt } from '../core/parse';
 import type { Card } from './card';
 import { closeListNote, visitListNote, warnListNote } from './fields';
 import type { PrinceListView } from './list-view';
+import { closeTextEditor, warnText } from './text-editor';
 
-/** The notes an editor holds: the open card's, or the list note. */
+/** The notes an editor holds: the open card's, the list note or a text. */
 export interface NotesSource {
 	kind: NotesVisit['notes'];
 	/** The notes as parsed, without their indent, and their first line; null once they're gone. */
@@ -76,4 +77,47 @@ export function listNoteSource(view: PrinceListView): NotesSource {
 		close: (focusing) => closeListNote(view, focusing),
 		indentUnit: () => view.editing.notesIndentUnit('listNote'),
 	};
+}
+
+/**
+ * The text that starts on line `at`, or a new text, with `at` null, until its first save writes it.
+ * A save shows the text's warning, and leaving it for elsewhere in the view closes its editor
+ * (closeTextEditor). Focus leaving the view keeps the visit, as moving to another window does: Add
+ * link's search box takes it, and gives it back to put the link in.
+ */
+export function textSource(view: PrinceListView, at: TrackedLine): NotesSource {
+	return {
+		kind: 'text',
+		read: () => {
+			if (at.line === null) return newText(view);
+			const { lines, model } = view.parse();
+			const text = textBlockAt(model, at.line);
+			if (!text) return null;
+			const markdown = lines
+				.slice(text.start, text.end)
+				.map((line) => line.text)
+				.join('\n');
+			return { markdown, start: text.start };
+		},
+		open: () => (at.line === null ? (newText(view)?.markdown ?? null) : view.editing.openText(at.line)),
+		visitText: () => view.editing.visitText(),
+		visitStart: () => view.editing.textRange()?.start ?? null,
+		fits: (change) => view.editing.notesChangeFits(change),
+		save: (change) => {
+			const typed = view.editing.saveText(change);
+			if (!('edit' in typed)) return typed;
+			warnText(view, typed.staysText);
+			return { edit: typed.edit };
+		},
+		close: (focusing) => {
+			if (!focusing || view.contentEl.contains(focusing)) closeTextEditor(view, focusing);
+		},
+		indentUnit: () => view.editing.notesIndentUnit('text'),
+	};
+}
+
+// A new text waiting for its first save: nothing yet, at the line it goes before.
+function newText(view: PrinceListView): { markdown: string; start: number } | null {
+	const start = view.editing.newTextLine();
+	return start === null ? null : { markdown: '', start };
 }

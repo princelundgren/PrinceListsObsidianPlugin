@@ -2,8 +2,9 @@ import { Notice, type Menu } from 'obsidian';
 import { SCHEDULE_ICON } from '../constants';
 import { collapseChoices } from '../core/collapsed';
 import type { TrackedLine } from '../core/editing';
-import { endOfSection, sectionLastLine } from '../core/list-actions';
+import { endOfSection, itemPlaceLine, sectionLastLine } from '../core/list-actions';
 import type { ListModel, Section } from '../core/parse';
+import { placeAnchor, placeOn, textEndOfSection } from '../core/text-actions';
 import { contentStartLine } from '../obsidian/marker';
 import { openSchedule } from '../obsidian/open-schedule';
 import { editInMarkdown } from '../obsidian/switch';
@@ -16,6 +17,7 @@ import type { PrinceListView } from './list-view';
 import { openListTags } from './list-tags';
 import { atLine, trackWhileShown } from './menu-anchor';
 import { selectRow } from './select';
+import { openNewText, TEXT_ICON } from './text-editor';
 import { enqueueAt, SAVE_FAILED_NOTICE } from './write';
 
 // The heading actions, from a right-click on desktop and a tap on mobile.
@@ -28,6 +30,12 @@ export function headingMenu(view: PrinceListView, model: ListModel, section: Sec
 			.setTitle('New item')
 			.setIcon('list-plus')
 			.onClick(atLine(anchor, (line) => addItem(view, { firstUnder: line }))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('New text')
+			.setIcon(TEXT_ICON)
+			.onClick(atLine(anchor, (line) => openNewText(view, { underHeading: line }))),
 	);
 	menu.addItem((entry) =>
 		entry
@@ -64,11 +72,12 @@ export function headingMenu(view: PrinceListView, model: ListModel, section: Sec
 	);
 }
 
-// The list's own actions, from a right-click on its background on desktop. New item and New heading
-// go at the end of the section clicked in (spec, "Right-click menus").
+// The list's own actions, from a right-click on its background on desktop. New item, New text and New
+// heading go at the end of the section clicked in (spec, "Right-click menus").
 export function listMenu(view: PrinceListView, model: ListModel, section: Section, menu: Menu): void {
 	const itemPlace = endOfSection(section);
-	const itemAnchor = itemPlace === 'first' ? null : trackWhileShown(view, 'after' in itemPlace ? itemPlace.after : itemPlace.firstUnder, menu);
+	const itemLine = itemPlaceLine(itemPlace);
+	const itemAnchor = itemLine === null ? null : trackWhileShown(view, itemLine, menu);
 	const headingAnchor = section.headingLine === null ? null : trackWhileShown(view, section.headingLine, menu);
 	const lastLine = trackWhileShown(view, sectionLastLine(view.lines(), section, contentStartLine(view.text)), menu);
 	menu.addItem((entry) =>
@@ -80,6 +89,16 @@ export function listMenu(view: PrinceListView, model: ListModel, section: Sectio
 				if (place) addItem(view, place);
 			})),
 	);
+	const textPlace = textEndOfSection(model, section);
+	if (textPlace) {
+		const textAnchor = trackWhileShown(view, placeAnchor(textPlace), menu);
+		menu.addItem((entry) =>
+			entry
+				.setTitle('New text')
+				.setIcon(TEXT_ICON)
+				.onClick(atLine(textAnchor, (line) => openNewText(view, placeOn(textPlace, line)))),
+		);
+	}
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New heading')
@@ -118,7 +137,7 @@ export function addSelectEntry(view: PrinceListView, anchor: TrackedLine, menu: 
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Select')
-			.setIcon('square-check')
+			.setIcon('square-dashed')
 			.onClick(atLine(anchor, (line) => selectRow(view, line))),
 	);
 	menu.addSeparator();

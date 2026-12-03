@@ -1,12 +1,15 @@
 import { setIcon } from 'obsidian';
-import { TAG_INPUT_CLASS } from './card-tags';
 import { addHiddenLabel, targetOf } from './dom';
 import type { PrinceListView } from './list-view';
 import { focusList } from './select';
+import { buildTagField } from './tag-field';
 import { TagSuggest } from './tag-suggest';
 
 const POPOVER_CLASS = 'princelists-selection-tag-popover';
 const BELOW_CLASS = 'princelists-tags-popover-below';
+const START_CLASS = 'princelists-tags-popover-start';
+const ANCHOR_WIDTH_CLASS = 'princelists-tags-popover-anchor-width';
+const TARGET_CLASS = 'princelists-tags-target';
 const CHIPS_CLASS = 'princelists-selection-tags';
 const CHIP_CLASS = 'princelists-selection-tag';
 const REMOVE_CLASS = 'princelists-selection-tag-remove';
@@ -23,8 +26,14 @@ export interface TagsPopoverTarget {
 	label: string;
 	/** The element it sits against, found again each time it is placed; null keeps it closed. */
 	anchor(): HTMLElement | null;
-	/** 'above' always opens above the anchor; 'below' opens below it, or above when there is more room above. */
+	/** 'above' always opens above the anchor; 'below' opens below it while it fits, else on the roomier side. */
 	side: 'above' | 'below';
+	/** 'start' lines it up with the anchor's start edge; otherwise it right-aligns with the anchor. */
+	align?: 'start';
+	/** Highlights the anchor element while the popover is open, as a right-clicked row is highlighted. */
+	highlight?: boolean;
+	/** 'anchor' makes it as wide as its anchor, such as the selection bar; otherwise it keeps its own width. */
+	width?: 'anchor';
 	/** The button it opens from, whose aria-expanded follows it and which takes focus back; null for a menu's targets. */
 	button: HTMLElement | null;
 	/** Where Escape or a stale close sends focus when there is no button, such as the bar's More. */
@@ -41,6 +50,7 @@ interface OpenPopover {
 	target: TagsPopoverTarget;
 	input: HTMLInputElement;
 	suggest: TagSuggest;
+	highlighted: HTMLElement | null;
 }
 
 interface TagsPopover {
@@ -92,10 +102,9 @@ export function openTagsPopover(view: PrinceListView, target: TagsPopoverTarget)
 			tagOfRemove.set(remove, tag);
 		}
 	}
-	const input = popover.el.createEl('input', { cls: TAG_INPUT_CLASS, type: 'text', attr: { placeholder: 'Tag' } });
-	addHiddenLabel(input, 'Add tag');
+	const { input } = buildTagField(popover.el);
 	const suggest = new TagSuggest(view, input, { tagsToLeaveOut: () => target.tagsToLeaveOut(), choose: (tag) => pick(view, 'add', tag) });
-	popover.open = { target, input, suggest };
+	popover.open = { target, input, suggest, highlighted: null };
 	target.button?.setAttr('aria-expanded', 'true');
 	popover.el.show();
 	if (!target.button) anchor.scrollIntoView({ block: 'nearest' });
@@ -109,6 +118,7 @@ export function closeTagsPopover(view: PrinceListView): void {
 	const open = popover?.open;
 	if (!popover || !open) return;
 	popover.open = null;
+	open.highlighted?.removeClass(TARGET_CLASS);
 	open.suggest.close();
 	popover.el.hide();
 	popover.el.empty();
@@ -116,21 +126,35 @@ export function closeTagsPopover(view: PrinceListView): void {
 }
 
 /**
- * Places the open popover against its anchor, right-aligned with it: above it, or below it when the
- * target asks and there is at least as much room below as above in the view. The CSS keeps it inside the view.
+ * Places the open popover against its anchor, right-aligned with it unless the target asks for
+ * 'start': above it, or below it when the target asks and it fits below (or there is at least as
+ * much room below as above). The CSS keeps it inside the view.
  */
 export function placeTagsPopover(view: PrinceListView): void {
 	const popover = popovers.get(view);
 	const open = popover?.open;
 	const anchorEl = open?.target.anchor();
 	if (!popover || !open || !anchorEl) return;
+	if (open.target.highlight && open.highlighted !== anchorEl) {
+		open.highlighted?.removeClass(TARGET_CLASS);
+		anchorEl.addClass(TARGET_CLASS);
+		open.highlighted = anchorEl;
+	}
 	const container = view.containerEl.getBoundingClientRect();
 	const anchor = anchorEl.getBoundingClientRect();
-	const below = open.target.side === 'below' && container.bottom - anchor.bottom >= anchor.top - container.top;
+	const belowRoom = container.bottom - anchor.bottom;
+	const aboveRoom = anchor.top - container.top;
+	const needed = Math.max(popover.el.getBoundingClientRect().height, popover.el.scrollHeight) + 12;
+	const below = open.target.side === 'below' && (belowRoom >= needed || belowRoom >= aboveRoom);
+	const start = open.target.align === 'start';
+	const anchorWidth = open.target.width === 'anchor';
 	popover.el.toggleClass(BELOW_CLASS, below);
+	popover.el.toggleClass(START_CLASS, start);
+	popover.el.toggleClass(ANCHOR_WIDTH_CLASS, anchorWidth);
 	popover.el.setCssProps({
+		'--princelists-tag-popover-width': anchorWidth ? `${anchor.width}px` : '',
 		[below ? '--princelists-tag-popover-top' : '--princelists-tag-popover-bottom']: `${below ? anchor.bottom - container.top : container.bottom - anchor.top}px`,
-		'--princelists-tag-popover-end': `${container.right - anchor.right}px`,
+		[start ? '--princelists-tag-popover-start' : '--princelists-tag-popover-end']: `${start ? anchor.left - container.left : container.right - anchor.right}px`,
 	});
 }
 
@@ -192,7 +216,7 @@ function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 	if (target) returnFocus(view, focusAfterClose(target));
 }
 
-// Switching to another app leaves it open, as it leaves the card's tag popover.
+// Switching to another app leaves it open, as it leaves the card's tag field.
 function onFocusOut(view: PrinceListView, evt: FocusEvent): void {
 	const popover = popovers.get(view);
 	if (!popover?.open) return;

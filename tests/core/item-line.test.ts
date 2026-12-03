@@ -164,6 +164,11 @@ describe('setTitle', () => {
 });
 
 describe('parseItemLine', () => {
+	test('peels a reminder into the tail', () => {
+		const parts = parseItemLine('- [ ] Call ⏰ 2026-12-04 09:00 📅 2026-12-04');
+		expect(parts?.title).toBe('Call');
+		expect(parts?.tail).toBe(' ⏰ 2026-12-04 09:00 📅 2026-12-04');
+	});
 	test('accepts U+FE0F after ✔', () => {
 		const parts = parseItemLine(`- [ ] a ✔${VS16} 2026-10-20 10:00`);
 		expect(parts?.marks).toBe(` ✔${VS16} 2026-10-20 10:00`);

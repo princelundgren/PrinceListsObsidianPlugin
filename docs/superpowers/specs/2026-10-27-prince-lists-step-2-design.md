@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-01
+verified: 2026-12-03
 governs: [src/**, styles.css, manifest.json]
 ---
 
@@ -59,12 +59,16 @@ this met on 2026-10-30 **(owner)**.
 - **In the view it never shows as `⏳`:** a row shows only the day, with no icon **(owner,
   2026-11-05)**: a date reads as one without it, and the icon took room on a phone's row. A
   repeating item's row also shows the `repeat` icon (repeating items' design, "Showing a repeat").
+  An item with a `⏰` shows its time after the day (calendar reminders' design).
 - **Setting a When (call)** on an item that has one replaces its date in place. A new one goes at
   the end of the trailing Tasks fields and tags, so after any tags, before a block ID (` ^id`)
   and trailing whitespace if the line has them. Clearing it removes the field and the space before it.
 - **Several scheduled fields on one line (call),** for example after a Sync merge: the view shows
   the earliest, and setting or clearing a When replaces them all.
-- **A day, no time:** Tasks' format has none.
+- **A day, no time:** Tasks' format has none. An item's `⏰` holds its time (calendar reminders'
+  design).
+- **Setting a When moves the `⏰` (owner, 2026-12-01):** a valid one goes to the new date, keeping its
+  time. Removing the When removes the `⏰`; a `⏰` on an item with no When stays.
 
 ### Star (owner)
 
@@ -72,8 +76,8 @@ this met on 2026-10-30 **(owner)**.
   still reads them. Tasks shows the star as part of the item's text.
 - **The order on a line with everything:**
   `- [x] Buy milk ⭐ 🔚 5x ✔ 2026-10-27 18:05 🔁 every day ⏳ 2026-10-30 ^id`. The title, then the
-  star, then a repeating item's `🔚` end, then the `✔` mark, then the Tasks fields with the When
-  last, then a block ID.
+  star, then a repeating item's `🔚` end, then the `✔` mark, then the `⏰` reminder, then the Tasks
+  fields with the When last, then a block ID.
 - **A title ending in a space and `⭐`** (with an optional U+FE0F) is starred **(call)**: `5⭐`
   isn't. The title is the text before any `✔` mark and the trailing Tasks fields, as the parser
   splits the line. The row hides the emoji and shows Lucide's `star` icon instead.
@@ -153,7 +157,8 @@ this met on 2026-10-30 **(owner)**.
   `prepareFuzzySearch` matches, found too much: two or three letters matched almost any long note
   (owner, 2026-11-27). It ignores case and folds accents as Obsidian does, so "e" finds "é"
   (owner, 2026-11-06), which needs Obsidian 1.15.0 (the design's "Minimum Obsidian version").
-  - **It searches the title, the notes and the When as the file writes it (owner, 2026-11-06),**
+  - **It searches the title, the notes, and the When and `⏰` as the file writes them (owner,
+    2026-11-06),**
     Markdown included. The words may be spread over the title and the notes, so "milk recipe"
     finds "Oat milk" whose notes say "recipe" (owner, 2026-11-27). The When matches letter for
     letter, as part of the day, apart from the words, so `2026-11` finds November's items and not
@@ -168,7 +173,8 @@ this met on 2026-10-30 **(owner)**.
 - **Every heading shows while filtering (owner, 2026-11-07),** whether or not one of its items
   matches, so the list keeps its shape. Headings themselves aren't searched.
 - **Content the plugin leaves alone hides while filtering (call),** since it isn't an item and
-  can't match.
+  can't match. A paragraph between items is a text, which matches as an item does
+  ([text between items](2026-12-02-text-in-lists-design.md), "Filters").
 - **Archived items are searched only while "Show archived items" is on.**
 - **"Show starred only" hides every item that isn't starred (owner, 2026-11-06),** in a list and
   in the Schedule. A star toggle in the field's row, before a list's archived toggle, turns it on
@@ -325,38 +331,41 @@ this met on 2026-10-30 **(owner)**.
 - **Setting a When (owner, 2026-10-27):** the card's buttons under its notes have a calendar
   icon, after the repeat button. Once the item has a When, its day takes the icon's place, with no
   icon of its own, as on the row, in `--text-accent` as the repeat button is while the item repeats
-  **(owner, 2026-11-17)**. Clicking either opens the platform's date picker through an
-  `<input type="date">`. Obsidian has no date picker API, and the HTML input gives each platform's
-  own picker.
+  **(owner, 2026-11-17)**. Clicking either opens the date selector, a popover on desktop and
+  tablet, and a modal on a phone, with Today, Tomorrow and a month grid PrinceLists draws, since
+  Obsidian has no date picker API ([calendar reminders](2026-12-01-calendar-reminders-design.md),
+  "Setting it", which says why the platform's own picker went). An item with a `⏰` shows its time
+  after the day, as its row does.
   - **The card's buttons sit in a row under its notes (owner, 2026-11-17),** at every width, at the
     row's end, with the item's tags just before them, each with its ×. The buttons keep their
     places whatever tags it has: the tag button, the star, the repeat button, the When and ⋯, in
     the order a row shows its tags, star, repeat and day **(owner, 2026-11-17)**. Tags that don't
-    fit beside the buttons take their own line above them, the buttons still at the end, and a tag
-    wider than the card breaks within its text **(call)**, since on a phone the buttons leave
-    little room beside them. The title has its line to itself, at the card's whole width. The format
-    bar sits between the notes and the buttons, shown
-    while the notes have focus and keeping its room while hidden, on a phone too, so the card never
-    changes height and no button moves when the notes take or lose focus **(owner, 2026-11-17)**.
+    fit beside the buttons take their own line above them, from the line's start, the buttons
+    still at the end **(owner, 2026-12-02)**, and a tag wider than the card breaks within its text
+    **(call)**, since on a phone the buttons leave little room beside them. The title has its line
+    to itself, at the card's whole width. The format bar sits between the notes and the buttons,
+    shown while the notes have focus and keeping its room while hidden, on a phone too, so the card
+    never changes height and no button moves when the notes take or lose focus
+    **(owner, 2026-11-17)**.
     While hidden, its room reads as part of the notes: it shows the text cursor, and a click or tap
     there puts the caret at the notes' end **(owner, 2026-11-17)**. This replaces the bar under the
     buttons, which made the card a row taller while the notes had focus. A mouse press on a button
     leaves focus in the notes through the click, since leaving them draws a link on the caret's line
     as its label and could pull the row up mid-press **(call)**; a phone's tap goes to what it
-    touched, and lowers the keyboard for the date picker. Brought into view for a popover, a row's
-    Tag…, Set date… or Repeat…, or an item opened from the Schedule, the row, and a popover below it,
-    stays clear of mobile's navigation bar and desktop's status bar, and on desktop of the floating
-    "+" where it shows, since it hides on mobile while a card is open **(call)**; from the Schedule,
-    the card's top shows too
-    where the card fits. On a desktop
+    touched, and lowers the keyboard for the date selector. Brought into view for a row's Set date…
+    or Repeat…, or an item opened from the Schedule, the row stays clear of mobile's
+    navigation bar and desktop's status bar, and on desktop of the floating "+" where it shows,
+    since it hides on mobile while a card is open **(call)**; from the Schedule, the card's top
+    shows too where the card fits. A card's popover floats clear of the same, and the list doesn't
+    scroll for it **(owner, 2026-12-01)**
+    (filtering by tag's design, "The card"). On a desktop
     card the buttons and the bar's room take two rows more than the title's line did, three on a
     card narrow enough that the bar wraps; with long notes on a phone, the row can be below the
     screen. This replaces the buttons at the title's right, and their line of their own under it in
     a view 480 px wide or narrower **(owner, 2026-11-05)** or too narrow for the title, which left
     half a phone's line empty.
-  - **The picker's own Clear or Reset removes the When (owner, 2026-10-27).** There is no clear
-    button beside the day: it crowded the card's buttons, and every platform's picker can already
-    clear the day.
+  - **The date selector's Clear removes the When (owner, 2026-12-01),** as the item's menu's
+    Remove date does. There is no clear button among the card's buttons: it crowded them.
 - **On a row (call):** a short day at the row's end, with no icon of its own: "Today", "Tomorrow", a
   weekday for the rest of the next seven days, or else the date, in the language set in Obsidian.
   A past day shows "Yesterday" for the day before today and the date for any earlier day, ticked or
@@ -412,7 +421,8 @@ this met on 2026-10-30 **(owner)**.
   and seemed to leave a gap after the week.
   - The ranges **(call)**: Next 7 days is two to seven days ahead, and Later anything after that.
     An empty group is hidden.
-  - Within a group, items go by day, then by list name, then by their order in the list **(call)**.
+  - Within a group, items go by day, then those whose reminder is on that day by its time (a date-only
+    reminder at the default time), then by list name, then by their order in the list **(call)**.
 - **Group by list (owner, 2026-11-15, #239)** splits each group into a subheading per list, so a busy
   Today can be read list by list.
   - **The toggle** is a `calendar-arrow-down` button left of the filter icon beside the title,
@@ -427,9 +437,10 @@ this met on 2026-10-30 **(owner)**.
     stored value that isn't true or false is read as the default.
   - **No setting (owner, 2026-11-15):** the button is the one place to switch it; a toggle on the
     settings page for the same value was dropped as a second way to do one thing.
-  - **Subheadings go by list name,** then by path, so two lists of one name in different folders get
-    one each **(call)**. Within one, items go by day, then by their order in the list. A list with no
-    item shown gets no subheading, as an empty group gets no heading.
+  - **Subheadings go by list name,** then by path, so two lists of one name in different folders
+    get one each **(call)**. Within one, items go by day, then by reminder time as above, then by
+    their order in the list. A list with no item shown gets no subheading, as an empty group gets
+    no heading.
   - **A subheading shows (owner, 2026-11-15)** the plugin's `list-checks` icon in the checkboxes'
     column, so it doesn't read as an item, the list's name in the text's color, and its folder path
     smaller and gray after it. A list at the vault's root has no folder to show. The folder always
@@ -442,15 +453,15 @@ this met on 2026-10-30 **(owner)**.
     and folder are a button, so Tab reaches it, with Obsidian's focus ring, and Enter opens the
     list too **(owner, 2026-11-15)**; the button is styled as the subheading's text.
 - **Each row shows** a checkbox, the title, the star, the list's name in gray unless grouped by
-  list, and the day. The list's name is smaller, so it doesn't read as part of the title **(owner,
-  2026-10-28)**, and at the row's right edge, since at the title's start it read as part of the
-  item **(owner, 2026-11-15)**. In a pane wider than 480 px it ends the title's line, and takes a
-  line of its own at the right when that line is full; in a narrower one it goes under the day,
-  which already ends the line there **(owner, 2026-11-15)**. It shows the name only, and the list's
-  path in a tooltip on hover, for a list in a folder **(owner, 2026-11-15)**: the folder on every
-  row made the Schedule busy. The star and the day stay right after the title, however long the
-  list's name, and go to the row's right edge in a narrow pane, as in every row ("Where the star
-  and the day sit").
+  list, the day and its reminder, if it has one. The list's name is smaller, so it doesn't read as
+  part of the title **(owner, 2026-10-28)**, and at the row's right edge, since at the title's start
+  it read as part of the item **(owner, 2026-11-15)**. In a pane wider than 480 px it ends the
+  title's line, and takes a line of its own at the right when that line is full; in a narrower one
+  it goes under the day, which already ends the line there **(owner, 2026-11-15)**. It shows the
+  name only, and the list's path in a tooltip on hover, for a list in a folder **(owner,
+  2026-11-15)**: the folder on every row made the Schedule busy. The star and the day stay right
+  after the title, however long the list's name, and go to the row's right edge in a narrow pane, as
+  in every row ("Where the star and the day sit").
   - **Today's items show "Today" too (owner, 2026-10-28),** as in a list. Without it, a row in
     Today with no day read as an item with no date beside the overdue ones, which always show a
     label.
@@ -678,15 +689,16 @@ The block fields this section described are gone.
 
 - **The heading menu gains "Edit in Markdown",** with the caret at the end of the heading's line,
   on desktop and on mobile, and Collapse or Expand all headings ("Collapsing a heading").
-- **Right-clicking the list's background on desktop** opens the list menu: New item, New heading,
-  Tag list…, Edit in Markdown, Show archived items, Show starred only, Collapse or Expand all headings, and
+- **Right-clicking the list's background on desktop** opens the list menu: New item, New text,
+  New heading, Tag list…, Edit in Markdown, Show archived items, Show starred only, Collapse or Expand all headings, and
   Open schedule. The background is anywhere a click lands on no row, heading, field, link or notes
   editor: the list note is its editor, and gets no list menu ([notes in one
   editor](2026-10-29-notes-in-one-editor-design.md), "Keys and touch").
-  - New item and New heading go at the end of the section the click is in: under the nearest
-    heading above it, or in the part before the first heading **(owner)**. New item goes after the
-    section's last item, before any text below it that isn't an item, which an item can't follow
-    without joining it **(call)**.
+  - New item, New text and New heading go at the end of the section the click is in: under the
+    nearest heading above it, or in the part before the first heading **(owner)**. New item goes
+    after the section's last item, before any text below it that isn't an item, which an item can't
+    follow without joining it **(call)**. New text goes after the section's last row ([text between
+    items](2026-12-02-text-in-lists-design.md), "Adding and deleting").
   - Edit in Markdown puts the caret at the end of that section's last line **(call)**.
   - Show archived items, Show starred only and Open schedule do what they do in the pane's ⋯ menu,
     which has Tag list… too, on a list ([tag from menus](2026-11-16-tag-from-menus-design.md)).
@@ -722,7 +734,7 @@ docs' way from 1.13 on). Each setting has a reason someone would change it, and 
 the plugin as it was before the page existed, except the Add button's, below, and "Tag strip"'s
 ([filtering by tag](2026-11-07-tag-filter-design.md), "The setting").
 
-- **Three headed sections on one page (owner, 2026-11-27):** Lists, Schedule and Appearance, each
+- **Four headed sections on one page (owner, 2026-11-27):** Lists, Schedule, Reminders and Appearance, each
   a `group` definition with a `heading`, in that order, holding the settings below. Obsidian has no
   tab bar for a plugin's settings, and one the plugin drew would be left out of Obsidian's settings
   search. Sub-pages (`type: 'page'`) were the other choice; the owner chose sections, which show
@@ -777,6 +789,15 @@ the plugin as it was before the page existed, except the Add button's, below, an
 - **Schedule in sidebar:** "Puts the Schedule back in the right sidebar if you closed it." Its
   alias is "Schedule tab". An "Add to sidebar" button that opens the Schedule as the ribbon icon
   does, so a closed tab is easy to get back. A button saves nothing.
+
+#### Reminders
+
+- **Default reminder time (owner, 2026-12-01):** "The time Add time starts at, and the time shown
+  for a reminder with only a date." A `dropdown` control with a value per hour, `00:00` to `23:00`,
+  each shown as `getLanguage()`'s clock writes it, saved as `HH:mm` in `defaultReminderTime`,
+  `09:00` by default. A stored value that is none of them is read as the default, as the delay's is.
+  A change redraws the rows and the Schedule through the look's `Events` object, and again when Sync
+  brings one. It writes nothing to any list.
 
 #### Appearance
 
@@ -856,7 +877,9 @@ These go into step one's "Not in step one" list:
    background write.
 4. **Live Preview:** a click, a drag or typing inside a rendered block stays in the block and
    doesn't move the cursor into its source.
-5. **`<input type="date">`** opens a picker on desktop and mobile, and returns `YYYY-MM-DD`.
+5. **A date picker on desktop and mobile:** the date selector draws its own month grid, so no
+   platform picker is needed; the calendar reminders design's risk 1 checks the grid on each
+   platform.
 6. **Turn into list from an open editor:** the save and the line reach the file, and the metadata
    cache reports the marker, before the note switches to the list view. Found: an editor edit inside
    the frontmatter is dropped while the properties show, so the line goes in through the vault.

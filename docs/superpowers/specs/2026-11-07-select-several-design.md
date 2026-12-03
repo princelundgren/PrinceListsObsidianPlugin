@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-01
+verified: 2026-12-02
 governs: [src/**, styles.css]
 tracking: ["#79"]
 ---
@@ -174,8 +174,8 @@ only documented Obsidian APIs are used.
 - **Its buttons (owner, 2026-11-17):** Move to opens a menu of the list's headings ("The actions")
   and Delete deletes, as the menu's entries do. Date opens a small menu of the selection menu's date
   entries, and More one of the rest: Tick and Untick, Tag…, the star entries, New item below, New
-  heading below and Duplicate, so a mixed selection gets both Tick and Untick. Tag… opens the
-  selection's tag popover over More ([tagging a selection](2026-11-12-select-tags-design.md)). A
+  text below, New heading below and Duplicate, so a mixed selection gets both Tick and Untick. Tag… opens the
+  selection's tag popover over the bar ([tagging a selection](2026-11-12-select-tags-design.md)). A
   button whose entries all hide, such as Date with only headings selected, is disabled; Move to is
   disabled while a heading is selected. This replaces Tick, Tag and Star as buttons of their own
   **(owner, #450)**: with New as well, seven labeled buttons need a view 443 px wide, more than most
@@ -205,8 +205,8 @@ only documented Obsidian APIs are used.
 - **The width (call),** measured in Obsidian 1.15.1's default theme: the labeled row fits from a
   view 340 px wide. This replaces 275 px for the actions alone and 430 px for one row with the
   count.
-- **Done ends selecting,** and so does Delete, New item below, New heading below or removing the
-  last selected row **(call)**. Other actions keep the selection, so several can follow each other.
+- **Done ends selecting,** and so does Delete, New item below, New text below, New heading below or
+  removing the last selected row **(call)**. Other actions keep the selection, so several can follow each other.
 
 ## Dragging the selection
 
@@ -235,7 +235,7 @@ only documented Obsidian APIs are used.
 
 - **The selection's menu** opens with a right-click on a selected row ("While selecting"), and the
   bar's Date and More open parts of it ("The bar"). Its Tag…, before the star entries, opens
-  the selection's tag popover over the bar's More button
+  the selection's tag popover over the bar
   ([tagging a selection](2026-11-12-select-tags-design.md)).
 - **Move to heading… (owner)** opens a menu over the bar's Move to button, as Date and More open
   theirs, from the bar or from the selection's menu. It lists "Top of the list" and then the list's
@@ -254,15 +254,18 @@ only documented Obsidian APIs are used.
   while any selected item is unticked, Untick while any is ticked, both for a mix. Each changes only
   the items that need it. A repeating item is ticked like any other. An item the plugin can't
   repeat is skipped, and a message says how many were.
-- **Set date to today, Set date to tomorrow, Set date… and Remove date (call),** as on one item. Set
-  date… can't open a card for several items, so it opens a date picker of its own, titled "Set
-  date" **(call)**. It is a `Modal` with a date input, which opens the platform's own date picker
-  when the user clicks or taps it. Neither phone opens that picker from code: iOS has no
-  `showPicker()` for a date input, and in Obsidian's Android WebView it shows nothing.
-  - **On Android, choosing a day sets it (owner, 2026-11-12),** with no Set or Cancel to tap.
-  - **iOS and desktop keep Cancel and Set (owner, 2026-11-12).** iOS writes today into an empty
-    input as its picker opens, and on an iPad closing the picker leaves the input focused, so no
-    event says a day was chosen. On desktop a date can be typed **(call)**.
+- **Set date to today, Set date to tomorrow, Set date… and Remove date (call),** as on one item:
+  each move puts a valid `⏰` on the new date, keeping its time, and Remove date removes the `⏰`
+  too **(owner, 2026-12-01)**. Remove time follows Remove date while any selected item's line has
+  a `⏰` PrinceLists reads, and removes it **(owner, 2026-12-01)**. Set date… can't open a card
+  for several items, so it opens a `Modal` of its own, titled "Set date" **(call)**, with Today,
+  Tomorrow, the date selector's month grid and its time row, without Clear **(owner, 2026-12-02)**
+  ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Setting it", which says what
+  the time row shows for several items). Choosing a day or a time sets it on every selected item
+  and the modal stays open, on every platform, and Undo takes back each choice. It opens on the
+  month of the items' date, chosen, when they all have the same one, and else on today's month
+  with none **(call)**. This replaces a date input that set the day on choosing it on Android, and
+  kept Cancel and Set on iOS and desktop (owner, 2026-11-12).
 - **Delete (call)** names what goes, such as "Delete 5 items" or "Delete 4 items and 1 heading". A
   selected heading goes and keeps its items unless they're selected too, as Delete
   heading does.
@@ -273,7 +276,9 @@ only documented Obsidian APIs are used.
 - **New item below and New heading below (owner, 2026-11-17)** add under the selection's last row
   in list order: an item right after a selected item, or first under a selected heading; a heading
   after a selected item, or after a selected heading's section. Selecting ends as the new row opens
-  for typing. This replaces their dropping out as one-row entries **(call)**.
+  for typing. This replaces their dropping out as one-row entries **(call)**. New text below adds a
+  text in the same place as New item below: right after a selected item, or first under a selected
+  heading ([text between items](2026-12-02-text-in-lists-design.md)).
 - **Duplicate (owner, 2026-11-17)** copies each selected item, with its notes, right below itself,
   in one write. A copy is unticked and drops its done marks **(owner, 2026-11-17)**, and its
   checklist is unticked as a repeat's is **(owner, 2026-11-17)**. It leaves out block ids and Tasks
@@ -341,9 +346,9 @@ Each in the pull request that makes it untrue:
 2. **A date picker without a card:** Set date… for several items needs a date picker opened from a
    menu choice, which may not count as a user action with Native menus on (step one, "Item
    actions"). Find a documented route; if none works, the owner decides.
-   - **Result:** the `Modal` above. It sets the date on macOS with Native menus off, and on Android,
-     where a tap on the input opens Android's own calendar and choosing a day sets it. On an iPhone,
-     with no Set button, opening the picker set today's date. Not checked with Native menus on.
+   - **Result:** the `Modal` above, which draws the date selector's month grid, so no platform
+     picker opens. It sets the date on macOS with Native menus off. The phone and tablet checks are
+     the calendar reminders design's risk 1. Not checked with Native menus on.
 3. **The mobile bar:** it sits above Obsidian's own navigation bar and the on-screen keyboard
    without covering the last rows, on an iPhone, an iPad and Android.
    - **Result:** on Android, the bar sits above the navigation bar and the keyboard, and the last

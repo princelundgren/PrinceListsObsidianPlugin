@@ -9,9 +9,8 @@ this project.
 
 - **An Obsidian community plugin** that shows plain Markdown notes as todo lists. It's written in
   TypeScript and bundled to `main.js`, which Obsidian loads.
-- **Targets:** Obsidian on desktop and mobile: macOS, Windows, Linux, iOS, iPadOS and Android.
-  `isDesktopOnly` is `false`. Hands-on checks have run on macOS, an iPhone (step one), an
-  Android emulator (step two) and Windows so far.
+- **Targets:** Obsidian on desktops (macOS, Windows, Linux), tablets (iPadOS, Android) and phones
+  (iOS, Android). `isDesktopOnly` is `false`.
 - **Release artifacts:** `main.js`, `manifest.json` and `styles.css`.
 - **Read before working:**
   - [The design](docs/superpowers/specs/2026-10-20-prince-lists-design.md) says what the plugin does
@@ -25,7 +24,10 @@ this project.
     acts on many items and headings at once, and [tagging a selection](docs/superpowers/specs/2026-11-12-select-tags-design.md)
     adds and removes a tag on all of them. [Repeating items](docs/superpowers/specs/2026-11-13-repeating-items-design.md)
     are done until their next date, then come back. [Highlighting what Find finds](docs/superpowers/specs/2026-11-27-find-highlight-design.md)
-    colors the words Find matches.
+    colors the words Find matches. [Text between items](docs/superpowers/specs/2026-12-02-text-in-lists-design.md)
+    makes a paragraph among the items a text that can be edited and dragged.
+    [Calendar reminders](docs/superpowers/specs/2026-12-01-calendar-reminders-design.md) are being
+    built: they put the items with a date in a calendar that alerts you.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.
@@ -41,8 +43,13 @@ this project.
     [date colors](docs/superpowers/plans/2026-11-27-date-colors.md),
     [star color](docs/superpowers/plans/2026-11-27-star-color.md),
     [settings sections](docs/superpowers/plans/2026-11-27-settings-sections.md),
-    [upcoming color](docs/superpowers/plans/2026-11-27-upcoming-color.md) and
-    [find highlight](docs/superpowers/plans/2026-11-27-find-highlight.md), and
+    [upcoming color](docs/superpowers/plans/2026-11-27-upcoming-color.md),
+    [find highlight](docs/superpowers/plans/2026-11-27-find-highlight.md),
+    [text between items](docs/superpowers/plans/2026-12-02-text-in-lists.md),
+    [the reminder field](docs/superpowers/plans/2026-12-01-reminder-field.md),
+    [the date selector's month grid](docs/superpowers/plans/2026-12-01-date-selector-grid.md) and
+    [calendar risk checks](docs/superpowers/plans/2026-12-01-calendar-risk-checks.md), a spike
+    that never merges and whose tasks don't each open a pull request, and
     [picture tooling](docs/superpowers/plans/2026-10-30-picture-tooling.md) covers the
     README's and the listing's pictures. Implement a task as written, one task per pull request.
   - [CONTRIBUTING.md](CONTRIBUTING.md) covers the pull request process.
@@ -75,6 +82,14 @@ this project.
   Obsidian's renderer, as in any note; that is decided and disclosed in the README (the design's
   privacy rule).
 - **It must work on mobile:** no Node.js or Electron APIs in `src/`.
+- **Every device, in design and in testing.** Each target above is a device a user has.
+  - A design says how its change looks and works on a desktop, a tablet and a phone: where it
+    opens, its touch targets, the keyboard, the on-screen keyboard and screen readers. A design
+    that leaves a device out says why.
+  - Check a change a user can see or use by hand on as many targets as you can reach, each OS and
+    each of desktop, tablet and phone; a simulator or emulator counts. The pull request names the
+    ones checked and the ones left, and the maintainer checks the rest before it merges. A change
+    with nothing to see or use, such as docs, tests or CI, needs no device check.
 - **Styling:** use only Obsidian's CSS variables and its built-in icons (`setIcon`, Lucide). Never
   hard-code colors. No `:has()`: the directory's review warns it's slow. Mark the element with a
   class instead (#164, #302). A test checks.

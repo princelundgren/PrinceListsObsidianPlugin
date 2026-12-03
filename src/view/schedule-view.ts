@@ -217,10 +217,10 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		const now = new Date();
 		const today = dayOf(now);
 		const dated = [...this.lists.values()].flatMap((list) => unarchived(list.items, now, this.archiveDelay.ms));
-		const strip = showsTagStrip(this) ? scheduleStripTags(dated, this.litTags.tags) : null;
+		const strip = showsTagStrip(this) ? scheduleStripTags(dated, this.litTags.tags, this.overdueLook.style.defaultReminderTime) : null;
 		if (strip) this.litTags = litForStrip(this.litTags, strip);
 		const filter = { find: findOf(this.filter ?? ''), starredOnly: this.starredOnly, lit: this.litTags };
-		const groups = shownSchedule(dated, today, filter, this.collapsed);
+		const groups = shownSchedule(dated, today, filter, this.collapsed, this.overdueLook.style.defaultReminderTime);
 		// No row shows its notes, so saving them alone draws nothing again.
 		const shown = groups.map(({ items, ...group }) => ({ ...group, items: items.map(({ notes: _notes, ...row }) => row) }));
 		const grouped = this.grouping.byList();
