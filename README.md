@@ -72,7 +72,7 @@ Embed a list in any note, and tick it there.
 
 ### Make it yours
 
-Pick colors for overdue, today's and upcoming dates and for the star, and see them in the settings' preview as you go.
+Pick colors for overdue, today's and upcoming dates, for the star and for tags, and see them in the settings' preview as you go.
 
 ![Over a todo list, the gear opens Obsidian's settings, and in PrinceLists' Appearance section the overdue color is set to Red, today's to Blue, upcoming to Purple and the star's to Orange, the preview above taking each at once, then closing the settings shows the list's dates and stars in those colors](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/settings.gif)
 
@@ -120,7 +120,7 @@ Pick colors for overdue, today's and upcoming dates and for the star, and see th
 - **Right-click menus** on items, headings, texts, pictures and the list.
 - **Made for touch:** finger-sized buttons, and hold to select or drag.
 - **Fits your theme,** light or dark.
-- **Settings,** in Lists, Schedule, Reminders and Appearance sections, with a preview of the colors: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, and the time shown for a reminder with only a date.
+- **Settings,** in Lists, Schedule, Reminders and Appearance sections, with a preview of the colors and each dropdown's default marked: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag color, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, and the time shown for a reminder with only a date.
 
 ## Quick start
 

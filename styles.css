@@ -1620,6 +1620,15 @@ button.princelists-strip-no-tag.is-lit {
 	padding-inline-end: var(--size-2-2);
 }
 
+/* Under the default Tag color, open card chips, mobile tag sheet chips and tag popovers keep
+   Obsidian's tag colors with a hairline outline so added tags stand out clearly across themes. */
+.princelists-tag-color-none .princelists-card-tag,
+.princelists-tag-color-none .princelists-selection-tag {
+	color: var(--princelists-obsidian-tag-color, var(--tag-color));
+	background-color: var(--princelists-obsidian-tag-bg, var(--tag-background));
+	border: var(--border-width) solid var(--background-modifier-border);
+}
+
 /* A tag wider than the card breaks within its text. */
 .princelists-card-tag {
 	overflow-wrap: anywhere;
