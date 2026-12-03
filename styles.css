@@ -1414,8 +1414,8 @@ button.princelists-when-button.is-dated {
 	overflow-wrap: break-word;
 }
 
-/* Obsidian's tag variables, kept on each root so headings, titles and the Obsidian tag color can
-   read them without a custom-property cycle. */
+/* Obsidian's tag padding, kept on each root so headings and titles can take the border out of it
+   without a custom-property cycle. */
 .princelists-content,
 .princelists-block,
 .princelists-tag-sheet,
@@ -1423,10 +1423,6 @@ button.princelists-when-button.is-dated {
 .princelists-settings-preview-rows {
 	--princelists-tag-padding-x: var(--tag-padding-x);
 	--princelists-tag-padding-y: var(--tag-padding-y);
-	--princelists-obsidian-tag-color: var(--tag-color);
-	--princelists-obsidian-tag-bg: var(--tag-background);
-	--princelists-obsidian-tag-border-width: var(--tag-border-width);
-	--princelists-obsidian-tag-border-color: var(--tag-border-color);
 }
 
 /* Tag color from Appearance settings: muted outline (default), Obsidian's own tag style, or a
@@ -1438,11 +1434,13 @@ button.princelists-when-button.is-dated {
 	--princelists-tag-border-color: var(--background-modifier-border);
 }
 
+/* Evaluated on the view/block/sheet/preview root (above headings and titles), so reading Obsidian's
+   --tag-* variables here has no custom-property cycle. */
 .princelists-tag-color-obsidian {
-	--princelists-tag-color: var(--princelists-obsidian-tag-color);
-	--princelists-tag-bg: var(--princelists-obsidian-tag-bg);
-	--princelists-tag-border-width: var(--princelists-obsidian-tag-border-width);
-	--princelists-tag-border-color: var(--princelists-obsidian-tag-border-color);
+	--princelists-tag-color: var(--tag-color);
+	--princelists-tag-bg: var(--tag-background);
+	--princelists-tag-border-width: var(--tag-border-width);
+	--princelists-tag-border-color: var(--tag-border-color);
 }
 
 .princelists-tag-color-red {
@@ -1627,8 +1625,8 @@ button.princelists-strip-no-tag.is-lit {
    Obsidian's tag colors with a hairline outline so added tags stand out clearly across themes. */
 .princelists-tag-color-none .princelists-card-tag,
 .princelists-tag-color-none .princelists-selection-tag {
-	color: var(--princelists-obsidian-tag-color, var(--tag-color));
-	background-color: var(--princelists-obsidian-tag-bg, var(--tag-background));
+	color: var(--tag-color);
+	background-color: var(--tag-background);
 	border: var(--border-width) solid var(--background-modifier-border);
 }
 

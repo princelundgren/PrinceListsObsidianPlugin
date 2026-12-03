@@ -19,8 +19,8 @@ test.each(TAG_COLORS)('styles.css gives tags a style for %s', (color) => {
 
 test('styles.css keeps Obsidian\'s tag colors with a hairline outline on card and popover chips by default', () => {
 	const rule = styles.match(/\.princelists-tag-color-none \.princelists-card-tag,\n\.princelists-tag-color-none \.princelists-selection-tag \{([^}]*)\}/)?.[1];
-	expect(rule).toContain('color: var(--princelists-obsidian-tag-color, var(--tag-color));');
-	expect(rule).toContain('background-color: var(--princelists-obsidian-tag-bg, var(--tag-background));');
+	expect(rule).toContain('color: var(--tag-color);');
+	expect(rule).toContain('background-color: var(--tag-background);');
 	expect(rule).toContain('border: var(--border-width) solid var(--background-modifier-border);');
 });
 
