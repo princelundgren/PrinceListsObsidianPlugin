@@ -277,7 +277,8 @@ every tagged part of a list is done, such as what is left to buy.
   - **Every tag, ×, and the field is at least 44 px high (call),** as other touch targets are.
   - **An outside change that takes the item closes it with the notice (call),** as for the repeat
     modal.
-  - **The card stays open behind it (call).** When the sheet closes with focus nowhere, focus goes back to the card's tag button.
+  - **The card stays open behind it (call).** When the sheet closes with focus nowhere, focus goes
+    back to the card's tag button.
   - **A screen reader (call):** the sheet's title is "Tags"; its field is labeled "Add tag", as the
     desktop field is; each × is "Remove tag", as on the card's tags; and each tag to tap is a
     button named by its text.

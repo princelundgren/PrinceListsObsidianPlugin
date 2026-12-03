@@ -67,8 +67,9 @@ A heading has one way: its tags are in its text, so the tag goes in the text.
   container, with its focus, Escape and outside-press handling and its look. The selection, a
   heading, an item from its row's Tag… **(owner, 2026-12-02)** and the list each give it their
   chips, suggestions and writes, rather than another copy of the popover. It lives in
-  `src/view/tags-popover.ts`, and each target says when it is stale (`isStale`), which closes it: the selection's, once the view isn't selecting or its rows or their
-  text changed. Chips, button and where focus returns are the target's too.
+  `src/view/tags-popover.ts`, and each target says when it is stale (`isStale`), which closes it:
+  the selection's, once the view isn't selecting or its rows or their text changed. Chips, button
+  and where focus returns are the target's too.
 - **Where it opens (call):** against the heading for Tag…, the row for a row's Tag…, and
   against the list's title for Tag list…, scrolled into view if needed, inside the view and
   right-aligned with it as far as the view's width allows. Each opens above its anchor when there is
