@@ -1,7 +1,7 @@
 ---
 status: building
 governs: [src/**, styles.css]
-verified: 2026-12-02
+verified: 2026-12-03
 tracking: ["#321", "#322"]
 ---
 
@@ -321,18 +321,23 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 
 - **Settings, in a "Reminders" section:** the default hour (09:00, **call**), at which an item with a
   date and no time of its own alerts, and which "Add time" starts at; a toggle for the calendar,
-  off by default; the server (iCloud's `https://caldav.icloud.com/` filled in, editable,
-  `https://` only, since the password goes in every request); the user name; the password through
+  off by default; a **Calendar provider** dropdown **(owner, 2026-12-03)** with four choices —
+  **Apple iCloud Calendar** (default, auto-fills and hides `https://caldav.icloud.com/`, labels the
+  user field for the Apple Account email, and gives short guided steps for generating an
+  app-specific password), **Fastmail** (auto-fills and hides `https://caldav.fastmail.com/`, with
+  Fastmail app-password guidance), **Nextcloud** (shows the `https://` server URL field with
+  Nextcloud app-password guidance), and **Custom CalDAV server** (shows the `https://` server URL
+  field, since the password goes in every request); the user name; the password through
   the settings' secret control (`SettingSecretControl`, since 1.13.2, which this repo's declarative
   settings use; below `minAppVersion` 1.15.0); and a button that signs in and finds or creates the
   calendar, which does nothing while the toggle is off.
 - **Where they're kept (call):** the default hour in `data.json`, as the other settings are, since
-  every device should alert at the same hour. The toggle, the server, the user name, the chosen
-  calendar and the name the secret control stores for the password (`obsidian.d.ts`: it persists
-  the secret's key, not the secret) are kept on each device with `app.saveLocalStorage` (1.8.7, per
-  vault), through the controls' `getControlValue` and `setControlValue`: each device signs in on its
-  own, so turning the calendar on or off on one device never turns it on or off on another, and the
-  user name, often an email address, stays out of the vault.
+  every device should alert at the same hour. The toggle, the provider, the server, the user name,
+  the chosen calendar and the name the secret control stores for the password (`obsidian.d.ts`: it
+  persists the secret's key, not the secret) are kept on each device with `app.saveLocalStorage`
+  (1.8.7, per vault), through the controls' `getControlValue` and `setControlValue`: each device
+  signs in on its own, so turning the calendar on or off on one device never turns it on or off on
+  another, and the user name, often an email address, stays out of the vault.
 - **The password never goes in `data.json` (owner).** `data.json` lives in the vault and syncs and
   backs up with it. Obsidian's guide "Store secrets" says the secret store is "local storage, keyed
   to the specific vault", so each device signs in once. The guide also says secrets are shared
@@ -416,8 +421,12 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   `https://`, including discovered ones. A discovered host other than the entered one is shown at
   sign-in, and the user agrees to it before the password goes there **(call)**, even iCloud's own
   calendar-home host: telling a shared suffix such as `co.uk` or `github.io` from one owner's domain
-  would need the Public Suffix List, which the plugin doesn't carry. A `requestUrl` response doesn't
-  say where a redirect led, so risk 1 checks whether it follows redirects at all.
+  would need the Public Suffix List, which the plugin doesn't carry. Risk 1 found that desktop
+  `requestUrl` follows HTTP 302 redirects automatically and forwards `Authorization` to the
+  redirect target, with no `redirect` option in `RequestUrlParam`. Accepted as an Obsidian platform
+  limitation **(owner, 2026-12-03)**: PrinceLists still initiates only `https://` requests and
+  confirms XML-discovered hosts, and `SECURITY.md` notes that the entered server is trusted not to
+  redirect credentials elsewhere.
 - **Text into iCalendar and XML** goes through ical.js and tsdav, which escape it, never by string
   building.
 
@@ -476,7 +485,7 @@ the file asks for what the record holds, the check sends nothing.
 | A list's text changed while Obsidian is open: edited in Markdown, or brought in by Obsidian Sync, iCloud Drive, Syncthing and the like | the metadata cache's `changed`, which comes once the file is indexed, with its text (whether other sync tools' writes reach it: risk 3) | that file |
 | A list made, restored, renamed, moved or deleted, or turned into a note or back, or a folder of lists renamed | Vault `create`, `rename` and `delete`, registered in `onLayoutReady` so loading the vault doesn't fire `create` for every file, and `changed` for the frontmatter | that file; for a folder, every list in it at the new path and every path in the record under the old one |
 | Anything changed while Obsidian was closed or the calendar was off | `onLayoutReady`, or the calendar turned on | every list in the vault and in the record; a file the metadata cache hasn't indexed yet waits for its `changed` |
-| A phone app coming back from the background, or a desktop window restored | the page's `visibilitychange` with `visibilityState` `visible`, through `registerDomEvent` | every list, as at start |
+| A phone app coming back from the background, or a desktop window restored | `visibilitychange` with `visibilityState` `visible`, plus `window` `focus` and `pageshow` (on iOS `visibilitychange` didn't fire on Home-screen background and return), through `registerDomEvent` | every list, as at start |
 | Another calendar chosen at sign-in | the setting | a first sign-in to that calendar |
 | The default hour changed in Settings | the setting | every list, as edge 24 says |
 
@@ -648,16 +657,63 @@ deleted calendar (19) and a refused event (Requests).
      list fires a `change`, and so a write, on every tick or once; whether the modal and the popover
      stay open while it shows; and whether `navigator.language` names the device's region on each
      platform, desktops included, with `getWeekInfo()` or `weekInfo` there.
+
+   **Checked (2026-12-03):**
+   - **Build and scanner:** a bundle with `tsdav@^2.5.2` and `ical.js@^2.2.1` (648 KB) passed
+     `npm run lint`, `npm run build`, `npm test`, CodeQL and the Obsidian directory scanner with 0
+     errors and 0 new warnings (0 Node built-in `require()` calls in `main.js`; 1 `localStorage`
+     reference inside `debug`). It loaded cleanly on macOS, iOS and an Android 16 emulator.
+   - **iCloud CalDAV through tsdav over `requestUrl`:** all 13 spike checks passed on macOS desktop
+     (33 requests, slowest 494 ms) and iPhone iOS (33 requests, slowest 546 ms). Discovery named
+     `caldav.icloud.com` and `*-caldav.icloud.com`. `MKCALENDAR` returned `201` and stayed at its
+     chosen URL with `VEVENT` only; `If-None-Match: *` returned `201` with `ETag`, then `412` on a
+     duplicate; `If-Match` update returned `204`, then `412` with the stale `ETag`; `REPORT`
+     (`useMultiGet: false`), `DELETE` (`204` then `404`), and >75-octet folded Unicode/escaped
+     summaries all passed. Check 11 (deleted event): `PUT` with `If-Match` returned `412` and
+     `DELETE` returned `404`. Check 12 (after `DELETE` calendar `204`): depth-0 `PROPFIND` `404`,
+     `PUT` `404`, `REPORT` `404`, `DELETE` `204`. Check 13 (SHA-256 `crypto.subtle.digest`) gave
+     the same hex on macOS, iOS and Android 16. Authenticated iCloud requests on Android were not
+     checked (no credentials on the emulator).
+   - **Redirects:** on macOS desktop, `requestUrl` followed a cross-host `302` (`127.0.0.1` to
+     `localhost`) and forwarded `Authorization` (`200` with `Authorization` present). An
+     `https://` to `http://` check via `httpbin.org` returned `404` (not checked); mobile redirect
+     checks were not run once desktop confirmed forwarding. Accepted as an Obsidian platform
+     limitation **(owner, 2026-12-03)**.
+   - **Date selector and locale:** `navigator.language` carried a region and `getWeekInfo()` existed
+     on macOS (`en-GB`, `firstDay=1`), iOS (`en-GB`, `firstDay=1`) and Android 16 (`en-US`,
+     `firstDay=7`). The `DropdownComponent` fired one `change` per pick on macOS and iOS. iPad,
+     Windows and Linux were not checked.
 2. **iCloud's storage:** whether it keeps a floating-time event and alerts at local time on the
    phone, and whether Apple's apps keep the alarm's `UID` when the user dismisses or snoozes it.
+
+   **Checked (2026-12-03):** `GET` after create on macOS and iOS confirmed iCloud keeps floating
+   `DTSTART` (no `TZID`, no `Z`), `TRANSP:TRANSPARENT`, and the `VALARM` `UID`. Live cross-zone
+   alert delivery, snooze, dismiss and move on an iPhone were not checked yet (deferred to testing
+   the built feature in a test vault; **owner, 2026-12-03**).
 3. **Changes written outside Obsidian:** whether iCloud Drive or Syncthing changes reach the
    metadata cache's `changed` while Obsidian is open, on desktop and on a phone.
+
+   **Checked (2026-12-03):** on macOS desktop, an edit written outside Obsidian fired
+   `metadataCache.changed` within seconds; long-idle desktop, iCloud Drive and Syncthing were not
+   checked. On iOS, Obsidian Sync deletes fired `vault.delete`, while `visibilitychange` did not
+   fire on Home-screen background and return (on Android 16 `visibilitychange` fired `hidden` then
+   `visible`, and on macOS it fired `hidden`). Plan 3 adds `window` `focus` and `pageshow`
+   alongside `visibilitychange` for resume catch-up.
 4. **Other servers:** Fastmail and Nextcloud accept `MKCALENDAR` at a chosen address, floating
    times and conditional requests.
+
+   **Checked (2026-12-03):** not checked yet (no local Docker daemon running for Nextcloud and no
+   Fastmail test account at hand); Plan 3 will add automated CalDAV integration tests against a
+   real local server container.
 5. **Paths in two Unicode forms:** whether a list whose name has an accented letter reaches the
    vault in the same form on macOS, iOS, Android and Windows through Sync. The path is in every ID,
    and AGENTS.md forbids `String.prototype.normalize` in `src/`, so two forms would give two sets
    of events that never delete each other's.
+
+   **Checked (2026-12-03):** passed on macOS and iOS through Obsidian Sync. Both a composed file
+   (`Café.md`, `U+00E9`) and a decomposed file (`Crème.md`, `e` + `U+0300`) were exposed by
+   Obsidian's `file.path` in NFC (`é=U+00E9`, `è=U+00E8`) identically on macOS and iOS. Android and
+   Windows were not checked.
 
 **The risk checks come first, before any task that depends on them (call).** The tasks that touch
 neither the network nor a phone's time input (reading and showing `⏰`, the Schedule's order,
