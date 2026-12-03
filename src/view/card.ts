@@ -8,7 +8,9 @@ import { parseItemLine } from '../core/item-line';
 import { missingTyping } from '../core/missing-typing';
 import { itemAt } from '../core/parse';
 import { contentStartLine } from '../obsidian/marker';
+import { isCalendarEnabled } from '../obsidian/calendar-store';
 import { syncNewItemButton } from './add-button';
+import { buildCardReminderNote, reminderStatusNote, showCardReminderNote } from './card-reminder-note';
 import { buildRepeatButton, closeRepeatPopover, isInRepeatPopover, showRepeatButton } from './card-repeat';
 import { closeTagSheet, drawTagSheet } from './card-tag-sheet';
 import { buildCardTags, buildTagButton, closeTagField, showCardTags } from './card-tags';
@@ -151,6 +153,17 @@ export function refreshCard(view: PrinceListView, card: Card): void {
 		showStar(card.el, row.starred);
 		showRepeatButton(card.el, row.repeats);
 		showCardTags(card.el, row.tailTags);
+		showCardReminderNote(
+			card.el,
+			reminderStatusNote({
+				done: row.done,
+				when: row.when,
+				reminder: row.reminder,
+				defaultHour: view.overdueLook.style.defaultReminderTime,
+				calendarEnabled: isCalendarEnabled(view.app),
+				outsideVault: view.file?.parent === null,
+			}),
+		);
 	}
 	drawTagSheet(view);
 	const title = card.el.querySelector<HTMLTextAreaElement>(`.${CARD_TITLE_CLASS}`);
@@ -249,6 +262,7 @@ function createCardElement(): HTMLElement {
 	buildWhenButton(buttons);
 	const actions = buttons.createEl('button', { cls: CARD_ACTIONS_CLASS, attr: { 'aria-label': 'Item actions' } });
 	setIcon(actions, 'more-horizontal');
+	buildCardReminderNote(body);
 	return el;
 }
 

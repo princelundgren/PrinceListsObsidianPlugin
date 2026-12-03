@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+import { describe, expect, test } from 'vitest';
+import {
+	buildCardReminderNote,
+	CARD_REMINDER_NOTE_CLASS,
+	reminderStatusNote,
+	showCardReminderNote,
+} from '../../src/view/card-reminder-note';
+
+const now = new Date(2026, 11, 4, 14, 30); // 2026-12-04 14:30 local
+
+describe('reminderStatusNote', () => {
+	test('returns null when item has no date or reminder', () => {
+		expect(reminderStatusNote({
+			done: false,
+			when: null,
+			reminder: null,
+			defaultHour: '09:00',
+			calendarEnabled: true,
+			outsideVault: true,
+			now,
+		})).toBeNull();
+	});
+
+	test('outside-vault note takes precedence when calendar is enabled and item has a date', () => {
+		const note = reminderStatusNote({
+			done: false,
+			when: '2026-12-03',
+			reminder: { day: '2026-12-03', time: '08:00' },
+			defaultHour: '09:00',
+			calendarEnabled: true,
+			outsideVault: true,
+			now,
+		});
+		expect(note).toContain('outside the vault');
+	});
+
+	test('calendar-off note takes precedence over past-time when calendar is off', () => {
+		const note = reminderStatusNote({
+			done: false,
+			when: '2026-12-04',
+			reminder: { day: '2026-12-04', time: '08:00' },
+			defaultHour: '09:00',
+			calendarEnabled: false,
+			outsideVault: true,
+			now,
+		});
+		expect(note).toContain('calendar alerts are turned on');
+	});
+
+	test('past-time note shows for open items with a past ⏰ when calendar is on and in vault', () => {
+		const past = reminderStatusNote({
+			done: false,
+			when: '2026-12-04',
+			reminder: { day: '2026-12-04', time: '14:29' },
+			defaultHour: '09:00',
+			calendarEnabled: true,
+			outsideVault: false,
+			now,
+		});
+		expect(past).toContain("won't alert");
+
+		// Future time -> no note
+		expect(reminderStatusNote({
+			done: false,
+			when: '2026-12-04',
+			reminder: { day: '2026-12-04', time: '14:31' },
+			defaultHour: '09:00',
+			calendarEnabled: true,
+			outsideVault: false,
+			now,
+		})).toBeNull();
+
+		// Done item -> no past-time note
+		expect(reminderStatusNote({
+			done: true,
+			when: '2026-12-04',
+			reminder: { day: '2026-12-04', time: '08:00' },
+			defaultHour: '09:00',
+			calendarEnabled: true,
+			outsideVault: false,
+			now,
+		})).toBeNull();
+	});
+
+	test('showCardReminderNote toggles hidden attribute and text in the DOM', () => {
+		const container = document.createElement('div');
+		const noteEl = buildCardReminderNote(container);
+		expect(noteEl.classList.contains(CARD_REMINDER_NOTE_CLASS)).toBe(true);
+		expect(noteEl.hidden).toBe(true);
+
+		showCardReminderNote(container, "This reminder time is in the past and won't alert.");
+		expect(noteEl.hidden).toBe(false);
+		expect(noteEl.textContent).toBe("This reminder time is in the past and won't alert.");
+
+		showCardReminderNote(container, null);
+		expect(noteEl.hidden).toBe(true);
+		expect(noteEl.textContent).toBe('');
+	});
+});
