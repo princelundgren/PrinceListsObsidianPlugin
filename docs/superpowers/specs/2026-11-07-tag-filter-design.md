@@ -170,7 +170,9 @@ every tagged part of a list is done, such as what is left to buy.
   there, so the renderer draws it that way. The border takes the place of the tag's padding, so a
   pill keeps a tag's size. The open card's chips, the mobile tag sheet's chips and the tag popovers
   use the same muted outline **(owner, 2026-12-03)**, so they don't stand out against the card's
-  muted icons or compete with its date.
+  muted icons or compete with its date. Tags inside rendered notes (card notes, list notes and texts)
+  keep Obsidian's tag colors with a hairline outline in `--background-modifier-border` **(owner,
+  2026-12-03)**, so their edge stays clear across themes and accent colors.
 - **The row's chips are the tags in its tail,** read with the rule above **(call)**. A tag in the
   title already shows inside the title, which Obsidian's renderer draws, so it gets no second chip.
   Tags rendered inside a heading or a row's title are plain labels, not clickable links **(owner,

@@ -839,8 +839,9 @@ button.princelists-new-item {
 	/* Obsidian's buttons take its corner shape, a superellipse on macOS, which would make it a rounded
 	   square unlike the round picture a drag of it shows. */
 	corner-shape: round;
-	background-color: var(--interactive-accent);
-	color: var(--text-on-accent);
+	background-color: var(--background-secondary);
+	color: var(--text-normal);
+	border: var(--border-width) solid var(--background-modifier-border);
 	box-shadow: var(--shadow-s);
 	touch-action: none;
 }
@@ -860,7 +861,7 @@ button.princelists-new-item.princelists-new-item-lifted {
 
 @media (hover: hover) {
 	button.princelists-new-item:hover {
-		background-color: var(--interactive-accent-hover);
+		background-color: var(--interactive-hover);
 	}
 }
 
@@ -1429,6 +1430,18 @@ button.princelists-when-button.is-dated {
 	--tag-border-width: var(--border-width);
 	--tag-border-color: var(--background-modifier-border);
 	--tag-border-color-hover: var(--background-modifier-border);
+	--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));
+	--tag-padding-y: calc(var(--princelists-tag-padding-y) - var(--border-width));
+}
+
+/* Tags inside rendered notes keep Obsidian's tag colors, with a hairline outline so their edge
+   stays clear across themes and accent colors. */
+.princelists-card-notes,
+.princelists-list-note,
+.princelists-text {
+	--tag-border-width: var(--border-width);
+	--tag-border-color: var(--background-modifier-border);
+	--tag-border-color-hover: var(--background-modifier-border-hover);
 	--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));
 	--tag-padding-y: calc(var(--princelists-tag-padding-y) - var(--border-width));
 }

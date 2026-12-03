@@ -122,3 +122,17 @@ test('styles.css keeps a reminder time 4 px after its day on rows and Schedule l
 	const rule = styles.match(/\.princelists-when \+ \.princelists-reminder \{([^}]*)\}/)?.[1];
 	expect(rule).toContain('margin-inline-start: calc(var(--size-4-1) - var(--size-4-2));');
 });
+
+test('styles.css draws the floating "+" as a neutral elevated circle with a border', () => {
+	const rule = styles.match(/\nbutton\.princelists-new-item \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('background-color: var(--background-secondary);');
+	expect(rule).toContain('color: var(--text-normal);');
+	expect(rule).toContain('border: var(--border-width) solid var(--background-modifier-border);');
+});
+
+test('styles.css outlines tags inside rendered notes in the theme\'s border color', () => {
+	const rule = styles.match(/\.princelists-card-notes,\n\.princelists-list-note,\n\.princelists-text \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('--tag-border-width: var(--border-width);');
+	expect(rule).toContain('--tag-border-color: var(--background-modifier-border);');
+	expect(rule).toContain('--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));');
+});
