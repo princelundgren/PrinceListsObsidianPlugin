@@ -103,6 +103,9 @@ export class CalDavProvider implements CalendarProvider {
 	}
 
 	async deleteCalendar(url: string): Promise<void> {
+		if (extractCalendarId(url) === null) {
+			throw new CalendarRequestError('event-refused', 'Refusing to delete a calendar not created by PrinceLists.');
+		}
 		const res = await this.fetchFn(ensureTrailingSlash(url), {
 			method: 'DELETE',
 			headers: { Authorization: this.authHeader },
@@ -148,7 +151,7 @@ export class CalDavProvider implements CalendarProvider {
 		}
 	}
 
-	async createEvent(calendarUrl: string, event: DesiredEvent): Promise<void> {
+	async createEvent(calendarUrl: string, event: DesiredEvent, allowUpdateFallback = true): Promise<void> {
 		const normalized = ensureTrailingSlash(calendarUrl);
 		const res = await this.fetchFn(`${normalized}${event.id}.ics`, {
 			method: 'PUT',
@@ -161,7 +164,10 @@ export class CalDavProvider implements CalendarProvider {
 		});
 		if (res.status === 200 || res.status === 201 || res.status === 204) return;
 		if (res.status === 412) {
-			await this.updateEvent(normalized, event);
+			if (!allowUpdateFallback) {
+				throw new CalendarRequestError('transient', 'Event conflicted repeatedly during create.');
+			}
+			await this.updateEvent(normalized, event, undefined, false);
 			return;
 		}
 		if (res.status === 404 || res.status === 409) {
@@ -173,7 +179,12 @@ export class CalDavProvider implements CalendarProvider {
 		throw statusError(res.status, res.statusText, res.headers);
 	}
 
-	async updateEvent(calendarUrl: string, event: DesiredEvent, options?: UpdateEventOptions): Promise<void> {
+	async updateEvent(
+		calendarUrl: string,
+		event: DesiredEvent,
+		options?: UpdateEventOptions,
+		allowCreateFallback = true,
+	): Promise<void> {
 		const normalized = ensureTrailingSlash(calendarUrl);
 		const url = `${normalized}${event.id}.ics`;
 
@@ -186,7 +197,10 @@ export class CalDavProvider implements CalendarProvider {
 				if (!(await this.calendarExists(normalized))) {
 					throw new CalendarRequestError('calendar-missing', 'The calendar no longer exists.');
 				}
-				await this.createEvent(normalized, event);
+				if (!allowCreateFallback) {
+					throw new CalendarRequestError('transient', 'Event disappeared repeatedly during update.');
+				}
+				await this.createEvent(normalized, event, false);
 				return;
 			}
 			if (!getRes.ok) throw statusError(getRes.status, getRes.statusText, getRes.headers);
