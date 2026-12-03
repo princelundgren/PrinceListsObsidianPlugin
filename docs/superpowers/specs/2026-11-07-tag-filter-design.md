@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-02
+verified: 2026-12-03
 governs: [src/**, styles.css]
 tracking: ["#325", "#340", "#383"]
 ---
@@ -215,7 +215,6 @@ every tagged part of a list is done, such as what is left to buy.
 - **The tag button opens a field after the item's tags, in place of the button (owner,
   2026-12-02),** as the tag button in the Things to-do app does: a text field with the tag icon at
   its start. The field covers nothing. This replaces the small popover over the buttons from #340.
-  Opening it from a row's Tag… first scrolls the buttons into view **(owner, 2026-11-17)**.
   - **Where it opens (owner, 2026-12-02):** after the item's tags, just before the star while they
     fit beside the buttons, with the tag button hidden.
   - **The tags and the field move together; the buttons never do (owner, 2026-12-02).** The star,
@@ -283,8 +282,8 @@ every tagged part of a list is done, such as what is left to buy.
   - **Every tag, ×, and the field is at least 44 px high (call),** as other touch targets are.
   - **An outside change that takes the item closes it with the notice (call),** as for the repeat
     modal.
-  - **The card stays open behind it (call).** A row's Tag… opens the card, then the sheet. When
-    the sheet closes with focus nowhere, focus goes back to the card's tag button.
+  - **The card stays open behind it (call).** When the sheet closes with focus nowhere, focus goes
+    back to the card's tag button.
   - **A screen reader (call):** the sheet's title is "Tags"; its field is labeled "Add tag", as the
     desktop field is; each × is "Remove tag", as on the card's tags; and each tag to tap is a
     button named by its text.
@@ -323,11 +322,12 @@ every tagged part of a list is done, such as what is left to buy.
     side has room now **(call)**: a form that grew over its own buttons would hide them. A
     `ResizeObserver` watches it, ended when it closes or the view unloads. The selection's popover
     follows its anchor too, but chooses its side again on each scroll.
-- **The selection's, a heading's and the list's tag popovers stay popovers (owner, 2026-12-02):**
-  Tag… in the selection bar's More menu, a heading's Tag…, and the list's Tag list… and its title's
-  tag button open the field in a popover, where it adds a tag to every selected item or heading or
-  takes one off them all ([tagging a selection](2026-11-12-select-tags-design.md)), or to the
-  heading or the list ([tag from menus](2026-11-16-tag-from-menus-design.md)). None of them opens
+- **The selection's, a heading's, a row's and the list's tag popovers stay popovers (owner,
+  2026-12-02):** Tag… in the selection bar's More menu, a heading's or a row's Tag…, and the list's
+  Tag list… and its title's tag button open the field in a popover, where it adds a tag to every
+  selected item or heading or takes one off them all ([tagging a
+  selection](2026-11-12-select-tags-design.md)), or to the heading, the item or the list ([tag from
+  menus](2026-11-16-tag-from-menus-design.md)). None of them opens
   from a card's buttons. It's the plugin's own element at `--layer-popover`, under Obsidian's
   suggestions; the HTML `popover` attribute would draw it in the browser's top layer, above them.
   Its field has the card's tag icon and "Tags" placeholder **(owner, 2026-12-02)**, and its
