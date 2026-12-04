@@ -26,8 +26,8 @@ this project.
     are done until their next date, then come back. [Highlighting what Find finds](docs/superpowers/specs/2026-11-27-find-highlight-design.md)
     colors the words Find matches. [Text between items](docs/superpowers/specs/2026-12-02-text-in-lists-design.md)
     makes a paragraph among the items a text that can be edited and dragged.
-    [Calendar reminders](docs/superpowers/specs/2026-12-01-calendar-reminders-design.md) are being
-    built: they put the items with a date in a calendar that alerts you.
+    [Calendar reminders](docs/superpowers/specs/2026-12-01-calendar-reminders-design.md) put the
+    items with a date in a CalDAV calendar that alerts you.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.

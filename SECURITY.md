@@ -35,7 +35,8 @@ Anything that could:
 
 - damage or leak someone's notes
 - run code or open links from a note without the user choosing to
-- make the plugin send data anywhere (it makes no network requests)
+- make the plugin send data anywhere unexpected (by default it makes no network requests; when **Calendar sync** is connected, it talks only over `https://` to the user's configured CalDAV server and the calendar-home hosts that server directs it to during discovery)
+- expose a stored CalDAV app password (passwords stay per device in Obsidian's `secretStorage`, never in `data.json`, and are never read back into the settings UI; note that Obsidian's `secretStorage` is shared across plugins in the same vault, so use a revocable app password)
 
 ## What you can expect
 
@@ -57,7 +58,9 @@ Only the latest release receives security fixes.
 These aren't treated as vulnerabilities in PrinceLists:
 
 - **Problems elsewhere:** issues in Obsidian itself, Obsidian Sync or other plugins. Please report
-  those to their maintainers.
+  those to their maintainers. This includes Obsidian's `requestUrl` following HTTP redirects and
+  forwarding `Authorization` headers across hosts, so the CalDAV server you configure is trusted
+  not to redirect credentials to an untrusted host.
 - **Attacks that need a foothold already:** bugs that require malicious code already running inside
   Obsidian, such as another plugin, with the same access as PrinceLists.
 - **Theory without a demonstration:** attacks with no working proof of concept.

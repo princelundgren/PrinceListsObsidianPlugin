@@ -1,7 +1,7 @@
 ---
-status: building
+status: live
 governs: [src/**, styles.css]
-verified: 2026-12-03
+verified: 2026-12-04
 tracking: ["#321", "#322"]
 ---
 
@@ -319,43 +319,40 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
 
 ## The calendar
 
-- **Settings, in a "Reminders" section:** the default hour (09:00, **call**), at which an item with a
-  date and no time of its own alerts, and which "Add time" starts at; a toggle for the calendar,
-  off by default; a **Calendar provider** dropdown **(owner, 2026-12-03)** with four choices —
-  **Apple iCloud Calendar** (default, auto-fills and hides `https://caldav.icloud.com/`, labels the
-  user field for the Apple Account email, and gives short guided steps for generating an
-  app-specific password), **Fastmail** (auto-fills and hides `https://caldav.fastmail.com/`, with
-  Fastmail app-password guidance; unverified in risk 4), **Nextcloud** (shows the `https://` server
-  URL field with Nextcloud app-password guidance; unverified in risk 4), and **Custom CalDAV
-  server** (shows the `https://` server URL field, since the password goes in every request; any
-  existing stored server URL with no provider set opens as Custom); the user name; the password through
-  the settings' secret control (`SettingSecretControl`, since 1.13.2, which this repo's declarative
-  settings use; below `minAppVersion` 1.15.0); and a button that signs in and finds or creates the
-  calendar, which does nothing while the toggle is off.
+- **Settings, in a "Calendar sync" section (owner, 2026-12-04):** **Default time** (09:00, **call**;
+  alias "Default reminder time") sits at the top of the section. Below it, progressive disclosure
+  replaces an on/off toggle: while disconnected, one **Calendar sync** row shows a **Connect
+  calendar** button; clicking it expands the guided setup — a **Calendar service** dropdown
+  **(owner, 2026-12-03)** with four choices (**Apple iCloud Calendar** default, **Fastmail**,
+  **Nextcloud**, **Custom CalDAV server**, hiding and auto-filling preset URLs for iCloud and
+  Fastmail, showing `Server URL` for Nextcloud and Custom), the user name field, a write-only
+  `<input type="password">` backed per service by `app.secretStorage` (`princelists-caldav-<provider>`,
+  never read back into the DOM and never using `SettingSecretControl`'s manual ID picker; **owner,
+  2026-12-04**), and a **Cancel / Test / Save** footer. Once connected, credentials collapse behind
+  one **Calendar sync** row (`Connected to <provider>.`, omitting the calendar's cached display name
+  so renames in Apple Calendar never go stale) with **Sync now** (runs immediately with no
+  confirmation modal), **Edit account**, and **Disconnect** **(owner, 2026-12-04)**.
 - **Where they're kept (call):** the default hour in `data.json`, as the other settings are, since
-  every device should alert at the same hour. The toggle, the provider, the server, the user name,
-  the chosen calendar and the name the secret control stores for the password (`obsidian.d.ts`: it
-  persists the secret's key, not the secret) are kept on each device with `app.saveLocalStorage`
-  (1.8.7, per vault), through the controls' `getControlValue` and `setControlValue`: each device
-  signs in on its own, so turning the calendar on or off on one device never turns it on or off on
-  another, and the user name, often an email address, stays out of the vault.
+  every device should alert at the same hour. The enabled flag, the provider, the server, the user
+  name, the chosen calendar and the per-provider secret key are kept on each device with
+  `app.saveLocalStorage` (1.8.7, per vault), so each device connects on its own and the user name
+  stays out of the vault.
 - **The password never goes in `data.json` (owner).** `data.json` lives in the vault and syncs and
   backs up with it. Obsidian's guide "Store secrets" says the secret store is "local storage, keyed
   to the specific vault", so each device signs in once. The guide also says secrets are shared
   across plugins by name, and a community report says they aren't encrypted at rest. The settings
-  text says so plainly: use an app password, which can be revoked on its own; it reaches the
-  account's other calendars too (and on iCloud its mail and contacts, per Apple's "Sign in to apps
-  with your Apple Account using app-specific passwords"); and other plugins in this vault can read
-  it.
-- **One calendar per vault (call),** created with `MKCALENDAR` at a fixed address under the
-  account's calendar home, `princelists-<random id>/`, with the display name
+  text says so plainly: use a revocable app password, stored in Obsidian's secret store and never
+  shown back.
+- **One calendar sync at a time (owner, 2026-12-04),** created with `MKCALENDAR` at a fixed address
+  under the account's calendar home, `princelists-<random id>/`, with the display name
   `PrinceLists – <vault name>` and only events allowed in it (`supported-calendar-component-set`
   VEVENT). The `princelists-` prefix is how PrinceLists recognizes its calendars, since a display
   name can be renamed in any calendar app. The random id also goes into every event's ID.
-- **Each device finds the calendar at sign-in (call).** Sign-in lists the account's `princelists-`
-  calendars by display name, and the user picks one or creates a new one; creating one when one
-  exists asks first. Two devices signing in at the same moment can still make two calendars
-  (edge 29).
+- **Each device finds the calendar at sign-in (owner, 2026-12-04).** Sign-in lists the account's
+  `princelists-` calendars: when 0 exist, PrinceLists creates one automatically and shows its name
+  once in a **Calendar created** popup; when 1 exists, it connects automatically; when more than 1
+  already exist, the user picks among the existing ones (never creating an extra calendar). Two
+  devices signing in at the same moment can still make two calendars (edge 29).
 - **Events, not to-dos (call).** A to-do (`VTODO`) lands in an app's task list or nowhere,
   depending on the app; the alert the user asked for is an event's.
 
@@ -419,15 +416,12 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   so it isn't sent again until its item changes **(call)**.
 - **Hosts:** the server the user entered, and the hosts it names for that account's calendars
   during discovery, such as iCloud's own calendar-home host. Every URL a check requests is
-  `https://`, including discovered ones. A discovered host other than the entered one is shown at
-  sign-in, and the user agrees to it before the password goes there **(call)**, even iCloud's own
-  calendar-home host: telling a shared suffix such as `co.uk` or `github.io` from one owner's domain
-  would need the Public Suffix List, which the plugin doesn't carry. Risk 1 found that desktop
-  `requestUrl` follows an HTTP 302 redirect across hosts and forwards `Authorization` to the
+  `https://`, including discovered ones. XML-discovered hosts on the entered server are trusted
+  automatically without a sign-in confirmation popup **(owner, 2026-12-04)**. Risk 1 found that
+  desktop `requestUrl` follows an HTTP 302 redirect across hosts and forwards `Authorization` to the
   redirect target, with no `redirect` option in `RequestUrlParam`. Accepted as an Obsidian platform
-  limitation **(owner, 2026-12-03)**: PrinceLists still initiates only `https://` requests and
-  confirms XML-discovered hosts, and `SECURITY.md` will note (under "Docs the build changes" below)
-  that the entered server is trusted not to redirect credentials elsewhere.
+  limitation **(owner, 2026-12-03)**: PrinceLists initiates only `https://` requests, and
+  `SECURITY.md` notes that the entered server is trusted not to redirect credentials elsewhere.
 - **Text into iCalendar and XML** goes through ical.js and tsdav, which escape it, never by string
   building.
 

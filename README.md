@@ -111,6 +111,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 **Across lists**
 
 - **The Schedule** shows dated items by day and by list, or in date order with **Sort by date**. Overdue items sit under Today and show they're late. The ribbon icon opens it.
+- **Calendar sync (optional):** connect an Apple iCloud, Fastmail, Nextcloud or custom CalDAV account under Settings → PrinceLists → Calendar sync to keep dated items in a dedicated PrinceLists calendar so your calendar app alerts you on every device, even while Obsidian is closed. Off until you connect an account.
 - **A list inside another note** can be ticked and edited there.
 - **Works with Tasks:** dates use the Tasks plugin's format.
 
@@ -120,7 +121,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Right-click menus** on items, headings, texts, pictures and the list.
 - **Made for touch:** finger-sized buttons, and hold to select or drag.
 - **Fits your theme,** light or dark.
-- **Settings,** in Lists, Schedule, Reminders and Appearance sections, with a preview of the colors and each dropdown's default marked: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag color, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, and the time shown for a reminder with only a date.
+- **Settings,** in Lists, Schedule, Calendar sync and Appearance sections, with a preview of the colors and each dropdown's default marked: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag color, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, the default time for date-only reminders, and optional CalDAV calendar sync.
 
 ## Quick start
 
@@ -169,9 +170,10 @@ The full format is in the [design](docs/superpowers/specs/2026-10-20-prince-list
 
 ## Good to know
 
-- **Private:** PrinceLists works only on notes Obsidian opens: your vault's, and on desktop a note you open from outside it. No network requests of its own, no data collected, no account. A picture linked from the web loads as in any note. What Obsidian's plugin directory notes:
+- **Private:** PrinceLists works only on notes Obsidian opens: your vault's, and on desktop a note you open from outside it. No telemetry, no analytics, and no network requests by default. If you choose to connect **Calendar sync**, PrinceLists sends your vault's dated item titles, times and `obsidian://` list links over HTTPS to the CalDAV server you choose (and the calendar-home hosts that server directs it to), using a revocable app password stored per device in Obsidian's secret store (never in `data.json`). A picture linked from the web loads as in any note. What Obsidian's plugin directory notes:
   - **Vault enumeration:** to find your lists, the Schedule goes through your vault's list of notes, and reads only the lists.
   - **Clipboard access:** only when you ask. Copy image, Copy text, Cut and Copy write to it. Paste and Paste as plain text in the right-click menu read it, and what you paste with Cmd+V is read from your paste. PrinceLists never reads the clipboard by itself.
+- **Calendar sync:** disconnect **Calendar sync** in Settings (and delete its calendar if you no longer want notifications) before turning off or uninstalling PrinceLists, and tick repeating items with a time in PrinceLists rather than in your calendar app so the next repeat's reminder is scheduled.
 - **Obsidian Sync:** turn on Sync's "Active community plugin list" and "Installed community plugin list" to get PrinceLists on your other devices. If two devices edit a list within seconds, Sync can drop one change, as in any note. Sync's "Create conflict file" setting keeps both, as extra lists.
 - **A repeating item** stays ticked in the file until it comes back, so until then Tasks queries and other apps show it done.
 - **Renamed a list?** Update the blocks that show it in other notes.
@@ -190,4 +192,4 @@ Bug reports, ideas and pull requests are welcome.
 
 ## License
 
-[MIT](LICENSE). The built `main.js` includes commonmark.js, entities, mdurl, `@codemirror/lang-markdown` and `@lezer/markdown`, and adapts the Tasks plugin's field patterns, under their own licenses: see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+[MIT](LICENSE). The built `main.js` includes commonmark.js, entities, mdurl, `@codemirror/lang-markdown`, `@lezer/markdown`, `ical.js` and `tsdav` (with `debug`, `ms`, `xml-js` and `sax`), and adapts the Tasks plugin's field patterns, under their own licenses: see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
