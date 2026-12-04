@@ -22,6 +22,11 @@ variable "service_name" {
   description = "Cloud Run service name."
   type        = string
   default     = "princelists-oauth-proxy"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{2,26}$", var.service_name))
+    error_message = "service_name must be 3-27 lowercase alphanumeric/hyphen characters starting with a letter so '<service_name>-sa' stays within GCP's 30-character service account ID limit."
+  }
 }
 
 variable "image" {

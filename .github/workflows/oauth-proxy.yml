@@ -95,6 +95,7 @@ jobs:
                       -backend-config="bucket=${TF_BACKEND_BUCKET}" \
                       -backend-config="prefix=princelists-oauth-proxy"
                   tofu apply \
+                      -input=false \
                       -target=google_artifact_registry_repository.proxy \
                       -target=google_secret_manager_secret.oauth_client_secret \
                       -auto-approve
@@ -140,4 +141,4 @@ jobs:
                   TF_VAR_custom_domain: ${{ vars.OAUTH_PROXY_CUSTOM_DOMAIN }}
               run: |
                   set -euo pipefail
-                  tofu apply -auto-approve
+                  tofu apply -input=false -auto-approve
