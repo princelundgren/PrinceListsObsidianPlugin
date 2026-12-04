@@ -593,13 +593,14 @@ Each one gets a test in the plan.
   nothing to any other server. The README discloses it, as Obsidian's developer policies require,
   and a comment on #321 records this agreement before any code that sends is built, as the step
   one design's privacy rule asks.
-- **Docs the build changes:**
-  - the README: its "Private" line, the network disclosure, that the alerts need a calendar
-    account (the developer policies' "Disclosures"), and "turn the calendar off before turning
-    PrinceLists off" and "tick repeating items with a time in PrinceLists" in Good to know;
-  - `SECURITY.md`: "it makes no network requests", and its scope gains the stored password,
-    the CalDAV traffic, and the `requestUrl` redirect trust note (the entered server is trusted
-    not to redirect credentials elsewhere);
+- **Docs updated for this feature:**
+  - the README: its "Private" line, the network disclosure, that calendar alerts need a CalDAV
+    account (the developer policies' "Disclosures"), and "disconnect Calendar sync before turning
+    off or uninstalling PrinceLists" and "tick repeating items with a time in PrinceLists" in Good
+    to know;
+  - `SECURITY.md`: notes optional HTTPS CalDAV traffic, per-device `secretStorage` passwords, and
+    the `requestUrl` redirect trust model (the entered server is trusted not to redirect
+    credentials elsewhere);
   - AGENTS.md's list of runtime dependencies;
   - the step one design's "At a glance", reminders and privacy passages; its "Editing", where the
     date selector sets the When and its Clear removes it; its clicks outside a popover,
