@@ -16,7 +16,6 @@ import { CalDavProvider } from './obsidian/caldav-client';
 import { registerCalendarEvents } from './obsidian/calendar-events';
 import {
 	effectiveServerUrl,
-	getAllowedHosts,
 	getCalendarPassword,
 	getCalendarUsername,
 } from './obsidian/calendar-store';
@@ -65,7 +64,6 @@ export default class PrinceListsPlugin extends Plugin {
 					serverUrl,
 					username,
 					password,
-					allowedHosts: getAllowedHosts(this.app),
 				});
 			},
 			onLostRecord: (inspection) => askFirstSignInDiff(this.app, inspection.ops.length),

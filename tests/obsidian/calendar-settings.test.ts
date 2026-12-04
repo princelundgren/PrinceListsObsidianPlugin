@@ -27,7 +27,6 @@ const mockTurnOffChoice = vi.fn<() => Promise<'delete' | 'keep' | 'cancel'>>();
 
 vi.mock('../../src/view/calendar-modals', () => ({
 	askConfirmTurnOff: () => mockTurnOffChoice(),
-	askConfirmHost: vi.fn(async () => true),
 	askChooseCalendar: vi.fn(async () => null),
 	askFirstSignInDiff: vi.fn(async () => 'send'),
 	askConfirmSendAll: vi.fn(async () => true),
