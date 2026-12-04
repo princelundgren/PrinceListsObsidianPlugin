@@ -27,7 +27,9 @@ this project.
     colors the words Find matches. [Text between items](docs/superpowers/specs/2026-12-02-text-in-lists-design.md)
     makes a paragraph among the items a text that can be edited and dragged.
     [Calendar reminders](docs/superpowers/specs/2026-12-01-calendar-reminders-design.md) put the
-    items with a date in a CalDAV calendar that alerts you.
+    items with a date in a CalDAV calendar that alerts you, and
+    [Google Calendar sync](docs/superpowers/specs/2026-12-04-google-calendar-design.md) adds
+    OAuth-backed Google Calendar support behind the same interface.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.
@@ -50,7 +52,8 @@ this project.
     [the date selector's month grid](docs/superpowers/plans/2026-12-01-date-selector-grid.md),
     [calendar risk checks](docs/superpowers/plans/2026-12-01-calendar-risk-checks.md) (a spike
     that never merges and whose tasks don't each open a pull request) and
-    [calendar sync and alerts](docs/superpowers/plans/2026-12-03-calendar-sync.md), and
+    [calendar sync and alerts](docs/superpowers/plans/2026-12-03-calendar-sync.md) and
+    [Google Calendar sync](docs/superpowers/plans/2026-12-04-google-calendar.md), and
     [picture tooling](docs/superpowers/plans/2026-10-30-picture-tooling.md) covers the
     README's and the listing's pictures. Implement a task as written, one task per pull request.
   - [CONTRIBUTING.md](CONTRIBUTING.md) covers the pull request process.
