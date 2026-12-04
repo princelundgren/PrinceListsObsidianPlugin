@@ -14,7 +14,6 @@ const KEY = {
 	serverUrl: 'princelists-calendar-server-url',
 	username: 'princelists-calendar-username',
 	passwordSecretKey: 'princelists-calendar-password-secret',
-	allowedHosts: 'princelists-calendar-allowed-hosts',
 	calendarUrl: 'princelists-calendar-url',
 	calendarId: 'princelists-calendar-id',
 	calendarName: 'princelists-calendar-name',
@@ -117,16 +116,6 @@ export function setCalendarPassword(app: App, password: string): void {
 export function clearCalendarPassword(app: App): void {
 	const id = secretIdForProvider(getCalendarProvider(app));
 	app.secretStorage.setSecret(id, '');
-}
-
-export function getAllowedHosts(app: App): Set<string> {
-	const raw: unknown = app.loadLocalStorage(KEY.allowedHosts);
-	if (!Array.isArray(raw)) return new Set();
-	return new Set(raw.filter((item): item is string => typeof item === 'string'));
-}
-
-export function setAllowedHosts(app: App, hosts: Iterable<string>): void {
-	app.saveLocalStorage(KEY.allowedHosts, [...new Set(hosts)]);
 }
 
 export interface ChosenCalendar {

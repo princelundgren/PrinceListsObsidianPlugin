@@ -14,7 +14,6 @@ export type CalendarErrorKind =
 	| 'calendar-missing'
 	| 'event-refused'
 	| 'rate-limited'
-	| 'host-declined'
 	| 'transient';
 
 export class CalendarRequestError extends Error {
