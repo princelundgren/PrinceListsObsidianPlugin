@@ -268,6 +268,7 @@ export function calendarSettingItems(
 				});
 				setting.addButton((button) => {
 					clearBtn = button.buttonEl;
+					clearBtn.addClass('princelists-calendar-clear');
 					button.setButtonText('Clear').onClick(() => {
 						clearCalendarPassword(app);
 						syncPasswordUi();
@@ -282,22 +283,13 @@ export function calendarSettingItems(
 			desc: 'Sign in to connect a calendar for this vault.',
 			visible: showSetup,
 			render: (setting) => {
-				let cancelBtn: HTMLButtonElement | null = null;
 				let signInText: ((text: string) => void) | null = null;
 				const syncConnect = () => {
 					const hasChosen = getChosenCalendar(app) !== null;
 					setting.setName(hasChosen ? 'Reconnect calendar' : 'Connect calendar');
 					setting.setDesc(hasChosen ? 'Sign in with updated account details.' : 'Sign in to connect a calendar for this vault.');
-					if (cancelBtn) cancelBtn.hidden = !(state.editingAccount && hasChosen);
 					signInText?.(hasChosen ? 'Save & reconnect' : 'Sign in');
 				};
-				setting.addButton((button) => {
-					cancelBtn = button.buttonEl;
-					button.setButtonText('Cancel').onClick(() => {
-						state.editingAccount = false;
-						notifyRefresh();
-					});
-				});
 				setting.addButton((button) => {
 					signInText = (text) => button.setButtonText(text);
 					button
