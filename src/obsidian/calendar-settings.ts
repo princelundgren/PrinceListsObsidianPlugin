@@ -176,7 +176,22 @@ export function calendarSettingItems(
 			name: 'Calendar sync',
 			desc: 'Sync dated items to a CalDAV calendar so your calendar app notifies you on every device. Stored per device.',
 			aliases: ['Reminders', 'Calendar alerts', 'Notifications'],
-			control: { type: 'toggle', key: 'calendarEnabled', defaultValue: false },
+			render: (setting) => {
+				let syncing = false;
+				setting.addToggle((toggle) => {
+					const syncToggle = () => {
+						syncing = true;
+						toggle.setValue(isCalendarEnabled(app));
+						syncing = false;
+					};
+					syncToggle();
+					toggle.onChange((val) => {
+						if (syncing) return;
+						void setCalendarControlValue(app, syncEngine, 'calendarEnabled', val, refresh, state);
+					});
+					redraws.push(syncToggle);
+				});
+			},
 		},
 		{
 			name: 'Connected calendar',
