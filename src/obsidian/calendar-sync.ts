@@ -197,7 +197,7 @@ export class CalendarSyncEngine {
 			try {
 				await provider.deleteCalendar(calendar.url);
 			} catch {
-				this.notify("Couldn't delete the calendar. Calendar alerts stay on so you can try again.");
+				this.notify("Couldn't delete the calendar. Calendar sync stays on so you can try again.");
 				return false;
 			}
 			setChosenCalendar(this.app, null);
@@ -343,7 +343,7 @@ export class CalendarSyncEngine {
 		if (err instanceof CalendarRequestError && err.kind === 'unauthorized') {
 			this.halted = 'unauthorized';
 			this.clearRetryTimer();
-			this.notify('Calendar sign-in was rejected. Check your app password in PrinceLists settings.');
+			this.notify('Calendar sync sign-in was rejected. Check your app password in PrinceLists settings.');
 			return;
 		}
 		if (err instanceof CalendarRequestError && err.kind === 'calendar-missing') {
@@ -354,7 +354,7 @@ export class CalendarSyncEngine {
 		}
 		if (!this.outageNotified) {
 			this.outageNotified = true;
-			this.notify("Couldn't reach the calendar server. PrinceLists will retry automatically.");
+			this.notify("Couldn't reach the calendar server. Calendar sync will retry automatically.");
 		}
 		this.scheduleRetry(err instanceof CalendarRequestError ? err.retryAfterMs : undefined);
 	}
