@@ -80,9 +80,13 @@ export function setCalendarUsername(app: App, username: string): void {
 	app.saveLocalStorage(KEY.username, username.trim());
 }
 
+export function secretIdForProvider(provider: CalendarProviderPreset): string {
+	return `princelists-caldav-${provider}`;
+}
+
 export function getCalendarPasswordKey(app: App): string {
 	const raw: unknown = app.loadLocalStorage(KEY.passwordSecretKey);
-	return typeof raw === 'string' ? raw : '';
+	return typeof raw === 'string' && raw !== '' ? raw : secretIdForProvider(getCalendarProvider(app));
 }
 
 export function setCalendarPasswordKey(app: App, key: string): void {
@@ -90,9 +94,29 @@ export function setCalendarPasswordKey(app: App, key: string): void {
 }
 
 export function getCalendarPassword(app: App): string {
-	const key = getCalendarPasswordKey(app);
-	if (!key) return '';
-	return app.secretStorage.getSecret(key) ?? '';
+	const providerKey = secretIdForProvider(getCalendarProvider(app));
+	const byProvider = app.secretStorage.getSecret(providerKey);
+	if (byProvider) return byProvider;
+	const legacy: unknown = app.loadLocalStorage(KEY.passwordSecretKey);
+	if (typeof legacy === 'string' && legacy && legacy !== providerKey) {
+		return app.secretStorage.getSecret(legacy) ?? '';
+	}
+	return '';
+}
+
+export function hasCalendarPassword(app: App): boolean {
+	return getCalendarPassword(app) !== '';
+}
+
+export function setCalendarPassword(app: App, password: string): void {
+	const id = secretIdForProvider(getCalendarProvider(app));
+	app.secretStorage.setSecret(id, password);
+	app.saveLocalStorage(KEY.passwordSecretKey, id);
+}
+
+export function clearCalendarPassword(app: App): void {
+	const id = secretIdForProvider(getCalendarProvider(app));
+	app.secretStorage.setSecret(id, '');
 }
 
 export function getAllowedHosts(app: App): Set<string> {
