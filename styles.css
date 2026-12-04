@@ -2649,3 +2649,9 @@ input.princelists-calendar-input {
 button.princelists-calendar-clear[hidden] {
 	display: none;
 }
+
+.princelists-card-reminder-note {
+	margin-top: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
