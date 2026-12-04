@@ -24,8 +24,8 @@ variable "service_name" {
   default     = "princelists-oauth-proxy"
 
   validation {
-    condition     = can(regex("^[a-z][a-z0-9-]{2,26}$", var.service_name))
-    error_message = "service_name must be 3-27 lowercase alphanumeric/hyphen characters starting with a letter so '<service_name>-sa' stays within GCP's 30-character service account ID limit."
+    condition     = can(regex("^[a-z][a-z0-9-]{1,25}[a-z0-9]$", var.service_name))
+    error_message = "service_name must be 3-27 lowercase alphanumeric/hyphen characters starting with a letter and ending with an alphanumeric character so '<service_name>-sa' stays within GCP's 30-character service account ID limit."
   }
 }
 

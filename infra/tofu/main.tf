@@ -16,12 +16,14 @@ resource "google_project_service" "required" {
 }
 
 resource "google_artifact_registry_repository" "proxy" {
-  project       = var.project_id
-  location      = var.region
-  repository_id = var.artifact_registry_repository_id
-  description   = "Container images for the PrinceLists stateless OAuth proxy."
-  format        = "DOCKER"
+  project                = var.project_id
+  location               = var.region
+  repository_id          = var.artifact_registry_repository_id
+  description            = "Container images for the PrinceLists stateless OAuth proxy."
+  format                 = "DOCKER"
+  cleanup_policy_dry_run = false
 
+  # KEEP takes precedence over DELETE, so images older than 1 day are deleted only beyond the 3 newest (3-build rollback depth).
   cleanup_policies {
     id     = "keep-recent-images"
     action = "KEEP"

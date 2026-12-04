@@ -274,20 +274,33 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
     - `google_logging_project_exclusion` on the `_Default` sink excluding Cloud Run platform
       ingress logs (`run.googleapis.com/requests`) for this service so OAuth `?code=...&state=...`
       query strings are never retained in Cloud Logging.
-    - Secret Manager secret container and Cloud Run custom domain mapping.
-    - Project ID, region, and Workload Identity Provider come from GitHub Actions repository
-      variables, never committed files.
+    - Artifact Registry Docker repository (cleanup keeping the 3 newest images, 3-build rollback
+      depth), Secret Manager secret container, and Cloud Run custom domain mapping.
+    - Project ID, region, state bucket, Workload Identity Provider, deploy service account, OAuth
+      client ID, and custom domain come from GitHub Environment (`oauth-proxy`) variables, never
+      committed files: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_TOFU_STATE_BUCKET`,
+      `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOY_SERVICE_ACCOUNT`, `OAUTH_PROXY_CLIENT_ID`, and
+      `OAUTH_PROXY_CUSTOM_DOMAIN`.
   - `.github/workflows/oauth-proxy.yml`: path-filtered (`paths: ['infra/**',
     '.github/workflows/oauth-proxy.yml']`), top-level `permissions: {}`, third-party actions pinned
-    by full commit SHA, tests on PRs, and environment-gated deploy job with `id-token: write`
-    scoped only to that job.
+    by full commit SHA, tests + `tofu fmt`/`validate` (`-lockfile=readonly`) on PRs, and an
+    environment-gated (`oauth-proxy`) deploy job on `main` with `id-token: write` scoped only to
+    that job. The deploy job bootstraps the Artifact Registry repo and Secret Manager container via
+    `-target`, verifies an `ENABLED` secret version exists before rolling out, builds and pushes a
+    digest-pinned image, and applies the full OpenTofu config.
   - Ignored by `eslint.config.mts` (plugin `tsconfig.json` already includes only `src/`, `tests/`,
     and `vitest.config.ts`) and excluded from `esbuild.config.mjs` and release artifacts
     (`main.js`, `manifest.json`, `styles.css`).
 - **Outside this repository:**
-  - Dedicated Google Cloud project and billing budget provisioned in the maintainer's GCP IaC.
+  - Dedicated Google Cloud project, billing budget, pre-existing GCS OpenTofu state bucket,
+    Workload Identity Provider, and deploy service account (with roles for Cloud Run, Artifact
+    Registry, Secret Manager admin, Logging config writer, Service Usage, IAM service account
+    admin/user, and state bucket object admin) provisioned in the maintainer's GCP IaC.
+  - GitHub Environment `oauth-proxy` configured with the 7 variables above.
   - OAuth consent screen (External, Production once verified) and Web Application OAuth client
-    configured in that project; `client_secret` stored in Secret Manager.
+    configured in that project; `client_secret` added out of band as the first Secret Manager
+    version (`gcloud secrets versions add`). Rotating `client_secret` requires a Cloud Run redeploy
+    so running instances pick up the new `latest` version.
   - DNS CNAME record mapping the verified custom domain to Cloud Run.
   - One-time Google OAuth sensitive-scope verification (hosted privacy policy URL + short unlisted
     demo video showing Sign in with Google and calendar creation).
