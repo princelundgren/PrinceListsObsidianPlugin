@@ -1,5 +1,5 @@
 ---
-status: draft
+status: building
 governs:
   - src/core/google-*
   - src/obsidian/google-*
