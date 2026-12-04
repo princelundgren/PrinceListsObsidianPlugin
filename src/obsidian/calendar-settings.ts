@@ -174,7 +174,7 @@ export function calendarSettingItems(
 		{
 			name: 'Calendar sync',
 			desc: 'Sync dated items to a CalDAV calendar so your calendar app notifies you on every device. Stored per device.',
-			aliases: ['Calendar alerts'],
+			aliases: ['Reminders', 'Calendar alerts', 'Notifications'],
 			control: { type: 'toggle', key: 'calendarEnabled', defaultValue: false },
 		},
 		{
