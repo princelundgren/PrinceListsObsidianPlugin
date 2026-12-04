@@ -337,6 +337,40 @@ describe('POST /oauth/google/token', () => {
 		assert.equal((await post('3.3.3.3, 203.0.113.10')).status, 200);
 	});
 
+	it('groups IPv6 clients by /64 prefix and rejects new IPs with 429 when buckets are full', async () => {
+		const mockFetch: typeof fetch = async () =>
+			new Response(JSON.stringify({ access_token: 'ok' }), {
+				status: 200,
+				headers: { 'content-type': 'application/json' },
+			});
+
+		const baseUrl = await startServer(BASE_CONFIG, {
+			fetchFn: mockFetch,
+			rateLimitMax: 2,
+			rateLimitWindowMs: 60_000,
+			rateLimitMaxBuckets: 2,
+		});
+		const post = (ip: string) =>
+			fetch(`${baseUrl}/oauth/google/token`, {
+				method: 'POST',
+				headers: {
+					'content-type': 'application/json',
+					'x-forwarded-for': ip,
+				},
+				body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: '1//token' }),
+			});
+
+		// Rotating IPv6 addresses in the same /64 share one bucket.
+		assert.equal((await post('2001:db8:abcd:12::1')).status, 200);
+		assert.equal((await post('2001:db8:abcd:12::2')).status, 200);
+		assert.equal((await post('2001:db8:abcd:12::3')).status, 429);
+
+		// Second distinct IP fills the 2-bucket cap; a third unseen IP gets 429 without evicting bucket 1.
+		assert.equal((await post('198.51.100.1')).status, 200);
+		assert.equal((await post('198.51.100.2')).status, 429);
+		assert.equal((await post('2001:db8:abcd:12::4')).status, 429);
+	});
+
 	it('rejects malformed JSON (400) and chunked bodies over 4 KiB without Content-Length (413)', async () => {
 		const baseUrl = await startServer();
 		const badJson = await fetch(`${baseUrl}/oauth/google/token`, {

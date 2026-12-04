@@ -11,6 +11,7 @@ export interface ProxyDeps {
 	nowFn?: () => number;
 	rateLimitMax?: number;
 	rateLimitWindowMs?: number;
+	rateLimitMaxBuckets?: number;
 	upstreamTimeoutMs?: number;
 	tokenEndpoint?: string;
 }
@@ -29,6 +30,7 @@ export function createProxyServer(config: ProxyConfig, deps: ProxyDeps = {}): ht
 		deps.rateLimitMax ?? DEFAULT_RATE_LIMIT_MAX,
 		deps.rateLimitWindowMs ?? DEFAULT_RATE_LIMIT_WINDOW_MS,
 		nowFn,
+		deps.rateLimitMaxBuckets,
 	);
 
 	return http.createServer((req, res) => {

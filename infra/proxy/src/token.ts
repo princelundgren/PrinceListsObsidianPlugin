@@ -1,4 +1,5 @@
 import type http from 'node:http';
+import net from 'node:net';
 import { CODE_RE } from './callback.ts';
 
 export interface ProxyConfig {
@@ -28,6 +29,23 @@ const JSON_HEADERS: Record<string, string> = {
 	'x-content-type-options': 'nosniff',
 };
 
+// Group IPv6 clients by their /64 prefix so rotating addresses in one subnet share a bucket.
+function normalizeRateLimitKey(ip: string): string {
+	const cleaned = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
+	if (!net.isIPv6(cleaned)) {
+		return cleaned;
+	}
+	const [head = '', tail] = cleaned.split('::');
+	const headParts = head ? head.split(':') : [];
+	const tailParts = tail ? tail.split(':') : [];
+	const missing = 8 - (headParts.length + tailParts.length);
+	const full =
+		tail !== undefined
+			? [...headParts, ...Array<string>(Math.max(0, missing)).fill('0'), ...tailParts]
+			: headParts;
+	return full.slice(0, 4).map((part) => part.toLowerCase().padStart(4, '0')).join(':') + '::/64';
+}
+
 // Cloud Run appends the real client IP as the right-most X-Forwarded-For entry.
 function getClientIp(req: http.IncomingMessage): string {
 	const xff = req.headers['x-forwarded-for'];
@@ -36,13 +54,18 @@ function getClientIp(req: http.IncomingMessage): string {
 		const parts = raw.split(',').map((part) => part.trim()).filter(Boolean);
 		const rightMost = parts[parts.length - 1];
 		if (rightMost) {
-			return rightMost;
+			return normalizeRateLimitKey(rightMost);
 		}
 	}
-	return req.socket.remoteAddress ?? 'unknown';
+	return normalizeRateLimitKey(req.socket.remoteAddress ?? 'unknown');
 }
 
-export function createRateLimiter(max: number, windowMs: number, nowFn: () => number) {
+export function createRateLimiter(
+	max: number,
+	windowMs: number,
+	nowFn: () => number,
+	maxBuckets = MAX_RATE_LIMIT_BUCKETS,
+) {
 	const buckets = new Map<string, { count: number; resetAt: number }>();
 
 	return function check(ip: string): { allowed: boolean; retryAfterSec: number } {
@@ -55,11 +78,12 @@ export function createRateLimiter(max: number, windowMs: number, nowFn: () => nu
 		}
 		const existing = buckets.get(ip);
 		if (!existing) {
-			if (buckets.size >= MAX_RATE_LIMIT_BUCKETS) {
-				const oldest = buckets.keys().next().value;
-				if (oldest !== undefined) {
-					buckets.delete(oldest);
-				}
+			if (buckets.size >= maxBuckets) {
+				const oldest = buckets.values().next().value;
+				const retryAfterSec = oldest
+					? Math.max(1, Math.ceil((oldest.resetAt - now) / 1000))
+					: Math.max(1, Math.ceil(windowMs / 1000));
+				return { allowed: false, retryAfterSec };
 			}
 			buckets.set(ip, { count: 1, resetAt: now + windowMs });
 			return { allowed: true, retryAfterSec: 0 };
