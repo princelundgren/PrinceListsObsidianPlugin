@@ -2620,14 +2620,30 @@ button.princelists-month-grid-month.is-shown {
 }
 
 input.princelists-calendar-input {
-	min-width: 260px;
 	width: 300px;
 	max-width: 100%;
+}
+
+.princelists-calendar-password-row .setting-item-control {
+	width: 300px;
+	flex: 0 0 300px;
+	max-width: 100%;
+}
+
+.princelists-calendar-password-row input.princelists-calendar-input {
+	width: 0;
+	min-width: 0;
+	flex: 1 1 auto;
 }
 
 .is-mobile input.princelists-calendar-input {
 	min-width: 0;
 	width: 100%;
+}
+
+.is-mobile .princelists-calendar-password-row .setting-item-control {
+	width: 100%;
+	flex: 1 1 100%;
 }
 
 button.princelists-calendar-clear[hidden] {
