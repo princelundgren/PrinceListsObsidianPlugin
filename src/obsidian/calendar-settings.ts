@@ -3,6 +3,7 @@ import {
 	askChooseCalendar,
 	askConfirmTurnOff,
 	askFirstSignInDiff,
+	showCalendarCreated,
 } from '../view/calendar-modals';
 import { CalDavProvider } from './caldav-client';
 import {
@@ -116,7 +117,7 @@ export async function setCalendarControlValue(
 				doRefresh();
 				return;
 			}
-			const choice = await askConfirmTurnOff(app, chosen.name);
+			const choice = await askConfirmTurnOff(app);
 			if (choice === 'cancel') {
 				doRefresh();
 				return;
@@ -145,8 +146,10 @@ export function calendarSettingItems(
 	refresh: () => void,
 	state: CalendarSettingsState = { editingAccount: false },
 ): SettingGroupItem[] {
-	const showSetup = () => isCalendarEnabled(app) && (!getChosenCalendar(app) || state.editingAccount);
-	const showConnected = () => isCalendarEnabled(app) && getChosenCalendar(app) !== null && !state.editingAccount;
+	const isConnected = () => isCalendarEnabled(app) && getChosenCalendar(app) !== null;
+	const showDisconnected = () => !isConnected() && !state.editingAccount;
+	const showSetup = () => state.editingAccount;
+	const showConnected = () => isConnected() && !state.editingAccount;
 
 	const redraws: (() => void)[] = [];
 	const notifyRefresh = () => {
@@ -179,32 +182,28 @@ export function calendarSettingItems(
 			name: 'Calendar sync',
 			desc: 'Sync dated items to a CalDAV calendar so your calendar app notifies you on every device. Stored per device.',
 			aliases: ['Reminders', 'Calendar alerts', 'Notifications'],
+			visible: showDisconnected,
 			render: (setting) => {
-				let syncing = false;
-				setting.addToggle((toggle) => {
-					const syncToggle = () => {
-						syncing = true;
-						toggle.setValue(isCalendarEnabled(app));
-						syncing = false;
-					};
-					syncToggle();
-					toggle.onChange((val) => {
-						if (syncing) return;
-						void setCalendarControlValue(app, syncEngine, 'calendarEnabled', val, refresh, state);
-					});
-					redraws.push(syncToggle);
-				});
+				setting.addButton((button) =>
+					button
+						.setButtonText('Connect calendar')
+						.setCta()
+						.onClick(() => {
+							state.editingAccount = true;
+							notifyRefresh();
+						}),
+				);
 			},
 		},
 		{
-			name: 'Connected calendar',
+			name: 'Calendar sync',
 			desc: '',
+			aliases: ['Reminders', 'Calendar alerts', 'Notifications'],
 			visible: showConnected,
 			render: (setting) => {
 				const syncStatus = () => {
-					const chosen = getChosenCalendar(app);
 					const provider = getCalendarProvider(app);
-					setting.setDesc(chosen ? `"${chosen.name}" via ${PROVIDER_NAMES[provider]}.` : '');
+					setting.setDesc(`Connected to ${PROVIDER_NAMES[provider]}.`);
 				};
 				syncStatus();
 				redraws.push(syncStatus);
@@ -217,6 +216,11 @@ export function calendarSettingItems(
 					button.setButtonText('Edit account').onClick(() => {
 						state.editingAccount = true;
 						notifyRefresh();
+					}),
+				);
+				setting.addButton((button) =>
+					button.setButtonText('Disconnect').onClick(() => {
+						void setCalendarControlValue(app, syncEngine, 'calendarEnabled', false, refresh, state);
 					}),
 				);
 			},
@@ -333,7 +337,6 @@ export async function runSignInFlow(
 	refresh: () => void,
 	state?: CalendarSettingsState,
 ): Promise<void> {
-	if (!isCalendarEnabled(app)) return;
 	const serverUrl = effectiveServerUrl(app);
 	const username = getCalendarUsername(app);
 	const password = getCalendarPassword(app);
@@ -383,12 +386,17 @@ export async function runSignInFlow(
 			if (!picked) return;
 			mode = picked;
 		}
+		setCalendarEnabled(app, true);
 		setChosenCalendar(app, chosenCalendar);
 		syncEngine.resetHalt();
 		await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
 		if (state) state.editingAccount = false;
 		refresh();
-		new Notice(`Connected to "${calendar.displayName}".`);
+		if (isNewCalendar) {
+			await showCalendarCreated(app, calendar.displayName, PROVIDER_NAMES[getCalendarProvider(app)]);
+		} else {
+			new Notice('Calendar sync connected.');
+		}
 	} catch (err) {
 		const msg = err instanceof Error ? err.message : 'Calendar sign-in failed.';
 		new Notice(msg);

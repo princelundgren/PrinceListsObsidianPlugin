@@ -29,6 +29,7 @@ import type { OverdueLook } from '../../src/obsidian/overdue-look';
 
 const mockTurnOffChoice = vi.fn<() => Promise<'delete' | 'keep' | 'cancel'>>();
 const mockChooseCalendar = vi.fn<(app: App, calendars: PrinceListsCalendar[]) => Promise<PrinceListsCalendar | null>>();
+const mockShowCreated = vi.fn<(app: App, calendarName: string, providerName: string) => Promise<void>>();
 const mockDiscover = vi.fn<() => Promise<void>>();
 const mockListCalendars = vi.fn<() => Promise<PrinceListsCalendar[]>>();
 const mockCreateCalendar = vi.fn<(name: string) => Promise<PrinceListsCalendar>>();
@@ -37,6 +38,7 @@ vi.mock('../../src/view/calendar-modals', () => ({
 	askConfirmTurnOff: () => mockTurnOffChoice(),
 	askChooseCalendar: (app: App, calendars: PrinceListsCalendar[]) => mockChooseCalendar(app, calendars),
 	askFirstSignInDiff: vi.fn(async () => 'send'),
+	showCalendarCreated: (app: App, calendarName: string, providerName: string) => mockShowCreated(app, calendarName, providerName),
 }));
 
 vi.mock('../../src/obsidian/caldav-client', () => ({
@@ -105,6 +107,7 @@ function makeEngine(turnOffResult = true): CalendarSyncEngine {
 beforeEach(() => {
 	mockTurnOffChoice.mockReset();
 	mockChooseCalendar.mockReset();
+	mockShowCreated.mockReset().mockResolvedValue(undefined);
 	mockDiscover.mockReset().mockResolvedValue(undefined);
 	mockListCalendars.mockReset().mockResolvedValue([]);
 	mockCreateCalendar.mockReset();
@@ -138,28 +141,26 @@ describe('calendar settings presets and storage routing', () => {
 		expect(effectiveServerUrl(legacyApp)).toBe('https://dav.example.org/');
 	});
 
-	test('progressive disclosure hides setup while off, collapses credentials when connected, and shows Server URL only for nextcloud/custom', async () => {
+	test('progressive disclosure shows Connect calendar when off, setup when editing, and one Connected row without calendar name', async () => {
 		const app = makeApp();
 		const engine = makeEngine();
 		const refresh = vi.fn();
 		const state = { editingAccount: false };
 
-		const isVisible = (name: string) => {
-			const items = calendarSettingItems(app, engine, refresh, state);
-			const item = items.find((i) => 'name' in i && i.name === name);
-			if (!item) return false;
+		const visibleItems = () => calendarSettingItems(app, engine, refresh, state).filter((item) => {
 			const vis = 'visible' in item ? item.visible : undefined;
 			return typeof vis === 'function' ? vis() : vis !== false;
-		};
+		});
+		const isVisible = (name: string) => visibleItems().some((i) => 'name' in i && i.name === name);
 
-		// While Calendar sync is off, setup and connected rows are hidden.
+		// While disconnected and not editing, only the Calendar sync row (Connect calendar) shows.
 		expect(isVisible('Calendar sync')).toBe(true);
 		expect(isVisible('Calendar service')).toBe(false);
 		expect(isVisible('Server URL')).toBe(false);
-		expect(isVisible('Connected calendar')).toBe(false);
 
-		// Turn on without a chosen calendar -> setup rows show; Server URL only for nextcloud/custom.
-		setCalendarEnabled(app, true);
+		// Clicking Connect calendar enters setup; Server URL only for nextcloud/custom.
+		state.editingAccount = true;
+		expect(isVisible('Calendar sync')).toBe(false);
 		expect(isVisible('Calendar service')).toBe(true);
 		expect(isVisible('Server URL')).toBe(false);
 		await setCalendarControlValue(app, engine, 'calendarProvider', 'fastmail', refresh);
@@ -169,16 +170,24 @@ describe('calendar settings presets and storage routing', () => {
 		await setCalendarControlValue(app, engine, 'calendarProvider', 'custom', refresh);
 		expect(isVisible('Server URL')).toBe(true);
 
-		// Once connected, credentials collapse behind Connected calendar unless editingAccount is true.
+		// Once connected, credentials collapse behind the connected Calendar sync row, which never shows the calendar's name.
+		setCalendarEnabled(app, true);
 		setChosenCalendar(app, { url: 'https://cal/princelists-1/', id: 'princelists-1', name: 'PrinceLists – Demo' });
-		expect(isVisible('Connected calendar')).toBe(true);
+		state.editingAccount = false;
+		expect(isVisible('Calendar sync')).toBe(true);
 		expect(isVisible('Calendar service')).toBe(false);
 		expect(isVisible('Server URL')).toBe(false);
 
-		state.editingAccount = true;
-		expect(isVisible('Connected calendar')).toBe(false);
-		expect(isVisible('Calendar service')).toBe(true);
-		expect(isVisible('Server URL')).toBe(true);
+		const connectedRow = visibleItems().find((i) => 'name' in i && i.name === 'Calendar sync');
+		let renderedDesc = '';
+		if (connectedRow && 'render' in connectedRow && connectedRow.render) {
+			connectedRow.render({
+				setDesc: (d: string) => { renderedDesc = d; },
+				addButton: () => ({ setButtonText: () => ({ onClick: () => {} }) }),
+			} as never, {} as never);
+		}
+		expect(renderedDesc).toBe('Connected to Custom CalDAV server.');
+		expect(renderedDesc).not.toContain('PrinceLists – Demo');
 	});
 
 	test('routes calendar keys to local storage without touching data.json via super', async () => {
@@ -204,7 +213,7 @@ describe('calendar settings presets and storage routing', () => {
 		expect(settingChanged).toHaveBeenCalledWith('defaultReminderTime');
 	});
 
-	test('toggle-off reverts via update() when canceled or when calendar deletion fails (edge 25)', async () => {
+	test('disconnect stays connected when canceled or when calendar deletion fails (edge 25)', async () => {
 		const app = makeApp();
 		setCalendarEnabled(app, true);
 		setChosenCalendar(app, { url: 'https://cal/princelists-1/', id: 'princelists-1', name: 'PrinceLists – Demo' });
@@ -214,34 +223,15 @@ describe('calendar settings presets and storage routing', () => {
 		const refresh = vi.fn();
 		const state = { editingAccount: false };
 
-		// Mount the rendered toggle to verify the UI switch itself flips back on when canceled.
-		const items = calendarSettingItems(app, engine, refresh, state);
-		const toggleItem = items.find((i) => 'name' in i && i.name === 'Calendar sync');
-		expect(toggleItem && 'render' in toggleItem && typeof toggleItem.render === 'function').toBe(true);
-		let toggleValue = false;
-		const setValue = vi.fn((v: boolean) => { toggleValue = v; });
-		let onChangeCb: ((v: boolean) => void) | undefined;
-		if (toggleItem && 'render' in toggleItem && toggleItem.render) {
-			toggleItem.render({
-				addToggle: (cb: (t: { setValue: (v: boolean) => void; onChange: (fn: (v: boolean) => void) => void }) => void) => {
-					cb({ setValue, onChange: (fn) => { onChangeCb = fn; } });
-				},
-			} as never, {} as never);
-		}
-		expect(toggleValue).toBe(true);
-
 		mockTurnOffChoice.mockResolvedValueOnce('cancel');
-		toggleValue = false;
-		onChangeCb?.(false);
-		await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+		await setCalendarControlValue(app, engine, 'calendarEnabled', false, refresh, state);
 		expect(isCalendarEnabled(app)).toBe(true);
-		expect(toggleValue).toBe(true);
+		expect(refresh).toHaveBeenCalledTimes(1);
 
 		mockTurnOffChoice.mockResolvedValueOnce('delete');
 		await setCalendarControlValue(app, engine, 'calendarEnabled', false, refresh, state);
 		expect(turnOff).toHaveBeenCalledWith(true);
 		expect(isCalendarEnabled(app)).toBe(true);
-		expect(toggleValue).toBe(true);
 		expect(refresh).toHaveBeenCalledTimes(2);
 	});
 
@@ -265,9 +255,8 @@ describe('calendar settings presets and storage routing', () => {
 		expect(hasCalendarPassword(app)).toBe(false);
 	});
 
-	test('sign-in auto-creates when 0 calendars exist, auto-connects when 1 exists, and only picks existing when >1 exist', async () => {
+	test('sign-in auto-creates when 0 calendars exist (with created popup), auto-connects when 1 exists, and only picks existing when >1 exist', async () => {
 		const app = makeApp();
-		setCalendarEnabled(app, true);
 		setCalendarUsername(app, 'alice@example.com');
 		setCalendarPassword(app, 'app-secret');
 		const engine = makeEngine();
@@ -276,20 +265,24 @@ describe('calendar settings presets and storage routing', () => {
 		const cal1: PrinceListsCalendar = { url: 'https://cal/princelists-1/', id: 'princelists-1', displayName: 'PrinceLists – Demo' };
 		const cal2: PrinceListsCalendar = { url: 'https://cal/princelists-2/', id: 'princelists-2', displayName: 'PrinceLists – Other' };
 
-		// 0 existing -> creates one automatically without opening picker.
+		// 0 existing -> enables sync, creates one automatically, and shows the Calendar created popup.
 		mockListCalendars.mockResolvedValueOnce([]);
 		mockCreateCalendar.mockResolvedValueOnce(cal1);
 		await runSignInFlow(app, engine, refresh);
+		expect(isCalendarEnabled(app)).toBe(true);
 		expect(mockCreateCalendar).toHaveBeenCalledTimes(1);
 		expect(mockChooseCalendar).not.toHaveBeenCalled();
+		expect(mockShowCreated).toHaveBeenCalledWith(app, 'PrinceLists – Demo', 'Apple iCloud Calendar');
 		expect(getChosenCalendar(app)?.id).toBe('princelists-1');
 
-		// 1 existing -> connects directly without creating another or opening picker.
+		// 1 existing -> connects directly without creating another, opening picker, or showing created popup.
 		mockCreateCalendar.mockClear();
+		mockShowCreated.mockClear();
 		mockListCalendars.mockResolvedValueOnce([cal1]);
 		await runSignInFlow(app, engine, refresh);
 		expect(mockCreateCalendar).not.toHaveBeenCalled();
 		expect(mockChooseCalendar).not.toHaveBeenCalled();
+		expect(mockShowCreated).not.toHaveBeenCalled();
 		expect(getChosenCalendar(app)?.id).toBe('princelists-1');
 
 		// >1 existing -> picks among existing only, never creates a new calendar.
@@ -298,6 +291,7 @@ describe('calendar settings presets and storage routing', () => {
 		await runSignInFlow(app, engine, refresh);
 		expect(mockCreateCalendar).not.toHaveBeenCalled();
 		expect(mockChooseCalendar).toHaveBeenCalledWith(app, [cal1, cal2]);
+		expect(mockShowCreated).not.toHaveBeenCalled();
 		expect(getChosenCalendar(app)?.id).toBe('princelists-2');
 	});
 });
