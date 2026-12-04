@@ -187,6 +187,9 @@ export class CalendarSyncEngine {
 
 	async turnOff(deleteCalendar: boolean): Promise<boolean> {
 		this.clearRetryTimer();
+		this.pendingFiles.clear();
+		this.pendingAll = false;
+		if (this.activeRun) await this.activeRun;
 		const calendar = getChosenCalendar(this.app);
 		if (deleteCalendar && calendar) {
 			const provider = this.createProvider();
