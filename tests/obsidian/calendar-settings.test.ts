@@ -4,6 +4,7 @@ import type { App, Plugin } from 'obsidian';
 import {
 	calendarSettingItems,
 	isCalendarControlKey,
+	runSignInFlow,
 	setCalendarControlValue,
 } from '../../src/obsidian/calendar-settings';
 import {
@@ -12,24 +13,39 @@ import {
 	getCalendarPassword,
 	getCalendarProvider,
 	getCalendarServerUrl,
+	getChosenCalendar,
 	hasCalendarPassword,
 	isCalendarEnabled,
 	setCalendarEnabled,
 	setCalendarPassword,
 	setCalendarServerUrl,
+	setCalendarUsername,
 	setChosenCalendar,
 } from '../../src/obsidian/calendar-store';
+import type { PrinceListsCalendar } from '../../src/obsidian/calendar-provider';
 import type { CalendarSyncEngine } from '../../src/obsidian/calendar-sync';
 import { DEFAULT_SETTINGS, PrinceListsSettingTab } from '../../src/obsidian/settings';
 import type { OverdueLook } from '../../src/obsidian/overdue-look';
 
 const mockTurnOffChoice = vi.fn<() => Promise<'delete' | 'keep' | 'cancel'>>();
+const mockChooseCalendar = vi.fn<(app: App, calendars: PrinceListsCalendar[]) => Promise<PrinceListsCalendar | null>>();
+const mockDiscover = vi.fn<() => Promise<void>>();
+const mockListCalendars = vi.fn<() => Promise<PrinceListsCalendar[]>>();
+const mockCreateCalendar = vi.fn<(name: string) => Promise<PrinceListsCalendar>>();
 
 vi.mock('../../src/view/calendar-modals', () => ({
 	askConfirmTurnOff: () => mockTurnOffChoice(),
-	askChooseCalendar: vi.fn(async () => null),
+	askChooseCalendar: (app: App, calendars: PrinceListsCalendar[]) => mockChooseCalendar(app, calendars),
 	askFirstSignInDiff: vi.fn(async () => 'send'),
 	askConfirmSendAll: vi.fn(async () => true),
+}));
+
+vi.mock('../../src/obsidian/caldav-client', () => ({
+	CalDavProvider: class {
+		discover = mockDiscover;
+		listPrinceListsCalendars = mockListCalendars;
+		createCalendar = mockCreateCalendar;
+	},
 }));
 
 const superGet = vi.fn((_key: string) => 'from-data-json');
@@ -82,11 +98,17 @@ function makeEngine(turnOffResult = true): CalendarSyncEngine {
 		turnOff: vi.fn(async () => turnOffResult),
 		sendAllAgain: vi.fn(async () => {}),
 		resetHalt: vi.fn(),
+		inspectFirstSignIn: vi.fn(async () => ({ ops: [], desiredByFile: new Map() })),
+		applyFirstSignIn: vi.fn(async () => true),
 	} as unknown as CalendarSyncEngine;
 }
 
 beforeEach(() => {
 	mockTurnOffChoice.mockReset();
+	mockChooseCalendar.mockReset();
+	mockDiscover.mockReset().mockResolvedValue(undefined);
+	mockListCalendars.mockReset().mockResolvedValue([]);
+	mockCreateCalendar.mockReset();
 	superGet.mockClear();
 	superSet.mockClear();
 	tabUpdate.mockClear();
@@ -222,5 +244,41 @@ describe('calendar settings presets and storage routing', () => {
 
 		clearCalendarPassword(app);
 		expect(hasCalendarPassword(app)).toBe(false);
+	});
+
+	test('sign-in auto-creates when 0 calendars exist, auto-connects when 1 exists, and only picks existing when >1 exist', async () => {
+		const app = makeApp();
+		setCalendarEnabled(app, true);
+		setCalendarUsername(app, 'alice@example.com');
+		setCalendarPassword(app, 'app-secret');
+		const engine = makeEngine();
+		const refresh = vi.fn();
+
+		const cal1: PrinceListsCalendar = { url: 'https://cal/princelists-1/', id: 'princelists-1', displayName: 'PrinceLists – Demo' };
+		const cal2: PrinceListsCalendar = { url: 'https://cal/princelists-2/', id: 'princelists-2', displayName: 'PrinceLists – Other' };
+
+		// 0 existing -> creates one automatically without opening picker.
+		mockListCalendars.mockResolvedValueOnce([]);
+		mockCreateCalendar.mockResolvedValueOnce(cal1);
+		await runSignInFlow(app, engine, refresh);
+		expect(mockCreateCalendar).toHaveBeenCalledTimes(1);
+		expect(mockChooseCalendar).not.toHaveBeenCalled();
+		expect(getChosenCalendar(app)?.id).toBe('princelists-1');
+
+		// 1 existing -> connects directly without creating another or opening picker.
+		mockCreateCalendar.mockClear();
+		mockListCalendars.mockResolvedValueOnce([cal1]);
+		await runSignInFlow(app, engine, refresh);
+		expect(mockCreateCalendar).not.toHaveBeenCalled();
+		expect(mockChooseCalendar).not.toHaveBeenCalled();
+		expect(getChosenCalendar(app)?.id).toBe('princelists-1');
+
+		// >1 existing -> picks among existing only, never creates a new calendar.
+		mockListCalendars.mockResolvedValueOnce([cal1, cal2]);
+		mockChooseCalendar.mockResolvedValueOnce(cal2);
+		await runSignInFlow(app, engine, refresh);
+		expect(mockCreateCalendar).not.toHaveBeenCalled();
+		expect(mockChooseCalendar).toHaveBeenCalledWith(app, [cal1, cal2]);
+		expect(getChosenCalendar(app)?.id).toBe('princelists-2');
 	});
 });
