@@ -1,10 +1,7 @@
 import { Modal, type App } from 'obsidian';
 import type { PrinceListsCalendar } from '../obsidian/calendar-provider';
 
-export type ChooseCalendarResult =
-	| { kind: 'existing'; calendar: PrinceListsCalendar }
-	| { kind: 'create' }
-	| null;
+export type ChooseCalendarResult = PrinceListsCalendar | null;
 
 export type FirstSignInChoice = 'send' | 'keep' | null;
 export type TurnOffChoice = 'delete' | 'keep' | 'cancel';
@@ -18,71 +15,30 @@ function addActionButton(container: HTMLElement, text: string, onClick: () => vo
 
 export class ChooseCalendarModal extends Modal {
 	private settled = false;
-	private confirmingSecond = false;
 
 	constructor(
 		app: App,
 		private readonly calendars: PrinceListsCalendar[],
-		private readonly vaultName: string,
 		private readonly onResult: (choice: ChooseCalendarResult) => void,
 	) {
 		super(app);
 	}
 
 	override onOpen(): void {
-		this.render();
+		this.setTitle('Choose a calendar');
+		this.contentEl.createEl('p', {
+			text: 'This account has more than one PrinceLists calendar. Pick the one to sync with.',
+		});
+		const list = this.contentEl.createDiv({ cls: 'princelists-calendar-choices' });
+		for (const calendar of this.calendars) {
+			addActionButton(list, calendar.displayName, () => this.finish(calendar));
+		}
+		const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
+		addActionButton(actions, 'Cancel', () => this.finish(null));
 	}
 
 	override onClose(): void {
 		if (!this.settled) this.finish(null);
-	}
-
-	private render(): void {
-		this.contentEl.empty();
-		if (this.confirmingSecond) {
-			this.setTitle('Create another calendar?');
-			this.contentEl.createEl('p', {
-				text: 'This account already has a PrinceLists calendar. Creating another can cause duplicate reminders if another device uses the first one.',
-			});
-			const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
-			addActionButton(actions, 'Back', () => {
-				this.confirmingSecond = false;
-				this.render();
-			});
-			addActionButton(actions, 'Create anyway', () => this.finish({ kind: 'create' }), 'cta');
-			return;
-		}
-
-		this.setTitle('Choose a calendar');
-		if (this.calendars.length === 0) {
-			this.contentEl.createEl('p', {
-				text: `PrinceLists will create a new calendar named "PrinceLists – ${this.vaultName}" for this vault's reminders.`,
-			});
-		} else {
-			this.contentEl.createEl('p', {
-				text: 'Pick an existing PrinceLists calendar for this vault, or create a new one.',
-			});
-			const list = this.contentEl.createDiv({ cls: 'princelists-calendar-choices' });
-			for (const calendar of this.calendars) {
-				addActionButton(list, calendar.displayName, () => this.finish({ kind: 'existing', calendar }));
-			}
-		}
-
-		const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
-		addActionButton(actions, 'Cancel', () => this.finish(null));
-		addActionButton(
-			actions,
-			this.calendars.length === 0 ? 'Create calendar' : 'Create new calendar',
-			() => {
-				if (this.calendars.length > 0) {
-					this.confirmingSecond = true;
-					this.render();
-				} else {
-					this.finish({ kind: 'create' });
-				}
-			},
-			this.calendars.length === 0 ? 'cta' : undefined,
-		);
 	}
 
 	private finish(result: ChooseCalendarResult): void {
@@ -194,8 +150,8 @@ export class ConfirmTurnOffModal extends Modal {
 	}
 }
 
-export function askChooseCalendar(app: App, calendars: PrinceListsCalendar[], vaultName: string): Promise<ChooseCalendarResult> {
-	return new Promise((resolve) => new ChooseCalendarModal(app, calendars, vaultName, resolve).open());
+export function askChooseCalendar(app: App, calendars: PrinceListsCalendar[]): Promise<ChooseCalendarResult> {
+	return new Promise((resolve) => new ChooseCalendarModal(app, calendars, resolve).open());
 }
 
 export function askFirstSignInDiff(app: App, diffCount: number): Promise<FirstSignInChoice> {

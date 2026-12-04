@@ -196,9 +196,6 @@ export function calendarSettingItems(
 					}),
 				);
 				setting.addButton((button) =>
-					button.setButtonText('Change calendar').onClick(() => void runSignInFlow(app, syncEngine, notifyRefresh, state)),
-				);
-				setting.addButton((button) =>
 					button.setButtonText('Edit account').onClick(() => {
 						state.editingAccount = true;
 						notifyRefresh();
@@ -282,7 +279,7 @@ export function calendarSettingItems(
 		},
 		{
 			name: 'Connect calendar',
-			desc: 'Sign in to choose or create a calendar for this vault.',
+			desc: 'Sign in to connect a calendar for this vault.',
 			visible: showSetup,
 			render: (setting) => {
 				let cancelBtn: HTMLButtonElement | null = null;
@@ -290,7 +287,7 @@ export function calendarSettingItems(
 				const syncConnect = () => {
 					const hasChosen = getChosenCalendar(app) !== null;
 					setting.setName(hasChosen ? 'Reconnect calendar' : 'Connect calendar');
-					setting.setDesc(hasChosen ? 'Sign in with updated account details.' : 'Sign in to choose or create a calendar for this vault.');
+					setting.setDesc(hasChosen ? 'Sign in with updated account details.' : 'Sign in to connect a calendar for this vault.');
 					if (cancelBtn) cancelBtn.hidden = !(state.editingAccount && hasChosen);
 					signInText?.(hasChosen ? 'Save & reconnect' : 'Sign in');
 				};
@@ -353,18 +350,23 @@ export async function runSignInFlow(
 	try {
 		await provider.discover();
 		const existing = await provider.listPrinceListsCalendars();
-		const vaultName = app.vault.getName();
-		const choice = await askChooseCalendar(app, existing, vaultName);
-		if (!choice) return;
-
-		const calendar = choice.kind === 'create'
-			? await provider.createCalendar(`PrinceLists – ${vaultName}`)
-			: choice.calendar;
+		let calendar;
+		let isNewCalendar = false;
+		if (existing.length === 0) {
+			calendar = await provider.createCalendar(`PrinceLists – ${app.vault.getName()}`);
+			isNewCalendar = true;
+		} else if (existing.length === 1) {
+			calendar = existing[0]!;
+		} else {
+			const picked = await askChooseCalendar(app, existing);
+			if (!picked) return;
+			calendar = picked;
+		}
 
 		const chosenCalendar = { url: calendar.url, id: calendar.id, name: calendar.displayName };
 		const inspection = await syncEngine.inspectFirstSignIn(provider, chosenCalendar);
 		let mode: 'send' | 'keep' = 'send';
-		if (choice.kind !== 'create' && inspection.ops.length > 0) {
+		if (!isNewCalendar && inspection.ops.length > 0) {
 			const picked = await askFirstSignInDiff(app, inspection.ops.length);
 			if (!picked) return;
 			mode = picked;
