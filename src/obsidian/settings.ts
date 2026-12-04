@@ -16,6 +16,7 @@ import {
 	getCalendarControlValue,
 	isCalendarControlKey,
 	setCalendarControlValue,
+	type CalendarSettingsState,
 } from './calendar-settings';
 import type { CalendarSyncEngine } from './calendar-sync';
 import { openSchedule } from './open-schedule';
@@ -122,6 +123,8 @@ type SettingsHost = Plugin & { settings: PrinceListsSettings; settingChanged(key
 
 /** PrinceLists' page in Obsidian's settings. Obsidian saves a control's value to `data.json` itself. */
 export class PrinceListsSettingTab extends PluginSettingTab {
+	private readonly calendarState: CalendarSettingsState = { editingAccount: false };
+
 	constructor(
 		app: App,
 		private readonly host: SettingsHost,
@@ -131,6 +134,11 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 		super(app, host);
 	}
 
+	override hide(): void {
+		this.calendarState.editingAccount = false;
+		super.hide();
+	}
+
 	override getControlValue(key: string): unknown {
 		if (isCalendarControlKey(key)) return getCalendarControlValue(this.app, key);
 		return super.getControlValue(key);
@@ -138,7 +146,7 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 
 	override async setControlValue(key: string, value: unknown): Promise<void> {
 		if (isCalendarControlKey(key)) {
-			await setCalendarControlValue(this.app, this.calendarSync, key, value, () => this.update());
+			await setCalendarControlValue(this.app, this.calendarSync, key, value, () => this.update(), this.calendarState);
 			return;
 		}
 		await super.setControlValue(key, value);
@@ -208,7 +216,7 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 							options: withDefaultOption(Object.fromEntries(REMINDER_TIMES.map((time) => [time, formatTime(time, getLanguage())])), DEFAULT_SETTINGS.defaultReminderTime),
 						},
 					},
-					...calendarSettingItems(this.app, this.calendarSync, () => this.update()),
+					...calendarSettingItems(this.app, this.calendarSync, () => this.update(), this.calendarState),
 				],
 			},
 			{

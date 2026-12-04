@@ -48,6 +48,10 @@ vi.mock('obsidian', () => ({
 		update(): void {
 			tabUpdate();
 		}
+		display(): void {
+			tabUpdate();
+		}
+		hide(): void {}
 	},
 }));
 
@@ -105,25 +109,47 @@ describe('calendar settings presets and storage routing', () => {
 		expect(effectiveServerUrl(legacyApp)).toBe('https://dav.example.org/');
 	});
 
-	test('shows Server URL only for nextcloud and custom presets', async () => {
+	test('progressive disclosure hides setup while off, collapses credentials when connected, and shows Server URL only for nextcloud/custom', async () => {
 		const app = makeApp();
 		const engine = makeEngine();
 		const refresh = vi.fn();
+		const state = { editingAccount: false };
 
-		const serverVisible = () => {
-			const items = calendarSettingItems(app, engine, refresh);
-			const serverItem = items.find((i) => 'name' in i && i.name === 'Server URL');
-			const vis = serverItem && 'visible' in serverItem ? serverItem.visible : undefined;
-			return typeof vis === 'function' ? vis() : Boolean(vis);
+		const isVisible = (name: string) => {
+			const items = calendarSettingItems(app, engine, refresh, state);
+			const item = items.find((i) => 'name' in i && i.name === name);
+			if (!item) return false;
+			const vis = 'visible' in item ? item.visible : undefined;
+			return typeof vis === 'function' ? vis() : vis !== false;
 		};
 
-		expect(serverVisible()).toBe(false);
+		// While Calendar sync is off, setup and connected rows are hidden.
+		expect(isVisible('Calendar sync')).toBe(true);
+		expect(isVisible('Calendar service')).toBe(false);
+		expect(isVisible('Server URL')).toBe(false);
+		expect(isVisible('Connected calendar')).toBe(false);
+
+		// Turn on without a chosen calendar -> setup rows show; Server URL only for nextcloud/custom.
+		setCalendarEnabled(app, true);
+		expect(isVisible('Calendar service')).toBe(true);
+		expect(isVisible('Server URL')).toBe(false);
 		await setCalendarControlValue(app, engine, 'calendarProvider', 'fastmail', refresh);
-		expect(serverVisible()).toBe(false);
+		expect(isVisible('Server URL')).toBe(false);
 		await setCalendarControlValue(app, engine, 'calendarProvider', 'nextcloud', refresh);
-		expect(serverVisible()).toBe(true);
+		expect(isVisible('Server URL')).toBe(true);
 		await setCalendarControlValue(app, engine, 'calendarProvider', 'custom', refresh);
-		expect(serverVisible()).toBe(true);
+		expect(isVisible('Server URL')).toBe(true);
+
+		// Once connected, credentials collapse behind Connected calendar unless editingAccount is true.
+		setChosenCalendar(app, { url: 'https://cal/princelists-1/', id: 'princelists-1', name: 'PrinceLists – Demo' });
+		expect(isVisible('Connected calendar')).toBe(true);
+		expect(isVisible('Calendar service')).toBe(false);
+		expect(isVisible('Server URL')).toBe(false);
+
+		state.editingAccount = true;
+		expect(isVisible('Connected calendar')).toBe(false);
+		expect(isVisible('Calendar service')).toBe(true);
+		expect(isVisible('Server URL')).toBe(true);
 	});
 
 	test('routes calendar keys to local storage without touching data.json via super', async () => {
