@@ -37,7 +37,6 @@ vi.mock('../../src/view/calendar-modals', () => ({
 	askConfirmTurnOff: () => mockTurnOffChoice(),
 	askChooseCalendar: (app: App, calendars: PrinceListsCalendar[]) => mockChooseCalendar(app, calendars),
 	askFirstSignInDiff: vi.fn(async () => 'send'),
-	askConfirmSendAll: vi.fn(async () => true),
 }));
 
 vi.mock('../../src/obsidian/caldav-client', () => ({

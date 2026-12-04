@@ -84,38 +84,6 @@ export class FirstSignInDiffModal extends Modal {
 	}
 }
 
-export class ConfirmSendAllModal extends Modal {
-	private settled = false;
-
-	constructor(
-		app: App,
-		private readonly onResult: (confirmed: boolean) => void,
-	) {
-		super(app);
-	}
-
-	override onOpen(): void {
-		this.setTitle('Sync all reminders now?');
-		this.contentEl.createEl('p', {
-			text: "This replaces PrinceLists' reminders in the calendar with what this device's lists ask for. Use it on a device whose lists are up to date.",
-		});
-		const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
-		addActionButton(actions, 'Cancel', () => this.finish(false));
-		addActionButton(actions, 'Sync all reminders', () => this.finish(true), 'cta');
-	}
-
-	override onClose(): void {
-		if (!this.settled) this.finish(false);
-	}
-
-	private finish(confirmed: boolean): void {
-		if (this.settled) return;
-		this.settled = true;
-		this.close();
-		this.onResult(confirmed);
-	}
-}
-
 export class ConfirmTurnOffModal extends Modal {
 	private settled = false;
 
@@ -156,10 +124,6 @@ export function askChooseCalendar(app: App, calendars: PrinceListsCalendar[]): P
 
 export function askFirstSignInDiff(app: App, diffCount: number): Promise<FirstSignInChoice> {
 	return new Promise((resolve) => new FirstSignInDiffModal(app, diffCount, resolve).open());
-}
-
-export function askConfirmSendAll(app: App): Promise<boolean> {
-	return new Promise((resolve) => new ConfirmSendAllModal(app, resolve).open());
 }
 
 export function askConfirmTurnOff(app: App, calendarName: string): Promise<TurnOffChoice> {

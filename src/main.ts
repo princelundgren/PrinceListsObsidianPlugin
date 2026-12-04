@@ -21,7 +21,7 @@ import {
 } from './obsidian/calendar-store';
 import { CalendarSyncEngine } from './obsidian/calendar-sync';
 import { createList, openNewList } from './obsidian/create-list';
-import { askConfirmSendAll, askFirstSignInDiff } from './view/calendar-modals';
+import { askFirstSignInDiff } from './view/calendar-modals';
 import { isListText } from './obsidian/marker';
 import { OverdueLook } from './obsidian/overdue-look';
 import { addScheduleTab, openSchedule } from './obsidian/open-schedule';
@@ -88,8 +88,8 @@ export default class PrinceListsPlugin extends Plugin {
 		this.addCommand({
 			id: 'send-all-reminders-again',
 			name: 'Sync all reminders now',
-			callback: async () => {
-				if (await askConfirmSendAll(this.app)) await this.calendarSync.sendAllAgain();
+			callback: () => {
+				void this.calendarSync.sendAllAgain();
 			},
 		});
 
