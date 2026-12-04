@@ -9,6 +9,7 @@ import {
 	draftAfterRefusal,
 	ensureTickable,
 	hasDate,
+	nextRepeatLine,
 	removeRepeat,
 	removeWhen,
 	repeatOf,
@@ -369,4 +370,55 @@ describe('comeBack puts the time on the When it comes back with', () => {
 		expect(comeBack('- [x] Water ✔ 2026-12-01 08:10 ⏰ 2026-02-30 21:00 🔁 every day ⏳ 2026-12-01', now)).toBe('- [ ] Water ⏰ 2026-02-30 21:00 🔁 every day ⏳ 2026-12-02'));
 	test('with a due date and no When, by as many days', () =>
 		expect(comeBack('- [x] Pay ✔ 2026-12-01 08:10 ⏰ 2026-12-01 18:00 🔁 every day 📅 2026-12-01', now)).toBe('- [ ] Pay ⏰ 2026-12-02 18:00 🔁 every day 📅 2026-12-02'));
+});
+
+describe('nextRepeatLine', () => {
+	test('projects the next repeat from the line text alone without now', () => {
+		expect(nextRepeatLine('- [x] Water ✔ 2026-12-01 08:10 ⏰ 2026-12-01 21:00 🔁 every day ⏳ 2026-12-01'))
+			.toBe('- [ ] Water ⏰ 2026-12-02 21:00 🔁 every day ⏳ 2026-12-02');
+	});
+
+	test('projects a future repeat regardless of any local clock', () => {
+		expect(nextRepeatLine('- [x] Review ✔ 2099-05-10 09:00 🔁 every week ⏳ 2099-05-10'))
+			.toBe('- [ ] Review 🔁 every week ⏳ 2099-05-17');
+	});
+
+	test('projects when-done repeats from the tick day and counts down 🔚', () => {
+		expect(nextRepeatLine('- [x] Physio 🔚 3x ✔ 2026-11-14 18:05 🔁 every 3 days when done ⏳ 2026-11-01'))
+			.toBe('- [ ] Physio 🔚 2x 🔁 every 3 days when done ⏳ 2026-11-17');
+	});
+
+	test('adds ⏳ when the ticked repeating item had no date', () => {
+		expect(nextRepeatLine('- [x] Stretch ✔ 2026-12-01 08:10 ⏰ 2026-11-20 07:30 🔁 every day'))
+			.toBe('- [ ] Stretch ⏰ 2026-12-02 07:30 🔁 every day ⏳ 2026-12-02');
+	});
+
+	test('falls back to anchor when the ✔ mark is unreadable', () => {
+		expect(nextRepeatLine('- [x] Water ✔ 2026-02-30 18:05 🔁 every day ⏳ 2026-11-10'))
+			.toBe('- [ ] Water 🔁 every day ⏳ 2026-11-11');
+	});
+
+	test('returns null when tickDay is null (no readable ✔ and no anchor)', () => {
+		expect(nextRepeatLine('- [x] Water ✔ 2026-02-30 18:05 🔁 every day')).toBeNull();
+	});
+
+	test('returns null for open, non-repeating, Tasks history, or ended items', () => {
+		expect(nextRepeatLine('- [ ] Water 🔁 every day ⏳ 2026-12-01')).toBeNull();
+		expect(nextRepeatLine('- [x] Water ✔ 2026-12-01 08:10 ⏳ 2026-12-01')).toBeNull();
+		expect(nextRepeatLine('- [x] Water 🔁 every day ⏳ 2026-12-01 ✅ 2026-12-01')).toBeNull();
+		expect(nextRepeatLine('- [x] Physio 🔚 1x ✔ 2026-12-01 08:10 🔁 every day ⏳ 2026-12-01')).toBeNull();
+		expect(nextRepeatLine('- [x] Physio 🔚 2026-12-01 ✔ 2026-12-01 08:10 🔁 every day ⏳ 2026-12-01')).toBeNull();
+	});
+
+	test('regression: backDay and comeBack still ignore a ✔ mark more than 24h ahead of now', () => {
+		const aheadNoAnchor = '- [x] Water ✔ 2026-11-20 18:05 🔁 every day';
+		const aheadWithAnchor = '- [x] Water ✔ 2026-11-20 18:05 🔁 every day ⏳ 2026-11-10';
+		expect(backDay(aheadNoAnchor, at(14))).toBe('2026-11-14');
+		expect(comeBack(aheadNoAnchor, at(14))).toBe('- [ ] Water 🔁 every day ⏳ 2026-11-14');
+		expect(backDay(aheadWithAnchor, at(14))).toBe('2026-11-11');
+		expect(comeBack(aheadWithAnchor, at(14))).toBe('- [ ] Water 🔁 every day ⏳ 2026-11-14');
+		// By contrast, nextRepeatLine uses the ✔ mark verbatim with no `now`.
+		expect(nextRepeatLine(aheadNoAnchor)).toBe('- [ ] Water 🔁 every day ⏳ 2026-11-21');
+		expect(nextRepeatLine(aheadWithAnchor)).toBe('- [ ] Water 🔁 every day ⏳ 2026-11-21');
+	});
 });
