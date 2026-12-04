@@ -1,0 +1,121 @@
+name: OAuth proxy
+
+on:
+    pull_request:
+        paths:
+            - 'infra/**'
+            - '.github/workflows/oauth-proxy.yml'
+    push:
+        branches:
+            - main
+        paths:
+            - 'infra/**'
+            - '.github/workflows/oauth-proxy.yml'
+    workflow_dispatch:
+
+permissions: {}
+
+jobs:
+    verify:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Use Node.js 24
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 24
+
+            - name: Run OAuth proxy tests
+              working-directory: infra/proxy
+              run: node --test "src/*.test.ts"
+
+            - name: Set up OpenTofu
+              uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+              with:
+                  tofu_wrapper: false
+
+            - name: Check OpenTofu formatting and syntax
+              working-directory: infra/tofu
+              run: |
+                  tofu fmt -check -recursive
+                  tofu init -backend=false
+                  tofu validate
+
+    deploy:
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        needs: verify
+        runs-on: ubuntu-latest
+        environment: oauth-proxy
+        concurrency:
+            group: oauth-proxy-deploy
+            cancel-in-progress: false
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Authenticate to Google Cloud
+              uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+              with:
+                  workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+                  service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+            - name: Set up gcloud
+              uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+            - name: Set up OpenTofu
+              uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+              with:
+                  tofu_wrapper: false
+
+            - name: Ensure Artifact Registry repository exists
+              working-directory: infra/tofu
+              env:
+                  TF_BACKEND_BUCKET: ${{ vars.GCP_TOFU_STATE_BUCKET }}
+                  TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+                  TF_VAR_region: ${{ vars.GCP_REGION }}
+                  TF_VAR_image: bootstrap
+                  TF_VAR_google_client_id: ${{ vars.OAUTH_PROXY_CLIENT_ID }}
+                  TF_VAR_custom_domain: ${{ vars.OAUTH_PROXY_CUSTOM_DOMAIN }}
+              run: |
+                  set -euo pipefail
+                  tofu init \
+                      -backend-config="bucket=${TF_BACKEND_BUCKET}" \
+                      -backend-config="prefix=princelists-oauth-proxy"
+                  tofu apply -target=google_artifact_registry_repository.proxy -auto-approve
+
+            - name: Build and push container image
+              id: image
+              env:
+                  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+                  GCP_REGION: ${{ vars.GCP_REGION }}
+                  IMAGE_TAG: ${{ github.sha }}
+              run: |
+                  set -euo pipefail
+                  REGISTRY="${GCP_REGION}-docker.pkg.dev"
+                  REPO="${REGISTRY}/${GCP_PROJECT_ID}/princelists-oauth-proxy"
+                  gcloud auth configure-docker "$REGISTRY" --quiet
+                  docker build --platform linux/amd64 -t "${REPO}/proxy:${IMAGE_TAG}" infra/proxy
+                  docker push "${REPO}/proxy:${IMAGE_TAG}"
+                  DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${REPO}/proxy:${IMAGE_TAG}")"
+                  echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
+
+            - name: Apply OpenTofu
+              working-directory: infra/tofu
+              env:
+                  TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+                  TF_VAR_region: ${{ vars.GCP_REGION }}
+                  TF_VAR_image: ${{ steps.image.outputs.digest }}
+                  TF_VAR_google_client_id: ${{ vars.OAUTH_PROXY_CLIENT_ID }}
+                  TF_VAR_custom_domain: ${{ vars.OAUTH_PROXY_CUSTOM_DOMAIN }}
+              run: |
+                  set -euo pipefail
+                  tofu apply -auto-approve
