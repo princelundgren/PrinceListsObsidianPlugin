@@ -19,6 +19,8 @@ export interface ProxyDeps {
 }
 
 const MAX_BODY_BYTES = 4096;
+const MAX_UPSTREAM_BYTES = 65_536;
+const MAX_RATE_LIMIT_BUCKETS = 10_000;
 const DEFAULT_RATE_LIMIT_MAX = 30;
 const DEFAULT_RATE_LIMIT_WINDOW_MS = 60_000;
 const DEFAULT_UPSTREAM_TIMEOUT_MS = 10_000;
@@ -38,10 +40,7 @@ function getClientIp(req: http.IncomingMessage): string {
 	const xff = req.headers['x-forwarded-for'];
 	const raw = Array.isArray(xff) ? xff[xff.length - 1] : xff;
 	if (raw) {
-		const parts = raw
-			.split(',')
-			.map((part) => part.trim())
-			.filter(Boolean);
+		const parts = raw.split(',').map((part) => part.trim()).filter(Boolean);
 		const rightMost = parts[parts.length - 1];
 		if (rightMost) {
 			return rightMost;
@@ -55,15 +54,20 @@ function createRateLimiter(max: number, windowMs: number, nowFn: () => number) {
 
 	return function check(ip: string): { allowed: boolean; retryAfterSec: number } {
 		const now = nowFn();
-		if (buckets.size > 1000) {
-			for (const [key, entry] of buckets) {
-				if (entry.resetAt <= now) {
-					buckets.delete(key);
-				}
+		for (const [key, entry] of buckets) {
+			if (entry.resetAt > now) {
+				break;
 			}
+			buckets.delete(key);
 		}
 		const existing = buckets.get(ip);
-		if (!existing || existing.resetAt <= now) {
+		if (!existing) {
+			if (buckets.size >= MAX_RATE_LIMIT_BUCKETS) {
+				const oldest = buckets.keys().next().value;
+				if (oldest !== undefined) {
+					buckets.delete(oldest);
+				}
+			}
 			buckets.set(ip, { count: 1, resetAt: now + windowMs });
 			return { allowed: true, retryAfterSec: 0 };
 		}
@@ -82,28 +86,89 @@ function sendJson(
 	body: unknown,
 	extraHeaders: Record<string, string> = {},
 ): void {
+	if (res.writableEnded) {
+		return;
+	}
 	res.writeHead(status, { ...JSON_HEADERS, ...extraHeaders });
 	res.end(JSON.stringify(body));
 }
 
-async function readBody(req: http.IncomingMessage): Promise<{ ok: true; text: string } | { ok: false; status: 413 }> {
+function readBody(req: http.IncomingMessage): Promise<{ ok: true; text: string } | { ok: false; status: 400 | 413 }> {
 	const contentLength = Number(req.headers['content-length']);
 	if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
 		req.resume();
-		return { ok: false, status: 413 };
+		return Promise.resolve({ ok: false, status: 413 });
 	}
 
-	const chunks: Buffer[] = [];
-	let total = 0;
-	for await (const chunk of req) {
-		const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-		total += buf.length;
-		if (total > MAX_BODY_BYTES) {
-			return { ok: false, status: 413 };
-		}
-		chunks.push(buf);
+	return new Promise((resolve) => {
+		const chunks: Buffer[] = [];
+		let total = 0;
+		let settled = false;
+		const finish = (result: { ok: true; text: string } | { ok: false; status: 400 | 413 }) => {
+			if (settled) {
+				return;
+			}
+			settled = true;
+			resolve(result);
+		};
+
+		req.on('data', (chunk: Buffer | string) => {
+			if (settled) {
+				return;
+			}
+			const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+			total += buf.length;
+			if (total > MAX_BODY_BYTES) {
+				chunks.length = 0;
+				finish({ ok: false, status: 413 });
+				return;
+			}
+			chunks.push(buf);
+		});
+		req.on('end', () => finish({ ok: true, text: Buffer.concat(chunks).toString('utf8') }));
+		req.on('aborted', () => finish({ ok: false, status: 400 }));
+		req.on('error', () => finish({ ok: false, status: 400 }));
+	});
+}
+
+async function readUpstreamJsonText(upstream: Response): Promise<string | null> {
+	const contentLength = Number(upstream.headers.get('content-length'));
+	if (Number.isFinite(contentLength) && contentLength > MAX_UPSTREAM_BYTES) {
+		await upstream.body?.cancel();
+		return null;
 	}
-	return { ok: true, text: Buffer.concat(chunks).toString('utf8') };
+	if (!upstream.body) {
+		return null;
+	}
+	const reader = upstream.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let total = 0;
+	try {
+		while (true) {
+			const { done, value } = await reader.read();
+			if (done) {
+				break;
+			}
+			total += value.byteLength;
+			if (total > MAX_UPSTREAM_BYTES) {
+				await reader.cancel();
+				return null;
+			}
+			chunks.push(value);
+		}
+	} finally {
+		reader.releaseLock();
+	}
+	const text = Buffer.concat(chunks).toString('utf8');
+	try {
+		const parsed: unknown = JSON.parse(text);
+		if (!parsed || typeof parsed !== 'object') {
+			return null;
+		}
+		return text;
+	} catch {
+		return null;
+	}
 }
 
 function buildUpstreamTokenParams(body: unknown, config: ProxyConfig): URLSearchParams | null {
@@ -159,7 +224,14 @@ export function createProxyServer(config: ProxyConfig, deps: ProxyDeps = {}): ht
 	);
 
 	return http.createServer((req, res) => {
-		const url = new URL(req.url ?? '/', 'http://localhost');
+		let url: URL;
+		try {
+			url = new URL(req.url ?? '/', 'http://localhost');
+		} catch {
+			res.writeHead(400, { 'cache-control': 'no-store' });
+			res.end('Bad request');
+			return;
+		}
 
 		if (url.pathname === '/healthz') {
 			if (req.method !== 'GET') {
@@ -167,10 +239,7 @@ export function createProxyServer(config: ProxyConfig, deps: ProxyDeps = {}): ht
 				res.end('Method not allowed');
 				return;
 			}
-			res.writeHead(200, {
-				'content-type': 'text/plain; charset=utf-8',
-				'cache-control': 'no-store',
-			});
+			res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
 			res.end('ok');
 			return;
 		}
@@ -181,11 +250,17 @@ export function createProxyServer(config: ProxyConfig, deps: ProxyDeps = {}): ht
 		}
 
 		if (url.pathname === '/oauth/google/token') {
-			void handleToken(req, res, config, {
+			handleToken(req, res, config, {
 				fetchFn,
 				upstreamTimeoutMs,
 				tokenEndpoint,
 				checkRateLimit,
+			}).catch(() => {
+				if (!res.headersSent) {
+					sendJson(res, 500, { error: 'internal_error' });
+				} else if (!res.writableEnded) {
+					res.end();
+				}
 			});
 			return;
 		}
@@ -225,7 +300,10 @@ async function handleToken(
 
 	const bodyResult = await readBody(req);
 	if (!bodyResult.ok) {
-		sendJson(res, 413, { error: 'payload_too_large' });
+		const extra: Record<string, string> = bodyResult.status === 413 ? { connection: 'close' } : {};
+		sendJson(res, bodyResult.status, {
+			error: bodyResult.status === 413 ? 'payload_too_large' : 'invalid_request',
+		}, extra);
 		return;
 	}
 
@@ -248,9 +326,14 @@ async function handleToken(
 			method: 'POST',
 			headers: { 'content-type': 'application/x-www-form-urlencoded' },
 			body: upstreamParams.toString(),
+			redirect: 'error',
 			signal: AbortSignal.timeout(deps.upstreamTimeoutMs),
 		});
-		const text = await upstream.text();
+		const text = await readUpstreamJsonText(upstream);
+		if (text === null) {
+			sendJson(res, 502, { error: 'upstream_error' });
+			return;
+		}
 		res.writeHead(upstream.status, JSON_HEADERS);
 		res.end(text);
 	} catch (err) {
@@ -277,7 +360,14 @@ const isMain =
 	path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
-	const port = Number(process.env.PORT ?? '8080');
+	const rawPort = process.env.PORT?.trim() || '8080';
+	const port = Number(rawPort);
+	if (!Number.isInteger(port) || port < 1 || port > 65535) {
+		throw new Error('Invalid PORT environment variable');
+	}
 	const server = createProxyServer(loadConfigFromEnv());
 	server.listen(port, '0.0.0.0');
+	process.on('SIGTERM', () => {
+		server.close();
+	});
 }

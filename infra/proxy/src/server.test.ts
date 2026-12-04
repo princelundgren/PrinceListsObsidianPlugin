@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import http from 'node:http';
-import type { AddressInfo } from 'node:net';
+import net, { type AddressInfo } from 'node:net';
 import { afterEach, describe, it } from 'node:test';
 import { createProxyServer, type ProxyConfig, type ProxyDeps } from './server.ts';
 
@@ -129,6 +129,8 @@ describe('GET /oauth/google/callback', () => {
 			`state=${VALID_STATE}`,
 			`state=${VALID_STATE}&code=${encodeURIComponent(VALID_CODE)}&error=access_denied`,
 			`state=${VALID_STATE}&state=${VALID_STATE}&code=${encodeURIComponent(VALID_CODE)}`,
+			`state=${VALID_STATE}&code=${encodeURIComponent(VALID_CODE)}&code=${encodeURIComponent(VALID_CODE)}`,
+			`state=${VALID_STATE}&error=access_denied&error=server_error`,
 			`state=${encodeURIComponent('"><script>alert(1)</script>' + 'a'.repeat(20))}&code=${encodeURIComponent(VALID_CODE)}`,
 			`state=${VALID_STATE}&code=${encodeURIComponent('abc"><img src=x onerror=alert(1)>')}`,
 			`state=${VALID_STATE}&error=${encodeURIComponent('access_denied"><script>')}`,
@@ -155,9 +157,11 @@ describe('POST /oauth/google/token', () => {
 	it('exchanges authorization_code and returns upstream JSON with no-store and no CORS', async () => {
 		let capturedUrl = '';
 		let capturedBody = '';
+		let capturedRedirect: RequestRedirect | undefined;
 		const mockFetch: typeof fetch = async (input, init) => {
 			capturedUrl = typeof input === 'string' ? input : input.toString();
 			capturedBody = String(init?.body ?? '');
+			capturedRedirect = init?.redirect;
 			return new Response(
 				JSON.stringify({ access_token: 'ya29.test', refresh_token: '1//test', expires_in: 3600 }),
 				{ status: 200, headers: { 'content-type': 'application/json' } },
@@ -180,6 +184,7 @@ describe('POST /oauth/google/token', () => {
 		assert.equal(res.headers.get('cache-control'), 'no-store');
 		assert.equal(res.headers.get('access-control-allow-origin'), null);
 		assert.equal(capturedUrl, 'https://oauth2.googleapis.com/token');
+		assert.equal(capturedRedirect, 'error');
 
 		const sent = new URLSearchParams(capturedBody);
 		assert.equal(sent.get('grant_type'), 'authorization_code');
@@ -294,15 +299,17 @@ describe('POST /oauth/google/token', () => {
 		assert.deepEqual(await res.json(), { error: 'upstream_timeout' });
 	});
 
-	it('rate-limits by the right-most X-Forwarded-For entry', async () => {
+	it('rate-limits by the right-most X-Forwarded-For entry and resets after the window expires', async () => {
 		const mockFetch: typeof fetch = async () =>
 			new Response(JSON.stringify({ access_token: 'ok' }), {
 				status: 200,
 				headers: { 'content-type': 'application/json' },
 			});
 
+		let now = 1_000_000;
 		const baseUrl = await startServer(BASE_CONFIG, {
 			fetchFn: mockFetch,
+			nowFn: () => now,
 			rateLimitMax: 2,
 			rateLimitWindowMs: 60_000,
 		});
@@ -324,10 +331,135 @@ describe('POST /oauth/google/token', () => {
 
 		// Different right-most IP has its own bucket.
 		assert.equal((await post('3.3.3.3, 203.0.113.11')).status, 200);
+
+		// Advancing past the window resets the rate limit.
+		now += 60_001;
+		assert.equal((await post('3.3.3.3, 203.0.113.10')).status, 200);
+	});
+
+	it('rejects malformed JSON (400) and chunked bodies over 4 KiB without Content-Length (413)', async () => {
+		const baseUrl = await startServer();
+		const badJson = await fetch(`${baseUrl}/oauth/google/token`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: '{not-json',
+		});
+		assert.equal(badJson.status, 400);
+		assert.deepEqual(await badJson.json(), { error: 'invalid_request' });
+
+		const { port } = new URL(baseUrl);
+		const chunkedStatus = await new Promise<number>((resolve, reject) => {
+			const req = http.request(
+				{
+					host: '127.0.0.1',
+					port: Number(port),
+					path: '/oauth/google/token',
+					method: 'POST',
+					headers: {
+						'content-type': 'application/json',
+						'transfer-encoding': 'chunked',
+					},
+				},
+				(res) => {
+					res.resume();
+					resolve(res.statusCode ?? 0);
+				},
+			);
+			req.on('error', reject);
+			req.write('{"grant_type":"refresh_token","refresh_token":"');
+			req.write('x'.repeat(5000));
+			req.end('"}');
+		});
+		assert.equal(chunkedStatus, 413);
+	});
+
+	it('returns 502 on upstream network error, non-JSON body, or oversized upstream body', async () => {
+		const netErrUrl = await startServer(BASE_CONFIG, {
+			fetchFn: async () => {
+				throw new Error('connection refused');
+			},
+		});
+		const netRes = await fetch(`${netErrUrl}/oauth/google/token`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: '1//token' }),
+		});
+		assert.equal(netRes.status, 502);
+		assert.deepEqual(await netRes.json(), { error: 'upstream_error' });
+
+		const htmlErrUrl = await startServer(BASE_CONFIG, {
+			fetchFn: async () => new Response('<html>502 Bad Gateway</html>', { status: 502 }),
+		});
+		const htmlRes = await fetch(`${htmlErrUrl}/oauth/google/token`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: '1//token' }),
+		});
+		assert.equal(htmlRes.status, 502);
+		assert.deepEqual(await htmlRes.json(), { error: 'upstream_error' });
+
+		const hugeErrUrl = await startServer(BASE_CONFIG, {
+			fetchFn: async () =>
+				new Response(JSON.stringify({ padding: 'x'.repeat(70_000) }), {
+					status: 200,
+					headers: { 'content-type': 'application/json' },
+				}),
+		});
+		const hugeRes = await fetch(`${hugeErrUrl}/oauth/google/token`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: '1//token' }),
+		});
+		assert.equal(hugeRes.status, 502);
+		assert.deepEqual(await hugeRes.json(), { error: 'upstream_error' });
+	});
+
+	it('survives a client disconnecting mid-body without crashing', async () => {
+		const baseUrl = await startServer();
+		const { port } = new URL(baseUrl);
+		await new Promise<void>((resolve, reject) => {
+			const socket = net.connect(Number(port), '127.0.0.1', () => {
+				socket.write(
+					'POST /oauth/google/token HTTP/1.1\r\n' +
+						'Host: 127.0.0.1\r\n' +
+						'Content-Type: application/json\r\n' +
+						'Content-Length: 100\r\n\r\n' +
+						'{"partial":',
+				);
+				setTimeout(() => {
+					socket.destroy();
+					resolve();
+				}, 10);
+			});
+			socket.on('error', reject);
+		});
+
+		const health = await fetch(`${baseUrl}/healthz`);
+		assert.equal(health.status, 200);
 	});
 });
 
-describe('unknown routes', () => {
+describe('malformed and unknown routes', () => {
+	it('returns 400 on malformed scheme-relative URL without crashing', async () => {
+		const baseUrl = await startServer();
+		const { port } = new URL(baseUrl);
+		const rawResponse = await new Promise<string>((resolve, reject) => {
+			const socket = net.connect(Number(port), '127.0.0.1', () => {
+				socket.write('GET //foo:bar HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n');
+			});
+			let data = '';
+			socket.on('data', (chunk) => {
+				data += chunk.toString('utf8');
+			});
+			socket.on('end', () => resolve(data));
+			socket.on('error', reject);
+		});
+		assert.ok(rawResponse.startsWith('HTTP/1.1 400'), `expected 400, got: ${rawResponse}`);
+
+		const health = await fetch(`${baseUrl}/healthz`);
+		assert.equal(health.status, 200);
+	});
+
 	it('returns 404 with no-store', async () => {
 		const baseUrl = await startServer();
 		const res = await fetch(`${baseUrl}/unknown`);

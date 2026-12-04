@@ -3,7 +3,7 @@ FROM node:24-slim
 WORKDIR /app
 
 COPY --chown=node:node package.json ./
-COPY --chown=node:node src ./src
+COPY --chown=node:node src/server.ts src/callback.ts ./src/
 
 USER node
 
