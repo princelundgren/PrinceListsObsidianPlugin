@@ -3,10 +3,10 @@
 Implements [2026-12-04-google-calendar-design.md](../specs/2026-12-04-google-calendar-design.md).
 Each task lands in its own pull request against `main`, keeping diffs small and reviewable.
 
-**Prerequisite before Task 4–6 live checks:** provision the dedicated Google Cloud project, OAuth
-consent screen (External, Testing mode until verified), Web Application OAuth client, Secret
-Manager secret value, and custom-domain DNS CNAME outside this repository, and agree on the new
-network hosts in the tracking issue (`#321`).
+**Prerequisite before the post-Task-2 live-check checkpoint:** provision the dedicated Google Cloud
+project, OAuth consent screen (External, Testing mode until verified), Web Application OAuth
+client, Secret Manager secret value (`GOOGLE_CLIENT_SECRET`), and custom-domain DNS CNAME outside
+this repository, and agree on the new network hosts in the tracking issue (`#321`).
 
 ---
 
@@ -15,26 +15,37 @@ network hosts in the tracking issue (`#321`).
 **Files:**
 - Create: `infra/proxy/package.json`, `infra/proxy/src/server.ts`, `infra/proxy/src/server.test.ts`,
   `infra/proxy/Dockerfile`, `infra/proxy/tsconfig.json`
+- Modify: `tsconfig.json`, `eslint.config.mjs` (or `.eslintignore`) to exclude `infra/` from the
+  plugin build and lint
+- Modify: `docs/superpowers/specs/2026-12-04-google-calendar-design.md` (`status: draft` ->
+  `building`)
 
 **Interfaces & behavior:**
 - Zero runtime npm dependencies (`node:http`, `fetch`, `node:test`).
-- `GET /oauth/google/callback`: validates `state` (`^[A-Za-z0-9_-]{32,128}$`), `code`
-  (`^[A-Za-z0-9/_.-]{1,512}$`), and `error` (`^[a-z0-9_]{1,64}$`), builds the
-  `obsidian://princelists-google-auth` URI with `URLSearchParams`, HTML-escapes the fallback link,
-  and sends `<meta http-equiv="refresh" content="0;url=...">` with `Cache-Control: no-store`,
-  `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and
-  `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
+- `GET /oauth/google/callback`: requires `state` (`^[A-Za-z0-9_-]{32,128}$`) and **exactly one** of
+  `code` (`^[A-Za-z0-9/_.-]{1,512}$`) or `error` (`^[a-z0-9_]{1,64}$`), returning `400` otherwise;
+  ignores and drops any extra query parameters Google appends (`scope`, `authuser`, `prompt`, `hd`).
+  Builds the `obsidian://princelists-google-auth` URI with `URLSearchParams`, HTML-escapes the URI
+  in both `<meta http-equiv="refresh" content="0;url=...">` and the fallback `<a href>` link, and
+  sends `Cache-Control: no-store`, `Referrer-Policy: no-referrer`,
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and
+  `Content-Security-Policy: default-src 'none'; style-src 'sha256-<hash>'; frame-ancestors 'none'`
+  (matching the static inline `<style>` for the 44px touch target).
 - `POST /oauth/google/token`: enforces `POST`, `Content-Type: application/json`, 4 KiB body cap,
   10-second upstream timeout, allowlisted `grant_type` (`authorization_code` requiring RFC 7636
   `code_verifier` `^[A-Za-z0-9._~-]{43,128}$` and exact `CALLBACK_URL` match, or `refresh_token`),
-  per-instance IP rate limiting, `Cache-Control: no-store`, and no `Access-Control-Allow-Origin`.
-  Logs no headers, tokens, query strings, or bodies.
+  per-instance IP rate limiting keyed on the right-most `X-Forwarded-For` entry added by Cloud Run,
+  `Cache-Control: no-store`, and no `Access-Control-Allow-Origin`. Logs no headers, tokens, query
+  strings, or bodies.
 - `GET /healthz`: returns `200 OK`.
 
-- [ ] **Step 1:** Write unit tests in `infra/proxy/src/server.test.ts` covering allowlists, XSS
-  rejection, security headers, grant validation, body cap, timeout, and no-CORS behavior.
+- [ ] **Step 1:** Exclude `infra/` from plugin TypeScript/ESLint configs, set `status: building` in
+  the design spec, and write unit tests in `infra/proxy/src/server.test.ts` covering allowlists,
+  extra Google callback query parameters, XSS rejection, security headers, grant validation, body
+  cap, timeout, and no-CORS behavior.
 - [ ] **Step 2:** Implement `infra/proxy/src/server.ts` and `Dockerfile`.
-- [ ] **Step 3:** Run `node --test` inside `infra/proxy/` and `node scripts/check-docs.mjs`.
+- [ ] **Step 3:** Run `node --test` inside `infra/proxy/`, `node scripts/check-docs.mjs`,
+  `npm run lint`, `npm run build`, and `npm test`.
 
 ---
 
@@ -43,26 +54,36 @@ network hosts in the tracking issue (`#321`).
 **Files:**
 - Create: `infra/tofu/main.tf`, `infra/tofu/variables.tf`, `infra/tofu/outputs.tf`,
   `infra/tofu/versions.tf`, `.github/workflows/oauth-proxy.yml`
-- Modify: `tsconfig.json`, `eslint.config.mjs` (or `.eslintignore`) to exclude `infra/` from the
-  plugin build and lint.
 
 **Interfaces & behavior:**
 - OpenTofu provisions:
   - Dedicated least-privilege Cloud Run service account with only
-    `roles/secretmanager.secretAccessor` on the OAuth client secret resource.
+    `roles/secretmanager.secretAccessor` on the `GOOGLE_CLIENT_SECRET` resource.
   - Cloud Run v2 service (`min_instance_count = 0`, `max_instance_count = 3`, explicit concurrency,
-    public invoker, Secret Manager env mounts).
+    public invoker, plain `GOOGLE_CLIENT_ID` env var, and `GOOGLE_CLIENT_SECRET` Secret Manager
+    mount).
   - `google_logging_project_exclusion` on `_Default` excluding `run.googleapis.com/requests` for
     this Cloud Run service.
   - Secret Manager secret container and Cloud Run custom domain mapping.
-- `.github/workflows/oauth-proxy.yml`: path-filtered (`paths: ['infra/**']`), third-party actions
-  pinned by full commit SHA, tests on PRs, and environment-gated deploy job with `id-token: write`
-  scoped only to that job.
+- `.github/workflows/oauth-proxy.yml`: path-filtered (`paths: ['infra/**',
+  '.github/workflows/oauth-proxy.yml']`), top-level `permissions: {}`, third-party actions pinned by
+  full commit SHA, tests on PRs, and environment-gated deploy job with `id-token: write` scoped
+  only to that job.
 
-- [ ] **Step 1:** Add OpenTofu config and exclude `infra/` from plugin TypeScript/ESLint configs.
+- [ ] **Step 1:** Add OpenTofu config in `infra/tofu/`.
 - [ ] **Step 2:** Add `.github/workflows/oauth-proxy.yml`.
 - [ ] **Step 3:** Run `tofu fmt -check`, `tofu validate`, `npm run lint`, `npm run build`, and
   `npm test`.
+
+---
+
+### Checkpoint (maintainer, before Tasks 3–6): Live risk checks
+
+Once Tasks 1–2 merge and the proxy is deployed behind its custom domain, run the spec's **Risks to
+check before building** (Risks 1–3: mobile `obsidian://` callback handoff, live
+`calendar.app.created` + `calendar.calendarlist.readonly` API operations including `pl1<64 hex>`
+IDs and `409` revival, and popup notification delivery) against a test Google account before
+building the plugin code in Tasks 3–6.
 
 ---
 
@@ -124,7 +145,9 @@ network hosts in the tracking issue (`#321`).
 - Create: `src/obsidian/google-calendar-client.ts`, `tests/obsidian/google-calendar-client.test.ts`
 
 **Interfaces & behavior:**
-- Implements `CalendarProvider` over `createRequestUrlFetch` + `GoogleTokenManager`:
+- Implements `CalendarProvider` over `createRequestUrlFetch` + `GoogleTokenManager` (validating
+  that `calendarUrl` matches `^https://www\.googleapis\.com/calendar/v3/calendars/[A-Za-z0-9._~%-]+$`
+  before attaching `Authorization: Bearer <accessToken>`):
   - `discover()`: ensures a valid access token.
   - `listPrinceListsCalendars()`: paginated `GET /users/me/calendarList`, filters to
     `accessRole === 'owner' && !primary`, extracts `princelists-[0-9a-f]{16}` from `description`.
@@ -135,15 +158,17 @@ network hosts in the tracking issue (`#321`).
   - `calendarExists(calendarUrl)`: `GET /calendars/{encodedId}`.
   - `listEvents(calendarUrl)`: paginated `GET /events?singleEvents=false&showDeleted=false&timeZone=...`.
   - `createEvent`: `POST /events`; `409` delegates once to `updateEvent(..., allowCreateFallback = false)`.
-  - `updateEvent`: `GET` -> `404`/`410` checks `calendarExists` then creates; `status === 'cancelled'`
-    revives via `PUT` (`status: 'confirmed'`); live merge with `If-Match: <etag>` (max 3 retries on
-    `412`, skip `PUT` when unchanged).
+  - `updateEvent`: `GET` -> `404`/`410` checks `calendarExists` first, then falls back to
+    `createEvent` when `allowCreateFallback` is true or throws `transient` when false;
+    `status === 'cancelled'` revives via `PUT` (`status: 'confirmed'`); live merge with
+    `If-Match: <etag>` (max 3 retries on `412`, skip `PUT` when unchanged).
   - `deleteEvent`: `DELETE /events/{googleId}`; `404`/`410` checks `calendarExists` first.
   - Error mapping: `401` (after 1 refresh retry) and `403 insufficientPermissions` -> `unauthorized`;
     `403 rateLimitExceeded`/`userRateLimitExceeded`, `429`, `503` -> `rate-limited`.
 
 - [ ] **Step 1:** Write mock-fetch unit tests in `tests/obsidian/google-calendar-client.test.ts`
-  covering discovery filtering, `409` revival vs live conflict, `410` delete, `If-Match` retries,
+  covering `calendarUrl` origin validation, discovery filtering, `409` revival vs live conflict vs
+  `409` -> `GET` `404`/`410` `transient` error, `410` delete, `If-Match` retries,
   `403 insufficientPermissions`, and `deleteCalendar` marker guard.
 - [ ] **Step 2:** Implement `src/obsidian/google-calendar-client.ts`.
 - [ ] **Step 3:** Run `npm run lint`, `npm run build`, and `npm test`.
@@ -159,7 +184,7 @@ network hosts in the tracking issue (`#321`).
 
 **Interfaces & behavior:**
 - Add `'google'` to `CalendarProviderPreset` (`Google Calendar`) and `princelists-calendar-timezone`
-  helpers in `calendar-store.ts`.
+  helpers (`app.loadLocalStorage` / `app.saveLocalStorage`) in `calendar-store.ts`.
 - Keep draft `selectedProvider` in `CalendarSettingsState`, persisting `setCalendarProvider` only
   when **Save** or **Sign in with Google** succeeds so **Cancel** never corrupts an active
   connection.
@@ -168,18 +193,20 @@ network hosts in the tracking issue (`#321`).
 - Wire plugin-owned `GoogleTokenManager` and `registerObsidianProtocolHandler('princelists-google-auth', ...)`
   in `src/main.ts`; complete sign-in even if Settings was closed.
 - Disconnect: **Keep calendar** clears local Google tokens only; **Delete calendar** deletes the
-  calendar first (keeping tokens on failure), then revokes via POST body to Google and clears local
-  state (modal warns it disconnects all devices).
+  calendar first (keeping tokens on failure), then attempts a best-effort revoke via POST body to
+  Google, always clears local state afterward (surfacing a notice if revocation failed), and warns
+  in the modal that deleting the calendar disconnects all devices.
 - Update CalDAV-only notices and descriptions to be provider-aware/neutral.
 
 - [ ] **Step 1:** Add tests for draft provider cancel safety, Google Settings visibility, protocol
-  handler completion, and Keep vs Delete disconnect semantics.
+  handler completion, and Keep vs Delete disconnect semantics (including revoke failure after
+  calendar deletion).
 - [ ] **Step 2:** Implement the wiring across store, settings, sync engine, modals, and `main.ts`.
 - [ ] **Step 3:** Run `npm run lint`, `npm run build`, and `npm test`.
 
 ---
 
-### Task 7: Live risk checks and documentation
+### Task 7: End-to-end live verification and documentation
 
 **Files:**
 - Modify: `README.md` (single-line paragraphs: Google Calendar feature, OAuth proxy and direct
@@ -187,9 +214,9 @@ network hosts in the tracking issue (`#321`).
 - Modify: `SECURITY.md` (OAuth proxy host, `googleapis.com`, `princelists-google-refresh-token` in
   shared `secretStorage`, Cloud Logging exclusion)
 - Modify: `docs/superpowers/specs/2026-12-04-google-calendar-design.md` (`status: live`,
-  `verified` date, and Risk 1–3 live results)
+  `verified` date, and live verification results)
 
-- [ ] **Step 1 (maintainer):** Run Risks 1–3 on macOS, iOS, and Android against the deployed Cloud
-  Run proxy and a real Google account (Testing mode).
+- [ ] **Step 1 (maintainer):** Verify end-to-end sign-in, sync, popup notifications, and Keep vs
+  Delete disconnect in the plugin UI on macOS, iOS, and Android against the deployed Cloud Run proxy.
 - [ ] **Step 2:** Update `README.md`, `SECURITY.md`, and the design spec, then run
   `node scripts/check-docs.mjs`, `npm run lint`, `npm run build`, and `npm test`.

@@ -1,6 +1,15 @@
 ---
 status: draft
-governs: [src/obsidian/google-*, infra/**]
+governs:
+  - src/core/google-*
+  - src/obsidian/google-*
+  - src/obsidian/calendar-store.ts
+  - src/obsidian/calendar-settings.ts
+  - src/obsidian/calendar-sync.ts
+  - src/view/calendar-modals.ts
+  - src/main.ts
+  - infra/**
+  - .github/workflows/oauth-proxy.yml
 verified: 2026-12-04
 tracking: ["#321", "#322"]
 ---
@@ -60,21 +69,22 @@ and zero network requests until the user connects an account.
 ### Proxy routes and hardening (`infra/proxy/`)
 
 A stateless Node.js HTTP service (built-in `node:http` and `fetch`, zero runtime npm dependencies)
-on Google Cloud Run behind a verified custom domain, with `GOOGLE_CLIENT_ID` and
-`GOOGLE_CLIENT_SECRET` mounted from Secret Manager, application request logging disabled, and a
-Cloud Logging exclusion filter on Cloud Run ingress logs (`infra/tofu/`):
+on Google Cloud Run behind a verified custom domain, with `GOOGLE_CLIENT_ID` configured as a plain
+environment variable and `GOOGLE_CLIENT_SECRET` mounted from Secret Manager, application request
+logging disabled, and a Cloud Logging exclusion filter on Cloud Run ingress logs (`infra/tofu/`):
 
 1. **`GET /oauth/google/callback`**
-   - Enforces strict character-class allowlists on query parameters (rejecting anything else with
-     `400`):
-     - `state`: `^[A-Za-z0-9_-]{32,128}$` (matching the 32-byte base64url state).
-     - `code`: `^[A-Za-z0-9/_.-]{1,512}$` (when present).
-     - `error`: `^[a-z0-9_]{1,64}$` (when present).
+   - Requires `state` (`^[A-Za-z0-9_-]{32,128}$`, matching the 32-byte base64url state) and
+     **exactly one** of `code` (`^[A-Za-z0-9/_.-]{1,512}$`) or `error` (`^[a-z0-9_]{1,64}$`),
+     returning `400` otherwise. Ignores and drops any other query parameters Google appends (such
+     as `scope`, `authuser`, `prompt`, or `hd`) rather than rejecting or forwarding them.
    - Builds the `obsidian://princelists-google-auth` target with `URLSearchParams`, HTML-escapes
-     the `href` attribute, and redirects via `<meta http-equiv="refresh" content="0;url=...">` with
-     a fallback "Open Obsidian" link (no query parameters ever interpolated into inline `<script>`).
+     the URI in both `<meta http-equiv="refresh" content="0;url=...">` and the fallback `<a href>`
+     "Open Obsidian" link (no query parameters ever interpolated into inline `<script>`).
    - Sets `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`,
-     `X-Frame-Options: DENY`, and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
+     `X-Frame-Options: DENY`, and `Content-Security-Policy: default-src 'none'; style-src
+     'sha256-<hash>'; frame-ancestors 'none'` (allowing only the static hashed inline `<style>` for
+     the 44px fallback touch target while keeping `script-src` blocked).
 2. **`POST /oauth/google/token`**
    - Rejects non-`POST` methods (`405`), requires `Content-Type: application/json`, caps request
      body size at 4 KiB (`413`), and enforces a 10-second upstream timeout.
@@ -85,7 +95,8 @@ Cloud Logging exclusion filter on Cloud Run ingress logs (`infra/tofu/`):
      Google's status code and JSON response directly with `Cache-Control: no-store` and no
      `Access-Control-Allow-Origin` header (Obsidian's `requestUrl` does not use browser CORS).
    - Stores nothing; logs no headers, tokens, query strings, or request bodies; applies lightweight
-     per-instance IP rate limiting.
+     per-instance IP rate limiting keyed on the right-most `X-Forwarded-For` entry added by Cloud
+     Run (effective ceiling up to `3x` the per-instance limit at `max_instance_count = 3`).
 3. **`GET /healthz`**
    - Returns `200 OK` for uptime checks.
 
@@ -145,7 +156,10 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
   - `PrinceListsCalendar.id` holds `princelists-<16 hex>` (used to hash event IDs), and
     `PrinceListsCalendar.url` holds
     `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(googleCalendarId)}`.
-    Every API path encodes `calendarId` with `encodeURIComponent`.
+    Every API path encodes `calendarId` with `encodeURIComponent`. Before attaching
+    `Authorization: Bearer <accessToken>` to any `calendarUrl` request, validate that `calendarUrl`
+    matches `^https://www\.googleapis\.com/calendar/v3/calendars/[A-Za-z0-9._~%-]+$` (no alternate
+    origin, path traversal, query, or fragment).
   - `deleteCalendar(calendarUrl)` first calls `GET` on the calendar resource to verify its
     `description` contains `princelists-[0-9a-f]{16}` before issuing `DELETE`.
 - **Event IDs (call):** Google Calendar API v3 requires custom `event.id` values to use lowercase
@@ -155,11 +169,11 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
 - **Time zone and midnight rollover (call):** unlike iCloud CalDAV, Google Calendar API v3 does not
   accept floating `dateTime` values without a time zone. `createCalendar` sets the calendar's
   `timeZone` to the creating device's IANA zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`),
-  persisted per device in `localStorage` (`princelists-calendar-timezone`) with lazy `GET` fallback
-  if absent. Accepted trade-off vs CalDAV floating time: Google Calendar events stay in the
-  calendar's `timeZone` across travel time zones. Computing the 15-minute `end` timestamp uses pure
-  calendar-date arithmetic (handling `23:50` -> next day `00:05`, including month/year rollovers)
-  without local-`Date` DST shifts.
+  persisted per device via `app.loadLocalStorage` / `app.saveLocalStorage`
+  (`princelists-calendar-timezone`) with lazy `GET` fallback if absent. Accepted trade-off vs
+  CalDAV floating time: Google Calendar events stay in the calendar's `timeZone` across travel time
+  zones. Computing the 15-minute `end` timestamp uses pure calendar-date arithmetic (handling
+  `23:50` -> next day `00:05`, including month/year rollovers) without local-`Date` DST shifts.
 - **Event fields and alerts:**
   - `summary`: item title without star (`Untitled item` if empty).
   - `description`: `obsidian://` link to the list.
@@ -172,8 +186,9 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
     `updateEvent(..., allowCreateFallback = false)`.
   - `updateEvent` calls `GET /events/{googleId}?timeZone=${encodeURIComponent(timeZone)}`:
     - On `404`/`410`, checks `calendarExists` first; if the calendar is gone, throws
-      `calendar-missing`, otherwise falls back to `createEvent` (when `allowCreateFallback` is
-      true).
+      `calendar-missing`. Otherwise, if `allowCreateFallback` is true, falls back to `createEvent`;
+      if `allowCreateFallback` is false (entered after a `409` from `createEvent`), throws a
+      `transient` error so the next sync cycle retries cleanly.
     - If the returned event has `status === 'cancelled'` (deleted tombstone), revives it via `PUT`
       with `status: 'confirmed'`.
     - Otherwise merges PrinceLists-owned fields: honors `options?.forceDefaultHour` (keeps
@@ -200,10 +215,11 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
     `princelists-google-refresh-token`, cached access token, `chosenCalendar`, and `timeZone` so
     other devices keep syncing; docs note how to revoke all devices in Google Account settings.
   - **Delete calendar** (full teardown): deletes the calendar first (only if it carries the
-    `princelists-` marker; if delete fails, tokens stay intact for retry), then POSTs
-    `token=<refresh_token>` in an `application/x-www-form-urlencoded` body (never in the URL query
-    string) to `https://oauth2.googleapis.com/revoke`, and clears local state. The confirmation
-    modal notes that deleting the calendar disconnects all devices.
+    `princelists-` marker; if delete fails, tokens stay intact for retry), then attempts a
+    best-effort POST of `token=<refresh_token>` in an `application/x-www-form-urlencoded` body
+    (never in the URL query string) to `https://oauth2.googleapis.com/revoke`, and always clears
+    local state afterward (surfacing a notice to revoke in Google Account settings if revocation
+    failed). The confirmation modal notes that deleting the calendar disconnects all devices.
 - **Error mapping:** `401` (after one refresh retry), `400 invalid_grant` from `/token`, or
   `403 insufficientPermissions` -> `unauthorized`; `404`/`410` on the calendar itself ->
   `calendar-missing`; `403 rateLimitExceeded` / `userRateLimitExceeded`, `429`, or `503` ->
@@ -244,17 +260,18 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
   - `infra/tofu/`: OpenTofu root provisioning:
     - Cloud Run service (`min_instance_count = 0`, `max_instance_count = 3`, explicit concurrency,
       public invoker, dedicated least-privilege service account granted only
-      `roles/secretmanager.secretAccessor` on the specific secret resource, Secret Manager env
-      mounts).
+      `roles/secretmanager.secretAccessor` on the `GOOGLE_CLIENT_SECRET` resource, plain
+      `GOOGLE_CLIENT_ID` env var and `GOOGLE_CLIENT_SECRET` Secret Manager mount).
     - `google_logging_project_exclusion` on the `_Default` sink excluding Cloud Run platform
       ingress logs (`run.googleapis.com/requests`) for this service so OAuth `?code=...&state=...`
       query strings are never retained in Cloud Logging.
     - Secret Manager secret container and Cloud Run custom domain mapping.
     - Project ID, region, and Workload Identity Provider come from GitHub Actions repository
       variables, never committed files.
-  - `.github/workflows/oauth-proxy.yml`: path-filtered (`paths: ['infra/**']`), third-party actions
-    pinned by full commit SHA, tests on PRs, and environment-gated deploy job with
-    `id-token: write` scoped only to that job.
+  - `.github/workflows/oauth-proxy.yml`: path-filtered (`paths: ['infra/**',
+    '.github/workflows/oauth-proxy.yml']`), top-level `permissions: {}`, third-party actions pinned
+    by full commit SHA, tests on PRs, and environment-gated deploy job with `id-token: write`
+    scoped only to that job.
   - Excluded from the plugin's `tsconfig.json`, `eslint.config.*`, `esbuild.config.mjs`, and
     release artifacts (`main.js`, `manifest.json`, `styles.css`).
 - **Outside this repository:**
