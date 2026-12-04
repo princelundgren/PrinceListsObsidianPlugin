@@ -7,11 +7,15 @@ import {
 	setCalendarControlValue,
 } from '../../src/obsidian/calendar-settings';
 import {
+	clearCalendarPassword,
 	effectiveServerUrl,
+	getCalendarPassword,
 	getCalendarProvider,
 	getCalendarServerUrl,
+	hasCalendarPassword,
 	isCalendarEnabled,
 	setCalendarEnabled,
+	setCalendarPassword,
 	setCalendarServerUrl,
 	setChosenCalendar,
 } from '../../src/obsidian/calendar-store';
@@ -57,13 +61,18 @@ vi.mock('obsidian', () => ({
 
 function makeApp(): App {
 	const storage = new Map<string, unknown>();
+	const secrets = new Map<string, string>();
 	return {
 		loadLocalStorage: (key: string) => storage.get(key) ?? null,
 		saveLocalStorage: (key: string, data: unknown) => {
 			if (data === null) storage.delete(key);
 			else storage.set(key, data);
 		},
-		secretStorage: { getSecret: () => 'app-pw' },
+		secretStorage: {
+			getSecret: (id: string) => secrets.get(id) ?? null,
+			setSecret: (id: string, val: string) => { secrets.set(id, val); },
+			listSecrets: () => [...secrets.keys()],
+		},
 		vault: { getName: () => 'Demo' },
 	} as unknown as App;
 }
@@ -194,5 +203,25 @@ describe('calendar settings presets and storage routing', () => {
 		expect(turnOff).toHaveBeenCalledWith(true);
 		expect(isCalendarEnabled(app)).toBe(true);
 		expect(refresh).toHaveBeenCalledTimes(2);
+	});
+
+	test('stores separate write-only secrets per provider without manual IDs', async () => {
+		const app = makeApp();
+		const engine = makeEngine();
+		const refresh = vi.fn();
+
+		setCalendarPassword(app, 'icloud-secret');
+		expect(hasCalendarPassword(app)).toBe(true);
+		expect(getCalendarPassword(app)).toBe('icloud-secret');
+
+		await setCalendarControlValue(app, engine, 'calendarProvider', 'fastmail', refresh);
+		setCalendarPassword(app, 'fastmail-secret');
+		expect(getCalendarPassword(app)).toBe('fastmail-secret');
+
+		await setCalendarControlValue(app, engine, 'calendarProvider', 'icloud', refresh);
+		expect(getCalendarPassword(app)).toBe('icloud-secret');
+
+		clearCalendarPassword(app);
+		expect(hasCalendarPassword(app)).toBe(false);
 	});
 });

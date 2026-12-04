@@ -2619,6 +2619,17 @@ button.princelists-month-grid-month.is-shown {
 	margin-top: var(--size-4-3);
 }
 
+input.princelists-calendar-input {
+	min-width: 260px;
+	width: 300px;
+	max-width: 100%;
+}
+
+.is-mobile input.princelists-calendar-input {
+	min-width: 0;
+	width: 100%;
+}
+
 .princelists-card-reminder-note {
 	margin-top: var(--size-4-1);
 	color: var(--text-muted);
