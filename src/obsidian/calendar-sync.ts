@@ -1,0 +1,401 @@
+import { Notice, type App } from 'obsidian';
+import { diffFileEvents, diffServerEvents, type SyncOp } from '../core/calendar-diff';
+import type { DesiredEvent } from '../core/calendar-items';
+import { dayOf } from '../core/when';
+import { CalendarRequestError, type CalendarProvider } from './calendar-provider';
+import {
+	getChosenCalendar,
+	isCalendarEnabled,
+	loadCalendarRecord,
+	saveCalendarRecord,
+	setCalendarEnabled,
+	setChosenCalendar,
+	type ChosenCalendar,
+} from './calendar-store';
+import {
+	buildInitialRecord,
+	executeCalendarOps,
+	InFlightTracker,
+	readListDesiredEvents,
+	sha256Hex,
+} from './calendar-sync-ops';
+
+const RETRY_DELAYS_MS = [60_000, 300_000, 900_000] as const;
+
+export interface FirstSignInInspection {
+	ops: SyncOp[];
+	desiredByFile: Map<string, DesiredEvent[]>;
+}
+
+export interface CalendarSyncDeps {
+	app: App;
+	getDefaultHour: () => string;
+	createProvider: () => CalendarProvider | null;
+	notify?: (message: string) => void;
+	hash?: (input: string) => Promise<string>;
+	now?: () => Date;
+	onLostRecord?: (inspection: FirstSignInInspection) => Promise<'send' | 'keep' | null>;
+}
+
+export class CalendarSyncEngine {
+	private readonly app: App;
+	private readonly getDefaultHour: () => string;
+	private readonly createProvider: () => CalendarProvider | null;
+	private readonly notify: (message: string) => void;
+	private readonly hash: (input: string) => Promise<string>;
+	private readonly now: () => Date;
+	private readonly onLostRecord?: (inspection: FirstSignInInspection) => Promise<'send' | 'keep' | null>;
+	private readonly inFlight = new InFlightTracker();
+
+	private running = false;
+	private pendingAll = false;
+	private pendingForceDefaultHour = false;
+	private readonly pendingFiles = new Set<string>();
+	private activeRun: Promise<void> | null = null;
+	private retryTimer: number | null = null;
+	private retryAttempt = 0;
+	private outageNotified = false;
+	private halted: 'unauthorized' | 'calendar-missing' | null = null;
+	private disposed = false;
+
+	constructor(deps: CalendarSyncDeps) {
+		this.app = deps.app;
+		this.getDefaultHour = deps.getDefaultHour;
+		this.createProvider = deps.createProvider;
+		this.notify = deps.notify ?? ((msg) => { new Notice(msg); });
+		this.hash = deps.hash ?? sha256Hex;
+		this.now = deps.now ?? (() => new Date());
+		this.onLostRecord = deps.onLostRecord;
+	}
+
+	resetHalt(): void {
+		this.halted = null;
+		this.outageNotified = false;
+		this.retryAttempt = 0;
+		this.clearRetryTimer();
+	}
+
+	syncFile(path: string): Promise<void> {
+		if (!this.canSync()) return Promise.resolve();
+		this.pendingFiles.add(path);
+		return this.drainQueue();
+	}
+
+	syncAll(options?: { forceDefaultHour?: boolean }): Promise<void> {
+		if (!this.canSync()) return Promise.resolve();
+		this.pendingAll = true;
+		if (options?.forceDefaultHour) this.pendingForceDefaultHour = true;
+		return this.drainQueue();
+	}
+
+	handleRename(oldPath: string, newPath: string, isFolder: boolean): Promise<void> {
+		if (!this.canSync()) return Promise.resolve();
+		if (!isFolder) {
+			this.pendingFiles.add(oldPath);
+			this.pendingFiles.add(newPath);
+			return this.drainQueue();
+		}
+		const record = loadCalendarRecord(this.app) ?? {};
+		const oldPrefix = `${oldPath}/`;
+		const newPrefix = `${newPath}/`;
+		for (const path of Object.keys(record)) {
+			if (path.startsWith(oldPrefix)) this.pendingFiles.add(path);
+		}
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			if (file.path.startsWith(newPrefix)) this.pendingFiles.add(file.path);
+		}
+		return this.drainQueue();
+	}
+
+	handleDelete(path: string): Promise<void> {
+		if (!this.canSync()) return Promise.resolve();
+		this.pendingFiles.add(path);
+		return this.drainQueue();
+	}
+
+	async inspectFirstSignIn(
+		providerOverride?: CalendarProvider,
+		calendarOverride?: ChosenCalendar,
+	): Promise<FirstSignInInspection> {
+		const calendar = calendarOverride ?? getChosenCalendar(this.app);
+		const provider = providerOverride ?? this.createProvider();
+		if (!calendar || !provider) throw new CalendarRequestError('transient', 'Calendar sign-in is incomplete.');
+		const desiredByFile = await this.extractAllVaultLists(calendar.id);
+		const serverEvents = await provider.listEvents(calendar.url);
+		return { ops: diffServerEvents([...desiredByFile.values()].flat(), serverEvents), desiredByFile };
+	}
+
+	async applyFirstSignIn(
+		mode: 'send' | 'keep',
+		inspection?: FirstSignInInspection,
+		providerOverride?: CalendarProvider,
+		calendarOverride?: ChosenCalendar,
+	): Promise<boolean> {
+		const calendar = calendarOverride ?? getChosenCalendar(this.app);
+		const provider = providerOverride ?? this.createProvider();
+		if (!calendar || !provider) return false;
+
+		const data = inspection ?? await this.inspectFirstSignIn(provider, calendar);
+		if (mode === 'keep') {
+			if (!saveCalendarRecord(this.app, buildInitialRecord(data.desiredByFile, new Set()))) {
+				return this.failWriteAhead();
+			}
+			this.resetHalt();
+			return true;
+		}
+		const pendingIds = new Set(data.ops.map((op) => (op.kind === 'delete' ? op.id : op.event.id)));
+		const record = buildInitialRecord(data.desiredByFile, pendingIds);
+		if (!saveCalendarRecord(this.app, record)) {
+			return this.failWriteAhead();
+		}
+		const fileMap = new Map<string, string>();
+		for (const [path, events] of data.desiredByFile) {
+			for (const ev of events) fileMap.set(ev.id, path);
+		}
+		const failed = await executeCalendarOps({
+			app: this.app,
+			provider,
+			calendarUrl: calendar.url,
+			ops: data.ops,
+			record,
+			fileMap,
+			forceDefaultHour: false,
+			inFlight: this.inFlight,
+			onRefused: (summary) => this.notify(`Calendar server refused reminder "${summary}".`),
+			onError: (err) => this.handleError(err),
+			onWriteAheadFailure: () => { this.failWriteAhead(); },
+			onInDoubt: () => this.scheduleRetry(),
+		});
+		if (!failed) {
+			if (!saveCalendarRecord(this.app, record)) return this.failWriteAhead();
+			this.resetHalt();
+			return true;
+		}
+		return false;
+	}
+
+	async sendAllAgain(): Promise<void> {
+		if (this.disposed || !isCalendarEnabled(this.app)) return;
+		if (this.activeRun) await this.activeRun;
+		this.resetHalt();
+		try {
+			await this.applyFirstSignIn('send');
+		} catch (err) {
+			this.handleError(err);
+		}
+	}
+
+	async turnOff(deleteCalendar: boolean): Promise<boolean> {
+		this.clearRetryTimer();
+		this.pendingFiles.clear();
+		this.pendingAll = false;
+		if (this.activeRun) await this.activeRun;
+		const calendar = getChosenCalendar(this.app);
+		if (deleteCalendar && calendar) {
+			const provider = this.createProvider();
+			if (!provider) {
+				this.notify("Couldn't delete the calendar because sign-in details are missing.");
+				return false;
+			}
+			try {
+				await provider.deleteCalendar(calendar.url);
+			} catch {
+				this.notify("Couldn't delete the calendar. Calendar sync stays on so you can try again.");
+				return false;
+			}
+			setChosenCalendar(this.app, null);
+			saveCalendarRecord(this.app, null);
+		}
+		setCalendarEnabled(this.app, false);
+		this.resetHalt();
+		return true;
+	}
+
+	dispose(): void {
+		this.disposed = true;
+		this.clearRetryTimer();
+	}
+
+	private canSync(): boolean {
+		return !this.disposed && isCalendarEnabled(this.app) && this.halted === null && getChosenCalendar(this.app) !== null;
+	}
+
+	private drainQueue(): Promise<void> {
+		if (this.running && this.activeRun) return this.activeRun;
+		this.running = true;
+		this.activeRun = this.runLoop().finally(() => {
+			this.running = false;
+			this.activeRun = null;
+		});
+		return this.activeRun;
+	}
+
+	private async runLoop(): Promise<void> {
+		while (!this.disposed && this.canSync() && (this.pendingAll || this.pendingFiles.size > 0)) {
+			const runAll = this.pendingAll;
+			const forceDefaultHour = this.pendingForceDefaultHour;
+			this.pendingAll = false;
+			this.pendingForceDefaultHour = false;
+			const files = runAll ? null : [...this.pendingFiles];
+			this.pendingFiles.clear();
+			const ok = runAll ? await this.runFullCheck(forceDefaultHour) : await this.runFilesCheck(files ?? [], false);
+			if (!ok) break;
+		}
+	}
+
+	private async runFullCheck(forceDefaultHour: boolean): Promise<boolean> {
+		const calendar = getChosenCalendar(this.app);
+		const provider = this.createProvider();
+		if (!calendar || !provider) return false;
+
+		const record = loadCalendarRecord(this.app);
+		if (record === null) {
+			try {
+				const inspection = await this.inspectFirstSignIn(provider);
+				const choice = this.onLostRecord ? await this.onLostRecord(inspection) : 'send';
+				if (choice === null) return false;
+				return await this.applyFirstSignIn(choice, inspection, provider);
+			} catch (err) {
+				this.handleError(err);
+				return false;
+			}
+		}
+
+		const paths = new Set<string>(Object.keys(record));
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			if (this.app.metadataCache.getFileCache(file) === null) continue;
+			paths.add(file.path);
+		}
+		return this.runFilesCheck([...paths], forceDefaultHour);
+	}
+
+	private async runFilesCheck(paths: string[], forceDefaultHour: boolean): Promise<boolean> {
+		const calendar = getChosenCalendar(this.app);
+		const provider = this.createProvider();
+		if (!calendar || !provider) return false;
+
+		const record = loadCalendarRecord(this.app) ?? {};
+		const today = dayOf(this.now());
+		const defaultHour = this.getDefaultHour();
+
+		for (const path of paths) {
+			if (!this.canSync()) return false;
+			let desired: DesiredEvent[];
+			let isList: boolean;
+			try {
+				({ desired, isList } = await readListDesiredEvents({
+					app: this.app,
+					path,
+					calendarId: calendar.id,
+					defaultHour,
+					today,
+					hash: this.hash,
+				}));
+			} catch (err) {
+				this.handleError(err);
+				return false;
+			}
+			if (!isList && !(path in record)) continue;
+
+			const ops = diffFileEvents(desired, record[path], { forceDefaultHour });
+			if (ops.length === 0) {
+				if (isList && !(path in record)) {
+					record[path] = {};
+					if (!saveCalendarRecord(this.app, record)) return this.failWriteAhead();
+				} else if (!isList && path in record) {
+					delete record[path];
+					if (!saveCalendarRecord(this.app, record)) return this.failWriteAhead();
+				}
+				continue;
+			}
+
+			record[path] ??= {};
+			const fileMap = new Map(ops.map((op) => [op.kind === 'delete' ? op.id : op.event.id, path]));
+			const failed = await executeCalendarOps({
+				app: this.app,
+				provider,
+				calendarUrl: calendar.url,
+				ops,
+				record,
+				fileMap,
+				forceDefaultHour,
+				inFlight: this.inFlight,
+				onRefused: (summary) => this.notify(`Calendar server refused reminder "${summary}".`),
+				onError: (err) => this.handleError(err),
+				onWriteAheadFailure: () => { this.failWriteAhead(); },
+				onInDoubt: () => this.scheduleRetry(),
+			});
+			if (failed) return false;
+			if (!isList && Object.keys(record[path] ?? {}).length === 0) {
+				delete record[path];
+				saveCalendarRecord(this.app, record);
+			}
+		}
+		this.outageNotified = false;
+		this.retryAttempt = 0;
+		this.clearRetryTimer();
+		return true;
+	}
+
+	private failWriteAhead(): false {
+		this.handleError(new CalendarRequestError('transient', "Couldn't save calendar sync state to local storage."));
+		return false;
+	}
+
+	private handleError(err: unknown): void {
+		if (err instanceof CalendarRequestError && err.kind === 'unauthorized') {
+			this.halted = 'unauthorized';
+			this.clearRetryTimer();
+			this.notify('Calendar sync sign-in was rejected. Check your app password in PrinceLists settings.');
+			return;
+		}
+		if (err instanceof CalendarRequestError && err.kind === 'calendar-missing') {
+			this.halted = 'calendar-missing';
+			this.clearRetryTimer();
+			this.notify("PrinceLists' calendar was deleted. Choose or create a calendar in PrinceLists settings.");
+			return;
+		}
+		if (!this.outageNotified) {
+			this.outageNotified = true;
+			this.notify("Couldn't reach the calendar server. Calendar sync will retry automatically.");
+		}
+		this.scheduleRetry(err instanceof CalendarRequestError ? err.retryAfterMs : undefined);
+	}
+
+	private scheduleRetry(retryAfterMs?: number): void {
+		if (this.disposed || this.halted !== null) return;
+		this.clearRetryTimer();
+		const base = RETRY_DELAYS_MS[Math.min(this.retryAttempt, RETRY_DELAYS_MS.length - 1)] as number;
+		const delay = retryAfterMs !== undefined ? Math.max(base, retryAfterMs) : base;
+		this.retryAttempt++;
+		this.retryTimer = window.setTimeout(() => {
+			this.retryTimer = null;
+			void this.syncAll();
+		}, delay);
+	}
+
+	private clearRetryTimer(): void {
+		if (this.retryTimer !== null) {
+			window.clearTimeout(this.retryTimer);
+			this.retryTimer = null;
+		}
+	}
+
+	private async extractAllVaultLists(calendarId: string): Promise<Map<string, DesiredEvent[]>> {
+		const map = new Map<string, DesiredEvent[]>();
+		const today = dayOf(this.now());
+		const defaultHour = this.getDefaultHour();
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			const { desired, isList } = await readListDesiredEvents({
+				app: this.app,
+				path: file.path,
+				calendarId,
+				defaultHour,
+				today,
+				hash: this.hash,
+			});
+			if (isList) map.set(file.path, desired);
+		}
+		return map;
+	}
+}
