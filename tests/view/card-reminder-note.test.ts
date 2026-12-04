@@ -104,13 +104,31 @@ describe('reminderStatusNote', () => {
 			now,
 		})).toContain('in the past');
 
-		// Done item -> no past-time note
+		// Done item -> no note even when outside vault, calendar is off, or reminder is in the past
 		expect(reminderStatusNote({
 			done: true,
 			when: '2026-12-04',
 			reminder: { day: '2026-12-04', time: '08:00' },
 			defaultHour: '09:00',
 			calendarEnabled: true,
+			outsideVault: false,
+			now,
+		})).toBeNull();
+		expect(reminderStatusNote({
+			done: true,
+			when: '2026-12-04',
+			reminder: { day: '2026-12-04', time: '08:00' },
+			defaultHour: '09:00',
+			calendarEnabled: true,
+			outsideVault: true,
+			now,
+		})).toBeNull();
+		expect(reminderStatusNote({
+			done: true,
+			when: '2026-12-04',
+			reminder: { day: '2026-12-04', time: '08:00' },
+			defaultHour: '09:00',
+			calendarEnabled: false,
 			outsideVault: false,
 			now,
 		})).toBeNull();
