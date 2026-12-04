@@ -67,7 +67,7 @@ describe('reminderStatusNote', () => {
 			outsideVault: true,
 			now,
 		});
-		expect(note).toContain('calendar alerts are turned on');
+		expect(note).toContain('Calendar sync');
 	});
 
 	test('past-time note shows for open items with a past ⏰ when calendar is on and in vault', () => {
@@ -80,7 +80,7 @@ describe('reminderStatusNote', () => {
 			outsideVault: false,
 			now,
 		});
-		expect(past).toContain("won't alert");
+		expect(past).toContain('in the past');
 
 		// Future time -> no note
 		expect(reminderStatusNote({
@@ -102,7 +102,7 @@ describe('reminderStatusNote', () => {
 			calendarEnabled: true,
 			outsideVault: false,
 			now,
-		})).toContain("won't alert");
+		})).toContain('in the past');
 
 		// Done item -> no past-time note
 		expect(reminderStatusNote({
@@ -122,9 +122,9 @@ describe('reminderStatusNote', () => {
 		expect(noteEl.classList.contains(CARD_REMINDER_NOTE_CLASS)).toBe(true);
 		expect(noteEl.hidden).toBe(true);
 
-		showCardReminderNote(container, "This reminder time is in the past and won't alert.");
+		showCardReminderNote(container, 'This reminder time is in the past.');
 		expect(noteEl.hidden).toBe(false);
-		expect(noteEl.textContent).toBe("This reminder time is in the past and won't alert.");
+		expect(noteEl.textContent).toBe('This reminder time is in the past.');
 
 		showCardReminderNote(container, null);
 		expect(noteEl.hidden).toBe(true);

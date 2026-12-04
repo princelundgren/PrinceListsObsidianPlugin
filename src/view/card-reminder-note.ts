@@ -19,13 +19,13 @@ export interface ReminderStatusInput {
 export function reminderStatusNote(input: ReminderStatusInput): string | null {
 	const { done, when, reminder, defaultHour, calendarEnabled, outsideVault, now = new Date() } = input;
 	if (outsideVault && calendarEnabled && (when !== null || reminder !== null)) {
-		return "Items in a list outside the vault don't reach the calendar.";
+		return "Items outside the vault aren't synced to your calendar.";
 	}
 	if (!calendarEnabled && reminder !== null) {
-		return 'This reminder alerts only once calendar alerts are turned on in Settings.';
+		return 'Turn on Calendar sync in Settings to get reminders for this item.';
 	}
 	if (!done && reminder !== null && isReminderInPast(reminder, defaultHour, now)) {
-		return "This reminder time is in the past and won't alert.";
+		return 'This reminder time is in the past.';
 	}
 	return null;
 }
