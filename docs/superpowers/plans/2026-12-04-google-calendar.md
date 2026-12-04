@@ -15,8 +15,8 @@ this repository, and agree on the new network hosts in the tracking issue (`#321
 **Files:**
 - Create: `infra/proxy/package.json`, `infra/proxy/src/server.ts`, `infra/proxy/src/server.test.ts`,
   `infra/proxy/Dockerfile`, `infra/proxy/tsconfig.json`
-- Modify: `tsconfig.json`, `eslint.config.mjs` (or `.eslintignore`) to exclude `infra/` from the
-  plugin build and lint
+- Modify: `eslint.config.mts` to add `infra/` to `ignores` (`tsconfig.json` already includes only
+  `src/**/*.ts`, `tests/**/*.ts`, and `vitest.config.ts`)
 - Modify: `docs/superpowers/specs/2026-12-04-google-calendar-design.md` (`status: draft` ->
   `building`)
 
@@ -39,10 +39,10 @@ this repository, and agree on the new network hosts in the tracking issue (`#321
   strings, or bodies.
 - `GET /healthz`: returns `200 OK`.
 
-- [ ] **Step 1:** Exclude `infra/` from plugin TypeScript/ESLint configs, set `status: building` in
-  the design spec, and write unit tests in `infra/proxy/src/server.test.ts` covering allowlists,
-  extra Google callback query parameters, XSS rejection, security headers, grant validation, body
-  cap, timeout, and no-CORS behavior.
+- [ ] **Step 1:** Add `infra/` to `ignores` in `eslint.config.mts`, set `status: building` in the
+  design spec, and write unit tests in `infra/proxy/src/server.test.ts` covering allowlists, extra
+  Google callback query parameters, XSS rejection, security headers, grant validation, body cap,
+  timeout, and no-CORS behavior.
 - [ ] **Step 2:** Implement `infra/proxy/src/server.ts` and `Dockerfile`.
 - [ ] **Step 3:** Run `node --test` inside `infra/proxy/`, `node scripts/check-docs.mjs`,
   `npm run lint`, `npm run build`, and `npm test`.
@@ -60,8 +60,9 @@ this repository, and agree on the new network hosts in the tracking issue (`#321
   - Dedicated least-privilege Cloud Run service account with only
     `roles/secretmanager.secretAccessor` on the `GOOGLE_CLIENT_SECRET` resource.
   - Cloud Run v2 service (`min_instance_count = 0`, `max_instance_count = 3`, explicit concurrency,
-    public invoker, plain `GOOGLE_CLIENT_ID` env var, and `GOOGLE_CLIENT_SECRET` Secret Manager
-    mount).
+    public invoker, plain `GOOGLE_CLIENT_ID` and `CALLBACK_URL`
+    (`https://${var.custom_domain}/oauth/google/callback`) env vars, and `GOOGLE_CLIENT_SECRET`
+    Secret Manager mount).
   - `google_logging_project_exclusion` on `_Default` excluding `run.googleapis.com/requests` for
     this Cloud Run service.
   - Secret Manager secret container and Cloud Run custom domain mapping.
@@ -101,8 +102,10 @@ building the plugin code in Tasks 3–6.
   - `addMinutesToLocalDateTime(day, time, minutes)`: pure calendar-date arithmetic handling
     `23:50` -> next day `00:05` across month/year/leap-year boundaries.
   - `toGoogleEventBody(desired, timeZone)` and `mergeGoogleEvent(existing, desired, timeZone,
-    options?)`: honors `forceDefaultHour`, preserves user `reminders.overrides`, handles all-day
-    `start.date` overrides and `status === 'cancelled'` revival, and reports `{ changed, body }`.
+    options?)`: honors `forceDefaultHour`, preserves user `reminders.overrides` capped at Google's
+    5-entry maximum (`{ method: 'popup', minutes: 0 }` plus up to 4 deduplicated user overrides),
+    handles all-day `start.date` overrides and `status === 'cancelled'` revival, and reports
+    `{ changed, body }`.
   - `toServerEventSummary(rawEvent)`: maps Google event JSON into `ServerEventSummary` (canonical
     `pl1-` ID, local `day`/`time`, and `reminders` -> `{ hasAlarm, triggerSeconds }`).
 
@@ -120,9 +123,9 @@ building the plugin code in Tasks 3–6.
 **Interfaces & behavior:**
 - `GoogleTokenManager`: plugin-owned in-memory `{ accessToken, expiresAt, refreshPromise }` cache
   with single-flight refresh deduplication, 60-second pre-expiry buffer, rotated `refresh_token`
-  persistence to `app.secretStorage` (`princelists-google-refresh-token`), `400 invalid_grant` /
-  `invalid_client` / `unauthorized_client` -> `CalendarRequestError('unauthorized', ...)`, and
-  `clear()` on disconnect/`onunload()`.
+  persistence to `app.secretStorage` (`princelists-google-refresh-token`), HTTP `401` or `400` with
+  `invalid_grant` / `invalid_client` / `unauthorized_client` ->
+  `CalendarRequestError('unauthorized', ...)`, and `clear()` on disconnect/`onunload()`.
 - `GoogleAuthFlow`: generates 32-byte base64url `state` and PKCE `code_verifier`, stores pending
   attempt (10-minute expiry, atomic single-use consumption on callback match, cleared on error /
   `access_denied` / new start / unload), exchanges `code` via `POST /oauth/google/token`, and
@@ -132,8 +135,8 @@ building the plugin code in Tasks 3–6.
   `application/x-www-form-urlencoded` body to `https://oauth2.googleapis.com/revoke`.
 
 - [ ] **Step 1:** Write unit tests in `tests/obsidian/google-auth.test.ts` covering PKCE challenge,
-  single-use state consumption, concurrent refresh deduplication, `400 invalid_grant`, rotated
-  refresh tokens, and missing granular consent scope.
+  single-use state consumption, concurrent refresh deduplication, `400`/`401` `invalid_grant` /
+  `invalid_client`, rotated refresh tokens, and missing granular consent scope.
 - [ ] **Step 2:** Implement `src/obsidian/google-auth.ts`.
 - [ ] **Step 3:** Run `npm run lint`, `npm run build`, and `npm test`.
 
@@ -145,9 +148,10 @@ building the plugin code in Tasks 3–6.
 - Create: `src/obsidian/google-calendar-client.ts`, `tests/obsidian/google-calendar-client.test.ts`
 
 **Interfaces & behavior:**
-- Implements `CalendarProvider` over `createRequestUrlFetch` + `GoogleTokenManager` (validating
-  that `calendarUrl` matches `^https://www\.googleapis\.com/calendar/v3/calendars/[A-Za-z0-9._~%-]+$`
-  before attaching `Authorization: Bearer <accessToken>`):
+- Implements `CalendarProvider` over `createRequestUrlFetch` + `GoogleTokenManager` (parsing
+  `calendarUrl` with `new URL()`, enforcing `origin === 'https://www.googleapis.com'`, empty
+  `search`/`hash`, `^/calendar/v3/calendars/([A-Za-z0-9._~%-]+)$`, and valid decoded `calendarId`
+  rejecting `.`, `..`, and `[/\\?#]` before attaching `Authorization: Bearer <accessToken>`):
   - `discover()`: ensures a valid access token.
   - `listPrinceListsCalendars()`: paginated `GET /users/me/calendarList`, filters to
     `accessRole === 'owner' && !primary`, extracts `princelists-[0-9a-f]{16}` from `description`.
@@ -157,19 +161,22 @@ building the plugin code in Tasks 3–6.
     `DELETE`.
   - `calendarExists(calendarUrl)`: `GET /calendars/{encodedId}`.
   - `listEvents(calendarUrl)`: paginated `GET /events?singleEvents=false&showDeleted=false&timeZone=...`.
-  - `createEvent`: `POST /events`; `409` delegates once to `updateEvent(..., allowCreateFallback = false)`.
-  - `updateEvent`: `GET` -> `404`/`410` checks `calendarExists` first, then falls back to
-    `createEvent` when `allowCreateFallback` is true or throws `transient` when false;
-    `status === 'cancelled'` revives via `PUT` (`status: 'confirmed'`); live merge with
-    `If-Match: <etag>` (max 3 retries on `412`, skip `PUT` when unchanged).
+  - `createEvent`: `POST /events`; `409` delegates once to private
+    `updateEventInternal(..., allowCreateFallback = false)`.
+  - `updateEvent`: delegates to `updateEventInternal(..., allowCreateFallback = true)` (`GET` ->
+    `404`/`410` checks `calendarExists` first, then falls back to `createEvent` when
+    `allowCreateFallback` is true or throws `transient` when false; `status === 'cancelled'`
+    revives via `PUT` (`status: 'confirmed'`); live merge with `If-Match: <etag>`, max 3 retries on
+    `412`, skip `PUT` when unchanged).
   - `deleteEvent`: `DELETE /events/{googleId}`; `404`/`410` checks `calendarExists` first.
   - Error mapping: `401` (after 1 refresh retry) and `403 insufficientPermissions` -> `unauthorized`;
     `403 rateLimitExceeded`/`userRateLimitExceeded`, `429`, `503` -> `rate-limited`.
 
 - [ ] **Step 1:** Write mock-fetch unit tests in `tests/obsidian/google-calendar-client.test.ts`
-  covering `calendarUrl` origin validation, discovery filtering, `409` revival vs live conflict vs
-  `409` -> `GET` `404`/`410` `transient` error, `410` delete, `If-Match` retries,
-  `403 insufficientPermissions`, and `deleteCalendar` marker guard.
+  covering `calendarUrl` origin and path-traversal validation (`..`, `%2e%2e`, `foo%2f..%2fbar`),
+  discovery filtering, `409` revival vs live conflict vs `409` -> `GET` `404`/`410` `transient`
+  error, `410` delete, `If-Match` retries, `403 insufficientPermissions`, and `deleteCalendar`
+  marker guard.
 - [ ] **Step 2:** Implement `src/obsidian/google-calendar-client.ts`.
 - [ ] **Step 3:** Run `npm run lint`, `npm run build`, and `npm test`.
 
@@ -187,7 +194,8 @@ building the plugin code in Tasks 3–6.
   helpers (`app.loadLocalStorage` / `app.saveLocalStorage`) in `calendar-store.ts`.
 - Keep draft `selectedProvider` in `CalendarSettingsState`, persisting `setCalendarProvider` only
   when **Save** or **Sign in with Google** succeeds so **Cancel** never corrupts an active
-  connection.
+  connection. Saving a non-Google provider clears `GoogleTokenManager`,
+  `princelists-google-refresh-token`, and `princelists-calendar-timezone`.
 - Hide CalDAV fields and **Test**/**Save** when `selectedProvider === 'google'`; show **Cancel**
   and **Sign in with Google** (CTA).
 - Wire plugin-owned `GoogleTokenManager` and `registerObsidianProtocolHandler('princelists-google-auth', ...)`

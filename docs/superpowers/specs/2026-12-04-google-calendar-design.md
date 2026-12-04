@@ -128,10 +128,10 @@ logging disabled, and a Cloud Logging exclusion filter on Cloud Run ingress logs
    `princelists-google-refresh-token` (never in `data.json`). Access token refreshes on demand when
    within 60 seconds of expiry or once after a `401`. If a refresh response returns a rotated
    `refresh_token`, it updates `app.secretStorage`.
-   - **`400 invalid_grant` (call):** Google's token endpoint returns HTTP `400` with
-     `error: 'invalid_grant'` (or `invalid_client` / `unauthorized_client`) when a refresh token is
-     revoked, the user changes their Google password, or a 7-day Testing-mode token expires.
-     `GoogleTokenManager` clears its cached access token and throws
+   - **`400`/`401` token errors (call):** if `/token` returns HTTP `401` or HTTP `400` with
+     `error` in `invalid_grant`, `invalid_client`, or `unauthorized_client` (revoked refresh token,
+     Google password change, expired 7-day Testing-mode token, or misconfigured/rotated client
+     credentials), `GoogleTokenManager` clears its cached access token and throws
      `CalendarRequestError('unauthorized', ...)` so sync halts cleanly with one notice instead of
      retrying forever.
 5. **Calendar discovery:** after token exchange, sign-in runs the same calendar discovery and
@@ -157,9 +157,11 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
     `PrinceListsCalendar.url` holds
     `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(googleCalendarId)}`.
     Every API path encodes `calendarId` with `encodeURIComponent`. Before attaching
-    `Authorization: Bearer <accessToken>` to any `calendarUrl` request, validate that `calendarUrl`
-    matches `^https://www\.googleapis\.com/calendar/v3/calendars/[A-Za-z0-9._~%-]+$` (no alternate
-    origin, path traversal, query, or fragment).
+    `Authorization: Bearer <accessToken>` to any `calendarUrl` request, parse `calendarUrl` with
+    `new URL()`, require exact `origin === 'https://www.googleapis.com'` and empty `search`/`hash`,
+    match `pathname` against `^/calendar/v3/calendars/([A-Za-z0-9._~%-]+)$`, `decodeURIComponent`
+    the single `calendarId` segment (rejecting malformed percent-encoding), and reject empty, `.`,
+    `..`, or any `/`, `\`, `?`, `#` characters in the decoded ID before re-encoding.
   - `deleteCalendar(calendarUrl)` first calls `GET` on the calendar resource to verify its
     `description` contains `princelists-[0-9a-f]{16}` before issuing `DELETE`.
 - **Event IDs (call):** Google Calendar API v3 requires custom `event.id` values to use lowercase
@@ -182,9 +184,11 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
   - `reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }`.
 - **`createEvent` and `updateEvent` contract (call):**
   - `createEvent` sends `POST /events` with the custom `pl1<64 hex>` ID. On `409 Conflict` (either
-    a deleted tombstone or a concurrent create from another device), it delegates once to
-    `updateEvent(..., allowCreateFallback = false)`.
-  - `updateEvent` calls `GET /events/{googleId}?timeZone=${encodeURIComponent(timeZone)}`:
+    a deleted tombstone or a concurrent create from another device), it delegates once to an
+    internal `updateEventInternal(..., allowCreateFallback = false)` helper on
+    `GoogleCalendarProvider` (the shared `CalendarProvider.updateEvent` signature stays unchanged).
+  - `updateEvent` delegates to `updateEventInternal(..., allowCreateFallback = true)`, which calls
+    `GET /events/{googleId}?timeZone=${encodeURIComponent(timeZone)}`:
     - On `404`/`410`, checks `calendarExists` first; if the calendar is gone, throws
       `calendar-missing`. Otherwise, if `allowCreateFallback` is true, falls back to `createEvent`;
       if `allowCreateFallback` is false (entered after a `409` from `createEvent`), throws a
@@ -193,9 +197,10 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
       with `status: 'confirmed'`.
     - Otherwise merges PrinceLists-owned fields: honors `options?.forceDefaultHour` (keeps
       existing start/end when `day` matches, the existing event is timed rather than all-day
-      `start.date`, and `desired.atDefaultHour && !forceDefaultHour`), preserves any extra
-      user-added `reminders.overrides`, skips `PUT` when nothing changed, and sends `PUT` with
-      `If-Match: <etag>` (retrying up to 3 times on `412`).
+      `start.date`, and `desired.atDefaultHour && !forceDefaultHour`), preserves extra user-added
+      `reminders.overrides` capped at Google's 5-entry maximum (always keeping
+      `{ method: 'popup', minutes: 0 }` plus up to 4 deduplicated user overrides), skips `PUT` when
+      nothing changed, and sends `PUT` with `If-Match: <etag>` (retrying up to 3 times on `412`).
 - **`listEvents` → `ServerEventSummary`:** calls
   `GET /events?singleEvents=false&showDeleted=false&timeZone=${encodeURIComponent(timeZone)}`
   (paginated via `nextPageToken`). Maps each `pl1<64 hex>` event back to canonical `pl1-<64 hex>`
@@ -220,10 +225,11 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
     (never in the URL query string) to `https://oauth2.googleapis.com/revoke`, and always clears
     local state afterward (surfacing a notice to revoke in Google Account settings if revocation
     failed). The confirmation modal notes that deleting the calendar disconnects all devices.
-- **Error mapping:** `401` (after one refresh retry), `400 invalid_grant` from `/token`, or
-  `403 insufficientPermissions` -> `unauthorized`; `404`/`410` on the calendar itself ->
-  `calendar-missing`; `403 rateLimitExceeded` / `userRateLimitExceeded`, `429`, or `503` ->
-  `rate-limited` (using `Retry-After` when present); other `4xx` on one event -> `event-refused`.
+- **Error mapping:** `401` (after one refresh retry), `400`/`401` `invalid_grant` /
+  `invalid_client` / `unauthorized_client` from `/token`, or `403 insufficientPermissions` ->
+  `unauthorized`; `404`/`410` on the calendar itself -> `calendar-missing`;
+  `403 rateLimitExceeded` / `userRateLimitExceeded`, `429`, or `503` -> `rate-limited` (using
+  `Retry-After` when present); other `4xx` on one event -> `event-refused`.
 
 ## Settings UI and devices
 
@@ -232,8 +238,10 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
 - **Draft provider state (call):** changing **Calendar service** while editing updates a draft
   `selectedProvider` in `CalendarSettingsState` and persists `setCalendarProvider` only when
   **Save** or **Sign in with Google** succeeds — previewing another provider and clicking
-  **Cancel** never corrupts an active connection. CalDAV-only rows (`Server URL`, username,
-  `App password`, `Test`, `Save`) are gated on `selectedProvider !== 'google'`.
+  **Cancel** never corrupts an active connection. Saving a non-Google provider clears
+  `GoogleTokenManager`, `princelists-google-refresh-token`, and `princelists-calendar-timezone` so
+  unused OAuth credentials are not left in shared `secretStorage`. CalDAV-only rows (`Server URL`,
+  username, `App password`, `Test`, `Save`) are gated on `selectedProvider !== 'google'`.
 - When **Google Calendar** is selected during setup, the setup footer shows **Cancel** and
   **Sign in with Google** (CTA). No **Test** button is needed because OAuth sign-in verifies the
   account immediately.
@@ -261,7 +269,8 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
     - Cloud Run service (`min_instance_count = 0`, `max_instance_count = 3`, explicit concurrency,
       public invoker, dedicated least-privilege service account granted only
       `roles/secretmanager.secretAccessor` on the `GOOGLE_CLIENT_SECRET` resource, plain
-      `GOOGLE_CLIENT_ID` env var and `GOOGLE_CLIENT_SECRET` Secret Manager mount).
+      `GOOGLE_CLIENT_ID` and `CALLBACK_URL` env vars, and `GOOGLE_CLIENT_SECRET` Secret Manager
+      mount).
     - `google_logging_project_exclusion` on the `_Default` sink excluding Cloud Run platform
       ingress logs (`run.googleapis.com/requests`) for this service so OAuth `?code=...&state=...`
       query strings are never retained in Cloud Logging.
@@ -272,8 +281,9 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
     '.github/workflows/oauth-proxy.yml']`), top-level `permissions: {}`, third-party actions pinned
     by full commit SHA, tests on PRs, and environment-gated deploy job with `id-token: write`
     scoped only to that job.
-  - Excluded from the plugin's `tsconfig.json`, `eslint.config.*`, `esbuild.config.mjs`, and
-    release artifacts (`main.js`, `manifest.json`, `styles.css`).
+  - Ignored by `eslint.config.mts` (plugin `tsconfig.json` already includes only `src/`, `tests/`,
+    and `vitest.config.ts`) and excluded from `esbuild.config.mjs` and release artifacts
+    (`main.js`, `manifest.json`, `styles.css`).
 - **Outside this repository:**
   - Dedicated Google Cloud project and billing budget provisioned in the maintainer's GCP IaC.
   - OAuth consent screen (External, Production once verified) and Web Application OAuth client
