@@ -1,11 +1,21 @@
 variable "project_id" {
   description = "Google Cloud project ID hosting the OAuth proxy."
   type        = string
+
+  validation {
+    condition     = length(trimspace(var.project_id)) > 0
+    error_message = "project_id must not be empty."
+  }
 }
 
 variable "region" {
   description = "Google Cloud region for Cloud Run and Artifact Registry."
   type        = string
+
+  validation {
+    condition     = length(trimspace(var.region)) > 0
+    error_message = "region must not be empty."
+  }
 }
 
 variable "service_name" {
@@ -17,16 +27,31 @@ variable "service_name" {
 variable "image" {
   description = "Full Artifact Registry container image URI (pinned by digest)."
   type        = string
+
+  validation {
+    condition     = length(trimspace(var.image)) > 0
+    error_message = "image must not be empty."
+  }
 }
 
 variable "google_client_id" {
   description = "Public Google OAuth 2.0 Web Application client ID."
   type        = string
+
+  validation {
+    condition     = length(trimspace(var.google_client_id)) > 0
+    error_message = "google_client_id must not be empty."
+  }
 }
 
 variable "custom_domain" {
   description = "Verified custom domain mapped to the Cloud Run service (e.g. auth.example.com)."
   type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", var.custom_domain))
+    error_message = "custom_domain must be a bare lowercase hostname without scheme or path."
+  }
 }
 
 variable "max_instance_count" {
