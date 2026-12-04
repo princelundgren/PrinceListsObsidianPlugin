@@ -1,0 +1,64 @@
+variable "project_id" {
+  description = "Google Cloud project ID hosting the OAuth proxy."
+  type        = string
+}
+
+variable "region" {
+  description = "Google Cloud region for Cloud Run and Artifact Registry."
+  type        = string
+}
+
+variable "service_name" {
+  description = "Cloud Run service name."
+  type        = string
+  default     = "princelists-oauth-proxy"
+}
+
+variable "image" {
+  description = "Full Artifact Registry container image URI (pinned by digest)."
+  type        = string
+}
+
+variable "google_client_id" {
+  description = "Public Google OAuth 2.0 Web Application client ID."
+  type        = string
+}
+
+variable "custom_domain" {
+  description = "Verified custom domain mapped to the Cloud Run service (e.g. auth.example.com)."
+  type        = string
+}
+
+variable "max_instance_count" {
+  description = "Maximum Cloud Run instances."
+  type        = number
+  default     = 3
+
+  validation {
+    condition     = var.max_instance_count >= 1 && var.max_instance_count <= 10
+    error_message = "max_instance_count must be between 1 and 10."
+  }
+}
+
+variable "max_instance_request_concurrency" {
+  description = "Maximum concurrent requests per Cloud Run instance."
+  type        = number
+  default     = 80
+
+  validation {
+    condition     = var.max_instance_request_concurrency >= 1 && var.max_instance_request_concurrency <= 1000
+    error_message = "max_instance_request_concurrency must be between 1 and 1000."
+  }
+}
+
+variable "artifact_registry_repository_id" {
+  description = "Artifact Registry Docker repository ID."
+  type        = string
+  default     = "princelists-oauth-proxy"
+}
+
+variable "secret_id" {
+  description = "Secret Manager secret ID holding GOOGLE_CLIENT_SECRET."
+  type        = string
+  default     = "google-oauth-client-secret"
+}
