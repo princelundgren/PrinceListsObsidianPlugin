@@ -86,38 +86,7 @@ beforeEach(() => {
 });
 
 describe('CalDavProvider', () => {
-	test('confirms newly discovered host before sending Authorization, and aborts when declined', async () => {
-		const seenHosts: string[] = [];
-		const confirmHost = vi.fn(async (host: string) => {
-			seenHosts.push(host);
-			return false;
-		});
-
-		mockRequestUrl.mockImplementation((req) => {
-			const url = new URL(req.url);
-			if (url.pathname === '/' || url.pathname === '/.well-known/caldav') return { status: 207, headers: XML_HEADERS, text: PRINCIPAL_XML };
-			if (url.pathname === '/123/principal/') return { status: 207, headers: XML_HEADERS, text: HOME_XML('p42-caldav.icloud.com') };
-			return { status: 207, headers: XML_HEADERS, text: CALENDARS_XML('/123/calendars/princelists-aaa/', 'PrinceLists – V') };
-		});
-
-		const allowedHosts = new Set(['caldav.icloud.com']);
-		const provider = new CalDavProvider({
-			serverUrl: 'https://caldav.icloud.com/',
-			username: 'user@example.com',
-			password: 'app-password',
-			allowedHosts,
-			confirmHost,
-		});
-
-		await provider.discover();
-		await expect(provider.listPrinceListsCalendars()).rejects.toMatchObject({ kind: 'host-declined' });
-		expect(seenHosts).toEqual(['p42-caldav.icloud.com']);
-		// Verify no request was ever sent to the unconfirmed host.
-		expect(mockRequestUrl.mock.calls.every(([r]) => new URL(r.url).host === 'caldav.icloud.com')).toBe(true);
-	});
-
-	test('allows discovered host when confirmHost accepts and persists it in allowedHosts', async () => {
-		const confirmHost = vi.fn(async () => true);
+	test('discovers calendar home on another https host and lists PrinceLists calendars', async () => {
 		mockRequestUrl.mockImplementation((req) => {
 			const url = new URL(req.url);
 			if (url.pathname === '/' || url.pathname === '/.well-known/caldav') return { status: 207, headers: XML_HEADERS, text: PRINCIPAL_XML };
@@ -125,18 +94,13 @@ describe('CalDavProvider', () => {
 			return { status: 207, headers: XML_HEADERS, text: CALENDARS_XML('/123/calendars/princelists-abc123/', 'PrinceLists – V') };
 		});
 
-		const allowedHosts = new Set(['caldav.icloud.com']);
 		const provider = new CalDavProvider({
 			serverUrl: 'https://caldav.icloud.com/',
 			username: 'user@example.com',
 			password: 'app-password',
-			allowedHosts,
-			confirmHost,
 		});
 
 		const calendars = await provider.listPrinceListsCalendars();
-		expect(confirmHost).toHaveBeenCalledWith('p42-caldav.icloud.com');
-		expect(allowedHosts.has('p42-caldav.icloud.com')).toBe(true);
 		expect(calendars).toEqual([
 			{
 				url: 'https://p42-caldav.icloud.com/123/calendars/princelists-abc123/',
@@ -151,7 +115,6 @@ describe('CalDavProvider', () => {
 			serverUrl: 'http://caldav.example.com/',
 			username: 'u',
 			password: 'p',
-			allowedHosts: new Set(['caldav.example.com']),
 		});
 		await expect(provider.discover()).rejects.toBeInstanceOf(CalendarRequestError);
 		expect(mockRequestUrl).not.toHaveBeenCalled();
@@ -173,7 +136,6 @@ describe('CalDavProvider', () => {
 			serverUrl: 'https://caldav.example.com/',
 			username: 'u',
 			password: 'p',
-			allowedHosts: new Set(['caldav.example.com']),
 		});
 
 		const created = await provider.createCalendar('PrinceLists – Demo');
@@ -199,7 +161,6 @@ describe('CalDavProvider', () => {
 			serverUrl: 'https://caldav.example.com/',
 			username: 'u',
 			password: 'p',
-			allowedHosts: new Set(['caldav.example.com']),
 		});
 
 		await provider.createEvent('https://caldav.example.com/cal/princelists-1/', ev);
@@ -232,7 +193,6 @@ describe('CalDavProvider', () => {
 			serverUrl: 'https://caldav.example.com/',
 			username: 'u',
 			password: 'p',
-			allowedHosts: new Set(['caldav.example.com']),
 		});
 
 		await provider.updateEvent('https://caldav.example.com/cal/princelists-1/', ev);
@@ -244,7 +204,6 @@ describe('CalDavProvider', () => {
 			serverUrl: 'https://caldav.example.com/',
 			username: 'u',
 			password: 'p',
-			allowedHosts: new Set(['caldav.example.com']),
 		});
 
 		mockRequestUrl.mockResolvedValueOnce({ status: 204, headers: {}, text: '' });
@@ -262,7 +221,6 @@ describe('CalDavProvider', () => {
 			serverUrl: 'https://caldav.example.com/',
 			username: 'u',
 			password: 'p',
-			allowedHosts: new Set(['caldav.example.com']),
 			timeoutMs: 25,
 		});
 		const calUrl = 'https://caldav.example.com/cal/princelists-1/';
@@ -291,7 +249,6 @@ describe('CalDavProvider', () => {
 			serverUrl: 'https://caldav.example.com/',
 			username: 'u',
 			password: 'p',
-			allowedHosts: new Set(['caldav.example.com']),
 		});
 		const calUrl = 'https://caldav.example.com/cal/princelists-1/';
 
@@ -311,7 +268,6 @@ describe('CalDavProvider', () => {
 			serverUrl: 'https://caldav.example.com/',
 			username: 'u',
 			password: 'p',
-			allowedHosts: new Set(['caldav.example.com']),
 		});
 
 		await expect(provider.deleteCalendar('https://caldav.example.com/cal/personal/')).rejects.toMatchObject({

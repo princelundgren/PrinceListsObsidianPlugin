@@ -5,22 +5,19 @@ export const DEFAULT_TIMEOUT_MS = 30_000;
 const NULL_BODY_STATUSES = new Set([204, 205, 304]);
 
 export interface RequestUrlFetchOptions {
-	allowedHosts: Set<string>;
-	confirmHost?: (host: string) => Promise<boolean>;
 	timeoutMs?: number;
 }
 
 /**
  * Builds a `fetch`-compatible function backed by Obsidian's `requestUrl({ throw: false })`.
- * Enforces `https://`, checks `allowedHosts` before sending credentials, and races a timeout.
+ * Enforces `https://` and races a 30-second timeout.
  */
-export function createRequestUrlFetch(options: RequestUrlFetchOptions): typeof fetch {
+export function createRequestUrlFetch(options: RequestUrlFetchOptions = {}): typeof fetch {
 	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
 	return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
 		const urlString = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-		const parsed = parseHttpsUrl(urlString);
-		await ensureHostAllowed(parsed.host, options);
+		parseHttpsUrl(urlString);
 
 		const headers = normalizeHeaders(init?.headers);
 		const body = normalizeBody(init?.body);
@@ -56,18 +53,6 @@ function parseHttpsUrl(urlString: string): URL {
 		throw new CalendarRequestError('transient', 'Calendar server URL must use https://.');
 	}
 	return parsed;
-}
-
-async function ensureHostAllowed(host: string, options: RequestUrlFetchOptions): Promise<void> {
-	if (options.allowedHosts.has(host)) return;
-	if (!options.confirmHost) {
-		throw new CalendarRequestError('host-declined', `Host ${host} is not confirmed.`);
-	}
-	const approved = await options.confirmHost(host);
-	if (!approved) {
-		throw new CalendarRequestError('host-declined', `Host ${host} was declined.`);
-	}
-	options.allowedHosts.add(host);
 }
 
 function normalizeHeaders(headersInit?: HeadersInit): Record<string, string> {
