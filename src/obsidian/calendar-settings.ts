@@ -46,26 +46,30 @@ const PROVIDER_NAMES: Record<CalendarProviderPreset, string> = {
 	custom: 'Custom CalDAV server',
 };
 
-const USERNAME_LABELS: Record<CalendarProviderPreset, { name: string; desc: string; placeholder: string }> = {
+const USERNAME_LABELS: Record<CalendarProviderPreset, { name: string; desc: string; placeholder: string; passwordDesc: string }> = {
 	icloud: {
 		name: 'Apple Account email',
-		desc: 'Create an app-specific password at account.apple.com under Sign-In and Security.',
+		desc: 'Your Apple Account email address.',
 		placeholder: 'name@example.com',
+		passwordDesc: "Create an app-specific password at account.apple.com under Sign-In and Security. Stored in Obsidian's secret store; never shown back.",
 	},
 	fastmail: {
 		name: 'Fastmail email',
-		desc: 'Create an app password with CalDAV access in Fastmail Settings → Privacy & Security.',
+		desc: 'Your Fastmail email address.',
 		placeholder: 'name@fastmail.com',
+		passwordDesc: "Create a CalDAV app password in Fastmail Settings → Privacy & Security. Stored in Obsidian's secret store; never shown back.",
 	},
 	nextcloud: {
 		name: 'Nextcloud user name',
-		desc: 'Create an app password in Nextcloud Personal settings → Security → Devices & sessions.',
+		desc: 'Your Nextcloud user name.',
 		placeholder: 'username',
+		passwordDesc: "Create an app password in Nextcloud Personal settings → Security. Stored in Obsidian's secret store; never shown back.",
 	},
 	custom: {
 		name: 'User name',
 		desc: 'User name for your CalDAV account.',
 		placeholder: 'username',
+		passwordDesc: "Use a revocable app password. Stored in Obsidian's secret store; never shown back.",
 	},
 };
 
@@ -252,16 +256,18 @@ export function calendarSettingItems(
 		...usernameItems,
 		{
 			name: 'App password',
-			desc: "Use an app password you can revoke on its own. Saved per service in Obsidian's secret store; never shown or copied back.",
+			desc: "Use a revocable app password. Stored in Obsidian's secret store; never shown back.",
 			visible: showSetup,
 			render: (setting) => {
+				setting.settingEl.addClass('princelists-calendar-password-row');
 				let inputEl: HTMLInputElement | null = null;
 				let clearBtn: HTMLButtonElement | null = null;
 				const syncPasswordUi = () => {
 					const saved = hasCalendarPassword(app);
+					setting.setDesc(USERNAME_LABELS[getCalendarProvider(app)].passwordDesc);
 					if (inputEl) {
 						inputEl.value = '';
-						inputEl.placeholder = saved ? 'Saved — enter new password to replace' : 'Paste app password';
+						inputEl.placeholder = saved ? 'Saved — type to replace' : 'Paste app password';
 					}
 					if (clearBtn) clearBtn.hidden = !saved;
 				};
