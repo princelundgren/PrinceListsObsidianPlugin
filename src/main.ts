@@ -89,7 +89,7 @@ export default class PrinceListsPlugin extends Plugin {
 
 		this.addCommand({
 			id: 'send-all-reminders-again',
-			name: 'Send all reminders again',
+			name: 'Sync all reminders now',
 			callback: async () => {
 				if (await askConfirmSendAll(this.app)) await this.calendarSync.sendAllAgain();
 			},

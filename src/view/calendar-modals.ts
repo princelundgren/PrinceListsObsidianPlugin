@@ -75,7 +75,7 @@ export class ChooseCalendarModal extends Modal {
 		if (this.confirmingSecond) {
 			this.setTitle('Create another calendar?');
 			this.contentEl.createEl('p', {
-				text: 'This account already has a PrinceLists calendar. Creating another can cause duplicate alerts if another device uses the first one.',
+				text: 'This account already has a PrinceLists calendar. Creating another can cause duplicate reminders if another device uses the first one.',
 			});
 			const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
 			addActionButton(actions, 'Back', () => {
@@ -172,13 +172,13 @@ export class ConfirmSendAllModal extends Modal {
 	}
 
 	override onOpen(): void {
-		this.setTitle('Send all reminders again?');
+		this.setTitle('Sync all reminders now?');
 		this.contentEl.createEl('p', {
-			text: "This replaces PrinceLists' events in the calendar with what this device's lists ask for. Use it on a device whose lists are up to date.",
+			text: "This replaces PrinceLists' reminders in the calendar with what this device's lists ask for. Use it on a device whose lists are up to date.",
 		});
 		const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
 		addActionButton(actions, 'Cancel', () => this.finish(false));
-		addActionButton(actions, 'Send all reminders', () => this.finish(true), 'cta');
+		addActionButton(actions, 'Sync all reminders', () => this.finish(true), 'cta');
 	}
 
 	override onClose(): void {
@@ -205,9 +205,9 @@ export class ConfirmTurnOffModal extends Modal {
 	}
 
 	override onOpen(): void {
-		this.setTitle('Turn off calendar alerts?');
+		this.setTitle('Turn off calendar sync?');
 		this.contentEl.createEl('p', {
-			text: `Delete "${this.calendarName}" too? That calendar belongs to this vault on every device. Keeping it means its existing events will keep alerting, ticked items included.`,
+			text: `Delete "${this.calendarName}" too? That calendar belongs to this vault on every device. Keeping it means its existing reminders will keep notifying, ticked items included.`,
 		});
 		const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
 		addActionButton(actions, 'Cancel', () => this.finish('cancel'));

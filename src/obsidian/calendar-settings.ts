@@ -37,6 +37,11 @@ export const CALENDAR_CONTROL_KEYS = new Set([
 	'calendarPasswordKey',
 ]);
 
+export interface CalendarSettingsState {
+	editingAccount: boolean;
+	redraw?: () => void;
+}
+
 const PROVIDER_NAMES: Record<CalendarProviderPreset, string> = {
 	icloud: 'Apple iCloud Calendar',
 	fastmail: 'Fastmail',
@@ -47,21 +52,21 @@ const PROVIDER_NAMES: Record<CalendarProviderPreset, string> = {
 const USERNAME_LABELS: Record<CalendarProviderPreset, { name: string; desc: string; placeholder: string }> = {
 	icloud: {
 		name: 'Apple Account email',
-		desc: 'The email address you sign in to iCloud with. Create an app-specific password at account.apple.com under Sign-In and Security.',
+		desc: 'Create an app-specific password at account.apple.com under Sign-In and Security.',
 		placeholder: 'name@example.com',
 	},
 	fastmail: {
-		name: 'Fastmail user name',
-		desc: 'Your Fastmail email address. Create an app password with CalDAV access in Fastmail Settings → Privacy & Security.',
+		name: 'Fastmail email',
+		desc: 'Create an app password with CalDAV access in Fastmail Settings → Privacy & Security.',
 		placeholder: 'name@fastmail.com',
 	},
 	nextcloud: {
 		name: 'Nextcloud user name',
-		desc: 'Your Nextcloud user name. Create an app password in Nextcloud Personal settings → Security → Devices & sessions.',
+		desc: 'Create an app password in Nextcloud Personal settings → Security → Devices & sessions.',
 		placeholder: 'username',
 	},
 	custom: {
-		name: 'CalDAV user name',
+		name: 'User name',
 		desc: 'User name for your CalDAV account.',
 		placeholder: 'username',
 	},
@@ -94,34 +99,38 @@ export async function setCalendarControlValue(
 	key: string,
 	value: unknown,
 	refresh: () => void,
+	state?: CalendarSettingsState,
 ): Promise<void> {
 	switch (key) {
 		case 'calendarEnabled': {
 			const next = value === true;
+			const doRefresh = state?.redraw ?? refresh;
 			if (next) {
 				setCalendarEnabled(app, true);
-				refresh();
+				doRefresh();
 				void syncEngine.syncAll();
 				return;
 			}
 			const chosen = getChosenCalendar(app);
 			if (!chosen) {
 				await syncEngine.turnOff(false);
-				refresh();
+				if (state) state.editingAccount = false;
+				doRefresh();
 				return;
 			}
 			const choice = await askConfirmTurnOff(app, chosen.name);
 			if (choice === 'cancel') {
-				refresh();
+				doRefresh();
 				return;
 			}
-			await syncEngine.turnOff(choice === 'delete');
-			refresh();
+			const ok = await syncEngine.turnOff(choice === 'delete');
+			if (ok && state) state.editingAccount = false;
+			doRefresh();
 			return;
 		}
 		case 'calendarProvider':
 			setCalendarProvider(app, value as CalendarProviderPreset);
-			refresh();
+			(state?.redraw ?? refresh)();
 			return;
 		case 'calendarServerUrl':
 			setCalendarServerUrl(app, typeof value === 'string' ? value : '');
@@ -139,20 +148,68 @@ export function calendarSettingItems(
 	app: App,
 	syncEngine: CalendarSyncEngine,
 	refresh: () => void,
+	state: CalendarSettingsState = { editingAccount: false },
 ): SettingGroupItem[] {
-	const provider = getCalendarProvider(app);
-	const userCopy = USERNAME_LABELS[provider];
-	const chosen = getChosenCalendar(app);
+	const showSetup = () => isCalendarEnabled(app) && (!getChosenCalendar(app) || state.editingAccount);
+	const showConnected = () => isCalendarEnabled(app) && getChosenCalendar(app) !== null && !state.editingAccount;
+
+	const redraws: (() => void)[] = [];
+	const notifyRefresh = () => {
+		for (const fn of redraws) fn();
+		refresh();
+	};
+	state.redraw = notifyRefresh;
+
+	const usernameItems: SettingGroupItem[] = (Object.keys(USERNAME_LABELS) as CalendarProviderPreset[]).map((preset) => {
+		const copy = USERNAME_LABELS[preset];
+		return {
+			name: copy.name,
+			desc: copy.desc,
+			visible: () => showSetup() && getCalendarProvider(app) === preset,
+			control: { type: 'text', key: 'calendarUsername', defaultValue: '', placeholder: copy.placeholder },
+		};
+	});
 
 	return [
 		{
-			name: 'Calendar alerts',
-			desc: 'Send dated items to a CalDAV calendar so your calendar app alerts on every device. Stored per device.',
+			name: 'Calendar sync',
+			desc: 'Sync dated items to a CalDAV calendar so your calendar app notifies you on every device. Stored per device.',
+			aliases: ['Calendar alerts'],
 			control: { type: 'toggle', key: 'calendarEnabled', defaultValue: false },
 		},
 		{
-			name: 'Calendar provider',
-			desc: 'Choose your calendar service. Stored per device.',
+			name: 'Connected calendar',
+			desc: '',
+			visible: showConnected,
+			render: (setting) => {
+				const syncStatus = () => {
+					const chosen = getChosenCalendar(app);
+					const provider = getCalendarProvider(app);
+					setting.setDesc(chosen ? `"${chosen.name}" via ${PROVIDER_NAMES[provider]}.` : '');
+				};
+				syncStatus();
+				redraws.push(syncStatus);
+				setting.addButton((button) =>
+					button.setButtonText('Sync now').onClick(async () => {
+						if (await askConfirmSendAll(app)) await syncEngine.sendAllAgain();
+					}),
+				);
+				setting.addButton((button) =>
+					button.setButtonText('Change calendar').onClick(() => void runSignInFlow(app, syncEngine, notifyRefresh, state)),
+				);
+				setting.addButton((button) =>
+					button.setButtonText('Edit account').onClick(() => {
+						state.editingAccount = true;
+						notifyRefresh();
+					}),
+				);
+			},
+		},
+		{
+			name: 'Calendar service',
+			desc: 'Choose your calendar provider. Stored per device.',
+			aliases: ['Calendar provider'],
+			visible: showSetup,
 			control: {
 				type: 'dropdown',
 				key: 'calendarProvider',
@@ -164,45 +221,49 @@ export function calendarSettingItems(
 			name: 'Server URL',
 			desc: 'Your CalDAV server address (must start with https://).',
 			visible: () => {
+				if (!showSetup()) return false;
 				const active = getCalendarProvider(app);
 				return active === 'nextcloud' || active === 'custom';
 			},
 			control: { type: 'text', key: 'calendarServerUrl', defaultValue: '', placeholder: 'https://caldav.example.com/' },
 		},
-		{
-			name: userCopy.name,
-			desc: userCopy.desc,
-			control: { type: 'text', key: 'calendarUsername', defaultValue: '', placeholder: userCopy.placeholder },
-		},
+		...usernameItems,
 		{
 			name: 'App password',
-			desc: 'Use an app password that can be revoked on its own. It reaches your account\'s other calendars (and on iCloud, mail and contacts), and other plugins in this vault can read secrets stored in Obsidian.',
+			desc: "Use an app password you can revoke on its own. It reaches your account's other calendars (and on iCloud, mail and contacts), and other plugins in this vault can read Obsidian's secret store.",
+			visible: showSetup,
 			control: { type: 'secret', key: 'calendarPasswordKey', defaultValue: '' },
 		},
 		{
-			name: 'Calendar sign-in',
-			desc: chosen ? `Connected to "${chosen.name}".` : 'Sign in to choose or create a calendar for this vault.',
+			name: 'Connect calendar',
+			desc: 'Sign in to choose or create a calendar for this vault.',
+			visible: showSetup,
 			render: (setting) => {
-				setting.addButton((button) =>
+				let cancelBtn: HTMLButtonElement | null = null;
+				let signInText: ((text: string) => void) | null = null;
+				const syncConnect = () => {
+					const hasChosen = getChosenCalendar(app) !== null;
+					setting.setName(hasChosen ? 'Reconnect calendar' : 'Connect calendar');
+					setting.setDesc(hasChosen ? 'Sign in with updated account details.' : 'Sign in to choose or create a calendar for this vault.');
+					if (cancelBtn) cancelBtn.hidden = !(state.editingAccount && hasChosen);
+					signInText?.(hasChosen ? 'Save & reconnect' : 'Sign in');
+				};
+				setting.addButton((button) => {
+					cancelBtn = button.buttonEl;
+					button.setButtonText('Cancel').onClick(() => {
+						state.editingAccount = false;
+						notifyRefresh();
+					});
+				});
+				setting.addButton((button) => {
+					signInText = (text) => button.setButtonText(text);
 					button
-						.setButtonText(chosen ? 'Change calendar' : 'Sign in')
-						.setDisabled(!isCalendarEnabled(app))
-						.onClick(() => void runSignInFlow(app, syncEngine, refresh)),
-				);
-			},
-		},
-		{
-			name: 'Send all reminders again',
-			desc: "Replace PrinceLists' calendar events with what this device's lists ask for.",
-			render: (setting) => {
-				setting.addButton((button) =>
-					button
-						.setButtonText('Send all reminders again')
-						.setDisabled(!isCalendarEnabled(app) || !getChosenCalendar(app))
-						.onClick(async () => {
-							if (await askConfirmSendAll(app)) await syncEngine.sendAllAgain();
-						}),
-				);
+						.setButtonText('Sign in')
+						.setCta()
+						.onClick(() => void runSignInFlow(app, syncEngine, notifyRefresh, state));
+				});
+				syncConnect();
+				redraws.push(syncConnect);
 			},
 		},
 	];
@@ -212,6 +273,7 @@ export async function runSignInFlow(
 	app: App,
 	syncEngine: CalendarSyncEngine,
 	refresh: () => void,
+	state?: CalendarSettingsState,
 ): Promise<void> {
 	if (!isCalendarEnabled(app)) return;
 	const serverUrl = effectiveServerUrl(app);
@@ -274,6 +336,7 @@ export async function runSignInFlow(
 		setChosenCalendar(app, chosenCalendar);
 		syncEngine.resetHalt();
 		await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
+		if (state) state.editingAccount = false;
 		refresh();
 		new Notice(`Connected to "${calendar.displayName}".`);
 	} catch (err) {
