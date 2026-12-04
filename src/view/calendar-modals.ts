@@ -16,39 +16,6 @@ function addActionButton(container: HTMLElement, text: string, onClick: () => vo
 	return button;
 }
 
-export class ConfirmDiscoveredHostsModal extends Modal {
-	private settled = false;
-
-	constructor(
-		app: App,
-		private readonly host: string,
-		private readonly onResult: (approved: boolean) => void,
-	) {
-		super(app);
-	}
-
-	override onOpen(): void {
-		this.setTitle('Allow calendar host?');
-		this.contentEl.createEl('p', {
-			text: `Your calendar server directed PrinceLists to ${this.host}. Allow sending your app password to this host?`,
-		});
-		const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
-		addActionButton(actions, 'Cancel', () => this.finish(false));
-		addActionButton(actions, 'Allow host', () => this.finish(true), 'cta');
-	}
-
-	override onClose(): void {
-		if (!this.settled) this.finish(false);
-	}
-
-	private finish(approved: boolean): void {
-		if (this.settled) return;
-		this.settled = true;
-		this.close();
-		this.onResult(approved);
-	}
-}
-
 export class ChooseCalendarModal extends Modal {
 	private settled = false;
 	private confirmingSecond = false;
@@ -225,10 +192,6 @@ export class ConfirmTurnOffModal extends Modal {
 		this.close();
 		this.onResult(choice);
 	}
-}
-
-export function askConfirmHost(app: App, host: string): Promise<boolean> {
-	return new Promise((resolve) => new ConfirmDiscoveredHostsModal(app, host, resolve).open());
 }
 
 export function askChooseCalendar(app: App, calendars: PrinceListsCalendar[], vaultName: string): Promise<ChooseCalendarResult> {

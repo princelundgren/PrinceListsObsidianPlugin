@@ -1,17 +1,14 @@
 import { Notice, type App, type SettingGroupItem } from 'obsidian';
 import {
 	askChooseCalendar,
-	askConfirmHost,
 	askConfirmSendAll,
 	askConfirmTurnOff,
 	askFirstSignInDiff,
 } from '../view/calendar-modals';
 import { CalDavProvider } from './caldav-client';
-import { CalendarRequestError } from './calendar-provider';
 import {
 	clearCalendarPassword,
 	effectiveServerUrl,
-	getAllowedHosts,
 	getCalendarPassword,
 	getCalendarProvider,
 	getCalendarServerUrl,
@@ -19,7 +16,6 @@ import {
 	getChosenCalendar,
 	hasCalendarPassword,
 	isCalendarEnabled,
-	setAllowedHosts,
 	setCalendarEnabled,
 	setCalendarPassword,
 	setCalendarProvider,
@@ -348,23 +344,10 @@ export async function runSignInFlow(
 		return;
 	}
 
-	const allowedHosts = getAllowedHosts(app);
-	allowedHosts.add(parsedUrl.host);
-	setAllowedHosts(app, allowedHosts);
-
 	const provider = new CalDavProvider({
 		serverUrl,
 		username,
 		password,
-		allowedHosts,
-		confirmHost: async (host) => {
-			const approved = await askConfirmHost(app, host);
-			if (approved) {
-				allowedHosts.add(host);
-				setAllowedHosts(app, allowedHosts);
-			}
-			return approved;
-		},
 	});
 
 	try {
@@ -393,10 +376,6 @@ export async function runSignInFlow(
 		refresh();
 		new Notice(`Connected to "${calendar.displayName}".`);
 	} catch (err) {
-		if (err instanceof CalendarRequestError && err.kind === 'host-declined') {
-			new Notice('Calendar sign-in canceled.');
-			return;
-		}
 		const msg = err instanceof Error ? err.message : 'Calendar sign-in failed.';
 		new Notice(msg);
 	}

@@ -20,8 +20,6 @@ export interface CalDavConfig {
 	serverUrl: string;
 	username: string;
 	password: string;
-	allowedHosts: Set<string>;
-	confirmHost?: (host: string) => Promise<boolean>;
 	timeoutMs?: number;
 }
 
@@ -33,8 +31,6 @@ export class CalDavProvider implements CalendarProvider {
 
 	constructor(config: CalDavConfig) {
 		this.fetchFn = createRequestUrlFetch({
-			allowedHosts: config.allowedHosts,
-			confirmHost: config.confirmHost,
 			timeoutMs: config.timeoutMs,
 		});
 		this.authHeader = `Basic ${encodeBase64Utf8(`${config.username}:${config.password}`)}`;
