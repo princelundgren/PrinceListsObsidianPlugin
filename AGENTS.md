@@ -105,8 +105,9 @@ this project.
 - **Stable IDs:** never change the plugin `id` (`princelists`), command IDs or the view type once
   they're released.
 - **No default hotkeys** on commands (Obsidian's plugin guidelines).
-- **Dependencies:** no UI framework. The runtime dependencies are `commonmark`, and
-  `@codemirror/lang-markdown` and `@lezer/markdown` for the notes editor. Adding one needs an issue
+- **Dependencies:** no UI framework. The runtime dependencies are `commonmark`,
+  `@codemirror/lang-markdown` and `@lezer/markdown` for the notes editor, and `ical.js` for
+  iCalendar reminders. Adding one needs an issue
   or a plan task that names it. The design allows one small drag library if touch dragging needs it.
   A bump of either editor package reruns the notes design's risk 1: the packages they need from
   Obsidian must ship with Obsidian at `minAppVersion`.
