@@ -50,8 +50,8 @@ and data safety, and owner's advocate. Their findings are folded in.
   `✔` with the date and time. Tasks sees the item as done, but not when.
 - **No Obsidian plugin can do these:** home-screen widgets, or quick entry from anywhere on the
   system. Obsidian's own iPhone widgets and Quick Capture may cover part of both, and get tried
-  during the two weeks. Reminders while Obsidian is closed are to come through a calendar instead
-  ([calendar reminders](2026-12-01-calendar-reminders-design.md), being built).
+  during the two weeks. Reminders while Obsidian is closed come through a CalDAV calendar instead
+  ([calendar reminders](2026-12-01-calendar-reminders-design.md)).
 - **Everything from "Technical approach" down is for the builder.** The owner doesn't need to
   review it.
 
@@ -165,9 +165,8 @@ These are wanted later, roughly in this order. The file format already leaves ro
 - **Reminders.** The only notification the API offers is the in-app `Notice`, and plugin code runs
   only while Obsidian is open. Nothing can fire an alert at a set time while Obsidian is closed,
   least of all on the phone.
-  - A calendar is to raise them instead: PrinceLists will keep the items with a date in a
-    calendar of its own ([calendar reminders](2026-12-01-calendar-reminders-design.md),
-    being built, **owner, 2026-12-01**).
+  - A calendar raises them instead: PrinceLists keeps the items with a date in a calendar of its
+    own ([calendar reminders](2026-12-01-calendar-reminders-design.md), **owner, 2026-12-01**).
 - **Home-screen widgets and system-wide quick entry.** The API has nothing for either.
   - **Obsidian's app now has some of this itself,** as app features, not plugin APIs. They're on
     the iPhone (obsidian.md/changelog):
@@ -219,10 +218,9 @@ These are wanted later, roughly in this order. The file format already leaves ro
   unless one is agreed on in an issue first, and any network use is disclosed in the README, as
   Obsidian's developer policies require. Rendered notes show a picture linked from the web, because
   Obsidian's renderer loads it, as in any note, and the README says so **(owner, 2026-10-21)**.
-  Once built, calendar reminders will talk to the CalDAV server the user enters and the hosts it
-  names for that account, only while the calendar is turned on **(owner, 2026-12-01)**, which a
-  comment on #321 records before it is built
-  ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Privacy and security").
+  Calendar sync talks to the CalDAV server the user enters and the hosts it names for that account,
+  only while Calendar sync is connected **(owner, 2026-12-01)**, disclosed in the README and
+  `SECURITY.md` ([calendar reminders](2026-12-01-calendar-reminders-design.md), "Privacy and security").
 
 ## Words used here
 
