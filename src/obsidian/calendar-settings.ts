@@ -9,18 +9,19 @@ import {
 import { CalDavProvider } from './caldav-client';
 import { CalendarRequestError } from './calendar-provider';
 import {
+	clearCalendarPassword,
 	effectiveServerUrl,
 	getAllowedHosts,
 	getCalendarPassword,
-	getCalendarPasswordKey,
 	getCalendarProvider,
 	getCalendarServerUrl,
 	getCalendarUsername,
 	getChosenCalendar,
+	hasCalendarPassword,
 	isCalendarEnabled,
 	setAllowedHosts,
 	setCalendarEnabled,
-	setCalendarPasswordKey,
+	setCalendarPassword,
 	setCalendarProvider,
 	setCalendarServerUrl,
 	setCalendarUsername,
@@ -34,12 +35,12 @@ export const CALENDAR_CONTROL_KEYS = new Set([
 	'calendarProvider',
 	'calendarServerUrl',
 	'calendarUsername',
-	'calendarPasswordKey',
 ]);
 
 export interface CalendarSettingsState {
 	editingAccount: boolean;
 	redraw?: () => void;
+	flushPassword?: () => void;
 }
 
 const PROVIDER_NAMES: Record<CalendarProviderPreset, string> = {
@@ -86,8 +87,6 @@ export function getCalendarControlValue(app: App, key: string): unknown {
 			return getCalendarServerUrl(app);
 		case 'calendarUsername':
 			return getCalendarUsername(app);
-		case 'calendarPasswordKey':
-			return getCalendarPasswordKey(app);
 		default:
 			return undefined;
 	}
@@ -138,9 +137,6 @@ export async function setCalendarControlValue(
 		case 'calendarUsername':
 			setCalendarUsername(app, typeof value === 'string' ? value : '');
 			return;
-		case 'calendarPasswordKey':
-			setCalendarPasswordKey(app, typeof value === 'string' ? value : '');
-			return;
 	}
 }
 
@@ -166,7 +162,16 @@ export function calendarSettingItems(
 			name: copy.name,
 			desc: copy.desc,
 			visible: () => showSetup() && getCalendarProvider(app) === preset,
-			control: { type: 'text', key: 'calendarUsername', defaultValue: '', placeholder: copy.placeholder },
+			render: (setting) => {
+				setting.addText((text) => {
+					text.inputEl.addClass('princelists-calendar-input');
+					text
+						.setPlaceholder(copy.placeholder)
+						.setValue(getCalendarUsername(app))
+						.onChange((val) => setCalendarUsername(app, val));
+					redraws.push(() => text.setValue(getCalendarUsername(app)));
+				});
+			},
 		};
 	});
 
@@ -225,14 +230,59 @@ export function calendarSettingItems(
 				const active = getCalendarProvider(app);
 				return active === 'nextcloud' || active === 'custom';
 			},
-			control: { type: 'text', key: 'calendarServerUrl', defaultValue: '', placeholder: 'https://caldav.example.com/' },
+			render: (setting) => {
+				setting.addText((text) => {
+					text.inputEl.addClass('princelists-calendar-input');
+					text
+						.setPlaceholder('https://caldav.example.com/')
+						.setValue(getCalendarServerUrl(app))
+						.onChange((val) => setCalendarServerUrl(app, val));
+					redraws.push(() => text.setValue(getCalendarServerUrl(app)));
+				});
+			},
 		},
 		...usernameItems,
 		{
 			name: 'App password',
-			desc: "Use an app password you can revoke on its own. It reaches your account's other calendars (and on iCloud, mail and contacts), and other plugins in this vault can read Obsidian's secret store.",
+			desc: "Use an app password you can revoke on its own. Saved per service in Obsidian's secret store; never shown or copied back.",
 			visible: showSetup,
-			control: { type: 'secret', key: 'calendarPasswordKey', defaultValue: '' },
+			render: (setting) => {
+				let inputEl: HTMLInputElement | null = null;
+				let clearBtn: HTMLButtonElement | null = null;
+				const syncPasswordUi = () => {
+					const saved = hasCalendarPassword(app);
+					if (inputEl) {
+						inputEl.value = '';
+						inputEl.placeholder = saved ? 'Saved — enter new password to replace' : 'Paste app password';
+					}
+					if (clearBtn) clearBtn.hidden = !saved;
+				};
+				const saveInput = () => {
+					const trimmed = inputEl?.value.trim() ?? '';
+					if (!trimmed) return;
+					setCalendarPassword(app, trimmed);
+					syncPasswordUi();
+				};
+				state.flushPassword = saveInput;
+
+				setting.addText((text) => {
+					inputEl = text.inputEl;
+					inputEl.type = 'password';
+					inputEl.autocomplete = 'off';
+					inputEl.addClass('princelists-calendar-input');
+					inputEl.addEventListener('change', saveInput);
+					inputEl.addEventListener('blur', saveInput);
+				});
+				setting.addButton((button) => {
+					clearBtn = button.buttonEl;
+					button.setButtonText('Clear').onClick(() => {
+						clearCalendarPassword(app);
+						syncPasswordUi();
+					});
+				});
+				syncPasswordUi();
+				redraws.push(syncPasswordUi);
+			},
 		},
 		{
 			name: 'Connect calendar',
@@ -260,7 +310,10 @@ export function calendarSettingItems(
 					button
 						.setButtonText('Sign in')
 						.setCta()
-						.onClick(() => void runSignInFlow(app, syncEngine, notifyRefresh, state));
+						.onClick(() => {
+							state.flushPassword?.();
+							void runSignInFlow(app, syncEngine, notifyRefresh, state);
+						});
 				});
 				syncConnect();
 				redraws.push(syncConnect);

@@ -2618,3 +2618,14 @@ button.princelists-month-grid-month.is-shown {
 	gap: var(--size-4-2);
 	margin-top: var(--size-4-3);
 }
+
+input.princelists-calendar-input {
+	min-width: 260px;
+	width: 300px;
+	max-width: 100%;
+}
+
+.is-mobile input.princelists-calendar-input {
+	min-width: 0;
+	width: 100%;
+}
