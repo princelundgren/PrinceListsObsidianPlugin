@@ -1,7 +1,6 @@
 import { Notice, type App, type SettingGroupItem } from 'obsidian';
 import {
 	askChooseCalendar,
-	askConfirmSendAll,
 	askConfirmTurnOff,
 	askFirstSignInDiff,
 } from '../view/calendar-modals';
@@ -210,8 +209,8 @@ export function calendarSettingItems(
 				syncStatus();
 				redraws.push(syncStatus);
 				setting.addButton((button) =>
-					button.setButtonText('Sync now').onClick(async () => {
-						if (await askConfirmSendAll(app)) await syncEngine.sendAllAgain();
+					button.setButtonText('Sync now').onClick(() => {
+						void syncEngine.sendAllAgain();
 					}),
 				);
 				setting.addButton((button) =>
