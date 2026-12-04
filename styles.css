@@ -2629,3 +2629,7 @@ input.princelists-calendar-input {
 	min-width: 0;
 	width: 100%;
 }
+
+button.princelists-calendar-clear[hidden] {
+	display: none;
+}
