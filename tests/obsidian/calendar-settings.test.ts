@@ -5,6 +5,7 @@ import {
 	calendarSettingItems,
 	isCalendarControlKey,
 	runSignInFlow,
+	runTestConnection,
 	setCalendarControlValue,
 } from '../../src/obsidian/calendar-settings';
 import {
@@ -293,5 +294,20 @@ describe('calendar settings presets and storage routing', () => {
 		expect(mockChooseCalendar).toHaveBeenCalledWith(app, [cal1, cal2]);
 		expect(mockShowCreated).not.toHaveBeenCalled();
 		expect(getChosenCalendar(app)?.id).toBe('princelists-2');
+	});
+
+	test('test connection verifies credentials read-only without creating a calendar or enabling sync', async () => {
+		const app = makeApp();
+		setCalendarUsername(app, 'alice@example.com');
+		setCalendarPassword(app, 'app-secret');
+
+		mockListCalendars.mockResolvedValueOnce([]);
+		expect(await runTestConnection(app)).toBe(true);
+		expect(mockDiscover).toHaveBeenCalledTimes(1);
+		expect(mockCreateCalendar).not.toHaveBeenCalled();
+		expect(isCalendarEnabled(app)).toBe(false);
+
+		mockDiscover.mockRejectedValueOnce(new Error('Calendar sign-in was rejected (401).'));
+		expect(await runTestConnection(app)).toBe(false);
 	});
 });

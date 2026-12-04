@@ -303,32 +303,71 @@ export function calendarSettingItems(
 			},
 		},
 		{
-			name: 'Connect calendar',
-			desc: 'Sign in to connect a calendar for this vault.',
+			name: '',
+			desc: '',
 			visible: showSetup,
 			render: (setting) => {
-				let signInText: ((text: string) => void) | null = null;
-				const syncConnect = () => {
-					const hasChosen = getChosenCalendar(app) !== null;
-					setting.setName(hasChosen ? 'Reconnect calendar' : 'Connect calendar');
-					setting.setDesc(hasChosen ? 'Sign in with updated account details.' : 'Sign in to connect a calendar for this vault.');
-					signInText?.(hasChosen ? 'Save & reconnect' : 'Sign in');
-				};
-				setting.addButton((button) => {
-					signInText = (text) => button.setButtonText(text);
+				setting.addButton((button) =>
+					button.setButtonText('Cancel').onClick(() => {
+						state.editingAccount = false;
+						notifyRefresh();
+					}),
+				);
+				setting.addButton((button) =>
+					button.setButtonText('Test').onClick(() => {
+						state.flushPassword?.();
+						void runTestConnection(app);
+					}),
+				);
+				setting.addButton((button) =>
 					button
-						.setButtonText('Sign in')
+						.setButtonText('Save')
 						.setCta()
 						.onClick(() => {
 							state.flushPassword?.();
 							void runSignInFlow(app, syncEngine, notifyRefresh, state);
-						});
-				});
-				syncConnect();
-				redraws.push(syncConnect);
+						}),
+				);
 			},
 		},
 	];
+}
+
+function buildValidatedProvider(app: App): CalDavProvider | null {
+	const serverUrl = effectiveServerUrl(app);
+	const username = getCalendarUsername(app);
+	const password = getCalendarPassword(app);
+	if (!serverUrl || !username || !password) {
+		new Notice('Enter your server, user name, and app password first.');
+		return null;
+	}
+	let parsedUrl: URL;
+	try {
+		parsedUrl = new URL(serverUrl);
+	} catch {
+		new Notice('Enter a valid https:// server URL.');
+		return null;
+	}
+	if (parsedUrl.protocol !== 'https:') {
+		new Notice('The calendar server URL must start with https://.');
+		return null;
+	}
+	return new CalDavProvider({ serverUrl, username, password });
+}
+
+export async function runTestConnection(app: App): Promise<boolean> {
+	const provider = buildValidatedProvider(app);
+	if (!provider) return false;
+	try {
+		await provider.discover();
+		await provider.listPrinceListsCalendars();
+		new Notice('Connection succeeded.');
+		return true;
+	} catch (err) {
+		const msg = err instanceof Error ? err.message : 'Connection failed.';
+		new Notice(msg);
+		return false;
+	}
 }
 
 export async function runSignInFlow(
@@ -337,30 +376,8 @@ export async function runSignInFlow(
 	refresh: () => void,
 	state?: CalendarSettingsState,
 ): Promise<void> {
-	const serverUrl = effectiveServerUrl(app);
-	const username = getCalendarUsername(app);
-	const password = getCalendarPassword(app);
-	if (!serverUrl || !username || !password) {
-		new Notice('Enter your server, user name, and app password before signing in.');
-		return;
-	}
-	let parsedUrl: URL;
-	try {
-		parsedUrl = new URL(serverUrl);
-	} catch {
-		new Notice('Enter a valid https:// server URL.');
-		return;
-	}
-	if (parsedUrl.protocol !== 'https:') {
-		new Notice('The calendar server URL must start with https://.');
-		return;
-	}
-
-	const provider = new CalDavProvider({
-		serverUrl,
-		username,
-		password,
-	});
+	const provider = buildValidatedProvider(app);
+	if (!provider) return;
 
 	try {
 		await provider.discover();
