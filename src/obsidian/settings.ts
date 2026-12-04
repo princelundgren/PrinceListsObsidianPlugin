@@ -204,11 +204,12 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Reminders',
+				heading: 'Calendar sync',
 				items: [
 					{
-						name: 'Default reminder time',
-						desc: 'The time Add time starts at, and the time shown for a reminder with only a date.',
+						name: 'Default time',
+						desc: 'The time Add time starts at, and the time date-only items get in your calendar.',
+						aliases: ['Default reminder time'],
 						control: {
 							type: 'dropdown',
 							key: 'defaultReminderTime',
