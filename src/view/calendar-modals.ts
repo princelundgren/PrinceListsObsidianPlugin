@@ -89,16 +89,15 @@ export class ConfirmTurnOffModal extends Modal {
 
 	constructor(
 		app: App,
-		private readonly calendarName: string,
 		private readonly onResult: (choice: TurnOffChoice) => void,
 	) {
 		super(app);
 	}
 
 	override onOpen(): void {
-		this.setTitle('Turn off calendar sync?');
+		this.setTitle('Disconnect calendar sync?');
 		this.contentEl.createEl('p', {
-			text: `Delete "${this.calendarName}" too? That calendar belongs to this vault on every device. Keeping it means its existing reminders will keep notifying, ticked items included.`,
+			text: 'Delete the PrinceLists calendar too? That calendar belongs to this vault on every device. Keeping it means its existing reminders will keep notifying, ticked items included.',
 		});
 		const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
 		addActionButton(actions, 'Cancel', () => this.finish('cancel'));
@@ -118,6 +117,39 @@ export class ConfirmTurnOffModal extends Modal {
 	}
 }
 
+export class CalendarCreatedModal extends Modal {
+	private settled = false;
+
+	constructor(
+		app: App,
+		private readonly calendarName: string,
+		private readonly providerName: string,
+		private readonly onDone: () => void,
+	) {
+		super(app);
+	}
+
+	override onOpen(): void {
+		this.setTitle('Calendar created');
+		this.contentEl.createEl('p', {
+			text: `Created "${this.calendarName}" in ${this.providerName}. You can rename or recolor it in your calendar app anytime — syncing will keep working.`,
+		});
+		const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
+		addActionButton(actions, 'OK', () => this.finish(), 'cta');
+	}
+
+	override onClose(): void {
+		if (!this.settled) this.finish();
+	}
+
+	private finish(): void {
+		if (this.settled) return;
+		this.settled = true;
+		this.close();
+		this.onDone();
+	}
+}
+
 export function askChooseCalendar(app: App, calendars: PrinceListsCalendar[]): Promise<ChooseCalendarResult> {
 	return new Promise((resolve) => new ChooseCalendarModal(app, calendars, resolve).open());
 }
@@ -126,6 +158,10 @@ export function askFirstSignInDiff(app: App, diffCount: number): Promise<FirstSi
 	return new Promise((resolve) => new FirstSignInDiffModal(app, diffCount, resolve).open());
 }
 
-export function askConfirmTurnOff(app: App, calendarName: string): Promise<TurnOffChoice> {
-	return new Promise((resolve) => new ConfirmTurnOffModal(app, calendarName, resolve).open());
+export function askConfirmTurnOff(app: App): Promise<TurnOffChoice> {
+	return new Promise((resolve) => new ConfirmTurnOffModal(app, resolve).open());
+}
+
+export function showCalendarCreated(app: App, calendarName: string, providerName: string): Promise<void> {
+	return new Promise((resolve) => new CalendarCreatedModal(app, calendarName, providerName, resolve).open());
 }
