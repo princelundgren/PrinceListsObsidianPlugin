@@ -35,8 +35,12 @@ Anything that could:
 
 - damage or leak someone's notes
 - run code or open links from a note without the user choosing to
-- make the plugin send data anywhere unexpected (by default it makes no network requests; when **Calendar sync** is connected, it talks only over `https://` to the user's configured CalDAV server and the calendar-home hosts that server directs it to during discovery)
-- expose a stored CalDAV app password (passwords stay per device in Obsidian's `secretStorage`, never in `data.json`, and are never read back into the settings UI; note that Obsidian's `secretStorage` is shared across plugins in the same vault, so use a revocable app password)
+- make the plugin send data anywhere unexpected (by default it makes no network requests; when
+  **Calendar sync** is connected, it talks only over `https://` to the user's configured CalDAV
+  server and the calendar-home hosts that server directs it to during discovery)
+- expose a stored CalDAV app password (passwords stay per device in Obsidian's `secretStorage`,
+  never in `data.json`, and are never read back into the settings UI; note that Obsidian's
+  `secretStorage` is shared across plugins in the same vault, so use a revocable app password)
 
 ## What you can expect
 

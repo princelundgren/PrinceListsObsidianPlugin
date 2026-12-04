@@ -343,11 +343,12 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   across plugins by name, and a community report says they aren't encrypted at rest. The settings
   text says so plainly: use a revocable app password, stored in Obsidian's secret store and never
   shown back.
-- **One calendar sync at a time (owner, 2026-12-04),** created with `MKCALENDAR` at a fixed address
-  under the account's calendar home, `princelists-<random id>/`, with the display name
-  `PrinceLists – <vault name>` and only events allowed in it (`supported-calendar-component-set`
-  VEVENT). The `princelists-` prefix is how PrinceLists recognizes its calendars, since a display
-  name can be renamed in any calendar app. The random id also goes into every event's ID.
+- **One calendar sync at a time (owner, 2026-12-04):** PrinceLists owns one calendar per vault,
+  created with `MKCALENDAR` at a fixed address under the account's calendar home,
+  `princelists-<random id>/`, with the display name `PrinceLists – <vault name>` and only events
+  allowed in it (`supported-calendar-component-set` VEVENT). The `princelists-` prefix is how
+  PrinceLists recognizes its calendars, since a display name can be renamed in any calendar app.
+  The random id also goes into every event's ID.
 - **Each device finds the calendar at sign-in (owner, 2026-12-04).** Sign-in lists the account's
   `princelists-` calendars: when 0 exist, PrinceLists creates one automatically and shows its name
   once in a **Calendar created** popup; when 1 exists, it connects automatically; when more than 1
