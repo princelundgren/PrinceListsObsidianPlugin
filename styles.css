@@ -2603,3 +2603,49 @@ button.princelists-month-grid-month.is-shown {
 	width: 44px;
 	height: 44px;
 }
+
+.princelists-modal-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-4);
+}
+
+.princelists-calendar-choices {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-3);
+}
+
+input.princelists-calendar-input {
+	width: 300px;
+	max-width: 100%;
+}
+
+.princelists-calendar-password-row .setting-item-control {
+	width: 300px;
+	flex: 0 0 300px;
+	max-width: 100%;
+}
+
+.princelists-calendar-password-row input.princelists-calendar-input {
+	width: 0;
+	min-width: 0;
+	flex: 1 1 auto;
+}
+
+.is-mobile input.princelists-calendar-input {
+	min-width: 0;
+	width: 100%;
+}
+
+.is-mobile .princelists-calendar-password-row .setting-item-control {
+	width: 100%;
+	flex: 1 1 100%;
+}
+
+button.princelists-calendar-clear[hidden] {
+	display: none;
+}

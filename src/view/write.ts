@@ -66,6 +66,7 @@ export async function writeAction(
 		new Notice(SAVE_FAILED_NOTICE);
 		return 'failed' as const;
 	});
+	if (outcome === 'written' && file.parent !== null) view.onFileWritten?.(file.path);
 	if (outcome === 'refused' && refusedNotice !== null) new Notice(refusedNotice);
 	return outcome === 'typed' ? 'refused' : outcome;
 }

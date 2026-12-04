@@ -11,6 +11,14 @@ import { DEFAULT_TAG_COLOR, type TagColor } from '../core/tag-color';
 import { DEFAULT_TAG_STRIP_MODE, type TagStripMode } from '../core/tag-strip-mode';
 import type { ThemeColor } from '../core/theme-color';
 import { drawSettingsPreview } from '../view/settings-preview';
+import {
+	calendarSettingItems,
+	getCalendarControlValue,
+	isCalendarControlKey,
+	setCalendarControlValue,
+	type CalendarSettingsState,
+} from './calendar-settings';
+import type { CalendarSyncEngine } from './calendar-sync';
 import { openSchedule } from './open-schedule';
 import type { OverdueLook } from './overdue-look';
 
@@ -115,15 +123,32 @@ type SettingsHost = Plugin & { settings: PrinceListsSettings; settingChanged(key
 
 /** PrinceLists' page in Obsidian's settings. Obsidian saves a control's value to `data.json` itself. */
 export class PrinceListsSettingTab extends PluginSettingTab {
+	private readonly calendarState: CalendarSettingsState = { editingAccount: false };
+
 	constructor(
 		app: App,
 		private readonly host: SettingsHost,
 		private readonly overdueLook: OverdueLook,
+		private readonly calendarSync: CalendarSyncEngine,
 	) {
 		super(app, host);
 	}
 
+	override hide(): void {
+		this.calendarState.editingAccount = false;
+		super.hide();
+	}
+
+	override getControlValue(key: string): unknown {
+		if (isCalendarControlKey(key)) return getCalendarControlValue(this.app, key);
+		return super.getControlValue(key);
+	}
+
 	override async setControlValue(key: string, value: unknown): Promise<void> {
+		if (isCalendarControlKey(key)) {
+			await setCalendarControlValue(this.app, this.calendarSync, key, value, () => this.update(), this.calendarState);
+			return;
+		}
 		await super.setControlValue(key, value);
 		this.host.settingChanged(key as keyof PrinceListsSettings);
 	}
@@ -179,11 +204,12 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Reminders',
+				heading: 'Calendar sync',
 				items: [
 					{
-						name: 'Default reminder time',
-						desc: 'The time Add time starts at, and the time shown for a reminder with only a date.',
+						name: 'Default time',
+						desc: 'The time Add time starts at, and the time date-only items get in your calendar.',
+						aliases: ['Default reminder time'],
 						control: {
 							type: 'dropdown',
 							key: 'defaultReminderTime',
@@ -191,6 +217,7 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 							options: withDefaultOption(Object.fromEntries(REMINDER_TIMES.map((time) => [time, formatTime(time, getLanguage())])), DEFAULT_SETTINGS.defaultReminderTime),
 						},
 					},
+					...calendarSettingItems(this.app, this.calendarSync, () => this.update(), this.calendarState),
 				],
 			},
 			{

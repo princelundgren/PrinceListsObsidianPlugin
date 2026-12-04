@@ -97,7 +97,7 @@ export function getCalendarPassword(app: App): string {
 	const byProvider = app.secretStorage.getSecret(providerKey);
 	if (byProvider) return byProvider;
 	const legacy: unknown = app.loadLocalStorage(KEY.passwordSecretKey);
-	if (typeof legacy === 'string' && legacy && legacy !== providerKey) {
+	if (typeof legacy === 'string' && legacy && !legacy.startsWith('princelists-caldav-')) {
 		return app.secretStorage.getSecret(legacy) ?? '';
 	}
 	return '';
