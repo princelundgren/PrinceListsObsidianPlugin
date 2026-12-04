@@ -213,16 +213,36 @@ describe('calendar settings presets and storage routing', () => {
 		const turnOff = vi.fn(async () => false);
 		const engine = { ...makeEngine(false), turnOff } as unknown as CalendarSyncEngine;
 		const refresh = vi.fn();
+		const state = { editingAccount: false };
+
+		// Mount the rendered toggle to verify the UI switch itself flips back on when canceled.
+		const items = calendarSettingItems(app, engine, refresh, state);
+		const toggleItem = items.find((i) => 'name' in i && i.name === 'Calendar sync');
+		expect(toggleItem && 'render' in toggleItem && typeof toggleItem.render === 'function').toBe(true);
+		let toggleValue = false;
+		const setValue = vi.fn((v: boolean) => { toggleValue = v; });
+		let onChangeCb: ((v: boolean) => void) | undefined;
+		if (toggleItem && 'render' in toggleItem && toggleItem.render) {
+			toggleItem.render({
+				addToggle: (cb: (t: { setValue: (v: boolean) => void; onChange: (fn: (v: boolean) => void) => void }) => void) => {
+					cb({ setValue, onChange: (fn) => { onChangeCb = fn; } });
+				},
+			} as never, {} as never);
+		}
+		expect(toggleValue).toBe(true);
 
 		mockTurnOffChoice.mockResolvedValueOnce('cancel');
-		await setCalendarControlValue(app, engine, 'calendarEnabled', false, refresh);
+		toggleValue = false;
+		onChangeCb?.(false);
+		await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
 		expect(isCalendarEnabled(app)).toBe(true);
-		expect(refresh).toHaveBeenCalledTimes(1);
+		expect(toggleValue).toBe(true);
 
 		mockTurnOffChoice.mockResolvedValueOnce('delete');
-		await setCalendarControlValue(app, engine, 'calendarEnabled', false, refresh);
+		await setCalendarControlValue(app, engine, 'calendarEnabled', false, refresh, state);
 		expect(turnOff).toHaveBeenCalledWith(true);
 		expect(isCalendarEnabled(app)).toBe(true);
+		expect(toggleValue).toBe(true);
 		expect(refresh).toHaveBeenCalledTimes(2);
 	});
 
