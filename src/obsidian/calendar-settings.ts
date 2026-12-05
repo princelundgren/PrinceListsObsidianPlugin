@@ -105,7 +105,7 @@ function beginEditing(app: App, state: CalendarSettingsState): void {
 	state.draftUsername = getCalendarUsername(app);
 }
 
-function clearEditing(state: CalendarSettingsState): void {
+export function clearEditing(state: CalendarSettingsState): void {
 	state.editingAccount = false;
 	state.selectedProvider = undefined;
 	state.draftServerUrl = undefined;

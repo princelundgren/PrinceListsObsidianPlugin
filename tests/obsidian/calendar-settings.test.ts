@@ -908,4 +908,93 @@ describe('calendar settings presets and storage routing', () => {
 		expect(ok).toBe(true);
 		expect(order).toEqual(['pauseAndDrain:start', 'pauseAndDrain:done', 'resetHalt', 'applyFirstSignIn']);
 	});
+
+	test('connectCalendarProvider clears cached timezone before applyFirstSignIn and restores it if applyFirstSignIn fails', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'google');
+		setCalendarEnabled(app, true);
+		setChosenCalendar(app, { url: 'https://www.googleapis.com/calendar/v3/calendars/old', id: 'princelists-1111111111111111', name: 'Old' });
+		setCalendarTimeZone(app, 'America/New_York');
+
+		let tzDuringApply: string | null = 'unset';
+		const syncAll = vi.fn(async () => {});
+		const engine = makeEngine();
+		engine.syncAll = syncAll;
+		engine.applyFirstSignIn = vi.fn(async () => {
+			tzDuringApply = getCalendarTimeZone(app);
+			return false;
+		});
+		const provider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/new', id: 'princelists-2222222222222222', displayName: 'New' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+		const notices: string[] = [];
+
+		const ok = await connectCalendarProvider({
+			app,
+			syncEngine: engine,
+			provider,
+			providerPreset: 'google',
+			notify: (m) => notices.push(m),
+		});
+
+		expect(ok).toBe(false);
+		expect(tzDuringApply).toBeNull();
+		expect(getCalendarTimeZone(app)).toBe('America/New_York');
+		expect(syncAll).toHaveBeenCalledTimes(1);
+		expect(notices).toEqual(["Couldn't finish syncing calendar reminders."]);
+	});
+
+	test('completeGoogleAuthCallback clears new token while preserving timezone when canceled re-sign-in had no prior token', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'google');
+		setCalendarEnabled(app, true);
+		setCalendarTimeZone(app, 'Europe/Stockholm');
+		const engine = makeEngine();
+		const tokenManager = { clear: vi.fn() } as unknown as GoogleTokenManager;
+		const authFlow = {
+			matchesPendingState: vi.fn(() => true),
+			handleCallback: vi.fn(async () => {
+				app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-new');
+				return { ok: true as const };
+			}),
+		} as unknown as GoogleAuthFlow;
+		mockChooseCalendar.mockResolvedValueOnce(null);
+		const provider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/a', id: 'princelists-1111111111111111', displayName: 'A' },
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/b', id: 'princelists-2222222222222222', displayName: 'B' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+
+		const ok = await completeGoogleAuthCallback({
+			app,
+			syncEngine: engine,
+			authFlow,
+			tokenManager,
+			params: { code: 'abc', state: 'xyz' },
+			providerFactory: () => provider,
+		});
+
+		expect(ok).toBe(false);
+		expect(getGoogleRefreshToken(app)).toBeNull();
+		expect(getCalendarTimeZone(app)).toBe('Europe/Stockholm');
+	});
 });

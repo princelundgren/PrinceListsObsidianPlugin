@@ -1,5 +1,5 @@
 import { DAVClient } from 'tsdav';
-import type { ServerEventSummary } from '../core/calendar-diff';
+import { isValidEventId, type ServerEventSummary } from '../core/calendar-diff';
 import { buildEventIcs, mergeEventIcs, parseEventIcs } from '../core/calendar-ics';
 import type { DesiredEvent } from '../core/calendar-items';
 import { createRequestUrlFetch } from './caldav-fetch';
@@ -14,7 +14,6 @@ import {
 } from './calendar-provider';
 
 const MAX_UPDATE_RETRIES = 3;
-const EVENT_ID_PATTERN = /^pl1-[0-9a-f]{64}$/;
 const PROPFIND_EXISTS_BODY = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>';
 
 export interface CalDavConfig {
@@ -269,7 +268,7 @@ export class CalDavProvider implements CalendarProvider {
 }
 
 function assertValidEventId(id: string): void {
-	if (!EVENT_ID_PATTERN.test(id)) {
+	if (!isValidEventId(id)) {
 		throw new CalendarRequestError('event-refused', 'Invalid event ID.');
 	}
 }

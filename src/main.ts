@@ -92,6 +92,7 @@ export default class PrinceListsPlugin extends Plugin {
 			},
 			onLostRecord: (inspection) => askFirstSignInDiff(this.app, inspection.ops.length),
 			onTurnOff: async ({ deleteCalendar, provider }) => {
+				this.googleAuthFlow.cancel();
 				if (provider === 'google') {
 					await disconnectGoogleAccount({
 						app: this.app,

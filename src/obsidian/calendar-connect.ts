@@ -79,17 +79,33 @@ export async function connectCalendarProvider(options: ConnectProviderOptions): 
 		}
 
 		const previousCalendarUrl = getChosenCalendar(app)?.url ?? null;
+		const switchingGoogleCalendar = providerPreset === 'google' && previousCalendarUrl !== null && previousCalendarUrl !== chosenCalendar.url;
+		const previousTimeZone = switchingGoogleCalendar ? getCalendarTimeZone(app) : null;
+		if (switchingGoogleCalendar) {
+			// Clear the cached timezone before applyFirstSignIn so events sent to the new calendar fetch its own timezone.
+			setCalendarTimeZone(app, null);
+		}
 		await syncEngine.pauseAndDrain();
 		syncEngine.resetHalt();
-		const applied = await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
-		if (!applied) return false;
+		let applied = false;
+		try {
+			applied = await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
+		} catch (err) {
+			if (switchingGoogleCalendar) setCalendarTimeZone(app, previousTimeZone);
+			if (isCalendarEnabled(app)) void syncEngine.syncAll();
+			throw err;
+		}
+		if (!applied) {
+			if (switchingGoogleCalendar) setCalendarTimeZone(app, previousTimeZone);
+			if (isCalendarEnabled(app)) void syncEngine.syncAll();
+			notify("Couldn't finish syncing calendar reminders.");
+			return false;
+		}
 		setCalendarProvider(app, providerPreset);
 		if (providerPreset !== 'google') {
 			// Clear only this device's Google tokens; revoking at Google would disconnect other devices.
 			options.onClearGoogle?.();
 			clearGoogleRefreshToken(app);
-			setCalendarTimeZone(app, null);
-		} else if (previousCalendarUrl !== null && previousCalendarUrl !== chosenCalendar.url) {
 			setCalendarTimeZone(app, null);
 		}
 		setCalendarEnabled(app, true);
