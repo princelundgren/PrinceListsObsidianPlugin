@@ -1,8 +1,9 @@
 ---
-status: building
+status: live
 governs:
   - src/core/google-*
   - src/obsidian/google-*
+  - src/obsidian/calendar-connect.ts
   - src/obsidian/calendar-store.ts
   - src/obsidian/calendar-settings.ts
   - src/obsidian/calendar-sync.ts
@@ -10,7 +11,7 @@ governs:
   - src/main.ts
   - infra/**
   - .github/workflows/oauth-proxy.yml
-verified: 2026-12-04
+verified: 2026-12-05
 tracking: ["#321", "#322"]
 ---
 
@@ -252,7 +253,9 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
   "Check your app password" notice and the disconnected row description) becomes provider-aware or
   provider-neutral.
 - **Every device:**
-  - **Desktop (macOS, Windows, Linux):** opens the default browser; callback redirects to
+  - **Desktop (macOS, Windows, Linux):** opens the default system browser via
+    `window.open(authUrl, '_external')` (keeping OAuth out of Obsidian's built-in Web Viewer, whose
+    webview drops `obsidian://` redirects); callback redirects to
     `obsidian://princelists-google-auth`, bringing Obsidian to focus. Standard keyboard focus and
     screen-reader labels on all Settings buttons.
   - **Phone and tablet (iOS, iPadOS, Android):** opens Safari / Chrome; callback redirects to
@@ -322,17 +325,12 @@ disclose:
 - The OAuth refresh token stays per device in Obsidian's `secretStorage` (shared across plugins in
   the same vault), never in `data.json`.
 
-## Risks to check before building
+## Live verification (2026-12-05)
 
-1. **`obsidian://` callback handoff on iOS and Android:** verify that `GET /oauth/google/callback`
-   successfully hands `?code=...&state=...` back to Obsidian via `registerObsidianProtocolHandler`
-   on macOS, iOS Safari, and Android Chrome (both automatic redirect and the fallback "Open
-   Obsidian" button).
-2. **`calendar.app.created` + `calendar.calendarlist.readonly` live check:** verify in a real
-   Google account (in Testing mode) that `calendars.insert`, `calendars.get`, `calendarList.list`,
-   `events.insert` with `pl1<64 hex>` ID, `events.get`, `events.delete` (`410` on repeat delete)
-   followed by `409` -> `PUT` (`status: 'confirmed'`) revival, and `calendars.delete` all succeed
-   with only those two scopes.
-3. **Google Calendar popup notification delivery:** verify that
-   `reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }` fires a real
-   notification on desktop and mobile Google Calendar apps at the event's start time.
+- **macOS (verified 2026-12-05):** end-to-end sign-in via `window.open(authUrl, '_external')` in
+  Brave, automatic redirect through `https://princelists-auth.princeworks.app/oauth/google/callback`
+  to `obsidian://princelists-google-auth`, token exchange, secondary calendar creation with
+  `calendar.app.created` + `calendar.calendarlist.readonly`, event sync, and **Disconnect → Delete
+  calendar** (calendar deletion + token revocation) all succeeded.
+- **iOS and Android:** to be verified before submitting for Google OAuth public verification and
+  cutting the release.
