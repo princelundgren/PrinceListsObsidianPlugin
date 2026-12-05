@@ -103,7 +103,8 @@ export function addMinutesToLocalDateTime(
 
 	let endDay = day;
 	if (dayDelta !== 0) {
-		const shifted = new Date(Date.UTC(year, month - 1, date + dayDelta));
+		const shifted = new Date(0);
+		shifted.setUTCFullYear(year, month - 1, date + dayDelta);
 		endDay = `${String(shifted.getUTCFullYear()).padStart(4, '0')}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}`;
 	}
 	return { day: endDay, time: `${pad2(endHour)}:${pad2(endMinute)}` };
