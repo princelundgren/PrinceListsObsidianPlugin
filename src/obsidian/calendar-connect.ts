@@ -77,16 +77,17 @@ export async function connectCalendarProvider(options: ConnectProviderOptions): 
 			mode = picked;
 		}
 
+		syncEngine.resetHalt();
+		await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
 		setCalendarProvider(app, providerPreset);
 		if (providerPreset !== 'google') {
+			// Clear only this device's Google tokens; revoking at Google would disconnect other devices.
 			options.onClearGoogle?.();
 			clearGoogleRefreshToken(app);
 			setCalendarTimeZone(app, null);
 		}
 		setCalendarEnabled(app, true);
 		setChosenCalendar(app, chosenCalendar);
-		syncEngine.resetHalt();
-		await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
 		options.onConnected?.();
 
 		if (isNewCalendar) {
@@ -157,6 +158,7 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 		notify,
 	});
 	if (!connected && !wasConnectedToGoogle) {
+		// Intentional: if sign-in fails or the user cancels calendar selection, don't leave an unused token behind.
 		tokenManager.clear();
 		clearGoogleRefreshToken(app);
 		setCalendarTimeZone(app, null);

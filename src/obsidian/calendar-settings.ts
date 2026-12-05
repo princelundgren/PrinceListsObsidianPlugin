@@ -372,7 +372,11 @@ export function calendarSettingItems(
 						.setButtonText('Sign in with Google')
 						.setCta()
 						.onClick(() => {
-							void googleAuth?.startSignIn();
+							if (!googleAuth) return;
+							void googleAuth.startSignIn().catch((err: unknown) => {
+								const msg = err instanceof Error ? err.message : 'Could not start Google sign-in.';
+								new Notice(msg);
+							});
 						});
 				});
 				syncFooterButtons();
