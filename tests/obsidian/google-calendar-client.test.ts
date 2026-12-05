@@ -2,10 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DesiredEvent } from '../../src/core/calendar-items';
 import { toGoogleEventId } from '../../src/core/google-calendar-map';
 import type { GoogleTokenManager } from '../../src/obsidian/google-auth';
-import {
-	GoogleCalendarProvider,
-	parseGoogleCalendarUrl,
-} from '../../src/obsidian/google-calendar-client';
+import { GoogleCalendarProvider } from '../../src/obsidian/google-calendar-client';
+import { parseGoogleCalendarUrl } from '../../src/obsidian/google-calendar-http';
 
 const CALENDAR_URL = 'https://www.googleapis.com/calendar/v3/calendars/abc123%40group.calendar.google.com';
 const SAMPLE_PL_ID = `pl1-${'a'.repeat(64)}`;
@@ -463,6 +461,41 @@ describe('GoogleCalendarProvider', () => {
 		await expect(rateProvider.listPrinceListsCalendars()).rejects.toMatchObject({
 			kind: 'rate-limited',
 			retryAfterMs: 12_000,
+		});
+	});
+
+	it('maps 403 rateLimitExceeded, 429, and 503 to rate-limited including HTTP-date Retry-After', async () => {
+		const futureDate = new Date(Date.now() + 60_000).toUTCString();
+		const responses = [
+			jsonResponse({ error: { code: 403, errors: [{ reason: 'rateLimitExceeded' }] } }, 403, { 'Retry-After': '5' }),
+			jsonResponse({}, 429, { 'Retry-After': futureDate }),
+			jsonResponse({}, 503),
+		];
+		const fetchFn = vi.fn(async () => responses.shift()!) as unknown as typeof fetch;
+		const provider = new GoogleCalendarProvider({
+			tokenManager: mockTokenManager().tokenManager,
+			fetchFn,
+		});
+
+		await expect(provider.listPrinceListsCalendars()).rejects.toMatchObject({
+			kind: 'rate-limited',
+			retryAfterMs: 5_000,
+		});
+
+		let dateErr: unknown;
+		try {
+			await provider.listPrinceListsCalendars();
+		} catch (err) {
+			dateErr = err;
+		}
+		expect(dateErr).toMatchObject({ kind: 'rate-limited' });
+		const retryAfterMs = (dateErr as { retryAfterMs?: number }).retryAfterMs ?? 0;
+		expect(retryAfterMs).toBeGreaterThan(30_000);
+		expect(retryAfterMs).toBeLessThanOrEqual(65_000);
+
+		await expect(provider.listPrinceListsCalendars()).rejects.toMatchObject({
+			kind: 'rate-limited',
+			retryAfterMs: undefined,
 		});
 	});
 });

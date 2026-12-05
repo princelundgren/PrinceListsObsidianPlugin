@@ -27,9 +27,6 @@ import {
 	readJsonObject,
 } from './google-calendar-http';
 
-export { GOOGLE_CALENDAR_API_BASE, GOOGLE_CALENDAR_API_ORIGIN, parseGoogleCalendarUrl } from './google-calendar-http';
-export type { ParsedGoogleCalendarUrl } from './google-calendar-http';
-
 const MAX_UPDATE_RETRIES = 3;
 
 export interface GoogleCalendarProviderOptions {
