@@ -46,7 +46,8 @@ Anything that could:
 - expose a stored CalDAV app password or Google OAuth refresh token (`princelists-google-refresh-token`;
   credentials stay per device in Obsidian's `secretStorage`, never in `data.json`, and are never
   read back into the settings UI; note that Obsidian's `secretStorage` is shared across plugins in
-  the same vault, so use a revocable app password or narrow OAuth scopes)
+  the same vault, so use a revocable app password for CalDAV; Google Calendar uses narrow,
+  revocable OAuth scopes)
 
 ## What you can expect
 
