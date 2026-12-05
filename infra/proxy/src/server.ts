@@ -21,6 +21,11 @@ const DEFAULT_RATE_LIMIT_WINDOW_MS = 60_000;
 const DEFAULT_UPSTREAM_TIMEOUT_MS = 10_000;
 const DEFAULT_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 
+const BASE_HEADERS: Record<string, string> = {
+	'cache-control': 'no-store',
+	'strict-transport-security': 'max-age=31536000',
+};
+
 export function createProxyServer(config: ProxyConfig, deps: ProxyDeps = {}): http.Server {
 	const fetchFn = deps.fetchFn ?? fetch;
 	const nowFn = deps.nowFn ?? Date.now;
@@ -38,18 +43,18 @@ export function createProxyServer(config: ProxyConfig, deps: ProxyDeps = {}): ht
 		try {
 			url = new URL(req.url ?? '/', 'http://localhost');
 		} catch {
-			res.writeHead(400, { 'cache-control': 'no-store' });
+			res.writeHead(400, BASE_HEADERS);
 			res.end('Bad request');
 			return;
 		}
 
-		if (url.pathname === '/healthz') {
+		if (url.pathname === '/health') {
 			if (req.method !== 'GET') {
-				res.writeHead(405, { 'cache-control': 'no-store', allow: 'GET' });
+				res.writeHead(405, { ...BASE_HEADERS, allow: 'GET' });
 				res.end('Method not allowed');
 				return;
 			}
-			res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+			res.writeHead(200, { ...BASE_HEADERS, 'content-type': 'text/plain; charset=utf-8' });
 			res.end('ok');
 			return;
 		}
@@ -75,7 +80,7 @@ export function createProxyServer(config: ProxyConfig, deps: ProxyDeps = {}): ht
 			return;
 		}
 
-		res.writeHead(404, { 'cache-control': 'no-store' });
+		res.writeHead(404, BASE_HEADERS);
 		res.end('Not found');
 	});
 }

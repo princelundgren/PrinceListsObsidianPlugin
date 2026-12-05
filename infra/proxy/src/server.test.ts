@@ -44,20 +44,22 @@ async function startServer(
 	return `http://127.0.0.1:${port}`;
 }
 
-describe('GET /healthz', () => {
+describe('GET /health', () => {
 	it('returns 200 OK with no-store', async () => {
 		const baseUrl = await startServer();
-		const res = await fetch(`${baseUrl}/healthz`);
+		const res = await fetch(`${baseUrl}/health`);
 		assert.equal(res.status, 200);
 		assert.equal(res.headers.get('cache-control'), 'no-store');
+		assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 		assert.equal(await res.text(), 'ok');
 	});
 
 	it('rejects non-GET with 405', async () => {
 		const baseUrl = await startServer();
-		const res = await fetch(`${baseUrl}/healthz`, { method: 'POST' });
+		const res = await fetch(`${baseUrl}/health`, { method: 'POST' });
 		assert.equal(res.status, 405);
 		assert.equal(res.headers.get('allow'), 'GET');
+		assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 	});
 });
 
@@ -76,6 +78,7 @@ describe('GET /oauth/google/callback', () => {
 		assert.equal(res.status, 200);
 		assert.equal(res.headers.get('cache-control'), 'no-store');
 		assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+		assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 		assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
 		assert.equal(res.headers.get('x-frame-options'), 'DENY');
 		assert.equal(res.headers.get('access-control-allow-origin'), null);
@@ -140,6 +143,7 @@ describe('GET /oauth/google/callback', () => {
 			const res = await fetch(`${baseUrl}/oauth/google/callback?${query}`);
 			assert.equal(res.status, 400, `expected 400 for query: ${query}`);
 			assert.equal(res.headers.get('cache-control'), 'no-store');
+			assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 			assert.equal(res.headers.get('x-frame-options'), 'DENY');
 			assert.ok(res.headers.get('content-security-policy')?.startsWith("default-src 'none'"));
 		}
@@ -182,6 +186,7 @@ describe('POST /oauth/google/token', () => {
 
 		assert.equal(res.status, 200);
 		assert.equal(res.headers.get('cache-control'), 'no-store');
+		assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 		assert.equal(res.headers.get('access-control-allow-origin'), null);
 		assert.equal(capturedUrl, 'https://oauth2.googleapis.com/token');
 		assert.equal(capturedRedirect, 'error');
@@ -220,6 +225,7 @@ describe('POST /oauth/google/token', () => {
 
 		assert.equal(res.status, 400);
 		assert.equal(res.headers.get('cache-control'), 'no-store');
+		assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 		assert.equal(res.headers.get('access-control-allow-origin'), null);
 		const sent = new URLSearchParams(capturedBody);
 		assert.equal(sent.get('grant_type'), 'refresh_token');
@@ -468,7 +474,7 @@ describe('POST /oauth/google/token', () => {
 			socket.on('error', reject);
 		});
 
-		const health = await fetch(`${baseUrl}/healthz`);
+		const health = await fetch(`${baseUrl}/health`);
 		assert.equal(health.status, 200);
 	});
 });
@@ -489,8 +495,9 @@ describe('malformed and unknown routes', () => {
 			socket.on('error', reject);
 		});
 		assert.ok(rawResponse.startsWith('HTTP/1.1 400'), `expected 400, got: ${rawResponse}`);
+		assert.ok(rawResponse.toLowerCase().includes('strict-transport-security: max-age=31536000'));
 
-		const health = await fetch(`${baseUrl}/healthz`);
+		const health = await fetch(`${baseUrl}/health`);
 		assert.equal(health.status, 200);
 	});
 
@@ -499,5 +506,6 @@ describe('malformed and unknown routes', () => {
 		const res = await fetch(`${baseUrl}/unknown`);
 		assert.equal(res.status, 404);
 		assert.equal(res.headers.get('cache-control'), 'no-store');
+		assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 	});
 });

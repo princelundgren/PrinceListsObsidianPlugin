@@ -131,13 +131,13 @@ resource "google_cloud_run_v2_service" "proxy" {
 
       startup_probe {
         http_get {
-          path = "/healthz"
+          path = "/health"
         }
       }
 
       liveness_probe {
         http_get {
-          path = "/healthz"
+          path = "/health"
         }
       }
     }
