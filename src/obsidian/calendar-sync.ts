@@ -86,13 +86,17 @@ export class CalendarSyncEngine {
 
 	/** Clears queued work and waits for any in-flight sync run to finish. */
 	async pauseAndDrain(): Promise<void> {
-		this.clearRetryTimer();
-		this.pendingFiles.clear();
-		this.pendingAll = false;
-		this.pendingForceDefaultHour = false;
-		this.pendingFullReconcile = false;
+		const clearQueued = (): void => {
+			this.clearRetryTimer();
+			this.pendingFiles.clear();
+			this.pendingAll = false;
+			this.pendingForceDefaultHour = false;
+			this.pendingFullReconcile = false;
+		};
+		clearQueued();
 		while (this.activeRun) {
-			await this.activeRun;
+			await this.activeRun.catch(() => undefined);
+			clearQueued();
 		}
 	}
 
@@ -290,25 +294,25 @@ export class CalendarSyncEngine {
 
 	private async withExclusiveRun<T>(fn: () => Promise<T>): Promise<T> {
 		while (this.activeRun) {
-			await this.activeRun;
+			await this.activeRun.catch(() => undefined);
 		}
 		this.running = true;
-		let result!: T;
-		const run = (async () => {
-			result = await fn();
-		})();
-		const tracked = run.finally(() => {
+		const run = fn();
+		const tracked: Promise<void> = run.then(() => undefined, () => undefined).finally(() => {
 			if (this.activeRun === tracked) {
 				this.running = false;
 				this.activeRun = null;
 			}
 		});
 		this.activeRun = tracked;
-		await tracked;
-		if (this.canSync() && (this.pendingAll || this.pendingFullReconcile || this.pendingFiles.size > 0)) {
-			void this.drainQueue();
+		try {
+			return await run;
+		} finally {
+			await tracked;
+			if (this.canSync() && !this.pendingFullReconcile && (this.pendingAll || this.pendingFiles.size > 0)) {
+				void this.drainQueue();
+			}
 		}
-		return result;
 	}
 
 	private drainQueue(): Promise<void> {

@@ -297,6 +297,31 @@ describe('mergeEventIcs', () => {
 		expect(restored.ics).toContain('DURATION:PT15M');
 	});
 
+	test('mergeEventIcs resets DURATION:P1D to DURATION:PT15M when restoring an all-day event', () => {
+		const uid = `pl1-${'d'.repeat(64)}`;
+		const allDayP1DIcs = [
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'PRODID:-//Test//Test//EN',
+			'BEGIN:VEVENT',
+			`UID:${uid}`,
+			'DTSTAMP:20261204T120000Z',
+			'DTSTART;VALUE=DATE:20261205',
+			'DURATION:P1D',
+			'TRANSP:TRANSPARENT',
+			'SUMMARY:Call dentist',
+			'DESCRIPTION:obsidian://open?vault=My%20Vault&file=Lists%2FHealth.md',
+			'END:VEVENT',
+			'END:VCALENDAR',
+		].join('\r\n');
+
+		const restored = mergeEventIcs(allDayP1DIcs, sampleEvent({ id: uid, time: '09:00', atDefaultHour: true }), { now: fixedNow });
+		expect(restored.changed).toBe(true);
+		expect(restored.ics).toContain('DTSTART:20261205T090000');
+		expect(restored.ics).toContain('DURATION:PT15M');
+		expect(restored.ics).not.toContain('DURATION:P1D');
+	});
+
 	test('mergeEventIcs adds DURATION:PT15M when updating start on an event with neither DTEND nor DURATION', () => {
 		const uid = `pl1-${'b'.repeat(64)}`;
 		const noDurationIcs = [

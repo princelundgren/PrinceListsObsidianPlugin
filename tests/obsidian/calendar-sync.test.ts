@@ -491,7 +491,9 @@ describe('CalendarSyncEngine', () => {
 		await h.engine.sendAllAgain();
 		expect(h.provider.events.has(orphanId)).toBe(true);
 
-		await vi.advanceTimersByTimeAsync(60_000);
+		await vi.advanceTimersByTimeAsync(59_999);
+		expect(h.provider.events.has(orphanId)).toBe(true);
+		await vi.advanceTimersByTimeAsync(1);
 		expect(h.provider.events.has(orphanId)).toBe(false);
 		expect(h.provider.events.size).toBe(1);
 	});
@@ -522,7 +524,9 @@ describe('CalendarSyncEngine', () => {
 		await h.engine.sendAllAgain();
 		expect(h.provider.events.has(orphanId)).toBe(true);
 
-		await vi.advanceTimersByTimeAsync(60_000);
+		await vi.advanceTimersByTimeAsync(59_999);
+		expect(h.provider.events.has(orphanId)).toBe(true);
+		await vi.advanceTimersByTimeAsync(1);
 		expect(h.provider.events.has(orphanId)).toBe(false);
 		expect(h.provider.events.size).toBe(1);
 	});

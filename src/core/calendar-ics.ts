@@ -81,7 +81,7 @@ export function mergeEventIcs(
 	if (needsStartUpdate(existingStart, desired, forceDefaultHour)) {
 		vevent.removeAllProperties('dtstart');
 		vevent.updatePropertyWithValue('dtstart', floatingTime(desired.day, desired.time));
-		if (vevent.getFirstProperty('dtend') || !vevent.getFirstProperty('duration')) {
+		if (existingStart?.isDate || vevent.getFirstProperty('dtend') || !vevent.getFirstProperty('duration')) {
 			vevent.removeAllProperties('dtend');
 			vevent.updatePropertyWithValue('duration', ICAL.Duration.fromData({ minutes: EVENT_DURATION_MINUTES }));
 		}
