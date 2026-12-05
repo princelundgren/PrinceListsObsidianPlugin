@@ -133,6 +133,10 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 	const notify = options.notify ?? ((msg: string) => { new Notice(msg); });
 	const wasConnectedToGoogle = isCalendarEnabled(app) && getCalendarProvider(app) === 'google';
 
+	if (!params.error && params.code && authFlow.matchesPendingState?.(params.state)) {
+		notify('Signing in to Google Calendar…');
+	}
+
 	const result = await authFlow.handleCallback(params);
 	if (!result.ok) {
 		if (result.reason === 'unexpected' || result.reason === 'state-mismatch') return false;

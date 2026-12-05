@@ -36,11 +36,17 @@ Anything that could:
 - damage or leak someone's notes
 - run code or open links from a note without the user choosing to
 - make the plugin send data anywhere unexpected (by default it makes no network requests; when
-  **Calendar sync** is connected, it talks only over `https://` to the user's configured CalDAV
-  server and the calendar-home hosts that server directs it to during discovery)
-- expose a stored CalDAV app password (passwords stay per device in Obsidian's `secretStorage`,
-  never in `data.json`, and are never read back into the settings UI; note that Obsidian's
-  `secretStorage` is shared across plugins in the same vault, so use a revocable app password)
+  **Calendar sync** is connected with CalDAV, it talks only over `https://` to the user's configured
+  CalDAV server and the calendar-home hosts that server directs it to during discovery; when
+  connected with **Google Calendar**, it opens `accounts.google.com` in the system browser,
+  exchanges OAuth tokens through the stateless proxy at `princelists-auth.princeworks.app` — source
+  in `infra/proxy/`, storing no tokens and with Cloud Run ingress request logs excluded — revokes
+  tokens via `oauth2.googleapis.com`, and sends all calendar event data directly to
+  `www.googleapis.com`)
+- expose a stored CalDAV app password or Google OAuth refresh token (`princelists-google-refresh-token`;
+  credentials stay per device in Obsidian's `secretStorage`, never in `data.json`, and are never
+  read back into the settings UI; note that Obsidian's `secretStorage` is shared across plugins in
+  the same vault, so use a revocable app password or narrow OAuth scopes)
 
 ## What you can expect
 

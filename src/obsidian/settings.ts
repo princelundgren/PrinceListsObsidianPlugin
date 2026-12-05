@@ -146,7 +146,8 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 	notifyCalendarConnected(): void {
 		this.calendarState.editingAccount = false;
 		this.calendarState.selectedProvider = undefined;
-		this.calendarState.redraw?.();
+		if (this.calendarState.redraw) this.calendarState.redraw();
+		else this.update();
 	}
 
 	override getControlValue(key: string): unknown {

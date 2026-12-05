@@ -348,19 +348,20 @@ describe('calendar settings presets and storage routing', () => {
 		expect(visibleNames()).not.toContain('Apple Account email');
 		expect(visibleNames()).not.toContain('App password');
 
-		// Render footer row to verify Test/Save are hidden and Sign in with Google is shown.
-		const footer = calendarSettingItems(app, engine, refresh, state).find((i) => 'name' in i && i.name === '');
-		const buttons: { text: string; hidden: boolean; onClick?: () => void }[] = [];
+		// Only the Google footer row is visible (Cancel + Sign in with Google, no Test/Save).
+		const visibleFooters = calendarSettingItems(app, engine, refresh, state).filter((item) => {
+			const vis = 'visible' in item ? item.visible : undefined;
+			const shown = typeof vis === 'function' ? vis() : vis !== false;
+			return shown && 'name' in item && item.name === '';
+		});
+		expect(visibleFooters).toHaveLength(1);
+		const footer = visibleFooters[0];
+		const buttons: { text: string; onClick?: () => void }[] = [];
 		if (footer && 'render' in footer && footer.render) {
 			footer.render({
 				addButton: (cb: (btn: unknown) => void) => {
-					const entry: { text: string; hidden: boolean; onClick?: () => void } = { text: '', hidden: false };
-					const buttonEl = {
-						get hidden() { return entry.hidden; },
-						set hidden(v: boolean) { entry.hidden = v; },
-					};
+					const entry: { text: string; onClick?: () => void } = { text: '' };
 					const btn = {
-						buttonEl,
 						setButtonText: (t: string) => { entry.text = t; return btn; },
 						setCta: () => btn,
 						onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
@@ -370,9 +371,7 @@ describe('calendar settings presets and storage routing', () => {
 				},
 			} as never, {} as never);
 		}
-		expect(buttons.find((b) => b.text === 'Test')?.hidden).toBe(true);
-		expect(buttons.find((b) => b.text === 'Save')?.hidden).toBe(true);
-		expect(buttons.find((b) => b.text === 'Sign in with Google')?.hidden).toBe(false);
+		expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Sign in with Google']);
 
 		// Clicking Cancel leaves the persisted iCloud provider untouched.
 		buttons.find((b) => b.text === 'Cancel')?.onClick?.();

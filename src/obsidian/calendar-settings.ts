@@ -331,17 +331,8 @@ export function calendarSettingItems(
 		{
 			name: '',
 			desc: '',
-			visible: showSetup,
+			visible: showCalDavSetup,
 			render: (setting) => {
-				let testBtn: HTMLButtonElement | null = null;
-				let saveBtn: HTMLButtonElement | null = null;
-				let googleBtn: HTMLButtonElement | null = null;
-				const syncFooterButtons = () => {
-					const isGoogle = currentProvider() === 'google';
-					if (testBtn) testBtn.hidden = isGoogle;
-					if (saveBtn) saveBtn.hidden = isGoogle;
-					if (googleBtn) googleBtn.hidden = !isGoogle;
-				};
 				setting.addButton((button) =>
 					button.setButtonText('Cancel').onClick(() => {
 						state.editingAccount = false;
@@ -349,25 +340,36 @@ export function calendarSettingItems(
 						notifyRefresh();
 					}),
 				);
-				setting.addButton((button) => {
-					testBtn = button.buttonEl;
+				setting.addButton((button) =>
 					button.setButtonText('Test').onClick(() => {
 						state.flushPassword?.();
 						void runTestConnection(app, state);
-					});
-				});
-				setting.addButton((button) => {
-					saveBtn = button.buttonEl;
+					}),
+				);
+				setting.addButton((button) =>
 					button
 						.setButtonText('Save')
 						.setCta()
 						.onClick(() => {
 							state.flushPassword?.();
 							void runSignInFlow(app, syncEngine, notifyRefresh, state, googleAuth);
-						});
-				});
-				setting.addButton((button) => {
-					googleBtn = button.buttonEl;
+						}),
+				);
+			},
+		},
+		{
+			name: '',
+			desc: '',
+			visible: () => showSetup() && currentProvider() === 'google',
+			render: (setting) => {
+				setting.addButton((button) =>
+					button.setButtonText('Cancel').onClick(() => {
+						state.editingAccount = false;
+						state.selectedProvider = undefined;
+						notifyRefresh();
+					}),
+				);
+				setting.addButton((button) =>
 					button
 						.setButtonText('Sign in with Google')
 						.setCta()
@@ -377,10 +379,8 @@ export function calendarSettingItems(
 								const msg = err instanceof Error ? err.message : 'Could not start Google sign-in.';
 								new Notice(msg);
 							});
-						});
-				});
-				syncFooterButtons();
-				redraws.push(syncFooterButtons);
+						}),
+				);
 			},
 		},
 	];
