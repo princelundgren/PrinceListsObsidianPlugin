@@ -21,6 +21,7 @@ const CALLBACK_HEADERS: Record<string, string> = {
 	'content-type': 'text/html; charset=utf-8',
 	'cache-control': 'no-store',
 	'referrer-policy': 'no-referrer',
+	'strict-transport-security': 'max-age=31536000',
 	'x-content-type-options': 'nosniff',
 	'x-frame-options': 'DENY',
 	'content-security-policy': `default-src 'none'; style-src 'sha256-${CALLBACK_STYLE_HASH}'; frame-ancestors 'none'`,

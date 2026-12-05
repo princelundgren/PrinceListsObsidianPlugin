@@ -29,3 +29,9 @@ updates:
     cooldown:
       default-days: 7
       semver-major-days: 14
+  - package-ecosystem: docker
+    directory: /infra/proxy
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

@@ -26,6 +26,7 @@ const JSON_HEADERS: Record<string, string> = {
 	'content-type': 'application/json; charset=utf-8',
 	'cache-control': 'no-store',
 	'referrer-policy': 'no-referrer',
+	'strict-transport-security': 'max-age=31536000',
 	'x-content-type-options': 'nosniff',
 };
 
