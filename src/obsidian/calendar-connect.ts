@@ -1,0 +1,195 @@
+import { Notice, type App } from 'obsidian';
+import {
+	askChooseCalendar,
+	askFirstSignInDiff,
+	showCalendarCreated,
+} from '../view/calendar-modals';
+import type { CalendarProvider } from './calendar-provider';
+import {
+	clearGoogleRefreshToken,
+	getCalendarProvider,
+	getCalendarTimeZone,
+	getChosenCalendar,
+	getGoogleRefreshToken,
+	isCalendarEnabled,
+	setCalendarEnabled,
+	setCalendarProvider,
+	setCalendarTimeZone,
+	setChosenCalendar,
+	type CalendarProviderPreset,
+} from './calendar-store';
+import type { CalendarSyncEngine } from './calendar-sync';
+import {
+	revokeGoogleToken,
+	type GoogleAuthFlow,
+	type GoogleTokenManager,
+} from './google-auth';
+import { GoogleCalendarProvider } from './google-calendar-client';
+
+export const PROVIDER_NAMES: Record<CalendarProviderPreset, string> = {
+	icloud: 'Apple iCloud Calendar',
+	google: 'Google Calendar',
+	fastmail: 'Fastmail',
+	nextcloud: 'Nextcloud',
+	custom: 'Custom CalDAV server',
+};
+
+export interface ConnectProviderOptions {
+	app: App;
+	syncEngine: CalendarSyncEngine;
+	provider: CalendarProvider;
+	providerPreset: CalendarProviderPreset;
+	onClearGoogle?: () => void;
+	onConnected?: () => void;
+	notify?: (message: string) => void;
+}
+
+/**
+ * Discovers or creates the vault's PrinceLists calendar on `provider`, prompts on first-sign-in
+ * diffs, and persists the active provider preset only once connection succeeds.
+ */
+export async function connectCalendarProvider(options: ConnectProviderOptions): Promise<boolean> {
+	const { app, syncEngine, provider, providerPreset } = options;
+	const notify = options.notify ?? ((msg: string) => { new Notice(msg); });
+
+	try {
+		await provider.discover();
+		const existing = await provider.listPrinceListsCalendars();
+		let calendar;
+		let isNewCalendar = false;
+		if (existing.length === 0) {
+			calendar = await provider.createCalendar(`PrinceLists – ${app.vault.getName()}`);
+			isNewCalendar = true;
+		} else if (existing.length === 1) {
+			calendar = existing[0]!;
+		} else {
+			const picked = await askChooseCalendar(app, existing);
+			if (!picked) return false;
+			calendar = picked;
+		}
+
+		const chosenCalendar = { url: calendar.url, id: calendar.id, name: calendar.displayName };
+		const inspection = await syncEngine.inspectFirstSignIn(provider, chosenCalendar);
+		let mode: 'send' | 'keep' = 'send';
+		if (!isNewCalendar && inspection.ops.length > 0) {
+			const picked = await askFirstSignInDiff(app, inspection.ops.length);
+			if (!picked) return false;
+			mode = picked;
+		}
+
+		setCalendarProvider(app, providerPreset);
+		if (providerPreset !== 'google') {
+			options.onClearGoogle?.();
+			clearGoogleRefreshToken(app);
+			setCalendarTimeZone(app, null);
+		}
+		setCalendarEnabled(app, true);
+		setChosenCalendar(app, chosenCalendar);
+		syncEngine.resetHalt();
+		await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
+		options.onConnected?.();
+
+		if (isNewCalendar) {
+			await showCalendarCreated(app, calendar.displayName, PROVIDER_NAMES[providerPreset]);
+		} else {
+			notify('Calendar sync connected.');
+		}
+		return true;
+	} catch (err) {
+		const msg = err instanceof Error ? err.message : 'Calendar sign-in failed.';
+		notify(msg);
+		return false;
+	}
+}
+
+export function createGoogleProvider(app: App, tokenManager: GoogleTokenManager): GoogleCalendarProvider {
+	return new GoogleCalendarProvider({
+		tokenManager,
+		getTimeZone: (url) => (getChosenCalendar(app)?.url === url ? getCalendarTimeZone(app) : null),
+		setTimeZone: (url, tz) => {
+			const chosen = getChosenCalendar(app);
+			if (!chosen || chosen.url === url) {
+				setCalendarTimeZone(app, tz);
+			}
+		},
+	});
+}
+
+export interface GoogleCallbackOptions {
+	app: App;
+	syncEngine: CalendarSyncEngine;
+	authFlow: GoogleAuthFlow;
+	tokenManager: GoogleTokenManager;
+	params: Record<string, string>;
+	providerFactory?: () => CalendarProvider;
+	onConnected?: () => void;
+	notify?: (message: string) => void;
+}
+
+/** Completes Google OAuth callback from `obsidian://princelists-google-auth`, even if Settings was closed. */
+export async function completeGoogleAuthCallback(options: GoogleCallbackOptions): Promise<boolean> {
+	const { app, syncEngine, authFlow, tokenManager, params } = options;
+	const notify = options.notify ?? ((msg: string) => { new Notice(msg); });
+	const wasConnectedToGoogle = isCalendarEnabled(app) && getCalendarProvider(app) === 'google';
+
+	const result = await authFlow.handleCallback(params);
+	if (!result.ok) {
+		if (result.reason === 'unexpected' || result.reason === 'state-mismatch') return false;
+		if (result.reason === 'cancelled') {
+			notify('Google Calendar sign-in was canceled.');
+		} else if (result.reason === 'missing-scopes') {
+			notify('Google Calendar sign-in needs calendar permissions to sync. Please try again and approve both permissions.');
+		} else if (result.reason === 'expired') {
+			notify('Google Calendar sign-in expired. Please start sign-in again in PrinceLists settings.');
+		} else {
+			notify('Google Calendar sign-in failed. Please try again.');
+		}
+		return false;
+	}
+
+	const provider = options.providerFactory ? options.providerFactory() : createGoogleProvider(app, tokenManager);
+	const connected = await connectCalendarProvider({
+		app,
+		syncEngine,
+		provider,
+		providerPreset: 'google',
+		onConnected: options.onConnected,
+		notify,
+	});
+	if (!connected && !wasConnectedToGoogle) {
+		tokenManager.clear();
+		clearGoogleRefreshToken(app);
+		setCalendarTimeZone(app, null);
+	}
+	return connected;
+}
+
+export interface DisconnectGoogleOptions {
+	app: App;
+	tokenManager: GoogleTokenManager;
+	deleteCalendar: boolean;
+	revokeFn?: (refreshToken: string) => Promise<boolean>;
+	notify?: (message: string) => void;
+}
+
+/**
+ * Clears local Google tokens on Keep or Delete. On Delete (after calendar deletion succeeded),
+ * attempts best-effort revocation via POST body and notices if manual revocation is needed.
+ */
+export async function disconnectGoogleAccount(options: DisconnectGoogleOptions): Promise<void> {
+	const { app, tokenManager, deleteCalendar } = options;
+	const notify = options.notify ?? ((msg: string) => { new Notice(msg); });
+	const refreshToken = getGoogleRefreshToken(app);
+
+	if (deleteCalendar && refreshToken) {
+		const revoke = options.revokeFn ?? ((token: string) => revokeGoogleToken(token));
+		const revoked = await revoke(refreshToken);
+		if (!revoked) {
+			notify('Calendar deleted, but Google access could not be revoked automatically. You can revoke PrinceLists in your Google Account settings.');
+		}
+	}
+
+	tokenManager.clear();
+	clearGoogleRefreshToken(app);
+	setCalendarTimeZone(app, null);
+}
