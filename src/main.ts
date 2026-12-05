@@ -104,7 +104,8 @@ export default class PrinceListsPlugin extends Plugin {
 		this.settingTab = new PrinceListsSettingTab(this.app, this, this.overdueLook, this.calendarSync, {
 			startSignIn: async () => {
 				const { authUrl } = await this.googleAuthFlow.startSignIn();
-				window.open(authUrl);
+				// '_external' keeps OAuth out of Obsidian's Web Viewer, whose webview drops obsidian:// redirects.
+				window.open(authUrl, '_external');
 			},
 			clearTokens: () => this.googleTokenManager.clear(),
 		});

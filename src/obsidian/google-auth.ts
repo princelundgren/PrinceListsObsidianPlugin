@@ -283,6 +283,10 @@ export class GoogleAuthFlow {
 		}
 	}
 
+	matchesPendingState(state: string | undefined): boolean {
+		return Boolean(this.pending && state && this.pending.state === state && this.now() <= this.pending.expiresAt);
+	}
+
 	cancel(): void {
 		this.pending = null;
 	}
