@@ -34,6 +34,10 @@ export function createRequestUrlFetch(options: RequestUrlFetchOptions = {}): typ
 			timeoutMs,
 		);
 
+		if (!Number.isInteger(res.status) || res.status < 200 || res.status > 599) {
+			throw new CalendarRequestError('transient', `Calendar request failed with status ${res.status}.`);
+		}
+
 		const responseBody = NULL_BODY_STATUSES.has(res.status) ? null : res.text;
 		return new Response(responseBody, {
 			status: res.status,

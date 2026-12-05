@@ -96,10 +96,11 @@ export function setCalendarPasswordKey(app: App, key: string): void {
 }
 
 export function getCalendarPassword(app: App, providerOverride?: CalendarProviderPreset): string {
-	const providerKey = secretIdForProvider(providerOverride ?? getCalendarProvider(app));
+	const activeProvider = getCalendarProvider(app);
+	const providerKey = secretIdForProvider(providerOverride ?? activeProvider);
 	const byProvider = app.secretStorage.getSecret(providerKey);
 	if (byProvider) return byProvider;
-	if (providerOverride === undefined) {
+	if (providerOverride === undefined || providerOverride === activeProvider) {
 		const legacy: unknown = app.loadLocalStorage(KEY.passwordSecretKey);
 		if (typeof legacy === 'string' && legacy && !legacy.startsWith('princelists-caldav-')) {
 			return app.secretStorage.getSecret(legacy) ?? '';
@@ -113,9 +114,10 @@ export function hasCalendarPassword(app: App, providerOverride?: CalendarProvide
 }
 
 export function setCalendarPassword(app: App, password: string, providerOverride?: CalendarProviderPreset): void {
-	const id = secretIdForProvider(providerOverride ?? getCalendarProvider(app));
+	const activeProvider = getCalendarProvider(app);
+	const id = secretIdForProvider(providerOverride ?? activeProvider);
 	app.secretStorage.setSecret(id, password);
-	if (providerOverride === undefined) {
+	if (providerOverride === undefined || providerOverride === activeProvider) {
 		app.saveLocalStorage(KEY.passwordSecretKey, id);
 	}
 }

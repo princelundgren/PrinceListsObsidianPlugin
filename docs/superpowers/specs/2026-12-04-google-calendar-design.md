@@ -100,9 +100,11 @@ logging disabled, and a Cloud Logging exclusion filter on Cloud Run ingress logs
      Run (effective ceiling up to `3x` the per-instance limit at `max_instance_count = 3`).
 3. **`GET /health`**
    - Returns `200 OK` for Cloud Run startup/liveness probes and uptime checks (Cloud Run reserves
-     `/healthz`). Every proxy response sends `Strict-Transport-Security: max-age=31536000` and
-     `Cache-Control: no-store`, and `infra/proxy/Dockerfile` pins `node:26-slim` by multi-arch
-     digest (refreshed by Dependabot).
+     `/healthz`).
+
+Every proxy response sends `Strict-Transport-Security: max-age=31536000` and
+`Cache-Control: no-store`, and `infra/proxy/Dockerfile` pins `node:26-slim` by multi-arch digest
+(refreshed by Dependabot).
 
 ### Plugin sign-in and token lifecycle (`GoogleTokenManager`)
 
@@ -315,8 +317,7 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
 
 Per `AGENTS.md` and step one's privacy rule, the new network hosts (`accounts.google.com`,
 `www.googleapis.com`, `oauth2.googleapis.com`, and the OAuth proxy domain) are agreed in the
-tracking issue before building network code. Before shipping, `README.md` and `SECURITY.md` will
-disclose:
+tracking issue before building network code. `README.md` and `SECURITY.md` disclose:
 - Connecting **Google Calendar** opens Google's OAuth consent screen and exchanges the OAuth
   authorization code and refresh token through the stateless PrinceLists OAuth proxy (source in
   `infra/proxy/`, stores no tokens, logs no requests, with Cloud Run ingress request logs excluded).
@@ -335,5 +336,8 @@ disclose:
   to `obsidian://princelists-google-auth`, token exchange, secondary calendar creation with
   `calendar.app.created` + `calendar.calendarlist.readonly`, event sync, and **Disconnect → Delete
   calendar** (calendar deletion + token revocation) all succeeded.
-- **iOS and Android:** to be verified before submitting for Google OAuth public verification and
-  cutting the release.
+- **Remaining before release and Google OAuth public verification:**
+  - iOS Safari and Android Chrome sign-in, including both the automatic `obsidian://` redirect and
+    the fallback "Open Obsidian" button.
+  - Real popup notification delivery (`minutes: 0`) on desktop and mobile Google Calendar apps.
+  - Event delete `410` -> `409`/`PUT` revival against the live Google Calendar API.

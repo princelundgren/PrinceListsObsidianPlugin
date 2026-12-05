@@ -151,7 +151,11 @@ export class GoogleTokenManager {
 			throw new CalendarRequestError('unauthorized', 'Google Calendar sign-in expired. Please sign in again.');
 		}
 		if (response.status === 429 || response.status === 503) {
-			throw new CalendarRequestError('rate-limited', 'Google Calendar token endpoint is temporarily unavailable.');
+			throw new CalendarRequestError(
+				'rate-limited',
+				'Google Calendar token endpoint is temporarily unavailable.',
+				parseRetryAfter(response.headers.get('retry-after'), this.now()),
+			);
 		}
 		if (!response.ok || typeof data?.access_token !== 'string' || data.access_token === '') {
 			throw new CalendarRequestError('transient', `Failed to refresh Google Calendar access token (${response.status}).`);
@@ -259,13 +263,18 @@ export class GoogleAuthFlow {
 			});
 
 			const data = await readJsonObject(response);
-			if (!response.ok || typeof data?.access_token !== 'string' || typeof data.refresh_token !== 'string' || data.refresh_token === '') {
+			if (
+				!response.ok
+				|| typeof data?.access_token !== 'string'
+				|| data.access_token === ''
+				|| typeof data.refresh_token !== 'string'
+				|| data.refresh_token === ''
+			) {
 				const errCode = typeof data?.error === 'string' ? data.error : `http_${response.status}`;
 				return { ok: false, reason: 'exchange-failed', error: errCode };
 			}
 
 			if (!hasRequiredScopes(data.scope)) {
-				await revokeGoogleToken(data.refresh_token, this.fetchFn);
 				return { ok: false, reason: 'missing-scopes' };
 			}
 
@@ -327,4 +336,13 @@ function hasRequiredScopes(rawScope: unknown): boolean {
 	if (typeof rawScope !== 'string') return false;
 	const granted = new Set(rawScope.trim().split(/\s+/));
 	return GOOGLE_REQUIRED_SCOPES.every((scope) => granted.has(scope));
+}
+
+function parseRetryAfter(value: string | null, nowMs: number): number | undefined {
+	const trimmed = value?.trim();
+	if (!trimmed) return undefined;
+	if (/^\d+(?:\.\d+)?$/.test(trimmed)) return Math.round(Number(trimmed) * 1000);
+	const at = Date.parse(trimmed);
+	if (!Number.isNaN(at)) return Math.max(0, at - nowMs);
+	return undefined;
 }

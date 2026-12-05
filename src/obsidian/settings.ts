@@ -13,6 +13,7 @@ import type { ThemeColor } from '../core/theme-color';
 import { drawSettingsPreview } from '../view/settings-preview';
 import {
 	calendarSettingItems,
+	clearEditing,
 	getCalendarControlValue,
 	isCalendarControlKey,
 	setCalendarControlValue,
@@ -137,15 +138,16 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 	}
 
 	override hide(): void {
-		this.calendarState.editingAccount = false;
-		this.calendarState.selectedProvider = undefined;
+		clearEditing(this.calendarState);
+		this.calendarState.redraw = undefined;
+		this.calendarState.flushPassword = undefined;
 		super.hide();
 	}
 
 	/** Refreshes the Calendar sync section after an out-of-band Google OAuth callback completes. */
 	notifyCalendarConnected(): void {
-		this.calendarState.editingAccount = false;
-		this.calendarState.selectedProvider = undefined;
+		clearEditing(this.calendarState);
+		if (!this.containerEl.isConnected) return;
 		if (this.calendarState.redraw) this.calendarState.redraw();
 		else this.update();
 	}

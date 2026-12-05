@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App, Plugin } from 'obsidian';
 import {
 	completeGoogleAuthCallback,
+	connectCalendarProvider,
 	disconnectGoogleAccount,
 } from '../../src/obsidian/calendar-connect';
 import {
@@ -18,15 +19,18 @@ import {
 	clearCalendarPassword,
 	effectiveServerUrl,
 	getCalendarPassword,
+	getCalendarPasswordKey,
 	getCalendarProvider,
 	getCalendarServerUrl,
 	getCalendarTimeZone,
+	getCalendarUsername,
 	getChosenCalendar,
 	getGoogleRefreshToken,
 	hasCalendarPassword,
 	isCalendarEnabled,
 	setCalendarEnabled,
 	setCalendarPassword,
+	setCalendarPasswordKey,
 	setCalendarProvider,
 	setCalendarServerUrl,
 	setCalendarTimeZone,
@@ -71,6 +75,7 @@ vi.mock('obsidian', () => ({
 	Platform: { isDesktop: true, isMobile: false, isPhone: false, isTablet: false },
 	getLanguage: () => 'en',
 	PluginSettingTab: class {
+		containerEl = document.createElement('div');
 		constructor(public app: App, public plugin: Plugin) {}
 		getControlValue(key: string): unknown {
 			return superGet(key);
@@ -112,6 +117,7 @@ function makeEngine(turnOffResult = true): CalendarSyncEngine {
 		turnOff: vi.fn(async () => turnOffResult),
 		sendAllAgain: vi.fn(async () => {}),
 		resetHalt: vi.fn(),
+		pauseAndDrain: vi.fn(async () => {}),
 		inspectFirstSignIn: vi.fn(async () => ({ ops: [], desiredByFile: new Map() })),
 		applyFirstSignIn: vi.fn(async () => true),
 	} as unknown as CalendarSyncEngine;
@@ -409,6 +415,7 @@ describe('calendar settings presets and storage routing', () => {
 		const onConnected = vi.fn();
 		const tokenManager = { clear: vi.fn() } as unknown as GoogleTokenManager;
 		const authFlow = {
+			matchesPendingState: vi.fn(() => true),
 			handleCallback: vi.fn(async () => {
 				app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-live');
 				return { ok: true as const };
@@ -483,5 +490,511 @@ describe('calendar settings presets and storage routing', () => {
 		expect(getCalendarTimeZone(app)).toBeNull();
 		expect(notices).toHaveLength(1);
 		expect(notices[0]).toContain('Google Account settings');
+	});
+
+	test('disconnectGoogleAccount still clears local state and notifies when revokeFn rejects', async () => {
+		const app = makeApp();
+		app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-throw');
+		setCalendarTimeZone(app, 'Europe/Stockholm');
+		const clear = vi.fn();
+		const tokenManager = { clear } as unknown as GoogleTokenManager;
+		const revokeFn = vi.fn(async () => { throw new Error('network down'); });
+		const notices: string[] = [];
+
+		await disconnectGoogleAccount({
+			app,
+			tokenManager,
+			deleteCalendar: true,
+			revokeFn,
+			notify: (m) => notices.push(m),
+		});
+
+		expect(clear).toHaveBeenCalledTimes(1);
+		expect(getGoogleRefreshToken(app)).toBeNull();
+		expect(getCalendarTimeZone(app)).toBeNull();
+		expect(notices).toHaveLength(1);
+		expect(notices[0]).toContain('Google Account settings');
+	});
+
+	test('completeGoogleAuthCallback shows progress notice only on valid state+code and restores previous token on cancel when already connected', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'google');
+		setCalendarEnabled(app, true);
+		setChosenCalendar(app, { url: 'https://www.googleapis.com/calendar/v3/calendars/cal1', id: 'princelists-0123456789abcdef', name: 'PL' });
+		app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-previous');
+
+		const engine = makeEngine();
+		const clearTokenManager = vi.fn();
+		const tokenManager = { clear: clearTokenManager } as unknown as GoogleTokenManager;
+
+		// Error / mismatched state: no "Signing in to Google Calendar…" notice.
+		const mismatchNotices: string[] = [];
+		const mismatchFlow = {
+			matchesPendingState: vi.fn(() => false),
+			handleCallback: vi.fn(async () => ({ ok: false as const, reason: 'state-mismatch' as const })),
+		} as unknown as GoogleAuthFlow;
+		await completeGoogleAuthCallback({
+			app,
+			syncEngine: engine,
+			authFlow: mismatchFlow,
+			tokenManager,
+			params: { code: 'abc', state: 'bad' },
+			notify: (m) => mismatchNotices.push(m),
+		});
+		expect(mismatchNotices).not.toContain('Signing in to Google Calendar…');
+
+		const errorNotices: string[] = [];
+		const errorFlow = {
+			matchesPendingState: vi.fn(() => true),
+			handleCallback: vi.fn(async () => ({ ok: false as const, reason: 'cancelled' as const, error: 'access_denied' })),
+		} as unknown as GoogleAuthFlow;
+		await completeGoogleAuthCallback({
+			app,
+			syncEngine: engine,
+			authFlow: errorFlow,
+			tokenManager,
+			params: { error: 'access_denied', state: 'xyz' },
+			notify: (m) => errorNotices.push(m),
+		});
+		expect(errorNotices).not.toContain('Signing in to Google Calendar…');
+
+		// Valid callback where user cancels calendar picker: shows progress notice, restores previous refresh token.
+		const cancelNotices: string[] = [];
+		const validFlow = {
+			matchesPendingState: vi.fn(() => true),
+			handleCallback: vi.fn(async () => {
+				app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-new');
+				return { ok: true as const };
+			}),
+		} as unknown as GoogleAuthFlow;
+		const googleProvider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/cal1', id: 'princelists-0123456789abcdef', displayName: 'Cal 1' },
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/cal2', id: 'princelists-fedcba9876543210', displayName: 'Cal 2' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+		mockChooseCalendar.mockResolvedValueOnce(null);
+
+		const ok = await completeGoogleAuthCallback({
+			app,
+			syncEngine: engine,
+			authFlow: validFlow,
+			tokenManager,
+			params: { code: 'abc', state: 'xyz' },
+			providerFactory: () => googleProvider,
+			notify: (m) => cancelNotices.push(m),
+		});
+
+		expect(ok).toBe(false);
+		expect(cancelNotices).toContain('Signing in to Google Calendar…');
+		expect(getGoogleRefreshToken(app)).toBe('rt-previous');
+		expect(clearTokenManager).toHaveBeenCalled();
+	});
+
+	test('connectCalendarProvider does not persist or clear Google tokens when applyFirstSignIn returns false', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'google');
+		app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-keep');
+		setCalendarTimeZone(app, 'Europe/Stockholm');
+
+		const engine = {
+			...makeEngine(),
+			applyFirstSignIn: vi.fn(async () => false),
+		} as unknown as CalendarSyncEngine;
+		const onClearGoogle = vi.fn();
+		const onConnected = vi.fn();
+		const notices: string[] = [];
+		const provider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://cal/princelists-1/', id: 'princelists-1', displayName: 'PL' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+
+		const ok = await connectCalendarProvider({
+			app,
+			syncEngine: engine,
+			provider,
+			providerPreset: 'icloud',
+			onClearGoogle,
+			onConnected,
+			notify: (m) => notices.push(m),
+		});
+
+		expect(ok).toBe(false);
+		expect(getCalendarProvider(app)).toBe('google');
+		expect(isCalendarEnabled(app)).toBe(false);
+		expect(getChosenCalendar(app)).toBeNull();
+		expect(getGoogleRefreshToken(app)).toBe('rt-keep');
+		expect(getCalendarTimeZone(app)).toBe('Europe/Stockholm');
+		expect(onClearGoogle).not.toHaveBeenCalled();
+		expect(onConnected).not.toHaveBeenCalled();
+		expect(notices).not.toContain('Calendar sync connected.');
+	});
+
+	test('connectCalendarProvider clears old timezone when switching from one Google Calendar to another', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'google');
+		setCalendarEnabled(app, true);
+		setChosenCalendar(app, {
+			url: 'https://www.googleapis.com/calendar/v3/calendars/calA',
+			id: 'princelists-1111111111111111',
+			name: 'Cal A',
+		});
+		setCalendarTimeZone(app, 'America/New_York');
+
+		const engine = makeEngine();
+		const provider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/calB', id: 'princelists-2222222222222222', displayName: 'Cal B' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+
+		const ok = await connectCalendarProvider({
+			app,
+			syncEngine: engine,
+			provider,
+			providerPreset: 'google',
+			notify: () => {},
+		});
+
+		expect(ok).toBe(true);
+		expect(getChosenCalendar(app)?.url).toBe('https://www.googleapis.com/calendar/v3/calendars/calB');
+		expect(getCalendarTimeZone(app)).toBeNull();
+	});
+
+	test('draft serverUrl and username stay isolated until Save, clear preset URLs for nextcloud/custom, and render CalDAV footer row', async () => {
+		const app = makeApp();
+		const engine = makeEngine();
+		const refresh = vi.fn();
+		setCalendarProvider(app, 'icloud');
+		setCalendarUsername(app, 'saved@icloud.com');
+		setCalendarPassword(app, 'nc-secret', 'nextcloud');
+
+		const state: CalendarSettingsState = {
+			editingAccount: true,
+			selectedProvider: 'icloud',
+			draftServerUrl: 'https://caldav.icloud.com/',
+			draftUsername: 'saved@icloud.com',
+		};
+
+		// Switching draft provider from icloud to nextcloud clears the iCloud preset URL in draft without touching storage.
+		await setCalendarControlValue(app, engine, 'calendarProvider', 'nextcloud', refresh, state);
+		expect(getCalendarControlValue(app, 'calendarServerUrl', state)).toBe('');
+		expect(getCalendarServerUrl(app)).toBe('https://caldav.icloud.com/');
+
+		// Editing draft URL and username does not touch persisted values.
+		await setCalendarControlValue(app, engine, 'calendarServerUrl', 'https://nc.example.com/dav/', refresh, state);
+		await setCalendarControlValue(app, engine, 'calendarUsername', 'draft-user', refresh, state);
+		expect(getCalendarServerUrl(app)).toBe('https://caldav.icloud.com/');
+		expect(getCalendarUsername(app)).toBe('saved@icloud.com');
+
+		// CalDAV footer row shows Cancel, Test, Save.
+		const visibleFooters = calendarSettingItems(app, engine, refresh, state).filter((item) => {
+			const vis = 'visible' in item ? item.visible : undefined;
+			const shown = typeof vis === 'function' ? vis() : vis !== false;
+			return shown && 'name' in item && item.name === '';
+		});
+		expect(visibleFooters).toHaveLength(1);
+		const buttons: { text: string; onClick?: () => void }[] = [];
+		const footer = visibleFooters[0];
+		if (footer && 'render' in footer && footer.render) {
+			footer.render({
+				addButton: (cb: (btn: unknown) => void) => {
+					const entry: { text: string; onClick?: () => void } = { text: '' };
+					const btn = {
+						setButtonText: (t: string) => { entry.text = t; return btn; },
+						setCta: () => btn,
+						onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
+					};
+					cb(btn);
+					buttons.push(entry);
+				},
+			} as never, {} as never);
+		}
+		expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Test', 'Save']);
+
+		// Cancel discards draft without altering persisted storage.
+		buttons.find((b) => b.text === 'Cancel')?.onClick?.();
+		expect(getCalendarServerUrl(app)).toBe('https://caldav.icloud.com/');
+		expect(getCalendarUsername(app)).toBe('saved@icloud.com');
+		expect(state.draftServerUrl).toBeUndefined();
+		expect(state.draftUsername).toBeUndefined();
+
+		// Saving persists draft serverUrl and username.
+		state.editingAccount = true;
+		state.selectedProvider = 'nextcloud';
+		state.draftServerUrl = 'https://nc.example.com/dav/';
+		state.draftUsername = 'draft-user';
+		const cal1: PrinceListsCalendar = { url: 'https://nc.example.com/dav/princelists-1/', id: 'princelists-1', displayName: 'PL' };
+		mockListCalendars.mockResolvedValueOnce([cal1]);
+		const cancelSignIn = vi.fn();
+		const clearTokens = vi.fn();
+		await runSignInFlow(app, engine, refresh, state, { startSignIn: vi.fn(async () => {}), cancelSignIn, clearTokens });
+
+		expect(getCalendarProvider(app)).toBe('nextcloud');
+		expect(getCalendarServerUrl(app)).toBe('https://nc.example.com/dav/');
+		expect(getCalendarUsername(app)).toBe('draft-user');
+		expect(cancelSignIn).toHaveBeenCalledTimes(1);
+		expect(clearTokens).toHaveBeenCalledTimes(1);
+	});
+
+	test('getCalendarPassword falls back to legacy secret when providerOverride matches active provider, and setCalendarPassword updates passwordSecretKey', () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'icloud');
+		setCalendarPasswordKey(app, 'legacy-custom-secret');
+		app.secretStorage.setSecret('legacy-custom-secret', 'old-secret');
+
+		expect(getCalendarPassword(app, 'icloud')).toBe('old-secret');
+		expect(getCalendarPassword(app, 'fastmail')).toBe('');
+
+		setCalendarPassword(app, 'new-icloud-secret', 'icloud');
+		expect(getCalendarPasswordKey(app)).toBe('princelists-caldav-icloud');
+		expect(getCalendarPassword(app, 'icloud')).toBe('new-icloud-secret');
+	});
+
+	test('notifyCalendarConnected uses update() fallback when connected, skips when detached, and hide() clears callbacks', () => {
+		const app = makeApp();
+		const engine = makeEngine();
+		const host = { settings: { ...DEFAULT_SETTINGS }, settingChanged: vi.fn() } as unknown as Plugin & {
+			settings: typeof DEFAULT_SETTINGS;
+			settingChanged: () => void;
+		};
+		const tab = new PrinceListsSettingTab(app, host, {} as OverdueLook, engine);
+
+		// Detached containerEl: notifyCalendarConnected does not call update().
+		tab.notifyCalendarConnected();
+		expect(tabUpdate).not.toHaveBeenCalled();
+
+		// Attached containerEl with no redraw callback: falls back to update().
+		document.body.appendChild(tab.containerEl);
+		try {
+			tab.notifyCalendarConnected();
+			expect(tabUpdate).toHaveBeenCalledTimes(1);
+
+			// After hide(), redraw/flushPassword are cleared so a subsequent attached notify falls back to update().
+			tab.getSettingDefinitions();
+			tab.hide();
+			tab.notifyCalendarConnected();
+			expect(tabUpdate).toHaveBeenCalledTimes(2);
+		} finally {
+			tab.containerEl.remove();
+		}
+	});
+
+	test('settings action buttons ignore double-clicks while busy and Google Cancel invokes cancelSignIn', async () => {
+		const app = makeApp();
+		const engine = makeEngine();
+		const refresh = vi.fn();
+		const state: CalendarSettingsState = { editingAccount: true, selectedProvider: 'google' };
+		let resolveSignIn!: () => void;
+		const startSignIn = vi.fn(() => new Promise<void>((resolve) => { resolveSignIn = resolve; }));
+		const cancelSignIn = vi.fn();
+
+		const items = calendarSettingItems(app, engine, refresh, state, {
+			startSignIn,
+			cancelSignIn,
+			clearTokens: vi.fn(),
+		});
+		const googleFooter = items.find((item) => {
+			const vis = 'visible' in item ? item.visible : undefined;
+			const shown = typeof vis === 'function' ? vis() : vis !== false;
+			return shown && 'name' in item && item.name === '';
+		});
+		const buttons: { text: string; onClick?: () => void }[] = [];
+		if (googleFooter && 'render' in googleFooter && googleFooter.render) {
+			googleFooter.render({
+				addButton: (cb: (btn: unknown) => void) => {
+					const entry: { text: string; onClick?: () => void } = { text: '' };
+					const btn = {
+						setButtonText: (t: string) => { entry.text = t; return btn; },
+						setCta: () => btn,
+						onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
+					};
+					cb(btn);
+					buttons.push(entry);
+				},
+			} as never, {} as never);
+		}
+
+		const signInBtn = buttons.find((b) => b.text === 'Sign in with Google');
+		signInBtn?.onClick?.();
+		signInBtn?.onClick?.();
+		expect(startSignIn).toHaveBeenCalledTimes(1);
+
+		resolveSignIn();
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+
+		signInBtn?.onClick?.();
+		expect(startSignIn).toHaveBeenCalledTimes(2);
+		resolveSignIn();
+		await Promise.resolve();
+
+		buttons.find((b) => b.text === 'Cancel')?.onClick?.();
+		expect(cancelSignIn).toHaveBeenCalledTimes(1);
+	});
+
+	test('connectCalendarProvider awaits pauseAndDrain before resetHalt and applyFirstSignIn', async () => {
+		const app = makeApp();
+		const order: string[] = [];
+		let releaseDrain!: () => void;
+		const engine = makeEngine();
+		engine.pauseAndDrain = vi.fn(() => new Promise<void>((resolve) => {
+			order.push('pauseAndDrain:start');
+			releaseDrain = () => {
+				order.push('pauseAndDrain:done');
+				resolve();
+			};
+		}));
+		engine.resetHalt = vi.fn(() => { order.push('resetHalt'); });
+		engine.applyFirstSignIn = vi.fn(async () => {
+			order.push('applyFirstSignIn');
+			return true;
+		});
+
+		const provider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/c1', id: 'princelists-0123456789abcdef', displayName: 'PrinceLists (Demo)' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+
+		const connecting = connectCalendarProvider({
+			app,
+			syncEngine: engine,
+			provider,
+			providerPreset: 'google',
+		});
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(order).toEqual(['pauseAndDrain:start']);
+
+		releaseDrain();
+		const ok = await connecting;
+		expect(ok).toBe(true);
+		expect(order).toEqual(['pauseAndDrain:start', 'pauseAndDrain:done', 'resetHalt', 'applyFirstSignIn']);
+	});
+
+	test('connectCalendarProvider clears cached timezone before applyFirstSignIn and restores it if applyFirstSignIn fails', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'google');
+		setCalendarEnabled(app, true);
+		setChosenCalendar(app, { url: 'https://www.googleapis.com/calendar/v3/calendars/old', id: 'princelists-1111111111111111', name: 'Old' });
+		setCalendarTimeZone(app, 'America/New_York');
+
+		let tzDuringApply: string | null = 'unset';
+		const syncAll = vi.fn(async () => {});
+		const engine = makeEngine();
+		engine.syncAll = syncAll;
+		engine.applyFirstSignIn = vi.fn(async () => {
+			tzDuringApply = getCalendarTimeZone(app);
+			return false;
+		});
+		const provider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/new', id: 'princelists-2222222222222222', displayName: 'New' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+		const notices: string[] = [];
+
+		const ok = await connectCalendarProvider({
+			app,
+			syncEngine: engine,
+			provider,
+			providerPreset: 'google',
+			notify: (m) => notices.push(m),
+		});
+
+		expect(ok).toBe(false);
+		expect(tzDuringApply).toBeNull();
+		expect(getCalendarTimeZone(app)).toBe('America/New_York');
+		expect(syncAll).toHaveBeenCalledTimes(1);
+		expect(notices).toEqual(["Couldn't finish syncing calendar reminders."]);
+	});
+
+	test('completeGoogleAuthCallback clears new token while preserving timezone when canceled re-sign-in had no prior token', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'google');
+		setCalendarEnabled(app, true);
+		setCalendarTimeZone(app, 'Europe/Stockholm');
+		const engine = makeEngine();
+		const tokenManager = { clear: vi.fn() } as unknown as GoogleTokenManager;
+		const authFlow = {
+			matchesPendingState: vi.fn(() => true),
+			handleCallback: vi.fn(async () => {
+				app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-new');
+				return { ok: true as const };
+			}),
+		} as unknown as GoogleAuthFlow;
+		mockChooseCalendar.mockResolvedValueOnce(null);
+		const provider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/a', id: 'princelists-1111111111111111', displayName: 'A' },
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/b', id: 'princelists-2222222222222222', displayName: 'B' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+
+		const ok = await completeGoogleAuthCallback({
+			app,
+			syncEngine: engine,
+			authFlow,
+			tokenManager,
+			params: { code: 'abc', state: 'xyz' },
+			providerFactory: () => provider,
+		});
+
+		expect(ok).toBe(false);
+		expect(getGoogleRefreshToken(app)).toBeNull();
+		expect(getCalendarTimeZone(app)).toBe('Europe/Stockholm');
 	});
 });

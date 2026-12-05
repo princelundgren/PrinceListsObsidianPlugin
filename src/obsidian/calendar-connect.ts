@@ -20,6 +20,7 @@ import {
 } from './calendar-store';
 import type { CalendarSyncEngine } from './calendar-sync';
 import {
+	GOOGLE_REFRESH_TOKEN_SECRET_ID,
 	revokeGoogleToken,
 	type GoogleAuthFlow,
 	type GoogleTokenManager,
@@ -41,6 +42,7 @@ export interface ConnectProviderOptions {
 	providerPreset: CalendarProviderPreset;
 	onClearGoogle?: () => void;
 	onConnected?: () => void;
+	onRollback?: () => void;
 	notify?: (message: string) => void;
 }
 
@@ -77,8 +79,31 @@ export async function connectCalendarProvider(options: ConnectProviderOptions): 
 			mode = picked;
 		}
 
+		const previousCalendarUrl = getChosenCalendar(app)?.url ?? null;
+		const switchingGoogleCalendar = providerPreset === 'google' && previousCalendarUrl !== null && previousCalendarUrl !== chosenCalendar.url;
+		const previousTimeZone = switchingGoogleCalendar ? getCalendarTimeZone(app) : null;
+		await syncEngine.pauseAndDrain();
+		if (switchingGoogleCalendar) {
+			// Clear the cached timezone after draining the old sync run and before applyFirstSignIn.
+			setCalendarTimeZone(app, null);
+		}
 		syncEngine.resetHalt();
-		await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
+		let applied = false;
+		try {
+			applied = await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
+		} catch (err) {
+			if (switchingGoogleCalendar) setCalendarTimeZone(app, previousTimeZone);
+			options.onRollback?.();
+			if (isCalendarEnabled(app)) void syncEngine.syncAll();
+			throw err;
+		}
+		if (!applied) {
+			if (switchingGoogleCalendar) setCalendarTimeZone(app, previousTimeZone);
+			options.onRollback?.();
+			if (isCalendarEnabled(app)) void syncEngine.syncAll();
+			notify("Couldn't finish syncing calendar reminders.");
+			return false;
+		}
 		setCalendarProvider(app, providerPreset);
 		if (providerPreset !== 'google') {
 			// Clear only this device's Google tokens; revoking at Google would disconnect other devices.
@@ -132,8 +157,9 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 	const { app, syncEngine, authFlow, tokenManager, params } = options;
 	const notify = options.notify ?? ((msg: string) => { new Notice(msg); });
 	const wasConnectedToGoogle = isCalendarEnabled(app) && getCalendarProvider(app) === 'google';
+	const previousRefreshToken = getGoogleRefreshToken(app);
 
-	if (!params.error && params.code && authFlow.matchesPendingState?.(params.state)) {
+	if (!params.error && params.code && authFlow.matchesPendingState(params.state)) {
 		notify('Signing in to Google Calendar…');
 	}
 
@@ -152,6 +178,22 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 		return false;
 	}
 
+	let rolledBack = false;
+	const rollbackGoogleTokens = (): void => {
+		if (rolledBack) return;
+		rolledBack = true;
+		tokenManager.clear();
+		if (wasConnectedToGoogle && previousRefreshToken) {
+			app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, previousRefreshToken);
+		} else {
+			// Intentional: if sign-in fails or the user cancels calendar selection, don't leave an unused token behind.
+			clearGoogleRefreshToken(app);
+			if (!wasConnectedToGoogle) {
+				setCalendarTimeZone(app, null);
+			}
+		}
+	};
+
 	const provider = options.providerFactory ? options.providerFactory() : createGoogleProvider(app, tokenManager);
 	const connected = await connectCalendarProvider({
 		app,
@@ -159,13 +201,11 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 		provider,
 		providerPreset: 'google',
 		onConnected: options.onConnected,
+		onRollback: rollbackGoogleTokens,
 		notify,
 	});
-	if (!connected && !wasConnectedToGoogle) {
-		// Intentional: if sign-in fails or the user cancels calendar selection, don't leave an unused token behind.
-		tokenManager.clear();
-		clearGoogleRefreshToken(app);
-		setCalendarTimeZone(app, null);
+	if (!connected) {
+		rollbackGoogleTokens();
 	}
 	return connected;
 }
@@ -187,15 +227,19 @@ export async function disconnectGoogleAccount(options: DisconnectGoogleOptions):
 	const notify = options.notify ?? ((msg: string) => { new Notice(msg); });
 	const refreshToken = getGoogleRefreshToken(app);
 
-	if (deleteCalendar && refreshToken) {
-		const revoke = options.revokeFn ?? ((token: string) => revokeGoogleToken(token));
-		const revoked = await revoke(refreshToken);
-		if (!revoked) {
-			notify('Calendar deleted, but Google access could not be revoked automatically. You can revoke PrinceLists in your Google Account settings.');
+	try {
+		if (deleteCalendar && refreshToken) {
+			const revoke = options.revokeFn ?? ((token: string) => revokeGoogleToken(token));
+			const revoked = await revoke(refreshToken);
+			if (!revoked) {
+				notify('Calendar deleted, but Google access could not be revoked automatically. You can revoke PrinceLists in your Google Account settings.');
+			}
 		}
+	} catch {
+		notify('Calendar deleted, but Google access could not be revoked automatically. You can revoke PrinceLists in your Google Account settings.');
+	} finally {
+		tokenManager.clear();
+		clearGoogleRefreshToken(app);
+		setCalendarTimeZone(app, null);
 	}
-
-	tokenManager.clear();
-	clearGoogleRefreshToken(app);
-	setCalendarTimeZone(app, null);
 }
