@@ -97,6 +97,10 @@ describe('addMinutesToLocalDateTime', () => {
 			day: '2027-01-01',
 			time: '00:05',
 		});
+		expect(addMinutesToLocalDateTime('0050-12-31', '23:50', 15)).toEqual({
+			day: '0051-01-01',
+			time: '00:05',
+		});
 	});
 });
 

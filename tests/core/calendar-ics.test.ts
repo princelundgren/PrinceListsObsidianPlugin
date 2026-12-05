@@ -244,4 +244,36 @@ describe('mergeEventIcs', () => {
 		expect(renamed.ics).toContain('ACKNOWLEDGED:20261205T143500Z');
 		expect(renamed.ics).toContain('UID:snooze-1');
 	});
+
+	test('restores all-day default-hour events with DURATION:PT15M and flags all-day as hasAlarm=false in parseEventIcs', () => {
+		const allDayIcs = [
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'PRODID:-//Test//Test//EN',
+			'BEGIN:VEVENT',
+			'UID:pl1-abc123',
+			'DTSTAMP:20261204T120000Z',
+			'DTSTART;VALUE=DATE:20261205',
+			'TRANSP:TRANSPARENT',
+			'SUMMARY:Call dentist',
+			'DESCRIPTION:obsidian://open?vault=My%20Vault&file=Lists%2FHealth.md',
+			'BEGIN:VALARM',
+			'ACTION:DISPLAY',
+			'TRIGGER:PT0S',
+			'DESCRIPTION:Call dentist',
+			`UID:${ALARM_UID}`,
+			'END:VALARM',
+			'END:VEVENT',
+			'END:VCALENDAR',
+		].join('\r\n');
+
+		const parsed = parseEventIcs(allDayIcs);
+		expect(parsed?.hasAlarm).toBe(false);
+		expect(parsed?.triggerSeconds).toBeNull();
+
+		const restored = mergeEventIcs(allDayIcs, sampleEvent({ time: '09:00', atDefaultHour: true }), { now: fixedNow });
+		expect(restored.changed).toBe(true);
+		expect(restored.ics).toContain('DTSTART:20261205T090000');
+		expect(restored.ics).toContain('DURATION:PT15M');
+	});
 });

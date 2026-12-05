@@ -1,6 +1,12 @@
-import { EVENT_ID_PREFIX, type DesiredEvent } from './calendar-items';
+import type { DesiredEvent } from './calendar-items';
 
 const PAST_CREATE_CUTOFF_DAYS = 2;
+const CANONICAL_EVENT_ID = /^pl1-[0-9a-f]{64}$/;
+
+/** True when `id` matches PrinceLists' canonical `pl1-<64 lowercase hex>` event ID format. */
+export function isValidEventId(id: string): boolean {
+	return CANONICAL_EVENT_ID.test(id);
+}
 
 export interface RecordedEvent {
 	id: string;
@@ -86,7 +92,7 @@ export function diffFileEvents(
 export function diffServerEvents(desiredAll: DesiredEvent[], serverEvents: ServerEventSummary[]): SyncOp[] {
 	const serverById = new Map<string, ServerEventSummary>();
 	for (const event of serverEvents) {
-		if (event.id.startsWith(EVENT_ID_PREFIX)) serverById.set(event.id, event);
+		if (isValidEventId(event.id)) serverById.set(event.id, event);
 	}
 
 	const desiredIds = new Set<string>();
