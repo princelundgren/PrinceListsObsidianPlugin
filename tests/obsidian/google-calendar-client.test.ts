@@ -505,4 +505,37 @@ describe('GoogleCalendarProvider', () => {
 			retryAfterMs: undefined,
 		});
 	});
+
+	it('throws transient on malformed 200 JSON, ignores blank Retry-After, and skips redundant setTimeZone', async () => {
+		const badJsonFetch = vi.fn(async () => new Response('not-json', { status: 200 })) as unknown as typeof fetch;
+		const badJsonProvider = new GoogleCalendarProvider({
+			tokenManager: mockTokenManager().tokenManager,
+			fetchFn: badJsonFetch,
+			getTimeZone: () => 'Europe/Stockholm',
+		});
+		await expect(badJsonProvider.listEvents(CALENDAR_URL)).rejects.toMatchObject({ kind: 'transient' });
+
+		const blankRetryFetch = vi.fn(async () =>
+			new Response('{}', { status: 429, headers: { 'Retry-After': '   ' } }),
+		) as unknown as typeof fetch;
+		const blankRetryProvider = new GoogleCalendarProvider({
+			tokenManager: mockTokenManager().tokenManager,
+			fetchFn: blankRetryFetch,
+		});
+		await expect(blankRetryProvider.listPrinceListsCalendars()).rejects.toMatchObject({
+			kind: 'rate-limited',
+			retryAfterMs: undefined,
+		});
+
+		const setTimeZone = vi.fn();
+		const existsFetch = vi.fn(async () => jsonResponse({ id: 'abc', timeZone: 'Europe/Stockholm' })) as unknown as typeof fetch;
+		const existsProvider = new GoogleCalendarProvider({
+			tokenManager: mockTokenManager().tokenManager,
+			fetchFn: existsFetch,
+			setTimeZone,
+		});
+		expect(await existsProvider.calendarExists(CALENDAR_URL)).toBe(true);
+		expect(await existsProvider.calendarExists(CALENDAR_URL)).toBe(true);
+		expect(setTimeZone).toHaveBeenCalledTimes(1);
+	});
 });

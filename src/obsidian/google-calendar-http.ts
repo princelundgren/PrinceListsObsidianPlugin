@@ -101,6 +101,14 @@ export async function readJsonObject(res: Response): Promise<Record<string, unkn
 	}
 }
 
+export async function requireJsonObject(res: Response, message: string): Promise<Record<string, unknown>> {
+	const data = await readJsonObject(res);
+	if (!data) {
+		throw new CalendarRequestError('transient', message);
+	}
+	return data;
+}
+
 export function defaultRandomBytes(length: number): Uint8Array {
 	const bytes = new Uint8Array(length);
 	crypto.getRandomValues(bytes);
@@ -126,10 +134,10 @@ function extractGoogleErrorReasons(data: Record<string, unknown> | null): string
 }
 
 function parseRetryAfter(value: string | null): number | undefined {
-	if (!value) return undefined;
-	const seconds = Number(value);
-	if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1000);
-	const at = Date.parse(value);
+	const trimmed = value?.trim();
+	if (!trimmed) return undefined;
+	if (/^\d+(?:\.\d+)?$/.test(trimmed)) return Math.round(Number(trimmed) * 1000);
+	const at = Date.parse(trimmed);
 	if (!Number.isNaN(at)) return Math.max(0, at - Date.now());
 	return undefined;
 }

@@ -24,7 +24,7 @@ import {
 	mapGoogleError,
 	parseGoogleCalendarUrl,
 	randomHex,
-	readJsonObject,
+	requireJsonObject,
 } from './google-calendar-http';
 
 const MAX_UPDATE_RETRIES = 3;
@@ -71,8 +71,8 @@ export class GoogleCalendarProvider implements CalendarProvider {
 			const res = await this.apiFetch(`${GOOGLE_CALENDAR_API_BASE}/users/me/calendarList?${params.toString()}`);
 			if (!res.ok) throw await mapGoogleError(res);
 
-			const data = await readJsonObject(res);
-			const items = Array.isArray(data?.items) ? data.items : [];
+			const data = await requireJsonObject(res, 'Google Calendar returned an invalid calendar list response.');
+			const items = Array.isArray(data.items) ? data.items : [];
 			for (const raw of items) {
 				if (!raw || typeof raw !== 'object') continue;
 				const item = raw as Record<string, unknown>;
@@ -103,8 +103,8 @@ export class GoogleCalendarProvider implements CalendarProvider {
 		});
 		if (!res.ok) throw await mapGoogleError(res);
 
-		const data = await readJsonObject(res);
-		if (typeof data?.id !== 'string' || !data.id) {
+		const data = await requireJsonObject(res, 'Google Calendar returned an invalid calendar creation response.');
+		if (typeof data.id !== 'string' || !data.id) {
 			throw new CalendarRequestError('transient', 'Google Calendar did not return a calendar ID.');
 		}
 		const url = buildGoogleCalendarUrl(data.id);
@@ -117,17 +117,23 @@ export class GoogleCalendarProvider implements CalendarProvider {
 	async deleteCalendar(calendarUrl: string): Promise<void> {
 		const { normalizedUrl } = parseGoogleCalendarUrl(calendarUrl);
 		const getRes = await this.apiFetch(normalizedUrl);
-		if (getRes.status === 404 || getRes.status === 410) return;
+		if (getRes.status === 404 || getRes.status === 410) {
+			this.cachedTimeZones.delete(normalizedUrl);
+			return;
+		}
 		if (!getRes.ok) throw await mapGoogleError(getRes);
 
-		const data = await readJsonObject(getRes);
-		const description = typeof data?.description === 'string' ? data.description : null;
+		const data = await requireJsonObject(getRes, 'Google Calendar returned an invalid calendar response.');
+		const description = typeof data.description === 'string' ? data.description : null;
 		if (extractGoogleCalendarMarker(description) === null) {
 			throw new CalendarRequestError('event-refused', 'Refusing to delete a calendar not created by PrinceLists.');
 		}
 
 		const delRes = await this.apiFetch(normalizedUrl, { method: 'DELETE' });
-		if (delRes.status === 200 || delRes.status === 204 || delRes.status === 404 || delRes.status === 410) return;
+		if (delRes.status === 200 || delRes.status === 204 || delRes.status === 404 || delRes.status === 410) {
+			this.cachedTimeZones.delete(normalizedUrl);
+			return;
+		}
 		throw await mapGoogleError(delRes);
 	}
 
@@ -135,8 +141,8 @@ export class GoogleCalendarProvider implements CalendarProvider {
 		const { normalizedUrl } = parseGoogleCalendarUrl(calendarUrl);
 		const res = await this.apiFetch(normalizedUrl);
 		if (res.ok) {
-			const data = await readJsonObject(res);
-			if (typeof data?.timeZone === 'string' && data.timeZone) {
+			const data = await requireJsonObject(res, 'Google Calendar returned an invalid calendar response.');
+			if (typeof data.timeZone === 'string' && data.timeZone) {
 				this.rememberTimeZone(normalizedUrl, data.timeZone);
 			}
 			return true;
@@ -164,8 +170,8 @@ export class GoogleCalendarProvider implements CalendarProvider {
 			}
 			if (!res.ok) throw await mapGoogleError(res);
 
-			const data = await readJsonObject(res);
-			const items = Array.isArray(data?.items) ? data.items : [];
+			const data = await requireJsonObject(res, 'Google Calendar returned an invalid event list response.');
+			const items = Array.isArray(data.items) ? data.items : [];
 			for (const item of items) {
 				if (!item || typeof item !== 'object') continue;
 				const summary = toServerEventSummary(item as GoogleEventResource);
@@ -237,10 +243,7 @@ export class GoogleCalendarProvider implements CalendarProvider {
 			}
 			if (!getRes.ok) throw await mapGoogleError(getRes);
 
-			const existing = await readJsonObject(getRes);
-			if (!existing) {
-				throw new CalendarRequestError('transient', 'Google Calendar returned an empty event response.');
-			}
+			const existing = await requireJsonObject(getRes, 'Google Calendar returned an empty event response.');
 			const { changed, body } = mergeGoogleEvent(existing, event, timeZone, options);
 			if (!changed) return;
 
@@ -294,15 +297,18 @@ export class GoogleCalendarProvider implements CalendarProvider {
 		}
 		if (!res.ok) throw await mapGoogleError(res);
 
-		const data = await readJsonObject(res);
-		const tz = typeof data?.timeZone === 'string' && data.timeZone ? data.timeZone : this.defaultTimeZone();
+		const data = await requireJsonObject(res, 'Google Calendar returned an invalid calendar response.');
+		const tz = typeof data.timeZone === 'string' && data.timeZone ? data.timeZone : this.defaultTimeZone();
 		this.rememberTimeZone(normalizedUrl, tz);
 		return tz;
 	}
 
 	private rememberTimeZone(normalizedUrl: string, timeZone: string): void {
+		const previous = this.cachedTimeZones.get(normalizedUrl) ?? this.getTimeZone?.(normalizedUrl);
 		this.cachedTimeZones.set(normalizedUrl, timeZone);
-		this.setTimeZone?.(normalizedUrl, timeZone);
+		if (previous !== timeZone) {
+			this.setTimeZone?.(normalizedUrl, timeZone);
+		}
 	}
 
 	private async apiFetch(
