@@ -139,6 +139,10 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 	override hide(): void {
 		this.calendarState.editingAccount = false;
 		this.calendarState.selectedProvider = undefined;
+		this.calendarState.draftServerUrl = undefined;
+		this.calendarState.draftUsername = undefined;
+		this.calendarState.redraw = undefined;
+		this.calendarState.flushPassword = undefined;
 		super.hide();
 	}
 
@@ -146,6 +150,9 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 	notifyCalendarConnected(): void {
 		this.calendarState.editingAccount = false;
 		this.calendarState.selectedProvider = undefined;
+		this.calendarState.draftServerUrl = undefined;
+		this.calendarState.draftUsername = undefined;
+		if (!this.containerEl.isConnected) return;
 		if (this.calendarState.redraw) this.calendarState.redraw();
 		else this.update();
 	}

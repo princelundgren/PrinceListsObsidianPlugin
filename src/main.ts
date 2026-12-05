@@ -107,7 +107,11 @@ export default class PrinceListsPlugin extends Plugin {
 				// '_external' keeps OAuth out of Obsidian's Web Viewer, whose webview drops obsidian:// redirects.
 				window.open(authUrl, '_external');
 			},
-			clearTokens: () => this.googleTokenManager.clear(),
+			cancelSignIn: () => this.googleAuthFlow.cancel(),
+			clearTokens: () => {
+				this.googleAuthFlow.cancel();
+				this.googleTokenManager.clear();
+			},
 		});
 		this.addSettingTab(this.settingTab);
 		this.registerObsidianProtocolHandler(GOOGLE_AUTH_PROTOCOL_ACTION, (params) => {

@@ -4,7 +4,6 @@ import { CalDavProvider } from './caldav-client';
 import { connectCalendarProvider, PROVIDER_NAMES } from './calendar-connect';
 import {
 	clearCalendarPassword,
-	effectiveServerUrl,
 	getCalendarPassword,
 	getCalendarProvider,
 	getCalendarServerUrl,
@@ -12,6 +11,7 @@ import {
 	getChosenCalendar,
 	hasCalendarPassword,
 	isCalendarEnabled,
+	PROVIDER_PRESET_URLS,
 	setCalendarEnabled,
 	setCalendarPassword,
 	setCalendarProvider,
@@ -31,12 +31,16 @@ export const CALENDAR_CONTROL_KEYS = new Set([
 export interface CalendarSettingsState {
 	editingAccount: boolean;
 	selectedProvider?: CalendarProviderPreset;
+	draftServerUrl?: string;
+	draftUsername?: string;
+	busy?: boolean;
 	redraw?: () => void;
 	flushPassword?: () => void;
 }
 
 export interface GoogleSettingsAuth {
 	startSignIn: () => Promise<void>;
+	cancelSignIn?: () => void;
 	clearTokens: () => void;
 }
 
@@ -80,6 +84,42 @@ export function activeEditingProvider(app: App, state?: CalendarSettingsState): 
 	return getCalendarProvider(app);
 }
 
+function activeDraftServerUrl(app: App, state?: CalendarSettingsState): string {
+	if (state?.editingAccount && state.draftServerUrl !== undefined) {
+		return state.draftServerUrl;
+	}
+	return getCalendarServerUrl(app);
+}
+
+function activeDraftUsername(app: App, state?: CalendarSettingsState): string {
+	if (state?.editingAccount && state.draftUsername !== undefined) {
+		return state.draftUsername;
+	}
+	return getCalendarUsername(app);
+}
+
+function beginEditing(app: App, state: CalendarSettingsState): void {
+	state.editingAccount = true;
+	state.selectedProvider = getCalendarProvider(app);
+	state.draftServerUrl = getCalendarServerUrl(app);
+	state.draftUsername = getCalendarUsername(app);
+}
+
+function clearEditing(state: CalendarSettingsState): void {
+	state.editingAccount = false;
+	state.selectedProvider = undefined;
+	state.draftServerUrl = undefined;
+	state.draftUsername = undefined;
+}
+
+function runExclusive(state: CalendarSettingsState, task: () => Promise<unknown>): void {
+	if (state.busy) return;
+	state.busy = true;
+	void task().finally(() => {
+		state.busy = false;
+	});
+}
+
 export function getCalendarControlValue(app: App, key: string, state?: CalendarSettingsState): unknown {
 	switch (key) {
 		case 'calendarEnabled':
@@ -87,9 +127,9 @@ export function getCalendarControlValue(app: App, key: string, state?: CalendarS
 		case 'calendarProvider':
 			return activeEditingProvider(app, state);
 		case 'calendarServerUrl':
-			return getCalendarServerUrl(app);
+			return activeDraftServerUrl(app, state);
 		case 'calendarUsername':
-			return getCalendarUsername(app);
+			return activeDraftUsername(app, state);
 		default:
 			return undefined;
 	}
@@ -116,10 +156,7 @@ export async function setCalendarControlValue(
 			const chosen = getChosenCalendar(app);
 			if (!chosen) {
 				await syncEngine.turnOff(false);
-				if (state) {
-					state.editingAccount = false;
-					state.selectedProvider = undefined;
-				}
+				if (state) clearEditing(state);
 				doRefresh();
 				return;
 			}
@@ -129,10 +166,7 @@ export async function setCalendarControlValue(
 				return;
 			}
 			const ok = await syncEngine.turnOff(choice === 'delete');
-			if (ok && state) {
-				state.editingAccount = false;
-				state.selectedProvider = undefined;
-			}
+			if (ok && state) clearEditing(state);
 			doRefresh();
 			return;
 		}
@@ -140,18 +174,39 @@ export async function setCalendarControlValue(
 			const preset = value as CalendarProviderPreset;
 			if (state?.editingAccount) {
 				state.selectedProvider = preset;
+				const presetUrl = PROVIDER_PRESET_URLS[preset];
+				if (presetUrl) {
+					state.draftServerUrl = presetUrl;
+				} else {
+					const current = activeDraftServerUrl(app, state);
+					if (Object.values(PROVIDER_PRESET_URLS).includes(current)) {
+						state.draftServerUrl = '';
+					}
+				}
 			} else {
 				setCalendarProvider(app, preset);
 			}
 			(state?.redraw ?? refresh)();
 			return;
 		}
-		case 'calendarServerUrl':
-			setCalendarServerUrl(app, typeof value === 'string' ? value : '');
+		case 'calendarServerUrl': {
+			const url = typeof value === 'string' ? value : '';
+			if (state?.editingAccount) {
+				state.draftServerUrl = url;
+			} else {
+				setCalendarServerUrl(app, url);
+			}
 			return;
-		case 'calendarUsername':
-			setCalendarUsername(app, typeof value === 'string' ? value : '');
+		}
+		case 'calendarUsername': {
+			const username = typeof value === 'string' ? value : '';
+			if (state?.editingAccount) {
+				state.draftUsername = username;
+			} else {
+				setCalendarUsername(app, username);
+			}
 			return;
+		}
 	}
 }
 
@@ -187,9 +242,9 @@ export function calendarSettingItems(
 					text.inputEl.addClass('princelists-calendar-input');
 					text
 						.setPlaceholder(copy.placeholder)
-						.setValue(getCalendarUsername(app))
-						.onChange((val) => setCalendarUsername(app, val));
-					redraws.push(() => text.setValue(getCalendarUsername(app)));
+						.setValue(activeDraftUsername(app, state))
+						.onChange((val) => { state.draftUsername = val; });
+					redraws.push(() => text.setValue(activeDraftUsername(app, state)));
 				});
 			},
 		};
@@ -207,8 +262,7 @@ export function calendarSettingItems(
 						.setButtonText('Connect calendar')
 						.setCta()
 						.onClick(() => {
-							state.editingAccount = true;
-							state.selectedProvider = getCalendarProvider(app);
+							beginEditing(app, state);
 							notifyRefresh();
 						}),
 				);
@@ -233,14 +287,13 @@ export function calendarSettingItems(
 				);
 				setting.addButton((button) =>
 					button.setButtonText('Edit account').onClick(() => {
-						state.editingAccount = true;
-						state.selectedProvider = getCalendarProvider(app);
+						beginEditing(app, state);
 						notifyRefresh();
 					}),
 				);
 				setting.addButton((button) =>
 					button.setButtonText('Disconnect').onClick(() => {
-						void setCalendarControlValue(app, syncEngine, 'calendarEnabled', false, refresh, state);
+						runExclusive(state, () => setCalendarControlValue(app, syncEngine, 'calendarEnabled', false, refresh, state));
 					}),
 				);
 			},
@@ -270,9 +323,9 @@ export function calendarSettingItems(
 					text.inputEl.addClass('princelists-calendar-input');
 					text
 						.setPlaceholder('https://caldav.example.com/')
-						.setValue(getCalendarServerUrl(app))
-						.onChange((val) => setCalendarServerUrl(app, val));
-					redraws.push(() => text.setValue(getCalendarServerUrl(app)));
+						.setValue(activeDraftServerUrl(app, state))
+						.onChange((val) => { state.draftServerUrl = val; });
+					redraws.push(() => text.setValue(activeDraftServerUrl(app, state)));
 				});
 			},
 		},
@@ -335,15 +388,16 @@ export function calendarSettingItems(
 			render: (setting) => {
 				setting.addButton((button) =>
 					button.setButtonText('Cancel').onClick(() => {
-						state.editingAccount = false;
-						state.selectedProvider = undefined;
+						clearEditing(state);
 						notifyRefresh();
 					}),
 				);
 				setting.addButton((button) =>
 					button.setButtonText('Test').onClick(() => {
-						state.flushPassword?.();
-						void runTestConnection(app, state);
+						runExclusive(state, () => {
+							state.flushPassword?.();
+							return runTestConnection(app, state);
+						});
 					}),
 				);
 				setting.addButton((button) =>
@@ -351,8 +405,10 @@ export function calendarSettingItems(
 						.setButtonText('Save')
 						.setCta()
 						.onClick(() => {
-							state.flushPassword?.();
-							void runSignInFlow(app, syncEngine, notifyRefresh, state, googleAuth);
+							runExclusive(state, () => {
+								state.flushPassword?.();
+								return runSignInFlow(app, syncEngine, notifyRefresh, state, googleAuth);
+							});
 						}),
 				);
 			},
@@ -364,8 +420,8 @@ export function calendarSettingItems(
 			render: (setting) => {
 				setting.addButton((button) =>
 					button.setButtonText('Cancel').onClick(() => {
-						state.editingAccount = false;
-						state.selectedProvider = undefined;
+						googleAuth?.cancelSignIn?.();
+						clearEditing(state);
 						notifyRefresh();
 					}),
 				);
@@ -375,10 +431,12 @@ export function calendarSettingItems(
 						.setCta()
 						.onClick(() => {
 							if (!googleAuth) return;
-							void googleAuth.startSignIn().catch((err: unknown) => {
-								const msg = err instanceof Error ? err.message : 'Could not start Google sign-in.';
-								new Notice(msg);
-							});
+							runExclusive(state, () =>
+								googleAuth.startSignIn().catch((err: unknown) => {
+									const msg = err instanceof Error ? err.message : 'Could not start Google sign-in.';
+									new Notice(msg);
+								}),
+							);
 						}),
 				);
 			},
@@ -386,9 +444,13 @@ export function calendarSettingItems(
 	];
 }
 
-function buildValidatedCalDavProvider(app: App, providerPreset: CalendarProviderPreset): CalDavProvider | null {
-	const serverUrl = effectiveServerUrl(app, providerPreset);
-	const username = getCalendarUsername(app);
+function buildValidatedCalDavProvider(
+	app: App,
+	providerPreset: CalendarProviderPreset,
+	state?: CalendarSettingsState,
+): { provider: CalDavProvider; serverUrl: string; username: string } | null {
+	const serverUrl = PROVIDER_PRESET_URLS[providerPreset] ?? activeDraftServerUrl(app, state).trim();
+	const username = activeDraftUsername(app, state).trim();
 	const password = getCalendarPassword(app, providerPreset);
 	if (!serverUrl || !username || !password) {
 		new Notice('Enter your server, user name, and app password first.');
@@ -405,17 +467,17 @@ function buildValidatedCalDavProvider(app: App, providerPreset: CalendarProvider
 		new Notice('The calendar server URL must start with https://.');
 		return null;
 	}
-	return new CalDavProvider({ serverUrl, username, password });
+	return { provider: new CalDavProvider({ serverUrl, username, password }), serverUrl, username };
 }
 
 export async function runTestConnection(app: App, state?: CalendarSettingsState): Promise<boolean> {
 	const providerPreset = activeEditingProvider(app, state);
 	if (providerPreset === 'google') return false;
-	const provider = buildValidatedCalDavProvider(app, providerPreset);
-	if (!provider) return false;
+	const built = buildValidatedCalDavProvider(app, providerPreset, state);
+	if (!built) return false;
 	try {
-		await provider.discover();
-		await provider.listPrinceListsCalendars();
+		await built.provider.discover();
+		await built.provider.listPrinceListsCalendars();
 		new Notice('Connection succeeded.');
 		return true;
 	} catch (err) {
@@ -434,20 +496,22 @@ export async function runSignInFlow(
 ): Promise<void> {
 	const providerPreset = activeEditingProvider(app, state);
 	if (providerPreset === 'google') return;
-	const provider = buildValidatedCalDavProvider(app, providerPreset);
-	if (!provider) return;
+	const built = buildValidatedCalDavProvider(app, providerPreset, state);
+	if (!built) return;
 
 	await connectCalendarProvider({
 		app,
 		syncEngine,
-		provider,
+		provider: built.provider,
 		providerPreset,
-		onClearGoogle: () => googleAuth?.clearTokens(),
+		onClearGoogle: () => {
+			googleAuth?.cancelSignIn?.();
+			googleAuth?.clearTokens();
+		},
 		onConnected: () => {
-			if (state) {
-				state.editingAccount = false;
-				state.selectedProvider = undefined;
-			}
+			setCalendarServerUrl(app, built.serverUrl);
+			setCalendarUsername(app, built.username);
+			if (state) clearEditing(state);
 			refresh();
 		},
 	});
