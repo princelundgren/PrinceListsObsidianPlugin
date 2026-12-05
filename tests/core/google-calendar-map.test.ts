@@ -217,6 +217,49 @@ describe('mergeGoogleEvent', () => {
 			],
 		});
 	});
+
+	it('reports changed: false when user reminders already fit and changed: true when useDefault is true', () => {
+		const fitting = existingEvent({
+			reminders: {
+				useDefault: false,
+				overrides: [
+					{ method: 'popup', minutes: 0 },
+					{ method: 'email', minutes: 10 },
+				],
+			},
+		});
+		expect(mergeGoogleEvent(fitting, desired(), TIME_ZONE).changed).toBe(false);
+
+		const defaultOnly = existingEvent({ reminders: { useDefault: true } });
+		const merged = mergeGoogleEvent(defaultOnly, desired(), TIME_ZONE);
+		expect(merged.changed).toBe(true);
+		expect(merged.body.reminders).toEqual({
+			useDefault: false,
+			overrides: [{ method: 'popup', minutes: 0 }],
+		});
+	});
+
+	it('updates start when day differs, atDefaultHour is false, or start.dateTime is malformed', () => {
+		const differentDay = existingEvent({
+			start: { dateTime: '2026-12-06T14:30:00+01:00', timeZone: TIME_ZONE },
+			end: { dateTime: '2026-12-06T14:45:00+01:00', timeZone: TIME_ZONE },
+		});
+		expect(mergeGoogleEvent(differentDay, desired({ day: '2026-12-05', atDefaultHour: true }), TIME_ZONE).changed).toBe(true);
+
+		const movedSameDay = existingEvent({
+			start: { dateTime: '2026-12-05T14:30:00+01:00', timeZone: TIME_ZONE },
+			end: { dateTime: '2026-12-05T14:45:00+01:00', timeZone: TIME_ZONE },
+		});
+		expect(mergeGoogleEvent(movedSameDay, desired({ time: '09:00', atDefaultHour: false }), TIME_ZONE).changed).toBe(true);
+
+		const malformed = existingEvent({
+			start: { dateTime: 'not-a-timestamp', timeZone: TIME_ZONE },
+			end: { dateTime: '2026-12-05T09:15:00+01:00', timeZone: TIME_ZONE },
+		});
+		const repaired = mergeGoogleEvent(malformed, desired(), TIME_ZONE);
+		expect(repaired.changed).toBe(true);
+		expect(repaired.body.start).toEqual({ dateTime: '2026-12-05T09:00:00', timeZone: TIME_ZONE });
+	});
 });
 
 describe('toServerEventSummary', () => {

@@ -304,7 +304,7 @@ function summarizeReminders(reminders: GoogleEventReminders | undefined): {
 	}
 	const popup = reminders.overrides.find((o) => o.method === 'popup' && Number.isFinite(o.minutes));
 	if (!popup) return { hasAlarm: false, triggerSeconds: null };
-	return { hasAlarm: true, triggerSeconds: popup.minutes === 0 ? 0 : -popup.minutes * 60 };
+	return { hasAlarm: true, triggerSeconds: -popup.minutes * 60 };
 }
 
 function pad2(n: number): string {
