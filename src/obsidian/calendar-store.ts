@@ -1,7 +1,8 @@
 import type { App } from 'obsidian';
 import type { CalendarRecord } from '../core/calendar-diff';
+import { GOOGLE_REFRESH_TOKEN_SECRET_ID } from './google-auth';
 
-export type CalendarProviderPreset = 'icloud' | 'fastmail' | 'nextcloud' | 'custom';
+export type CalendarProviderPreset = 'icloud' | 'google' | 'fastmail' | 'nextcloud' | 'custom';
 
 export const PROVIDER_PRESET_URLS: Partial<Record<CalendarProviderPreset, string>> = {
 	icloud: 'https://caldav.icloud.com/',
@@ -17,10 +18,11 @@ const KEY = {
 	calendarUrl: 'princelists-calendar-url',
 	calendarId: 'princelists-calendar-id',
 	calendarName: 'princelists-calendar-name',
+	calendarTimeZone: 'princelists-calendar-timezone',
 	record: 'princelists-calendar-record',
 } as const;
 
-const VALID_PROVIDERS: readonly CalendarProviderPreset[] = ['icloud', 'fastmail', 'nextcloud', 'custom'];
+const VALID_PROVIDERS: readonly CalendarProviderPreset[] = ['icloud', 'google', 'fastmail', 'nextcloud', 'custom'];
 
 export function isCalendarEnabled(app: App): boolean {
 	return app.loadLocalStorage(KEY.enabled) === true;
@@ -64,9 +66,10 @@ export function setCalendarServerUrl(app: App, url: string): void {
 	app.saveLocalStorage(KEY.serverUrl, url.trim());
 }
 
-/** The CalDAV server URL for the active provider preset (preset URL for iCloud/Fastmail, else stored URL). */
-export function effectiveServerUrl(app: App): string {
-	const preset = PROVIDER_PRESET_URLS[getCalendarProvider(app)];
+/** The CalDAV server URL for the active (or specified) provider preset. */
+export function effectiveServerUrl(app: App, providerOverride?: CalendarProviderPreset): string {
+	const provider = providerOverride ?? getCalendarProvider(app);
+	const preset = PROVIDER_PRESET_URLS[provider];
 	return preset ?? getCalendarServerUrl(app);
 }
 
@@ -92,30 +95,52 @@ export function setCalendarPasswordKey(app: App, key: string): void {
 	app.saveLocalStorage(KEY.passwordSecretKey, key);
 }
 
-export function getCalendarPassword(app: App): string {
-	const providerKey = secretIdForProvider(getCalendarProvider(app));
+export function getCalendarPassword(app: App, providerOverride?: CalendarProviderPreset): string {
+	const providerKey = secretIdForProvider(providerOverride ?? getCalendarProvider(app));
 	const byProvider = app.secretStorage.getSecret(providerKey);
 	if (byProvider) return byProvider;
-	const legacy: unknown = app.loadLocalStorage(KEY.passwordSecretKey);
-	if (typeof legacy === 'string' && legacy && !legacy.startsWith('princelists-caldav-')) {
-		return app.secretStorage.getSecret(legacy) ?? '';
+	if (providerOverride === undefined) {
+		const legacy: unknown = app.loadLocalStorage(KEY.passwordSecretKey);
+		if (typeof legacy === 'string' && legacy && !legacy.startsWith('princelists-caldav-')) {
+			return app.secretStorage.getSecret(legacy) ?? '';
+		}
 	}
 	return '';
 }
 
-export function hasCalendarPassword(app: App): boolean {
-	return getCalendarPassword(app) !== '';
+export function hasCalendarPassword(app: App, providerOverride?: CalendarProviderPreset): boolean {
+	return getCalendarPassword(app, providerOverride) !== '';
 }
 
-export function setCalendarPassword(app: App, password: string): void {
-	const id = secretIdForProvider(getCalendarProvider(app));
+export function setCalendarPassword(app: App, password: string, providerOverride?: CalendarProviderPreset): void {
+	const id = secretIdForProvider(providerOverride ?? getCalendarProvider(app));
 	app.secretStorage.setSecret(id, password);
-	app.saveLocalStorage(KEY.passwordSecretKey, id);
+	if (providerOverride === undefined) {
+		app.saveLocalStorage(KEY.passwordSecretKey, id);
+	}
 }
 
-export function clearCalendarPassword(app: App): void {
-	const id = secretIdForProvider(getCalendarProvider(app));
+export function clearCalendarPassword(app: App, providerOverride?: CalendarProviderPreset): void {
+	const id = secretIdForProvider(providerOverride ?? getCalendarProvider(app));
 	app.secretStorage.setSecret(id, '');
+}
+
+export function getCalendarTimeZone(app: App): string | null {
+	const raw: unknown = app.loadLocalStorage(KEY.calendarTimeZone);
+	return typeof raw === 'string' && raw !== '' ? raw : null;
+}
+
+export function setCalendarTimeZone(app: App, timeZone: string | null): void {
+	app.saveLocalStorage(KEY.calendarTimeZone, timeZone);
+}
+
+export function getGoogleRefreshToken(app: App): string | null {
+	const token = app.secretStorage.getSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID);
+	return token && token !== '' ? token : null;
+}
+
+export function clearGoogleRefreshToken(app: App): void {
+	app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, '');
 }
 
 export interface ChosenCalendar {
