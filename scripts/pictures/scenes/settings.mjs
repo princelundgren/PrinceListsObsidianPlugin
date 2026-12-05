@@ -1,6 +1,7 @@
 // Over To do, the gear opens Obsidian's settings, PrinceLists' tab scrolls to Appearance, and the
 // overdue, today, upcoming and star colors are picked, the preview taking each at once. Closing the
 // settings shows the list in the new colors.
+import { checkSettingsInWindow } from '../listing.mjs';
 import { boundsOf, click, drawnMouse, glideOver, hover, middleOf, scroll, setFolders, showAlone, sleep, type } from '../page.mjs';
 import { pointer } from '../pointer.mjs';
 import { recordGif } from '../record.mjs';
@@ -38,23 +39,6 @@ const scene = {
 		await restoringSettings(session, () => recordGif(session, scene, out, () => pickColors(session)));
 	},
 };
-
-/** Throws unless Settings opens inside the main window, where the recording can see it. */
-async function checkSettingsInWindow(session) {
-	const app = await session.evaluate(`(async () => {
-		const path = app.vault.configDir + '/app.json';
-		if (!(await app.vault.adapter.exists(path))) return {};
-		const text = await app.vault.adapter.read(path);
-		try {
-			return JSON.parse(text);
-		} catch (error) {
-			throw new Error(path + " isn't valid JSON: " + error.message);
-		}
-	})()`);
-	if (app.settingsPopoutWindow !== false) {
-		throw new Error('Settings opens in its own window in this vault. Copy the demo vault again, which turns "Open settings in window" off.');
-	}
-}
 
 /**
  * Runs `act` from the default settings, then puts PrinceLists' saved settings back as they were.

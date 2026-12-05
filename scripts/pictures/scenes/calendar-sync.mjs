@@ -1,6 +1,6 @@
 // Over To do, Obsidian's settings open on PrinceLists' Calendar sync section with Connect calendar
 // clicked so the provider picker, guided setup and default reminder time all show.
-import { DESKTOP, RESTING_POINT, showWithFolders } from '../listing.mjs';
+import { checkSettingsInWindow, DESKTOP, RESTING_POINT, showWithFolders } from '../listing.mjs';
 import { boundsOf, click, hover, middleOf, scroll, sleep, still } from '../page.mjs';
 
 const scene = {
@@ -45,17 +45,6 @@ export async function shootCalendarSync(session, target, out) {
 			await click(session, close.x, close.y);
 			await sleep(300);
 		}
-	}
-}
-
-async function checkSettingsInWindow(session) {
-	const app = await session.evaluate(`(async () => {
-		const path = app.vault.configDir + '/app.json';
-		if (!(await app.vault.adapter.exists(path))) return {};
-		return JSON.parse(await app.vault.adapter.read(path));
-	})()`);
-	if (app.settingsPopoutWindow !== false) {
-		throw new Error('Settings opens in its own window in this vault. Copy the demo vault again, which turns "Open settings in window" off.');
 	}
 }
 

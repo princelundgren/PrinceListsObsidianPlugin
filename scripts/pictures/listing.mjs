@@ -52,3 +52,20 @@ export async function withTickedGroceries(session, press, act) {
 		await act();
 	});
 }
+
+/** Throws unless Settings opens inside the main window, where a screenshot or recording can see it. */
+export async function checkSettingsInWindow(session) {
+	const config = await session.evaluate(`(async () => {
+		const path = app.vault.configDir + '/app.json';
+		if (!(await app.vault.adapter.exists(path))) return {};
+		const text = await app.vault.adapter.read(path);
+		try {
+			return JSON.parse(text);
+		} catch (error) {
+			throw new Error(path + " isn't valid JSON: " + error.message);
+		}
+	})()`);
+	if (config.settingsPopoutWindow !== false) {
+		throw new Error('Settings opens in its own window in this vault. Copy the demo vault again, which turns "Open settings in window" off.');
+	}
+}
