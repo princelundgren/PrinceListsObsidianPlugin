@@ -46,19 +46,8 @@ export function parseEventIcs(ics: string): ServerEventSummary | null {
 	if (!id || !dtstart) return null;
 
 	const { day, time } = readDayTime(dtstart);
-	if (dtstart.isDate) {
-		// All-day events have no timed alert; flag hasAlarm=false so diffServerEvents restores them.
-		return {
-			id,
-			summary: stringProp(vevent, 'summary'),
-			day,
-			time,
-			description: stringProp(vevent, 'description'),
-			triggerSeconds: null,
-			hasAlarm: false,
-		};
-	}
-	const alarm = findAlarm(vevent);
+	// All-day events have no timed alert; flag hasAlarm=false so diffServerEvents restores them.
+	const alarm = dtstart.isDate ? null : findAlarm(vevent);
 	return {
 		id,
 		summary: stringProp(vevent, 'summary'),

@@ -160,9 +160,11 @@ export class CalendarSyncEngine {
 		providerOverride?: CalendarProvider,
 		calendarOverride?: ChosenCalendar,
 	): Promise<boolean> {
-		return this.withExclusiveRun(() =>
-			this.applyFirstSignInInternal(mode, inspection, providerOverride, calendarOverride),
-		);
+		if (this.disposed || this.turningOff) return Promise.resolve(false);
+		return this.withExclusiveRun(() => {
+			if (this.disposed || this.turningOff) return Promise.resolve(false);
+			return this.applyFirstSignInInternal(mode, inspection, providerOverride, calendarOverride);
+		});
 	}
 
 	private async applyFirstSignInInternal(
@@ -215,7 +217,7 @@ export class CalendarSyncEngine {
 		}
 		if (this.halted === null) {
 			this.pendingFullReconcile = true;
-			this.scheduleRetry();
+			if (this.retryTimer === null) this.scheduleRetry();
 		}
 		return false;
 	}
