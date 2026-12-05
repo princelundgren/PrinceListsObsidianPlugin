@@ -406,4 +406,93 @@ describe('CalendarSyncEngine', () => {
 		await h2.engine.syncFile('Lists/Home.md');
 		expect(h2.notices).toEqual(['Google Calendar sign-in expired. Sign in again in PrinceLists settings.']);
 	});
+
+	test('editing a non-list note does not cancel outage retry timer for inDoubt events', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Stuck ⏳ 2026-12-05'));
+		h.files.set('Notes/Daily.md', '# Ordinary note');
+		h.provider.nextError = new CalendarRequestError('transient', '500');
+		await h.engine.syncFile('Lists/Home.md');
+
+		// Edit an unrelated note before the 60s retry fires.
+		await h.engine.syncFile('Notes/Daily.md');
+
+		// Retry must still fire at 60s and recover Stuck.
+		h.provider.calls.length = 0;
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(h.provider.calls).toEqual(['update:Stuck:normal']);
+		expect(h.provider.events.size).toBe(1);
+	});
+
+	test('buildInitialRecord retains >2-day-old server events so ticking them later deletes them', async () => {
+		const h = await createHarness({ initRecord: false });
+		// Today in harness is 2026-12-04; 2026-11-28 is 6 days past (>2).
+		h.files.set('Lists/Home.md', listText('- [ ] Overdue ⏳ 2026-11-28'));
+		const id = `pl1-${await sha256('princelists-1\x00Lists/Home.md\x00Overdue\x000')}`;
+		h.provider.events.set(id, {
+			id,
+			summary: 'Overdue',
+			day: '2026-11-28',
+			time: '09:00',
+			atDefaultHour: true,
+			description: 'obsidian://open?vault=TestVault&file=Lists%2FHome.md',
+			pastDays: 6,
+		});
+
+		await h.engine.applyFirstSignIn('send');
+		expect(Object.keys(loadCalendarRecord(h.app)?.['Lists/Home.md'] ?? {})).toContain(id);
+
+		// Ticking the overdue item must delete it from the calendar.
+		h.files.set('Lists/Home.md', listText('- [x] Overdue ⏳ 2026-11-28'));
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.provider.events.has(id)).toBe(false);
+	});
+
+	test('runFilesCheck delegates lost null record to runFullCheck and skips onLostRecord when ops are empty', async () => {
+		const onLostRecord = vi.fn(async () => 'send' as const);
+		const h = await createHarness({ initRecord: false, onLostRecord });
+		h.files.set('Lists/Home.md', listText('- [ ] No date'));
+
+		// Single-file sync with null record must reconcile cleanly without prompting for 0 diffs.
+		await h.engine.syncFile('Lists/Home.md');
+		expect(onLostRecord).not.toHaveBeenCalled();
+		expect(loadCalendarRecord(h.app)).toEqual({ 'Lists/Home.md': {} });
+	});
+
+	test('preserves forceDefaultHour across transient failure retries', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Morning ⏳ 2026-12-05'));
+		await h.engine.syncFile('Lists/Home.md');
+
+		h.defaultHour = '08:00';
+		h.provider.nextError = new CalendarRequestError('transient', '500');
+		await h.engine.syncAll({ forceDefaultHour: true });
+
+		h.provider.calls.length = 0;
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(h.provider.calls).toEqual(['update:Morning:force']);
+	});
+
+	test('retries failed applyFirstSignIn(send) with full server reconciliation to finish orphan deletes', async () => {
+		const h = await createHarness({ initRecord: false });
+		const orphanId = `pl1-${'b'.repeat(64)}`;
+		h.provider.events.set(orphanId, {
+			id: orphanId,
+			summary: 'Orphan',
+			day: '2026-12-05',
+			time: '09:00',
+			atDefaultHour: true,
+			description: '',
+			pastDays: 0,
+		});
+		h.files.set('Lists/Home.md', listText('- [ ] Fresh ⏳ 2026-12-05'));
+		h.provider.nextError = new CalendarRequestError('transient', '500');
+
+		await h.engine.sendAllAgain();
+		expect(h.provider.events.has(orphanId)).toBe(true);
+
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(h.provider.events.has(orphanId)).toBe(false);
+		expect(h.provider.events.size).toBe(1);
+	});
 });
