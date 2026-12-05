@@ -46,7 +46,7 @@ export class GoogleCalendarProvider implements CalendarProvider {
 	private readonly setTimeZone?: (timeZone: string) => void;
 	private readonly defaultTimeZone: () => string;
 	private readonly randomBytes: (length: number) => Uint8Array;
-	private cachedTimeZone: string | null = null;
+	private readonly cachedTimeZones = new Map<string, string>();
 
 	constructor(options: GoogleCalendarProviderOptions) {
 		this.tokenManager = options.tokenManager;
@@ -66,8 +66,9 @@ export class GoogleCalendarProvider implements CalendarProvider {
 		let pageToken: string | undefined;
 
 		do {
-			const query = pageToken ? `?pageToken=${encodeURIComponent(pageToken)}` : '';
-			const res = await this.apiFetch(`${GOOGLE_CALENDAR_API_BASE}/users/me/calendarList${query}`);
+			const params = new URLSearchParams({ showHidden: 'true' });
+			if (pageToken) params.set('pageToken', pageToken);
+			const res = await this.apiFetch(`${GOOGLE_CALENDAR_API_BASE}/users/me/calendarList?${params.toString()}`);
 			if (!res.ok) throw await mapGoogleError(res);
 
 			const data = await readJsonObject(res);
@@ -108,7 +109,7 @@ export class GoogleCalendarProvider implements CalendarProvider {
 		}
 		const url = buildGoogleCalendarUrl(data.id);
 		const resolvedTz = typeof data.timeZone === 'string' && data.timeZone ? data.timeZone : timeZone;
-		this.rememberTimeZone(resolvedTz);
+		this.rememberTimeZone(url, resolvedTz);
 		const name = typeof data.summary === 'string' && data.summary.trim() ? data.summary : displayName;
 		return { url, id: marker, displayName: name };
 	}
@@ -136,7 +137,7 @@ export class GoogleCalendarProvider implements CalendarProvider {
 		if (res.ok) {
 			const data = await readJsonObject(res);
 			if (typeof data?.timeZone === 'string' && data.timeZone) {
-				this.rememberTimeZone(data.timeZone);
+				this.rememberTimeZone(normalizedUrl, data.timeZone);
 			}
 			return true;
 		}
@@ -280,10 +281,11 @@ export class GoogleCalendarProvider implements CalendarProvider {
 	}
 
 	private async resolveTimeZone(normalizedUrl: string): Promise<string> {
-		if (this.cachedTimeZone) return this.cachedTimeZone;
+		const cached = this.cachedTimeZones.get(normalizedUrl);
+		if (cached) return cached;
 		const stored = this.getTimeZone?.();
 		if (stored) {
-			this.cachedTimeZone = stored;
+			this.cachedTimeZones.set(normalizedUrl, stored);
 			return stored;
 		}
 		const res = await this.apiFetch(normalizedUrl);
@@ -294,12 +296,12 @@ export class GoogleCalendarProvider implements CalendarProvider {
 
 		const data = await readJsonObject(res);
 		const tz = typeof data?.timeZone === 'string' && data.timeZone ? data.timeZone : this.defaultTimeZone();
-		this.rememberTimeZone(tz);
+		this.rememberTimeZone(normalizedUrl, tz);
 		return tz;
 	}
 
-	private rememberTimeZone(timeZone: string): void {
-		this.cachedTimeZone = timeZone;
+	private rememberTimeZone(normalizedUrl: string, timeZone: string): void {
+		this.cachedTimeZones.set(normalizedUrl, timeZone);
 		this.setTimeZone?.(timeZone);
 	}
 
