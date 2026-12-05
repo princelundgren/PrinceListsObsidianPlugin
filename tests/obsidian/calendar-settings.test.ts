@@ -117,6 +117,7 @@ function makeEngine(turnOffResult = true): CalendarSyncEngine {
 		turnOff: vi.fn(async () => turnOffResult),
 		sendAllAgain: vi.fn(async () => {}),
 		resetHalt: vi.fn(),
+		pauseAndDrain: vi.fn(async () => {}),
 		inspectFirstSignIn: vi.fn(async () => ({ ops: [], desiredByFile: new Map() })),
 		applyFirstSignIn: vi.fn(async () => true),
 	} as unknown as CalendarSyncEngine;
@@ -847,6 +848,7 @@ describe('calendar settings presets and storage routing', () => {
 		resolveSignIn();
 		await Promise.resolve();
 		await Promise.resolve();
+		await Promise.resolve();
 
 		signInBtn?.onClick?.();
 		expect(startSignIn).toHaveBeenCalledTimes(2);
@@ -855,5 +857,55 @@ describe('calendar settings presets and storage routing', () => {
 
 		buttons.find((b) => b.text === 'Cancel')?.onClick?.();
 		expect(cancelSignIn).toHaveBeenCalledTimes(1);
+	});
+
+	test('connectCalendarProvider awaits pauseAndDrain before resetHalt and applyFirstSignIn', async () => {
+		const app = makeApp();
+		const order: string[] = [];
+		let releaseDrain!: () => void;
+		const engine = makeEngine();
+		engine.pauseAndDrain = vi.fn(() => new Promise<void>((resolve) => {
+			order.push('pauseAndDrain:start');
+			releaseDrain = () => {
+				order.push('pauseAndDrain:done');
+				resolve();
+			};
+		}));
+		engine.resetHalt = vi.fn(() => { order.push('resetHalt'); });
+		engine.applyFirstSignIn = vi.fn(async () => {
+			order.push('applyFirstSignIn');
+			return true;
+		});
+
+		const provider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/c1', id: 'princelists-0123456789abcdef', displayName: 'PrinceLists (Demo)' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+
+		const connecting = connectCalendarProvider({
+			app,
+			syncEngine: engine,
+			provider,
+			providerPreset: 'google',
+		});
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(order).toEqual(['pauseAndDrain:start']);
+
+		releaseDrain();
+		const ok = await connecting;
+		expect(ok).toBe(true);
+		expect(order).toEqual(['pauseAndDrain:start', 'pauseAndDrain:done', 'resetHalt', 'applyFirstSignIn']);
 	});
 });

@@ -115,9 +115,21 @@ function clearEditing(state: CalendarSettingsState): void {
 function runExclusive(state: CalendarSettingsState, task: () => Promise<unknown>): void {
 	if (state.busy) return;
 	state.busy = true;
-	void task().finally(() => {
+	let promise: Promise<unknown>;
+	try {
+		promise = task();
+	} catch (err: unknown) {
+		console.error('PrinceLists: calendar settings action failed', err);
 		state.busy = false;
-	});
+		return;
+	}
+	void promise
+		.catch((err: unknown) => {
+			console.error('PrinceLists: calendar settings action failed', err);
+		})
+		.finally(() => {
+			state.busy = false;
+		});
 }
 
 export function getCalendarControlValue(app: App, key: string, state?: CalendarSettingsState): unknown {
@@ -388,6 +400,7 @@ export function calendarSettingItems(
 			render: (setting) => {
 				setting.addButton((button) =>
 					button.setButtonText('Cancel').onClick(() => {
+						googleAuth?.cancelSignIn?.();
 						clearEditing(state);
 						notifyRefresh();
 					}),

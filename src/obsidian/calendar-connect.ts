@@ -79,7 +79,7 @@ export async function connectCalendarProvider(options: ConnectProviderOptions): 
 		}
 
 		const previousCalendarUrl = getChosenCalendar(app)?.url ?? null;
-		await (syncEngine as { pauseAndDrain?: () => Promise<void> }).pauseAndDrain?.();
+		await syncEngine.pauseAndDrain();
 		syncEngine.resetHalt();
 		const applied = await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
 		if (!applied) return false;
@@ -169,14 +169,15 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 		notify,
 	});
 	if (!connected) {
+		tokenManager.clear();
 		if (wasConnectedToGoogle && previousRefreshToken) {
 			app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, previousRefreshToken);
-			tokenManager.clear();
-		} else if (!wasConnectedToGoogle) {
+		} else {
 			// Intentional: if sign-in fails or the user cancels calendar selection, don't leave an unused token behind.
-			tokenManager.clear();
 			clearGoogleRefreshToken(app);
-			setCalendarTimeZone(app, null);
+			if (!wasConnectedToGoogle) {
+				setCalendarTimeZone(app, null);
+			}
 		}
 	}
 	return connected;
