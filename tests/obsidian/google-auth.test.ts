@@ -106,6 +106,41 @@ describe('GoogleTokenManager', () => {
 		manager.clear();
 		await expect(manager.getAccessToken()).rejects.toMatchObject({ kind: 'unauthorized' });
 	});
+
+	it('prevents an in-flight refresh from re-caching or writing rotated tokens after clear()', async () => {
+		const secrets = memorySecrets({ [GOOGLE_REFRESH_TOKEN_SECRET_ID]: 'rt-1' });
+		let resolveFetch!: (res: Response) => void;
+		const fetchFn = vi.fn(
+			() => new Promise<Response>((resolve) => { resolveFetch = resolve; }),
+		) as unknown as typeof fetch;
+
+		const manager = new GoogleTokenManager({ secrets, fetchFn });
+		const pending = manager.getAccessToken();
+		manager.clear();
+		secrets.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, '');
+		resolveFetch(jsonResponse({ access_token: 'at-late', refresh_token: 'rt-late', expires_in: 3600 }));
+
+		await expect(pending).rejects.toMatchObject({ kind: 'unauthorized' });
+		expect(secrets.getSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID)).toBeNull();
+	});
+
+	it('maps 429/503 to rate-limited, 500 to transient, and honors forceRefresh over valid cache', async () => {
+		const secrets = memorySecrets({ [GOOGLE_REFRESH_TOKEN_SECRET_ID]: 'rt-1' });
+		const responses = [
+			jsonResponse({}, 429),
+			jsonResponse({}, 503),
+			jsonResponse({}, 500),
+			jsonResponse({ access_token: 'at-forced', expires_in: 3600 }),
+		];
+		const fetchFn = vi.fn(async () => responses.shift()!) as unknown as typeof fetch;
+		const manager = new GoogleTokenManager({ secrets, fetchFn });
+		manager.primeAccessToken('at-valid', 3600);
+
+		await expect(manager.getAccessToken({ forceRefresh: true })).rejects.toMatchObject({ kind: 'rate-limited' });
+		await expect(manager.getAccessToken({ forceRefresh: true })).rejects.toMatchObject({ kind: 'rate-limited' });
+		await expect(manager.getAccessToken({ forceRefresh: true })).rejects.toMatchObject({ kind: 'transient' });
+		expect(await manager.getAccessToken({ forceRefresh: true })).toBe('at-forced');
+	});
 });
 
 describe('GoogleAuthFlow', () => {
@@ -152,16 +187,17 @@ describe('GoogleAuthFlow', () => {
 		);
 	});
 
-	it('aborts and stores nothing if Google granular consent omits either required scope', async () => {
+	it('aborts, revokes issued token, and stores nothing if Google granular consent omits either required scope', async () => {
 		const secrets = memorySecrets();
-		const fetchFn = vi.fn(async () =>
-			jsonResponse({
+		const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
+			if (url === GOOGLE_OAUTH_REVOKE_URL) return new Response('', { status: 200 });
+			return jsonResponse({
 				access_token: 'at-partial',
 				refresh_token: 'rt-partial',
 				expires_in: 3600,
 				scope: GOOGLE_REQUIRED_SCOPES[0],
-			}),
-		) as unknown as typeof fetch;
+			});
+		}) as unknown as typeof fetch;
 
 		const flow = new GoogleAuthFlow({ secrets, fetchFn });
 		const { state } = await flow.startSignIn();
@@ -169,12 +205,17 @@ describe('GoogleAuthFlow', () => {
 
 		expect(result).toEqual({ ok: false, reason: 'missing-scopes' });
 		expect(secrets.getSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID)).toBeNull();
+		expect(fetchFn).toHaveBeenCalledWith(
+			GOOGLE_OAUTH_REVOKE_URL,
+			expect.objectContaining({ method: 'POST', body: 'token=rt-partial' }),
+		);
 	});
 
-	it('handles access_denied, state mismatch, expiry, and cancel cleanly', async () => {
+	it('handles access_denied, oauth-error, missing-code, exchange-failed, state mismatch, expiry, and cancel', async () => {
 		let nowMs = 10_000;
 		const secrets = memorySecrets();
-		const flow = new GoogleAuthFlow({ secrets, fetchFn: vi.fn<typeof fetch>(), now: () => nowMs });
+		const failFetch = vi.fn(async () => jsonResponse({ error: 'invalid_grant' }, 400)) as unknown as typeof fetch;
+		const flow = new GoogleAuthFlow({ secrets, fetchFn: failFetch, now: () => nowMs });
 
 		const { state } = await flow.startSignIn();
 		expect(await flow.handleCallback({ state: 'wrong-state', code: 'abc' })).toEqual({
@@ -185,6 +226,26 @@ describe('GoogleAuthFlow', () => {
 			ok: false,
 			reason: 'cancelled',
 			error: 'access_denied',
+		});
+
+		const { state: sErr } = await flow.startSignIn();
+		expect(await flow.handleCallback({ state: sErr, error: 'server_error' })).toEqual({
+			ok: false,
+			reason: 'oauth-error',
+			error: 'server_error',
+		});
+
+		const { state: sNoCode } = await flow.startSignIn();
+		expect(await flow.handleCallback({ state: sNoCode })).toEqual({
+			ok: false,
+			reason: 'missing-code',
+		});
+
+		const { state: sFail } = await flow.startSignIn();
+		expect(await flow.handleCallback({ state: sFail, code: 'bad-code' })).toEqual({
+			ok: false,
+			reason: 'exchange-failed',
+			error: 'invalid_grant',
 		});
 
 		const { state: s2 } = await flow.startSignIn();

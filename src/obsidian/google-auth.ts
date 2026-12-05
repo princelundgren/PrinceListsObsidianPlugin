@@ -87,6 +87,7 @@ export class GoogleTokenManager {
 	private readonly now: () => number;
 	private cached: { accessToken: string; expiresAt: number } | null = null;
 	private refreshPromise: Promise<string> | null = null;
+	private generation = 0;
 
 	constructor(options: GoogleTokenManagerOptions) {
 		this.secrets = options.secrets;
@@ -102,7 +103,8 @@ export class GoogleTokenManager {
 		}
 		if (this.refreshPromise) return this.refreshPromise;
 
-		const promise = this.refreshAccessToken().finally(() => {
+		const gen = this.generation;
+		const promise = this.refreshAccessToken(gen).finally(() => {
 			if (this.refreshPromise === promise) this.refreshPromise = null;
 		});
 		this.refreshPromise = promise;
@@ -115,11 +117,12 @@ export class GoogleTokenManager {
 	}
 
 	clear(): void {
+		this.generation += 1;
 		this.cached = null;
 		this.refreshPromise = null;
 	}
 
-	private async refreshAccessToken(): Promise<string> {
+	private async refreshAccessToken(gen: number): Promise<string> {
 		const refreshToken = this.secrets.getSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID);
 		if (!refreshToken) {
 			this.cached = null;
@@ -133,6 +136,9 @@ export class GoogleTokenManager {
 		});
 
 		const data = await readJsonObject(response);
+		if (gen !== this.generation) {
+			throw new CalendarRequestError('unauthorized', 'Google Calendar sign-in was cleared.');
+		}
 		if (response.status === 401 || (response.status === 400 && isUnauthorizedOAuthError(data))) {
 			this.cached = null;
 			throw new CalendarRequestError('unauthorized', 'Google Calendar sign-in expired. Please sign in again.');
@@ -252,6 +258,7 @@ export class GoogleAuthFlow {
 			}
 
 			if (!hasRequiredScopes(data.scope)) {
+				await revokeGoogleToken(data.refresh_token, this.fetchFn);
 				return { ok: false, reason: 'missing-scopes' };
 			}
 
