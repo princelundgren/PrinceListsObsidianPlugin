@@ -4,15 +4,15 @@ name: Gemini review
 
 on:
     pull_request:
-        types: [opened, synchronize, reopened, ready_for_review]
+        types: [labeled]
 
 permissions: {}
 
-# An event from anyone but the maintainer (id 4346800) gets a group of its own, so it can't cancel
-# or hold back a review: the called workflow's job checks the sender too, and skips it.
+# Any other label, or this one from anyone but the maintainer (id 4346800), gets a group of its own,
+# so it can't cancel or hold back a review: the called workflow's job checks the label and the
+# sender too, and skips it.
 concurrency:
-    group: gemini-review-${{ github.event.pull_request.number }}${{ github.event.sender.id != 4346800 && format('-{0}', github.run_id) || '' }}
-    cancel-in-progress: true
+    group: gemini-review-${{ github.event.pull_request.number }}${{ (github.event.label.name != 'gemini-review' || github.event.sender.id != 4346800) && format('-{0}', github.run_id) || '' }}
 
 jobs:
     review:
