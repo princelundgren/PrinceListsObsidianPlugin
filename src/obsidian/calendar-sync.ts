@@ -176,6 +176,7 @@ export class CalendarSyncEngine {
 		inspection?: FirstSignInInspection,
 		providerOverride?: CalendarProvider,
 		calendarOverride?: ChosenCalendar,
+		forceDefaultHour = false,
 	): Promise<boolean> {
 		const calendar = calendarOverride ?? getChosenCalendar(this.app);
 		const provider = providerOverride ?? this.createProvider();
@@ -206,7 +207,7 @@ export class CalendarSyncEngine {
 			ops: data.ops,
 			record,
 			fileMap,
-			forceDefaultHour: false,
+			forceDefaultHour,
 			inFlight: this.inFlight,
 			onRefused: (summary) => this.notify(`Calendar server refused reminder "${summary}".`),
 			onError: (err) => this.handleError(err),
@@ -329,14 +330,24 @@ export class CalendarSyncEngine {
 	}
 
 	private async runLoop(): Promise<void> {
-		while (!this.disposed && this.canSync() && (this.pendingFullReconcile || this.pendingAll || this.pendingFiles.size > 0)) {
-			if (this.pendingFullReconcile) {
+		while (
+			!this.disposed
+			&& this.canSync()
+			&& ((this.pendingFullReconcile && this.retryTimer === null) || this.pendingAll || this.pendingFiles.size > 0)
+		) {
+			if (this.pendingFullReconcile && this.retryTimer === null) {
+				const forceDefaultHour = this.pendingForceDefaultHour;
 				this.pendingAll = false;
+				this.pendingForceDefaultHour = false;
 				this.pendingFiles.clear();
 				try {
-					const ok = await this.applyFirstSignInInternal('send');
-					if (!ok) break;
+					const ok = await this.applyFirstSignInInternal('send', undefined, undefined, undefined, forceDefaultHour);
+					if (!ok) {
+						if (forceDefaultHour) this.pendingForceDefaultHour = true;
+						break;
+					}
 				} catch (err) {
+					if (forceDefaultHour) this.pendingForceDefaultHour = true;
 					this.handleError(err);
 					break;
 				}

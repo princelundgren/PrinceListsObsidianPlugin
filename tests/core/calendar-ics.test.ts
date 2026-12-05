@@ -57,6 +57,35 @@ describe('buildEventIcs and parseEventIcs', () => {
 		expect(parseEventIcs('not valid ics')).toBeNull();
 		expect(parseEventIcs('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR')).toBeNull();
 	});
+
+	test('parseEventIcs flags all-day events as having no timed alarm', () => {
+		const uid = `pl1-${'a'.repeat(64)}`;
+		const allDayIcs = [
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'PRODID:-//Test//Test//EN',
+			'BEGIN:VEVENT',
+			`UID:${uid}`,
+			'DTSTAMP:20261204T120000Z',
+			'DTSTART;VALUE=DATE:20261205',
+			'TRANSP:TRANSPARENT',
+			'SUMMARY:Call dentist',
+			'DESCRIPTION:obsidian://open?vault=My%20Vault&file=Lists%2FHealth.md',
+			'BEGIN:VALARM',
+			'ACTION:DISPLAY',
+			'TRIGGER:PT0S',
+			'DESCRIPTION:Call dentist',
+			`UID:${ALARM_UID}`,
+			'END:VALARM',
+			'END:VEVENT',
+			'END:VCALENDAR',
+		].join('\r\n');
+
+		const parsed = parseEventIcs(allDayIcs);
+		expect(parsed?.id).toBe(uid);
+		expect(parsed?.hasAlarm).toBe(false);
+		expect(parsed?.triggerSeconds).toBeNull();
+	});
 });
 
 describe('mergeEventIcs', () => {
@@ -243,35 +272,6 @@ describe('mergeEventIcs', () => {
 		expect(renamed.changed).toBe(true);
 		expect(renamed.ics).toContain('ACKNOWLEDGED:20261205T143500Z');
 		expect(renamed.ics).toContain('UID:snooze-1');
-	});
-
-	test('parseEventIcs flags all-day events as having no timed alarm', () => {
-		const uid = `pl1-${'a'.repeat(64)}`;
-		const allDayIcs = [
-			'BEGIN:VCALENDAR',
-			'VERSION:2.0',
-			'PRODID:-//Test//Test//EN',
-			'BEGIN:VEVENT',
-			`UID:${uid}`,
-			'DTSTAMP:20261204T120000Z',
-			'DTSTART;VALUE=DATE:20261205',
-			'TRANSP:TRANSPARENT',
-			'SUMMARY:Call dentist',
-			'DESCRIPTION:obsidian://open?vault=My%20Vault&file=Lists%2FHealth.md',
-			'BEGIN:VALARM',
-			'ACTION:DISPLAY',
-			'TRIGGER:PT0S',
-			'DESCRIPTION:Call dentist',
-			`UID:${ALARM_UID}`,
-			'END:VALARM',
-			'END:VEVENT',
-			'END:VCALENDAR',
-		].join('\r\n');
-
-		const parsed = parseEventIcs(allDayIcs);
-		expect(parsed?.id).toBe(uid);
-		expect(parsed?.hasAlarm).toBe(false);
-		expect(parsed?.triggerSeconds).toBeNull();
 	});
 
 	test('mergeEventIcs restores all-day default-hour events with DURATION:PT15M', () => {

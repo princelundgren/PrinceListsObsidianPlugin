@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
 	diffFileEvents,
 	diffServerEvents,
+	isValidEventId,
 	type RecordedEvent,
 	type ServerEventSummary,
 } from '../../src/core/calendar-diff';
@@ -87,6 +88,16 @@ describe('diffFileEvents', () => {
 	test('deletes recorded events no longer desired', () => {
 		const rec = { 'pl1-gone': recorded({ id: 'pl1-gone' }) };
 		expect(diffFileEvents([], rec)).toEqual([{ kind: 'delete', id: 'pl1-gone' }]);
+	});
+});
+
+describe('isValidEventId', () => {
+	test('accepts only pl1- followed by 64 lowercase hex characters', () => {
+		expect(isValidEventId(`pl1-${'a'.repeat(64)}`)).toBe(true);
+		expect(isValidEventId(`pl1-${'A'.repeat(64)}`)).toBe(false);
+		expect(isValidEventId(`pl1-${'a'.repeat(63)}`)).toBe(false);
+		expect(isValidEventId(`pl1-${'a'.repeat(65)}`)).toBe(false);
+		expect(isValidEventId(`pl1-${'a'.repeat(64)}\n`)).toBe(false);
 	});
 });
 
