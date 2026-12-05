@@ -27,8 +27,10 @@ vi.mock('obsidian', () => ({
 	requestUrl: (req: MockRequest) => mockRequestUrl(req),
 }));
 
+const VALID_EVENT_ID = `pl1-${'a'.repeat(64)}`;
+
 const sampleEvent = (overrides: Partial<DesiredEvent> = {}): DesiredEvent => ({
-	id: 'pl1-ev1',
+	id: VALID_EVENT_ID,
 	summary: 'Call dentist',
 	day: '2026-12-05',
 	time: '14:30',
@@ -207,12 +209,12 @@ describe('CalDavProvider', () => {
 		});
 
 		mockRequestUrl.mockResolvedValueOnce({ status: 204, headers: {}, text: '' });
-		await expect(provider.deleteEvent('https://caldav.example.com/cal/princelists-1/', 'pl1-a')).resolves.toBeUndefined();
+		await expect(provider.deleteEvent('https://caldav.example.com/cal/princelists-1/', VALID_EVENT_ID)).resolves.toBeUndefined();
 
 		mockRequestUrl
 			.mockResolvedValueOnce({ status: 409, headers: {}, text: '' })
 			.mockResolvedValueOnce({ status: 404, headers: {}, text: '' });
-		await expect(provider.deleteEvent('https://caldav.example.com/cal/princelists-1/', 'pl1-a'))
+		await expect(provider.deleteEvent('https://caldav.example.com/cal/princelists-1/', VALID_EVENT_ID))
 			.rejects.toMatchObject({ kind: 'calendar-missing' });
 	});
 
@@ -283,5 +285,88 @@ describe('CalDavProvider', () => {
 
 		mockRequestUrl.mockResolvedValueOnce({ status: 404, headers: {}, text: '' });
 		expect(await provider.calendarExists('https://caldav.example.com/cal/princelists-1/')).toBe(false);
+	});
+
+	test('listEvents throws CalendarRequestError on HTTP 401, 404 (calendar missing), and 500 instead of returning []', async () => {
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+		});
+		const calUrl = 'https://caldav.example.com/cal/princelists-1/';
+
+		mockRequestUrl.mockResolvedValueOnce({ status: 401, headers: {}, text: '' });
+		await expect(provider.listEvents(calUrl)).rejects.toMatchObject({ kind: 'unauthorized' });
+
+		mockRequestUrl
+			.mockResolvedValueOnce({ status: 404, headers: {}, text: '' })
+			.mockResolvedValueOnce({ status: 404, headers: {}, text: '' });
+		await expect(provider.listEvents(calUrl)).rejects.toMatchObject({ kind: 'calendar-missing' });
+
+		mockRequestUrl.mockResolvedValueOnce({ status: 500, headers: {}, text: '' });
+		await expect(provider.listEvents(calUrl)).rejects.toMatchObject({ kind: 'transient' });
+	});
+
+	test('rejects invalid event IDs before making network requests', async () => {
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+		});
+		const calUrl = 'https://caldav.example.com/cal/princelists-1/';
+
+		await expect(provider.createEvent(calUrl, sampleEvent({ id: '../escape' }))).rejects.toMatchObject({
+			kind: 'event-refused',
+		});
+		await expect(provider.updateEvent(calUrl, sampleEvent({ id: 'pl1-short' }))).rejects.toMatchObject({
+			kind: 'event-refused',
+		});
+		await expect(provider.deleteEvent(calUrl, 'not-a-valid-id')).rejects.toMatchObject({
+			kind: 'event-refused',
+		});
+		expect(mockRequestUrl).not.toHaveBeenCalled();
+	});
+
+	test('handles HTTP 410 Gone in deleteCalendar, createEvent, updateEvent, and deleteEvent', async () => {
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+		});
+		const calUrl = 'https://caldav.example.com/cal/princelists-1/';
+
+		// deleteCalendar treats 410 as already deleted.
+		mockRequestUrl.mockResolvedValueOnce({ status: 410, headers: {}, text: '' });
+		await expect(provider.deleteCalendar(calUrl)).resolves.toBeUndefined();
+
+		// createEvent on 410 checks calendarExists and throws calendar-missing when calendar is gone.
+		mockRequestUrl
+			.mockResolvedValueOnce({ status: 410, headers: {}, text: '' })
+			.mockResolvedValueOnce({ status: 410, headers: {}, text: '' });
+		await expect(provider.createEvent(calUrl, sampleEvent())).rejects.toMatchObject({ kind: 'calendar-missing' });
+
+		// updateEvent on GET 410 checks calendarExists and falls back to createEvent when calendar still exists.
+		mockRequestUrl
+			.mockResolvedValueOnce({ status: 410, headers: {}, text: '' })
+			.mockResolvedValueOnce({ status: 207, headers: XML_HEADERS, text: '' })
+			.mockResolvedValueOnce({ status: 201, headers: {}, text: '' });
+		await expect(provider.updateEvent(calUrl, sampleEvent())).resolves.toBeUndefined();
+
+		// deleteEvent on 410 checks calendarExists and succeeds when calendar still exists.
+		mockRequestUrl
+			.mockResolvedValueOnce({ status: 410, headers: {}, text: '' })
+			.mockResolvedValueOnce({ status: 207, headers: XML_HEADERS, text: '' });
+		await expect(provider.deleteEvent(calUrl, VALID_EVENT_ID)).resolves.toBeUndefined();
+	});
+
+	test('maps out-of-range HTTP status (e.g. 0) from requestUrl to transient CalendarRequestError', async () => {
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+		});
+		mockRequestUrl.mockResolvedValueOnce({ status: 0, headers: {}, text: '' });
+		await expect(provider.createEvent('https://caldav.example.com/cal/princelists-1/', sampleEvent()))
+			.rejects.toMatchObject({ kind: 'transient' });
 	});
 });

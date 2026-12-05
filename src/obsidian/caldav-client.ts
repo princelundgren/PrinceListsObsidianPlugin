@@ -14,6 +14,7 @@ import {
 } from './calendar-provider';
 
 const MAX_UPDATE_RETRIES = 3;
+const EVENT_ID_PATTERN = /^pl1-[0-9a-f]{64}$/;
 const PROPFIND_EXISTS_BODY = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>';
 
 export interface CalDavConfig {
@@ -106,7 +107,7 @@ export class CalDavProvider implements CalendarProvider {
 			method: 'DELETE',
 			headers: { Authorization: this.authHeader },
 		});
-		if (res.status === 200 || res.status === 204 || res.status === 404) return;
+		if (res.status === 200 || res.status === 204 || res.status === 404 || res.status === 410) return;
 		throw statusError(res.status, res.statusText, res.headers);
 	}
 
@@ -127,10 +128,21 @@ export class CalDavProvider implements CalendarProvider {
 
 	async listEvents(calendarUrl: string): Promise<ServerEventSummary[]> {
 		const normalized = ensureTrailingSlash(calendarUrl);
+		const checkedFetch: typeof fetch = async (input, init) => {
+			const res = await this.fetchFn(input, init);
+			if (!res.ok) {
+				if ((res.status === 404 || res.status === 410) && !(await this.calendarExists(normalized))) {
+					throw new CalendarRequestError('calendar-missing', 'The calendar no longer exists.');
+				}
+				throw statusError(res.status, res.statusText, res.headers);
+			}
+			return res;
+		};
 		try {
 			const objects = await this.client.fetchCalendarObjects({
 				calendar: { url: normalized },
 				useMultiGet: false,
+				fetch: checkedFetch,
 			});
 			const summaries: ServerEventSummary[] = [];
 			for (const obj of objects) {
@@ -148,8 +160,9 @@ export class CalDavProvider implements CalendarProvider {
 	}
 
 	async createEvent(calendarUrl: string, event: DesiredEvent, allowUpdateFallback = true): Promise<void> {
+		assertValidEventId(event.id);
 		const normalized = ensureTrailingSlash(calendarUrl);
-		const res = await this.fetchFn(`${normalized}${event.id}.ics`, {
+		const res = await this.fetchFn(`${normalized}${encodeURIComponent(event.id)}.ics`, {
 			method: 'PUT',
 			headers: {
 				Authorization: this.authHeader,
@@ -166,7 +179,7 @@ export class CalDavProvider implements CalendarProvider {
 			await this.updateEvent(normalized, event, undefined, false);
 			return;
 		}
-		if (res.status === 404 || res.status === 409) {
+		if (res.status === 404 || res.status === 409 || res.status === 410) {
 			if (!(await this.calendarExists(normalized))) {
 				throw new CalendarRequestError('calendar-missing', 'The calendar no longer exists.');
 			}
@@ -181,15 +194,16 @@ export class CalDavProvider implements CalendarProvider {
 		options?: UpdateEventOptions,
 		allowCreateFallback = true,
 	): Promise<void> {
+		assertValidEventId(event.id);
 		const normalized = ensureTrailingSlash(calendarUrl);
-		const url = `${normalized}${event.id}.ics`;
+		const url = `${normalized}${encodeURIComponent(event.id)}.ics`;
 
 		for (let attempt = 0; attempt < MAX_UPDATE_RETRIES; attempt++) {
 			const getRes = await this.fetchFn(url, {
 				method: 'GET',
 				headers: { Authorization: this.authHeader },
 			});
-			if (getRes.status === 404) {
+			if (getRes.status === 404 || getRes.status === 410) {
 				if (!(await this.calendarExists(normalized))) {
 					throw new CalendarRequestError('calendar-missing', 'The calendar no longer exists.');
 				}
@@ -219,11 +233,11 @@ export class CalDavProvider implements CalendarProvider {
 			});
 			if (putRes.status === 200 || putRes.status === 201 || putRes.status === 204) return;
 			if (putRes.status === 412) continue;
-			if (putRes.status === 404 || putRes.status === 409) {
+			if (putRes.status === 404 || putRes.status === 409 || putRes.status === 410) {
 				if (!(await this.calendarExists(normalized))) {
 					throw new CalendarRequestError('calendar-missing', 'The calendar no longer exists.');
 				}
-				if (putRes.status === 404) continue;
+				if (putRes.status === 404 || putRes.status === 410) continue;
 				throw new CalendarRequestError('event-refused', `Server refused event (${putRes.status}).`);
 			}
 			throw statusError(putRes.status, putRes.statusText, putRes.headers);
@@ -233,13 +247,14 @@ export class CalDavProvider implements CalendarProvider {
 	}
 
 	async deleteEvent(calendarUrl: string, id: string): Promise<void> {
+		assertValidEventId(id);
 		const normalized = ensureTrailingSlash(calendarUrl);
-		const res = await this.fetchFn(`${normalized}${id}.ics`, {
+		const res = await this.fetchFn(`${normalized}${encodeURIComponent(id)}.ics`, {
 			method: 'DELETE',
 			headers: { Authorization: this.authHeader },
 		});
 		if (res.status === 200 || res.status === 204) return;
-		if (res.status === 404 || res.status === 409) {
+		if (res.status === 404 || res.status === 409 || res.status === 410) {
 			if (!(await this.calendarExists(normalized))) {
 				throw new CalendarRequestError('calendar-missing', 'The calendar no longer exists.');
 			}
@@ -250,6 +265,12 @@ export class CalDavProvider implements CalendarProvider {
 
 	private async ensureDiscovered(): Promise<void> {
 		if (!this.discovered) await this.discover();
+	}
+}
+
+function assertValidEventId(id: string): void {
+	if (!EVENT_ID_PATTERN.test(id)) {
+		throw new CalendarRequestError('event-refused', 'Invalid event ID.');
 	}
 }
 
