@@ -98,8 +98,11 @@ logging disabled, and a Cloud Logging exclusion filter on Cloud Run ingress logs
    - Stores nothing; logs no headers, tokens, query strings, or request bodies; applies lightweight
      per-instance IP rate limiting keyed on the right-most `X-Forwarded-For` entry added by Cloud
      Run (effective ceiling up to `3x` the per-instance limit at `max_instance_count = 3`).
-3. **`GET /healthz`**
-   - Returns `200 OK` for uptime checks.
+3. **`GET /health`**
+   - Returns `200 OK` for Cloud Run startup/liveness probes and uptime checks (Cloud Run reserves
+     `/healthz`). Every proxy response sends `Strict-Transport-Security: max-age=31536000` and
+     `Cache-Control: no-store`, and `infra/proxy/Dockerfile` pins `node:26-slim` by multi-arch
+     digest (refreshed by Dependabot).
 
 ### Plugin sign-in and token lifecycle (`GoogleTokenManager`)
 

@@ -57,6 +57,35 @@ describe('buildEventIcs and parseEventIcs', () => {
 		expect(parseEventIcs('not valid ics')).toBeNull();
 		expect(parseEventIcs('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR')).toBeNull();
 	});
+
+	test('parseEventIcs flags all-day events as having no timed alarm', () => {
+		const uid = `pl1-${'a'.repeat(64)}`;
+		const allDayIcs = [
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'PRODID:-//Test//Test//EN',
+			'BEGIN:VEVENT',
+			`UID:${uid}`,
+			'DTSTAMP:20261204T120000Z',
+			'DTSTART;VALUE=DATE:20261205',
+			'TRANSP:TRANSPARENT',
+			'SUMMARY:Call dentist',
+			'DESCRIPTION:obsidian://open?vault=My%20Vault&file=Lists%2FHealth.md',
+			'BEGIN:VALARM',
+			'ACTION:DISPLAY',
+			'TRIGGER:PT0S',
+			'DESCRIPTION:Call dentist',
+			`UID:${ALARM_UID}`,
+			'END:VALARM',
+			'END:VEVENT',
+			'END:VCALENDAR',
+		].join('\r\n');
+
+		const parsed = parseEventIcs(allDayIcs);
+		expect(parsed?.id).toBe(uid);
+		expect(parsed?.hasAlarm).toBe(false);
+		expect(parsed?.triggerSeconds).toBeNull();
+	});
 });
 
 describe('mergeEventIcs', () => {
@@ -243,5 +272,76 @@ describe('mergeEventIcs', () => {
 		expect(renamed.changed).toBe(true);
 		expect(renamed.ics).toContain('ACKNOWLEDGED:20261205T143500Z');
 		expect(renamed.ics).toContain('UID:snooze-1');
+	});
+
+	test('mergeEventIcs restores all-day default-hour events with DURATION:PT15M', () => {
+		const uid = `pl1-${'a'.repeat(64)}`;
+		const allDayIcs = [
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'PRODID:-//Test//Test//EN',
+			'BEGIN:VEVENT',
+			`UID:${uid}`,
+			'DTSTAMP:20261204T120000Z',
+			'DTSTART;VALUE=DATE:20261205',
+			'TRANSP:TRANSPARENT',
+			'SUMMARY:Call dentist',
+			'DESCRIPTION:obsidian://open?vault=My%20Vault&file=Lists%2FHealth.md',
+			'END:VEVENT',
+			'END:VCALENDAR',
+		].join('\r\n');
+
+		const restored = mergeEventIcs(allDayIcs, sampleEvent({ id: uid, time: '09:00', atDefaultHour: true }), { now: fixedNow });
+		expect(restored.changed).toBe(true);
+		expect(restored.ics).toContain('DTSTART:20261205T090000');
+		expect(restored.ics).toContain('DURATION:PT15M');
+	});
+
+	test('mergeEventIcs resets DURATION:P1D to DURATION:PT15M when restoring an all-day event', () => {
+		const uid = `pl1-${'d'.repeat(64)}`;
+		const allDayP1DIcs = [
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'PRODID:-//Test//Test//EN',
+			'BEGIN:VEVENT',
+			`UID:${uid}`,
+			'DTSTAMP:20261204T120000Z',
+			'DTSTART;VALUE=DATE:20261205',
+			'DURATION:P1D',
+			'TRANSP:TRANSPARENT',
+			'SUMMARY:Call dentist',
+			'DESCRIPTION:obsidian://open?vault=My%20Vault&file=Lists%2FHealth.md',
+			'END:VEVENT',
+			'END:VCALENDAR',
+		].join('\r\n');
+
+		const restored = mergeEventIcs(allDayP1DIcs, sampleEvent({ id: uid, time: '09:00', atDefaultHour: true }), { now: fixedNow });
+		expect(restored.changed).toBe(true);
+		expect(restored.ics).toContain('DTSTART:20261205T090000');
+		expect(restored.ics).toContain('DURATION:PT15M');
+		expect(restored.ics).not.toContain('DURATION:P1D');
+	});
+
+	test('mergeEventIcs adds DURATION:PT15M when updating start on an event with neither DTEND nor DURATION', () => {
+		const uid = `pl1-${'b'.repeat(64)}`;
+		const noDurationIcs = [
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'PRODID:-//Test//Test//EN',
+			'BEGIN:VEVENT',
+			`UID:${uid}`,
+			'DTSTAMP:20261204T120000Z',
+			'DTSTART:20261205T100000',
+			'TRANSP:TRANSPARENT',
+			'SUMMARY:Call dentist',
+			'DESCRIPTION:obsidian://open?vault=My%20Vault&file=Lists%2FHealth.md',
+			'END:VEVENT',
+			'END:VCALENDAR',
+		].join('\r\n');
+
+		const restored = mergeEventIcs(noDurationIcs, sampleEvent({ id: uid, time: '14:30', atDefaultHour: false }), { now: fixedNow });
+		expect(restored.changed).toBe(true);
+		expect(restored.ics).toContain('DTSTART:20261205T143000');
+		expect(restored.ics).toContain('DURATION:PT15M');
 	});
 });

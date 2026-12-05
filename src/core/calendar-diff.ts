@@ -1,6 +1,12 @@
-import { EVENT_ID_PREFIX, type DesiredEvent } from './calendar-items';
+import type { DesiredEvent } from './calendar-items';
 
 const PAST_CREATE_CUTOFF_DAYS = 2;
+const CANONICAL_EVENT_ID = /^pl1-[0-9a-f]{64}$/;
+
+/** True when `id` matches PrinceLists' canonical `pl1-<64 lowercase hex>` event ID format. */
+export function isValidEventId(id: string): boolean {
+	return CANONICAL_EVENT_ID.test(id);
+}
 
 export interface RecordedEvent {
 	id: string;
@@ -83,10 +89,15 @@ export function diffFileEvents(
 }
 
 /** Computes the creates, updates, and deletes needed to reconcile the server's `pl1-` events with `desiredAll`. */
-export function diffServerEvents(desiredAll: DesiredEvent[], serverEvents: ServerEventSummary[]): SyncOp[] {
+export function diffServerEvents(
+	desiredAll: DesiredEvent[],
+	serverEvents: ServerEventSummary[],
+	options?: { forceDefaultHour?: boolean },
+): SyncOp[] {
+	const forceDefaultHour = options?.forceDefaultHour ?? false;
 	const serverById = new Map<string, ServerEventSummary>();
 	for (const event of serverEvents) {
-		if (event.id.startsWith(EVENT_ID_PREFIX)) serverById.set(event.id, event);
+		if (isValidEventId(event.id)) serverById.set(event.id, event);
 	}
 
 	const desiredIds = new Set<string>();
@@ -99,7 +110,7 @@ export function diffServerEvents(desiredAll: DesiredEvent[], serverEvents: Serve
 			if (event.pastDays <= PAST_CREATE_CUTOFF_DAYS) ops.push({ kind: 'create', event });
 			continue;
 		}
-		if (!sameAsServer(event, existing)) ops.push({ kind: 'update', event });
+		if (!sameAsServer(event, existing, forceDefaultHour)) ops.push({ kind: 'update', event });
 	}
 
 	for (const id of serverById.keys()) {
@@ -122,7 +133,7 @@ function sameAsRecorded(event: DesiredEvent, prev: RecordedEvent, forceDefaultHo
 	return prev.time === event.time;
 }
 
-function sameAsServer(event: DesiredEvent, server: ServerEventSummary): boolean {
+function sameAsServer(event: DesiredEvent, server: ServerEventSummary, forceDefaultHour: boolean): boolean {
 	if (
 		server.summary !== event.summary
 		|| server.description !== event.description
@@ -132,6 +143,6 @@ function sameAsServer(event: DesiredEvent, server: ServerEventSummary): boolean 
 	) {
 		return false;
 	}
-	if (event.atDefaultHour) return true;
+	if (event.atDefaultHour && !forceDefaultHour) return true;
 	return server.time === event.time;
 }

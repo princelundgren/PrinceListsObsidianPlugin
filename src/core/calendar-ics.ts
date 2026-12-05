@@ -46,7 +46,8 @@ export function parseEventIcs(ics: string): ServerEventSummary | null {
 	if (!id || !dtstart) return null;
 
 	const { day, time } = readDayTime(dtstart);
-	const alarm = findAlarm(vevent);
+	// All-day events have no timed alert; flag hasAlarm=false so diffServerEvents restores them.
+	const alarm = dtstart.isDate ? null : findAlarm(vevent);
 	return {
 		id,
 		summary: stringProp(vevent, 'summary'),
@@ -80,7 +81,7 @@ export function mergeEventIcs(
 	if (needsStartUpdate(existingStart, desired, forceDefaultHour)) {
 		vevent.removeAllProperties('dtstart');
 		vevent.updatePropertyWithValue('dtstart', floatingTime(desired.day, desired.time));
-		if (vevent.getFirstProperty('dtend')) {
+		if (existingStart?.isDate || vevent.getFirstProperty('dtend') || !vevent.getFirstProperty('duration')) {
 			vevent.removeAllProperties('dtend');
 			vevent.updatePropertyWithValue('duration', ICAL.Duration.fromData({ minutes: EVENT_DURATION_MINUTES }));
 		}
@@ -181,11 +182,11 @@ function readDayTime(time: ICAL.Time): { day: string; time: string } {
 }
 
 function needsStartUpdate(existing: ICAL.Time | null, desired: DesiredEvent, forceDefaultHour: boolean): boolean {
-	if (!existing) return true;
+	if (!existing || existing.isDate) return true;
 	const { day, time } = readDayTime(existing);
 	if (day !== desired.day) return true;
 	if (desired.atDefaultHour && !forceDefaultHour) return false;
-	return existing.isDate || time !== desired.time;
+	return time !== desired.time;
 }
 
 function findAlarm(vevent: ICAL.Component): ICAL.Component | null {

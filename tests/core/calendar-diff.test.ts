@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
 	diffFileEvents,
 	diffServerEvents,
+	isValidEventId,
 	type RecordedEvent,
 	type ServerEventSummary,
 } from '../../src/core/calendar-diff';
@@ -90,41 +91,63 @@ describe('diffFileEvents', () => {
 	});
 });
 
+describe('isValidEventId', () => {
+	test('accepts only pl1- followed by 64 lowercase hex characters', () => {
+		expect(isValidEventId(`pl1-${'a'.repeat(64)}`)).toBe(true);
+		expect(isValidEventId(`pl1-${'A'.repeat(64)}`)).toBe(false);
+		expect(isValidEventId(`pl1-${'a'.repeat(63)}`)).toBe(false);
+		expect(isValidEventId(`pl1-${'a'.repeat(65)}`)).toBe(false);
+		expect(isValidEventId(`pl1-${'a'.repeat(64)}\n`)).toBe(false);
+	});
+});
+
 describe('diffServerEvents', () => {
-	test('ignores non-pl1- server events and deletes orphaned pl1- events', () => {
+	const hexId = (ch: string) => `pl1-${ch.repeat(64)}`;
+
+	test('ignores non-canonical or traversal server event IDs and deletes orphaned canonical pl1- events', () => {
+		const orphanId = hexId('1');
 		const ops = diffServerEvents([], [
 			serverEvent({ id: 'user-event-1' }),
-			serverEvent({ id: 'pl1-orphan' }),
+			serverEvent({ id: 'pl1-/../../other-calendar/target' }),
+			serverEvent({ id: 'pl1-not-64-hex' }),
+			serverEvent({ id: orphanId }),
 		]);
-		expect(ops).toEqual([{ kind: 'delete', id: 'pl1-orphan' }]);
+		expect(ops).toEqual([{ kind: 'delete', id: orphanId }]);
 	});
 
 	test('skips creating events with pastDays > 2 unless already on the server', () => {
-		const pastNew = desired({ id: 'pl1-past-new', pastDays: 3 });
-		const pastExisting = desired({ id: 'pl1-past-existing', summary: 'Updated', pastDays: 5 });
+		const pastNew = desired({ id: hexId('2'), pastDays: 3 });
+		const pastExisting = desired({ id: hexId('3'), summary: 'Updated', pastDays: 5 });
 		const ops = diffServerEvents(
 			[pastNew, pastExisting],
-			[serverEvent({ id: 'pl1-past-existing', summary: 'Old' })],
+			[serverEvent({ id: hexId('3'), summary: 'Old' })],
 		);
 		expect(ops).toEqual([{ kind: 'update', event: pastExisting }]);
 	});
 
 	test('compares atDefaultHour by day only and checks hasAlarm and triggerSeconds === 0', () => {
-		const evDefault = desired({ id: 'pl1-def', time: '10:00', atDefaultHour: true });
-		const evNoAlarm = desired({ id: 'pl1-noalarm' });
-		const evWrongTrigger = desired({ id: 'pl1-trig' });
+		const evDefault = desired({ id: hexId('4'), time: '10:00', atDefaultHour: true });
+		const evNoAlarm = desired({ id: hexId('5') });
+		const evWrongTrigger = desired({ id: hexId('6') });
 
 		const ops = diffServerEvents(
 			[evDefault, evNoAlarm, evWrongTrigger],
 			[
-				serverEvent({ id: 'pl1-def', time: '09:00' }),
-				serverEvent({ id: 'pl1-noalarm', hasAlarm: false }),
-				serverEvent({ id: 'pl1-trig', triggerSeconds: -300 }),
+				serverEvent({ id: hexId('4'), time: '09:00' }),
+				serverEvent({ id: hexId('5'), hasAlarm: false }),
+				serverEvent({ id: hexId('6'), triggerSeconds: -300 }),
 			],
 		);
 		expect(ops).toEqual([
 			{ kind: 'update', event: evNoAlarm },
 			{ kind: 'update', event: evWrongTrigger },
 		]);
+		expect(
+			diffServerEvents(
+				[evDefault],
+				[serverEvent({ id: hexId('4'), time: '09:00' })],
+				{ forceDefaultHour: true },
+			),
+		).toEqual([{ kind: 'update', event: evDefault }]);
 	});
 });

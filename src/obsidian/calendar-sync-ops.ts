@@ -127,12 +127,18 @@ export async function readListDesiredEvents(params: {
 	return { desired, isList: true };
 }
 
-export function buildInitialRecord(desiredByFile: Map<string, DesiredEvent[]>, skipIds: Set<string>): CalendarRecord {
+export function buildInitialRecord(
+	desiredByFile: Map<string, DesiredEvent[]>,
+	skipIds: Set<string>,
+	serverIds?: Set<string>,
+): CalendarRecord {
 	const record: CalendarRecord = {};
 	for (const [path, events] of desiredByFile) {
 		const fileRec: Record<string, RecordedEvent> = {};
 		for (const ev of events) {
-			if (ev.pastDays <= 2 && !skipIds.has(ev.id)) fileRec[ev.id] = toRecordedEvent(ev);
+			if ((ev.pastDays <= 2 || serverIds?.has(ev.id)) && !skipIds.has(ev.id)) {
+				fileRec[ev.id] = toRecordedEvent(ev);
+			}
 		}
 		record[path] = fileRec;
 	}
