@@ -382,6 +382,7 @@ export class CalendarSyncEngine {
 
 		const record = loadCalendarRecord(this.app);
 		if (record === null) {
+			if (this.pendingFullReconcile && this.retryTimer !== null) return false;
 			try {
 				const inspection = await this.inspectFirstSignIn(provider, calendar, { forceDefaultHour });
 				if (!this.canSync()) return false;
@@ -412,7 +413,6 @@ export class CalendarSyncEngine {
 
 		const record = loadCalendarRecord(this.app);
 		if (record === null) {
-			if (this.pendingFullReconcile && this.retryTimer !== null) return true;
 			return this.runFullCheck(forceDefaultHour);
 		}
 		const today = dayOf(this.now());
@@ -473,10 +473,8 @@ export class CalendarSyncEngine {
 				saveCalendarRecord(this.app, record);
 			}
 		}
-		if (!hasAnyInDoubt(record) && !this.pendingFullReconcile) {
-			if (didNetworkWork || isFullCheck) {
-				this.outageNotified = false;
-			}
+		if (!hasAnyInDoubt(record) && !this.pendingFullReconcile && (didNetworkWork || isFullCheck)) {
+			this.outageNotified = false;
 			this.retryAttempt = 0;
 			this.clearRetryTimer();
 		}
