@@ -400,6 +400,7 @@ export function calendarSettingItems(
 			render: (setting) => {
 				setting.addButton((button) =>
 					button.setButtonText('Cancel').onClick(() => {
+						if (state.busy) return;
 						googleAuth?.cancelSignIn?.();
 						clearEditing(state);
 						notifyRefresh();

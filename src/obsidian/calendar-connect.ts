@@ -42,6 +42,7 @@ export interface ConnectProviderOptions {
 	providerPreset: CalendarProviderPreset;
 	onClearGoogle?: () => void;
 	onConnected?: () => void;
+	onRollback?: () => void;
 	notify?: (message: string) => void;
 }
 
@@ -81,22 +82,24 @@ export async function connectCalendarProvider(options: ConnectProviderOptions): 
 		const previousCalendarUrl = getChosenCalendar(app)?.url ?? null;
 		const switchingGoogleCalendar = providerPreset === 'google' && previousCalendarUrl !== null && previousCalendarUrl !== chosenCalendar.url;
 		const previousTimeZone = switchingGoogleCalendar ? getCalendarTimeZone(app) : null;
+		await syncEngine.pauseAndDrain();
 		if (switchingGoogleCalendar) {
-			// Clear the cached timezone before applyFirstSignIn so events sent to the new calendar fetch its own timezone.
+			// Clear the cached timezone after draining the old sync run and before applyFirstSignIn.
 			setCalendarTimeZone(app, null);
 		}
-		await syncEngine.pauseAndDrain();
 		syncEngine.resetHalt();
 		let applied = false;
 		try {
 			applied = await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
 		} catch (err) {
 			if (switchingGoogleCalendar) setCalendarTimeZone(app, previousTimeZone);
+			options.onRollback?.();
 			if (isCalendarEnabled(app)) void syncEngine.syncAll();
 			throw err;
 		}
 		if (!applied) {
 			if (switchingGoogleCalendar) setCalendarTimeZone(app, previousTimeZone);
+			options.onRollback?.();
 			if (isCalendarEnabled(app)) void syncEngine.syncAll();
 			notify("Couldn't finish syncing calendar reminders.");
 			return false;
@@ -175,16 +178,10 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 		return false;
 	}
 
-	const provider = options.providerFactory ? options.providerFactory() : createGoogleProvider(app, tokenManager);
-	const connected = await connectCalendarProvider({
-		app,
-		syncEngine,
-		provider,
-		providerPreset: 'google',
-		onConnected: options.onConnected,
-		notify,
-	});
-	if (!connected) {
+	let rolledBack = false;
+	const rollbackGoogleTokens = (): void => {
+		if (rolledBack) return;
+		rolledBack = true;
 		tokenManager.clear();
 		if (wasConnectedToGoogle && previousRefreshToken) {
 			app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, previousRefreshToken);
@@ -195,6 +192,20 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 				setCalendarTimeZone(app, null);
 			}
 		}
+	};
+
+	const provider = options.providerFactory ? options.providerFactory() : createGoogleProvider(app, tokenManager);
+	const connected = await connectCalendarProvider({
+		app,
+		syncEngine,
+		provider,
+		providerPreset: 'google',
+		onConnected: options.onConnected,
+		onRollback: rollbackGoogleTokens,
+		notify,
+	});
+	if (!connected) {
+		rollbackGoogleTokens();
 	}
 	return connected;
 }
