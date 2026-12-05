@@ -93,9 +93,11 @@ describe('GoogleCalendarProvider', () => {
 		expect(getAccessToken).toHaveBeenCalledTimes(1);
 	});
 
-	it('listPrinceListsCalendars() paginates and filters to owned non-primary calendars with marker', async () => {
+	it('listPrinceListsCalendars() paginates with showHidden=true and filters to owned non-primary calendars with marker', async () => {
+		const urls: string[] = [];
 		const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
 			const url = urlOf(input);
+			urls.push(url);
 			if (!url.includes('pageToken=')) {
 				return jsonResponse({
 					items: [
@@ -130,6 +132,8 @@ describe('GoogleCalendarProvider', () => {
 			},
 		]);
 		expect(fetchFn).toHaveBeenCalledTimes(2);
+		expect(urls[0]).toContain('showHidden=true');
+		expect(urls[1]).toContain('showHidden=true');
 	});
 
 	it('createCalendar() creates a secondary calendar with IANA timeZone and marker', async () => {
@@ -163,7 +167,10 @@ describe('GoogleCalendarProvider', () => {
 			description: 'Managed by PrinceLists (princelists-0123456789abcdef)',
 			timeZone: 'Europe/Stockholm',
 		});
-		expect(setTimeZone).toHaveBeenCalledWith('Europe/Stockholm');
+		expect(setTimeZone).toHaveBeenCalledWith(
+			'https://www.googleapis.com/calendar/v3/calendars/newcal%40group.calendar.google.com',
+			'Europe/Stockholm',
+		);
 	});
 
 	it('deleteCalendar() verifies marker via GET before DELETE and refuses unmarked calendars', async () => {
@@ -226,7 +233,7 @@ describe('GoogleCalendarProvider', () => {
 		});
 		const events = await provider.listEvents(CALENDAR_URL);
 
-		expect(setTimeZone).toHaveBeenCalledWith('America/New_York');
+		expect(setTimeZone).toHaveBeenCalledWith(CALENDAR_URL, 'America/New_York');
 		expect(urls[1]).toContain('singleEvents=false&showDeleted=false&timeZone=America%2FNew_York');
 		expect(urls[2]).toContain('pageToken=p2');
 		expect(events).toEqual([

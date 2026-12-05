@@ -33,8 +33,8 @@ export interface GoogleCalendarProviderOptions {
 	tokenManager: GoogleTokenManager;
 	fetchFn?: typeof fetch;
 	timeoutMs?: number;
-	getTimeZone?: () => string | null;
-	setTimeZone?: (timeZone: string) => void;
+	getTimeZone?: (calendarUrl: string) => string | null;
+	setTimeZone?: (calendarUrl: string, timeZone: string) => void;
 	defaultTimeZone?: () => string;
 	randomBytes?: (length: number) => Uint8Array;
 }
@@ -42,8 +42,8 @@ export interface GoogleCalendarProviderOptions {
 export class GoogleCalendarProvider implements CalendarProvider {
 	private readonly tokenManager: GoogleTokenManager;
 	private readonly fetchFn: typeof fetch;
-	private readonly getTimeZone?: () => string | null;
-	private readonly setTimeZone?: (timeZone: string) => void;
+	private readonly getTimeZone?: (calendarUrl: string) => string | null;
+	private readonly setTimeZone?: (calendarUrl: string, timeZone: string) => void;
 	private readonly defaultTimeZone: () => string;
 	private readonly randomBytes: (length: number) => Uint8Array;
 	private readonly cachedTimeZones = new Map<string, string>();
@@ -283,7 +283,7 @@ export class GoogleCalendarProvider implements CalendarProvider {
 	private async resolveTimeZone(normalizedUrl: string): Promise<string> {
 		const cached = this.cachedTimeZones.get(normalizedUrl);
 		if (cached) return cached;
-		const stored = this.getTimeZone?.();
+		const stored = this.getTimeZone?.(normalizedUrl);
 		if (stored) {
 			this.cachedTimeZones.set(normalizedUrl, stored);
 			return stored;
@@ -302,7 +302,7 @@ export class GoogleCalendarProvider implements CalendarProvider {
 
 	private rememberTimeZone(normalizedUrl: string, timeZone: string): void {
 		this.cachedTimeZones.set(normalizedUrl, timeZone);
-		this.setTimeZone?.(timeZone);
+		this.setTimeZone?.(normalizedUrl, timeZone);
 	}
 
 	private async apiFetch(
