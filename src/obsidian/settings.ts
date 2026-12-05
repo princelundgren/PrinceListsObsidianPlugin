@@ -17,6 +17,7 @@ import {
 	isCalendarControlKey,
 	setCalendarControlValue,
 	type CalendarSettingsState,
+	type GoogleSettingsAuth,
 } from './calendar-settings';
 import type { CalendarSyncEngine } from './calendar-sync';
 import { openSchedule } from './open-schedule';
@@ -130,17 +131,26 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 		private readonly host: SettingsHost,
 		private readonly overdueLook: OverdueLook,
 		private readonly calendarSync: CalendarSyncEngine,
+		private readonly googleAuth?: GoogleSettingsAuth,
 	) {
 		super(app, host);
 	}
 
 	override hide(): void {
 		this.calendarState.editingAccount = false;
+		this.calendarState.selectedProvider = undefined;
 		super.hide();
 	}
 
+	/** Refreshes the Calendar sync section after an out-of-band Google OAuth callback completes. */
+	notifyCalendarConnected(): void {
+		this.calendarState.editingAccount = false;
+		this.calendarState.selectedProvider = undefined;
+		this.calendarState.redraw?.();
+	}
+
 	override getControlValue(key: string): unknown {
-		if (isCalendarControlKey(key)) return getCalendarControlValue(this.app, key);
+		if (isCalendarControlKey(key)) return getCalendarControlValue(this.app, key, this.calendarState);
 		return super.getControlValue(key);
 	}
 
@@ -217,7 +227,7 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 							options: withDefaultOption(Object.fromEntries(REMINDER_TIMES.map((time) => [time, formatTime(time, getLanguage())])), DEFAULT_SETTINGS.defaultReminderTime),
 						},
 					},
-					...calendarSettingItems(this.app, this.calendarSync, () => this.update(), this.calendarState),
+					...calendarSettingItems(this.app, this.calendarSync, () => this.update(), this.calendarState, this.googleAuth),
 				],
 			},
 			{

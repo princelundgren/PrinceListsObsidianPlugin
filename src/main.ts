@@ -13,14 +13,26 @@ import { tagStripModeOf } from './core/tag-strip-mode';
 import { themeColorOf } from './core/theme-color';
 import { ArchiveDelay } from './obsidian/archive-delay';
 import { CalDavProvider } from './obsidian/caldav-client';
+import {
+	completeGoogleAuthCallback,
+	createGoogleProvider,
+	disconnectGoogleAccount,
+} from './obsidian/calendar-connect';
 import { registerCalendarEvents } from './obsidian/calendar-events';
 import {
 	effectiveServerUrl,
 	getCalendarPassword,
+	getCalendarProvider,
 	getCalendarUsername,
+	getGoogleRefreshToken,
 } from './obsidian/calendar-store';
 import { CalendarSyncEngine } from './obsidian/calendar-sync';
 import { createList, openNewList } from './obsidian/create-list';
+import {
+	GOOGLE_AUTH_PROTOCOL_ACTION,
+	GoogleAuthFlow,
+	GoogleTokenManager,
+} from './obsidian/google-auth';
 import { askFirstSignInDiff } from './view/calendar-modals';
 import { isListText } from './obsidian/marker';
 import { OverdueLook } from './obsidian/overdue-look';
@@ -44,6 +56,9 @@ export default class PrinceListsPlugin extends Plugin {
 	private readonly archiveDelay = new ArchiveDelay(() => archiveDelayMs(this.settings.archiveDelayHours));
 	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor, tagColor: this.settings.tagColor, defaultReminderTime: this.settings.defaultReminderTime }));
 	private calendarSync!: CalendarSyncEngine;
+	private googleTokenManager!: GoogleTokenManager;
+	private googleAuthFlow!: GoogleAuthFlow;
+	private settingTab!: PrinceListsSettingTab;
 	private newListRequests = 0;
 	private readonly enqueueNewList = serialQueue((error) => {
 		console.error('PrinceLists: could not create the list', error);
@@ -52,10 +67,19 @@ export default class PrinceListsPlugin extends Plugin {
 
 	override async onload() {
 		await this.loadSettings();
+		this.googleTokenManager = new GoogleTokenManager({ secrets: this.app.secretStorage });
+		this.googleAuthFlow = new GoogleAuthFlow({
+			secrets: this.app.secretStorage,
+			tokenManager: this.googleTokenManager,
+		});
 		this.calendarSync = new CalendarSyncEngine({
 			app: this.app,
 			getDefaultHour: () => this.settings.defaultReminderTime,
 			createProvider: () => {
+				if (getCalendarProvider(this.app) === 'google') {
+					if (!getGoogleRefreshToken(this.app)) return null;
+					return createGoogleProvider(this.app, this.googleTokenManager);
+				}
 				const serverUrl = effectiveServerUrl(this.app);
 				const username = getCalendarUsername(this.app);
 				const password = getCalendarPassword(this.app);
@@ -67,8 +91,34 @@ export default class PrinceListsPlugin extends Plugin {
 				});
 			},
 			onLostRecord: (inspection) => askFirstSignInDiff(this.app, inspection.ops.length),
+			onTurnOff: async ({ deleteCalendar, provider }) => {
+				if (provider === 'google') {
+					await disconnectGoogleAccount({
+						app: this.app,
+						tokenManager: this.googleTokenManager,
+						deleteCalendar,
+					});
+				}
+			},
 		});
-		this.addSettingTab(new PrinceListsSettingTab(this.app, this, this.overdueLook, this.calendarSync));
+		this.settingTab = new PrinceListsSettingTab(this.app, this, this.overdueLook, this.calendarSync, {
+			startSignIn: async () => {
+				const { authUrl } = await this.googleAuthFlow.startSignIn();
+				window.open(authUrl);
+			},
+			clearTokens: () => this.googleTokenManager.clear(),
+		});
+		this.addSettingTab(this.settingTab);
+		this.registerObsidianProtocolHandler(GOOGLE_AUTH_PROTOCOL_ACTION, (params) => {
+			void completeGoogleAuthCallback({
+				app: this.app,
+				syncEngine: this.calendarSync,
+				authFlow: this.googleAuthFlow,
+				tokenManager: this.googleTokenManager,
+				params,
+				onConnected: () => this.settingTab.notifyCalendarConnected(),
+			});
+		});
 		this.registerView(
 			VIEW_TYPE_LIST,
 			(leaf) => new PrinceListView(leaf, this.archiveDelay, this.overdueLook, () => this.settings, (path) => void this.calendarSync.syncFile(path)),
@@ -208,6 +258,8 @@ export default class PrinceListsPlugin extends Plugin {
 	}
 
 	override onunload() {
+		this.googleAuthFlow?.cancel();
+		this.googleTokenManager?.clear();
 		this.calendarSync?.dispose();
 	}
 
