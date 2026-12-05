@@ -176,7 +176,6 @@ export class CalendarSyncEngine {
 		inspection?: FirstSignInInspection,
 		providerOverride?: CalendarProvider,
 		calendarOverride?: ChosenCalendar,
-		forceDefaultHour = false,
 	): Promise<boolean> {
 		const calendar = calendarOverride ?? getChosenCalendar(this.app);
 		const provider = providerOverride ?? this.createProvider();
@@ -207,7 +206,7 @@ export class CalendarSyncEngine {
 			ops: data.ops,
 			record,
 			fileMap,
-			forceDefaultHour,
+			forceDefaultHour: false,
 			inFlight: this.inFlight,
 			onRefused: (summary) => this.notify(`Calendar server refused reminder "${summary}".`),
 			onError: (err) => this.handleError(err),
@@ -336,27 +335,23 @@ export class CalendarSyncEngine {
 			&& ((this.pendingFullReconcile && this.retryTimer === null) || this.pendingAll || this.pendingFiles.size > 0)
 		) {
 			if (this.pendingFullReconcile && this.retryTimer === null) {
-				const forceDefaultHour = this.pendingForceDefaultHour;
 				this.pendingAll = false;
-				this.pendingForceDefaultHour = false;
 				this.pendingFiles.clear();
 				try {
-					const ok = await this.applyFirstSignInInternal('send', undefined, undefined, undefined, forceDefaultHour);
-					if (!ok) {
-						if (forceDefaultHour) this.pendingForceDefaultHour = true;
-						break;
-					}
+					const ok = await this.applyFirstSignInInternal('send');
+					if (!ok) break;
+					// If a default-hour change arrived before full reconcile ran, follow with runFullCheck(true).
+					if (this.pendingForceDefaultHour) this.pendingAll = true;
 				} catch (err) {
-					if (forceDefaultHour) this.pendingForceDefaultHour = true;
 					this.handleError(err);
 					break;
 				}
 				continue;
 			}
 			const runAll = this.pendingAll;
-			const forceDefaultHour = this.pendingForceDefaultHour;
+			const forceDefaultHour = runAll && this.pendingForceDefaultHour;
 			this.pendingAll = false;
-			this.pendingForceDefaultHour = false;
+			if (runAll) this.pendingForceDefaultHour = false;
 			const files = runAll ? null : [...this.pendingFiles];
 			this.pendingFiles.clear();
 			const ok = runAll ? await this.runFullCheck(forceDefaultHour) : await this.runFilesCheck(files ?? [], false, false);
@@ -376,11 +371,12 @@ export class CalendarSyncEngine {
 		if (record === null) {
 			try {
 				const inspection = await this.inspectFirstSignIn(provider);
+				if (!this.canSync()) return false;
 				if (inspection.ops.length === 0) {
 					return await this.applyFirstSignInInternal('keep', inspection, provider);
 				}
 				const choice = this.onLostRecord ? await this.onLostRecord(inspection) : 'send';
-				if (choice === null) return false;
+				if (choice === null || !this.canSync()) return false;
 				return await this.applyFirstSignInInternal(choice, inspection, provider);
 			} catch (err) {
 				this.handleError(err);
@@ -463,7 +459,7 @@ export class CalendarSyncEngine {
 				saveCalendarRecord(this.app, record);
 			}
 		}
-		if (!hasAnyInDoubt(record)) {
+		if (!hasAnyInDoubt(record) && !this.pendingFullReconcile) {
 			if (didNetworkWork || isFullCheck) {
 				this.outageNotified = false;
 			}
