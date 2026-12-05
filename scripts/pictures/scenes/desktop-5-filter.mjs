@@ -4,7 +4,7 @@ import { DESKTOP, RESTING_POINT, showWithFolders } from '../listing.mjs';
 import { boundsOf, click, hover, middleOf, sleep, still, type } from '../page.mjs';
 
 const scene = {
-	name: 'desktop-4-filter',
+	name: 'desktop-5-filter',
 	caption: 'Find items, and bring back ticked ones',
 	...DESKTOP,
 	setup: (session) => showWithFolders(session, 'To do.md', 'list'),

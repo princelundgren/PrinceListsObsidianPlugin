@@ -52,6 +52,12 @@ Dated items from all your lists, in one sidebar.
 
 ![The Schedule in the right sidebar scrolls through dated items from several lists, grouped by list, under Today, Tomorrow, Next 7 days and the start of Later](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/schedule.gif)
 
+### Calendar sync
+
+Connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account so your calendar app alerts you on every device.
+
+![Obsidian's settings open on PrinceLists' Calendar sync section, showing the default reminder time, the calendar service selector and the guided setup fields for connecting an account](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/calendar-sync.webp)
+
 ### On your phone
 
 Made for touch, with the same lists.
