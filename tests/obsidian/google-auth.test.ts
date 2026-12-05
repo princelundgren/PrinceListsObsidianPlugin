@@ -141,6 +141,20 @@ describe('GoogleTokenManager', () => {
 		await expect(manager.getAccessToken({ forceRefresh: true })).rejects.toMatchObject({ kind: 'transient' });
 		expect(await manager.getAccessToken({ forceRefresh: true })).toBe('at-forced');
 	});
+
+	it('maps network errors from fetchFn during refresh to transient CalendarRequestError', async () => {
+		const secrets = memorySecrets({ [GOOGLE_REFRESH_TOKEN_SECRET_ID]: 'rt-1' });
+		const fetchFn = vi.fn(async () => {
+			throw new Error('ECONNRESET');
+		}) as unknown as typeof fetch;
+		const manager = new GoogleTokenManager({ secrets, fetchFn });
+
+		await expect(manager.getAccessToken()).rejects.toMatchObject({
+			name: 'CalendarRequestError',
+			kind: 'transient',
+			message: 'ECONNRESET',
+		});
+	});
 });
 
 describe('GoogleAuthFlow', () => {
@@ -187,7 +201,11 @@ describe('GoogleAuthFlow', () => {
 		);
 	});
 
-	it('aborts, revokes issued token, and stores nothing if Google granular consent omits either required scope', async () => {
+	it.each([
+		['calendarlist.readonly omitted', GOOGLE_REQUIRED_SCOPES[0]],
+		['calendar.app.created omitted', GOOGLE_REQUIRED_SCOPES[1]],
+		['scope missing', undefined],
+	])('aborts, revokes issued token, and stores nothing when %s', async (_label, scope) => {
 		const secrets = memorySecrets();
 		const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
 			if (url === GOOGLE_OAUTH_REVOKE_URL) return new Response('', { status: 200 });
@@ -195,7 +213,7 @@ describe('GoogleAuthFlow', () => {
 				access_token: 'at-partial',
 				refresh_token: 'rt-partial',
 				expires_in: 3600,
-				scope: GOOGLE_REQUIRED_SCOPES[0],
+				...(scope !== undefined ? { scope } : {}),
 			});
 		}) as unknown as typeof fetch;
 
@@ -209,6 +227,34 @@ describe('GoogleAuthFlow', () => {
 			GOOGLE_OAUTH_REVOKE_URL,
 			expect.objectContaining({ method: 'POST', body: 'token=rt-partial' }),
 		);
+	});
+
+	it('clears in-flight token refresh before storing new credentials on re-sign-in', async () => {
+		const secrets = memorySecrets({ [GOOGLE_REFRESH_TOKEN_SECRET_ID]: 'rt-old' });
+		let resolveOldRefresh!: (res: Response) => void;
+		const refreshFetch = vi.fn(
+			() => new Promise<Response>((resolve) => { resolveOldRefresh = resolve; }),
+		) as unknown as typeof fetch;
+		const manager = new GoogleTokenManager({ secrets, fetchFn: refreshFetch });
+		const pendingOldRefresh = manager.getAccessToken();
+
+		const exchangeFetch = vi.fn(async () =>
+			jsonResponse({
+				access_token: 'at-new',
+				refresh_token: 'rt-new',
+				expires_in: 3600,
+				scope: GOOGLE_REQUIRED_SCOPES.join(' '),
+			}),
+		) as unknown as typeof fetch;
+		const flow = new GoogleAuthFlow({ secrets, tokenManager: manager, fetchFn: exchangeFetch });
+		const { state } = await flow.startSignIn();
+		const result = await flow.handleCallback({ state, code: 'code-new' });
+		expect(result).toEqual({ ok: true });
+
+		resolveOldRefresh(jsonResponse({ access_token: 'at-stale', refresh_token: 'rt-stale', expires_in: 3600 }));
+		await expect(pendingOldRefresh).rejects.toMatchObject({ kind: 'unauthorized' });
+		expect(secrets.getSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID)).toBe('rt-new');
+		expect(await manager.getAccessToken()).toBe('at-new');
 	});
 
 	it('handles access_denied, oauth-error, missing-code, exchange-failed, state mismatch, expiry, and cancel', async () => {

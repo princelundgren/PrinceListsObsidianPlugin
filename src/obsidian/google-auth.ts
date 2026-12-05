@@ -129,11 +129,18 @@ export class GoogleTokenManager {
 			throw new CalendarRequestError('unauthorized', 'Not signed in to Google Calendar.');
 		}
 
-		const response = await this.fetchFn(this.tokenUrl, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: refreshToken }),
-		});
+		let response: Response;
+		try {
+			response = await this.fetchFn(this.tokenUrl, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: refreshToken }),
+			});
+		} catch (err) {
+			if (err instanceof CalendarRequestError) throw err;
+			const message = err instanceof Error ? err.message : 'Failed to refresh Google Calendar access token.';
+			throw new CalendarRequestError('transient', message);
+		}
 
 		const data = await readJsonObject(response);
 		if (gen !== this.generation) {
@@ -262,6 +269,7 @@ export class GoogleAuthFlow {
 				return { ok: false, reason: 'missing-scopes' };
 			}
 
+			this.tokenManager?.clear();
 			this.secrets.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, data.refresh_token);
 			const expiresIn = typeof data.expires_in === 'number' ? data.expires_in : DEFAULT_EXPIRES_IN_SECONDS;
 			this.tokenManager?.primeAccessToken(data.access_token, expiresIn);
