@@ -43,7 +43,7 @@ export function createProxyServer(config: ProxyConfig, deps: ProxyDeps = {}): ht
 			return;
 		}
 
-		if (url.pathname === '/healthz') {
+		if (url.pathname === '/health') {
 			if (req.method !== 'GET') {
 				res.writeHead(405, { 'cache-control': 'no-store', allow: 'GET' });
 				res.end('Method not allowed');
