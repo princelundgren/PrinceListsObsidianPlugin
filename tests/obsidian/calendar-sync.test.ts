@@ -578,4 +578,80 @@ describe('CalendarSyncEngine', () => {
 		expect(sendAllDone).toBe(true);
 		expect(h.provider.events.size).toBe(1);
 	});
+
+	test('pushes pending forceDefaultHour update when pendingFullReconcile retries', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Morning ⏳ 2026-12-05'));
+		await h.engine.syncFile('Lists/Home.md');
+
+		const origList = h.provider.listEvents.bind(h.provider);
+		let failOnce = true;
+		h.provider.listEvents = async (url) => {
+			if (failOnce) {
+				failOnce = false;
+				throw new CalendarRequestError('transient', '500');
+			}
+			return origList(url);
+		};
+
+		await h.engine.sendAllAgain();
+		h.defaultHour = '08:00';
+		h.provider.nextError = new CalendarRequestError('transient', '500');
+		await h.engine.syncAll({ forceDefaultHour: true });
+
+		h.provider.calls.length = 0;
+		await vi.advanceTimersByTimeAsync(300_000);
+		expect(h.provider.calls).toContain('update:Morning:force');
+	});
+
+	test('editing an unrelated note while pendingFullReconcile is set does not cancel the 60s retry timer', async () => {
+		const h = await createHarness();
+		const orphanId = `pl1-${'e'.repeat(64)}`;
+		h.provider.events.set(orphanId, {
+			id: orphanId,
+			summary: 'Orphan',
+			day: '2026-12-05',
+			time: '09:00',
+			atDefaultHour: true,
+			description: '',
+			pastDays: 0,
+		});
+		h.files.set('Notes/Daily.md', '# Ordinary note');
+		const origList = h.provider.listEvents.bind(h.provider);
+		let failOnce = true;
+		h.provider.listEvents = async (url) => {
+			if (failOnce) {
+				failOnce = false;
+				throw new CalendarRequestError('transient', '500');
+			}
+			return origList(url);
+		};
+
+		await h.engine.sendAllAgain();
+		await h.engine.syncFile('Notes/Daily.md');
+
+		await vi.advanceTimersByTimeAsync(59_999);
+		expect(h.provider.events.has(orphanId)).toBe(true);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(h.provider.events.has(orphanId)).toBe(false);
+	});
+
+	test('turnOff while onLostRecord is pending aborts without writing record or events', async () => {
+		let resolvePrompt!: (choice: 'send' | 'keep') => void;
+		const h = await createHarness({
+			initRecord: false,
+			onLostRecord: () => new Promise<'send' | 'keep'>((resolve) => { resolvePrompt = resolve; }),
+		});
+		h.files.set('Lists/Home.md', listText('- [ ] Task ⏳ 2026-12-05'));
+
+		const fullCheck = h.engine.syncAll();
+		await vi.advanceTimersByTimeAsync(0);
+		const turningOff = h.engine.turnOff(false);
+		await vi.advanceTimersByTimeAsync(0);
+		resolvePrompt('send');
+		await Promise.all([fullCheck, turningOff]);
+
+		expect(h.provider.events.size).toBe(0);
+		expect(loadCalendarRecord(h.app)).toBeNull();
+	});
 });

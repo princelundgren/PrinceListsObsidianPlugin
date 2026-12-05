@@ -145,6 +145,7 @@ export class CalendarSyncEngine {
 	async inspectFirstSignIn(
 		providerOverride?: CalendarProvider,
 		calendarOverride?: ChosenCalendar,
+		options?: { forceDefaultHour?: boolean },
 	): Promise<FirstSignInInspection> {
 		const calendar = calendarOverride ?? getChosenCalendar(this.app);
 		const provider = providerOverride ?? this.createProvider();
@@ -152,7 +153,7 @@ export class CalendarSyncEngine {
 		const desiredByFile = await this.extractAllVaultLists(calendar.id);
 		const serverEvents = await provider.listEvents(calendar.url);
 		return {
-			ops: diffServerEvents([...desiredByFile.values()].flat(), serverEvents),
+			ops: diffServerEvents([...desiredByFile.values()].flat(), serverEvents, options),
 			desiredByFile,
 			serverIds: new Set(serverEvents.map((ev) => ev.id)),
 		};
@@ -176,12 +177,14 @@ export class CalendarSyncEngine {
 		inspection?: FirstSignInInspection,
 		providerOverride?: CalendarProvider,
 		calendarOverride?: ChosenCalendar,
+		forceDefaultHour = false,
 	): Promise<boolean> {
 		const calendar = calendarOverride ?? getChosenCalendar(this.app);
 		const provider = providerOverride ?? this.createProvider();
 		if (!calendar || !provider) return false;
 
-		const data = inspection ?? await this.inspectFirstSignIn(provider, calendar);
+		const data = inspection ?? await this.inspectFirstSignIn(provider, calendar, { forceDefaultHour });
+		if (this.disposed || this.turningOff) return false;
 		if (mode === 'keep') {
 			if (!saveCalendarRecord(this.app, buildInitialRecord(data.desiredByFile, new Set(), data.serverIds))) {
 				return this.failWriteAhead();
@@ -206,7 +209,7 @@ export class CalendarSyncEngine {
 			ops: data.ops,
 			record,
 			fileMap,
-			forceDefaultHour: false,
+			forceDefaultHour,
 			inFlight: this.inFlight,
 			onRefused: (summary) => this.notify(`Calendar server refused reminder "${summary}".`),
 			onError: (err) => this.handleError(err),
@@ -231,9 +234,13 @@ export class CalendarSyncEngine {
 		await this.withExclusiveRun(async () => {
 			if (this.disposed || this.turningOff || !isCalendarEnabled(this.app)) return;
 			this.resetHalt();
+			const forceDefaultHour = this.pendingForceDefaultHour;
+			this.pendingForceDefaultHour = false;
 			try {
-				await this.applyFirstSignInInternal('send');
+				const ok = await this.applyFirstSignInInternal('send', undefined, undefined, undefined, forceDefaultHour);
+				if (!ok && forceDefaultHour) this.pendingForceDefaultHour = true;
 			} catch (err) {
+				if (forceDefaultHour) this.pendingForceDefaultHour = true;
 				this.handleError(err);
 				if (this.halted === null) {
 					this.pendingFullReconcile = true;
@@ -335,14 +342,18 @@ export class CalendarSyncEngine {
 			&& ((this.pendingFullReconcile && this.retryTimer === null) || this.pendingAll || this.pendingFiles.size > 0)
 		) {
 			if (this.pendingFullReconcile && this.retryTimer === null) {
+				const forceDefaultHour = this.pendingForceDefaultHour;
 				this.pendingAll = false;
+				this.pendingForceDefaultHour = false;
 				this.pendingFiles.clear();
 				try {
-					const ok = await this.applyFirstSignInInternal('send');
-					if (!ok) break;
-					// If a default-hour change arrived before full reconcile ran, follow with runFullCheck(true).
-					if (this.pendingForceDefaultHour) this.pendingAll = true;
+					const ok = await this.applyFirstSignInInternal('send', undefined, undefined, undefined, forceDefaultHour);
+					if (!ok) {
+						if (forceDefaultHour) this.pendingForceDefaultHour = true;
+						break;
+					}
 				} catch (err) {
+					if (forceDefaultHour) this.pendingForceDefaultHour = true;
 					this.handleError(err);
 					break;
 				}
