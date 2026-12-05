@@ -495,4 +495,83 @@ describe('CalendarSyncEngine', () => {
 		expect(h.provider.events.has(orphanId)).toBe(false);
 		expect(h.provider.events.size).toBe(1);
 	});
+
+	test('sendAllAgain retries full reconciliation when listEvents fails with a transient error', async () => {
+		const h = await createHarness();
+		const orphanId = `pl1-${'c'.repeat(64)}`;
+		h.provider.events.set(orphanId, {
+			id: orphanId,
+			summary: 'Orphan',
+			day: '2026-12-05',
+			time: '09:00',
+			atDefaultHour: true,
+			description: '',
+			pastDays: 0,
+		});
+		h.files.set('Lists/Home.md', listText('- [ ] Fresh ⏳ 2026-12-05'));
+		const origList = h.provider.listEvents.bind(h.provider);
+		let failOnce = true;
+		h.provider.listEvents = async (url) => {
+			if (failOnce) {
+				failOnce = false;
+				throw new CalendarRequestError('transient', '500');
+			}
+			return origList(url);
+		};
+
+		await h.engine.sendAllAgain();
+		expect(h.provider.events.has(orphanId)).toBe(true);
+
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(h.provider.events.has(orphanId)).toBe(false);
+		expect(h.provider.events.size).toBe(1);
+	});
+
+	test('pauseAndDrain clears queued work and waits for an in-flight sync run', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Slow ⏳ 2026-12-05'));
+		h.files.set('Lists/Other.md', listText('- [ ] Queued ⏳ 2026-12-05'));
+		let releaseCreate!: () => void;
+		const origCreate = h.provider.createEvent.bind(h.provider);
+		h.provider.createEvent = async (url, ev) => {
+			await new Promise<void>((resolve) => { releaseCreate = resolve; });
+			return origCreate(url, ev);
+		};
+
+		const firstRun = h.engine.syncFile('Lists/Home.md');
+		await vi.advanceTimersByTimeAsync(0);
+		// Queue a second file while the first is in flight, then pauseAndDrain.
+		const queuedRun = h.engine.syncFile('Lists/Other.md');
+		let drained = false;
+		const drain = h.engine.pauseAndDrain().then(() => { drained = true; });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(drained).toBe(false);
+
+		releaseCreate();
+		await Promise.all([firstRun, queuedRun, drain]);
+		expect(drained).toBe(true);
+		// Only the in-flight file was created; the queued file was cleared before running.
+		expect(h.provider.events.size).toBe(1);
+	});
+
+	test('queues sendAllAgain behind an open lost-record prompt without deadlocking', async () => {
+		let resolvePrompt!: (choice: 'send' | 'keep') => void;
+		const h = await createHarness({
+			initRecord: false,
+			onLostRecord: () => new Promise<'send' | 'keep'>((resolve) => { resolvePrompt = resolve; }),
+		});
+		h.files.set('Lists/Home.md', listText('- [ ] Task ⏳ 2026-12-05'));
+
+		const fullCheck = h.engine.syncAll();
+		await vi.advanceTimersByTimeAsync(0);
+		let sendAllDone = false;
+		const sendAll = h.engine.sendAllAgain().then(() => { sendAllDone = true; });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(sendAllDone).toBe(false);
+
+		resolvePrompt('keep');
+		await Promise.all([fullCheck, sendAll]);
+		expect(sendAllDone).toBe(true);
+		expect(h.provider.events.size).toBe(1);
+	});
 });

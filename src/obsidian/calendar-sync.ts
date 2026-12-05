@@ -84,7 +84,7 @@ export class CalendarSyncEngine {
 		this.clearRetryTimer();
 	}
 
-	/** Clears queued work and waits for any in-flight sync run to finish before switching providers. */
+	/** Clears queued work and waits for any in-flight sync run to finish. */
 	async pauseAndDrain(): Promise<void> {
 		this.clearRetryTimer();
 		this.pendingFiles.clear();
@@ -229,6 +229,9 @@ export class CalendarSyncEngine {
 				await this.applyFirstSignInInternal('send');
 			} catch (err) {
 				this.handleError(err);
+				if (this.halted === null) {
+					this.pendingFullReconcile = true;
+				}
 			}
 		});
 	}
