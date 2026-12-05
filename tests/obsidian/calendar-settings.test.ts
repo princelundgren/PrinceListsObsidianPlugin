@@ -2,11 +2,17 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App, Plugin } from 'obsidian';
 import {
+	completeGoogleAuthCallback,
+	disconnectGoogleAccount,
+} from '../../src/obsidian/calendar-connect';
+import {
 	calendarSettingItems,
+	getCalendarControlValue,
 	isCalendarControlKey,
 	runSignInFlow,
 	runTestConnection,
 	setCalendarControlValue,
+	type CalendarSettingsState,
 } from '../../src/obsidian/calendar-settings';
 import {
 	clearCalendarPassword,
@@ -14,15 +20,21 @@ import {
 	getCalendarPassword,
 	getCalendarProvider,
 	getCalendarServerUrl,
+	getCalendarTimeZone,
 	getChosenCalendar,
+	getGoogleRefreshToken,
 	hasCalendarPassword,
 	isCalendarEnabled,
 	setCalendarEnabled,
 	setCalendarPassword,
+	setCalendarProvider,
 	setCalendarServerUrl,
+	setCalendarTimeZone,
 	setCalendarUsername,
 	setChosenCalendar,
 } from '../../src/obsidian/calendar-store';
+import type { GoogleAuthFlow, GoogleTokenManager } from '../../src/obsidian/google-auth';
+import { GOOGLE_REFRESH_TOKEN_SECRET_ID } from '../../src/obsidian/google-auth';
 import type { PrinceListsCalendar } from '../../src/obsidian/calendar-provider';
 import type { CalendarSyncEngine } from '../../src/obsidian/calendar-sync';
 import { DEFAULT_SETTINGS, PrinceListsSettingTab } from '../../src/obsidian/settings';
@@ -309,5 +321,168 @@ describe('calendar settings presets and storage routing', () => {
 
 		mockDiscover.mockRejectedValueOnce(new Error('Calendar sign-in was rejected (401).'));
 		expect(await runTestConnection(app)).toBe(false);
+	});
+
+	test('draft provider state never corrupts active provider on Cancel and hides CalDAV fields for Google', async () => {
+		const app = makeApp();
+		const engine = makeEngine();
+		const refresh = vi.fn();
+		setCalendarProvider(app, 'icloud');
+		setCalendarEnabled(app, true);
+		setChosenCalendar(app, { url: 'https://cal/princelists-1/', id: 'princelists-1', name: 'PL' });
+
+		const state: CalendarSettingsState = { editingAccount: true, selectedProvider: 'icloud' };
+		const visibleNames = () => calendarSettingItems(app, engine, refresh, state)
+			.filter((item) => {
+				const vis = 'visible' in item ? item.visible : undefined;
+				return typeof vis === 'function' ? vis() : vis !== false;
+			})
+			.map((item) => ('name' in item ? item.name : ''));
+
+		// Switching to Google in draft mode does not persist to localStorage.
+		await setCalendarControlValue(app, engine, 'calendarProvider', 'google', refresh, state);
+		expect(getCalendarProvider(app)).toBe('icloud');
+		expect(getCalendarControlValue(app, 'calendarProvider', state)).toBe('google');
+		expect(visibleNames()).toContain('Calendar service');
+		expect(visibleNames()).not.toContain('Server URL');
+		expect(visibleNames()).not.toContain('Apple Account email');
+		expect(visibleNames()).not.toContain('App password');
+
+		// Render footer row to verify Test/Save are hidden and Sign in with Google is shown.
+		const footer = calendarSettingItems(app, engine, refresh, state).find((i) => 'name' in i && i.name === '');
+		const buttons: { text: string; hidden: boolean; onClick?: () => void }[] = [];
+		if (footer && 'render' in footer && footer.render) {
+			footer.render({
+				addButton: (cb: (btn: unknown) => void) => {
+					const entry: { text: string; hidden: boolean; onClick?: () => void } = { text: '', hidden: false };
+					const buttonEl = {
+						get hidden() { return entry.hidden; },
+						set hidden(v: boolean) { entry.hidden = v; },
+					};
+					const btn = {
+						buttonEl,
+						setButtonText: (t: string) => { entry.text = t; return btn; },
+						setCta: () => btn,
+						onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
+					};
+					cb(btn);
+					buttons.push(entry);
+				},
+			} as never, {} as never);
+		}
+		expect(buttons.find((b) => b.text === 'Test')?.hidden).toBe(true);
+		expect(buttons.find((b) => b.text === 'Save')?.hidden).toBe(true);
+		expect(buttons.find((b) => b.text === 'Sign in with Google')?.hidden).toBe(false);
+
+		// Clicking Cancel leaves the persisted iCloud provider untouched.
+		buttons.find((b) => b.text === 'Cancel')?.onClick?.();
+		expect(state.editingAccount).toBe(false);
+		expect(state.selectedProvider).toBeUndefined();
+		expect(getCalendarProvider(app)).toBe('icloud');
+	});
+
+	test('saving a non-Google provider clears Google token manager, refresh token, and timezone', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'google');
+		app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'google-rt');
+		setCalendarTimeZone(app, 'Europe/Stockholm');
+		setCalendarUsername(app, 'alice@example.com');
+		setCalendarPassword(app, 'icloud-pass', 'icloud');
+
+		const engine = makeEngine();
+		const refresh = vi.fn();
+		const clearTokens = vi.fn();
+		const state: CalendarSettingsState = { editingAccount: true, selectedProvider: 'icloud' };
+		const cal1: PrinceListsCalendar = { url: 'https://cal/princelists-1/', id: 'princelists-1', displayName: 'PL' };
+		mockListCalendars.mockResolvedValueOnce([cal1]);
+
+		await runSignInFlow(app, engine, refresh, state, { startSignIn: vi.fn(async () => {}), clearTokens });
+
+		expect(getCalendarProvider(app)).toBe('icloud');
+		expect(clearTokens).toHaveBeenCalledTimes(1);
+		expect(getGoogleRefreshToken(app)).toBeNull();
+		expect(getCalendarTimeZone(app)).toBeNull();
+	});
+
+	test('completeGoogleAuthCallback finishes sign-in even when Settings is closed', async () => {
+		const app = makeApp();
+		const engine = makeEngine();
+		const onConnected = vi.fn();
+		const tokenManager = { clear: vi.fn() } as unknown as GoogleTokenManager;
+		const authFlow = {
+			handleCallback: vi.fn(async () => {
+				app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-live');
+				return { ok: true as const };
+			}),
+		} as unknown as GoogleAuthFlow;
+		const googleProvider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/cal1', id: 'princelists-0123456789abcdef', displayName: 'PrinceLists – Demo' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+
+		const ok = await completeGoogleAuthCallback({
+			app,
+			syncEngine: engine,
+			authFlow,
+			tokenManager,
+			params: { code: 'abc', state: 'xyz' },
+			providerFactory: () => googleProvider,
+			onConnected,
+		});
+
+		expect(ok).toBe(true);
+		expect(getCalendarProvider(app)).toBe('google');
+		expect(isCalendarEnabled(app)).toBe(true);
+		expect(getChosenCalendar(app)?.id).toBe('princelists-0123456789abcdef');
+		expect(onConnected).toHaveBeenCalledTimes(1);
+	});
+
+	test('disconnectGoogleAccount keeps remote grant on Keep and revokes (with notice on failure) on Delete', async () => {
+		const app = makeApp();
+		app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-1');
+		setCalendarTimeZone(app, 'Europe/Stockholm');
+		const clear = vi.fn();
+		const tokenManager = { clear } as unknown as GoogleTokenManager;
+		const revokeFn = vi.fn(async () => false);
+		const notices: string[] = [];
+
+		// Keep: clears local state only, never revokes.
+		await disconnectGoogleAccount({
+			app,
+			tokenManager,
+			deleteCalendar: false,
+			revokeFn,
+			notify: (m) => notices.push(m),
+		});
+		expect(revokeFn).not.toHaveBeenCalled();
+		expect(clear).toHaveBeenCalledTimes(1);
+		expect(getGoogleRefreshToken(app)).toBeNull();
+		expect(getCalendarTimeZone(app)).toBeNull();
+		expect(notices).toEqual([]);
+
+		// Delete with revoke failure: still clears local state and surfaces notice.
+		app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-2');
+		setCalendarTimeZone(app, 'Europe/Stockholm');
+		await disconnectGoogleAccount({
+			app,
+			tokenManager,
+			deleteCalendar: true,
+			revokeFn,
+			notify: (m) => notices.push(m),
+		});
+		expect(revokeFn).toHaveBeenCalledWith('rt-2');
+		expect(getGoogleRefreshToken(app)).toBeNull();
+		expect(getCalendarTimeZone(app)).toBeNull();
+		expect(notices).toHaveLength(1);
+		expect(notices[0]).toContain('Google Account settings');
 	});
 });

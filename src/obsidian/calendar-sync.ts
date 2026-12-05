@@ -4,12 +4,15 @@ import type { DesiredEvent } from '../core/calendar-items';
 import { dayOf } from '../core/when';
 import { CalendarRequestError, type CalendarProvider } from './calendar-provider';
 import {
+	getCalendarProvider,
 	getChosenCalendar,
 	isCalendarEnabled,
 	loadCalendarRecord,
 	saveCalendarRecord,
 	setCalendarEnabled,
+	setCalendarTimeZone,
 	setChosenCalendar,
+	type CalendarProviderPreset,
 	type ChosenCalendar,
 } from './calendar-store';
 import {
@@ -35,6 +38,7 @@ export interface CalendarSyncDeps {
 	hash?: (input: string) => Promise<string>;
 	now?: () => Date;
 	onLostRecord?: (inspection: FirstSignInInspection) => Promise<'send' | 'keep' | null>;
+	onTurnOff?: (options: { deleteCalendar: boolean; provider: CalendarProviderPreset }) => Promise<void> | void;
 }
 
 export class CalendarSyncEngine {
@@ -45,6 +49,7 @@ export class CalendarSyncEngine {
 	private readonly hash: (input: string) => Promise<string>;
 	private readonly now: () => Date;
 	private readonly onLostRecord?: (inspection: FirstSignInInspection) => Promise<'send' | 'keep' | null>;
+	private readonly onTurnOff?: (options: { deleteCalendar: boolean; provider: CalendarProviderPreset }) => Promise<void> | void;
 	private readonly inFlight = new InFlightTracker();
 
 	private running = false;
@@ -66,6 +71,7 @@ export class CalendarSyncEngine {
 		this.hash = deps.hash ?? sha256Hex;
 		this.now = deps.now ?? (() => new Date());
 		this.onLostRecord = deps.onLostRecord;
+		this.onTurnOff = deps.onTurnOff;
 	}
 
 	resetHalt(): void {
@@ -191,6 +197,7 @@ export class CalendarSyncEngine {
 		this.pendingAll = false;
 		if (this.activeRun) await this.activeRun;
 		const calendar = getChosenCalendar(this.app);
+		const activeProvider = getCalendarProvider(this.app);
 		if (deleteCalendar && calendar) {
 			const provider = this.createProvider();
 			if (!provider) {
@@ -204,6 +211,12 @@ export class CalendarSyncEngine {
 				return false;
 			}
 			setChosenCalendar(this.app, null);
+			saveCalendarRecord(this.app, null);
+		}
+		await this.onTurnOff?.({ deleteCalendar, provider: activeProvider });
+		if (activeProvider === 'google') {
+			setChosenCalendar(this.app, null);
+			setCalendarTimeZone(this.app, null);
 			saveCalendarRecord(this.app, null);
 		}
 		setCalendarEnabled(this.app, false);
@@ -346,7 +359,10 @@ export class CalendarSyncEngine {
 		if (err instanceof CalendarRequestError && err.kind === 'unauthorized') {
 			this.halted = 'unauthorized';
 			this.clearRetryTimer();
-			this.notify('Calendar sync sign-in was rejected. Check your app password in PrinceLists settings.');
+			const message = getCalendarProvider(this.app) === 'google'
+				? 'Google Calendar sign-in expired. Sign in again in PrinceLists settings.'
+				: 'Calendar sync sign-in was rejected. Check your app password in PrinceLists settings.';
+			this.notify(message);
 			return;
 		}
 		if (err instanceof CalendarRequestError && err.kind === 'calendar-missing') {

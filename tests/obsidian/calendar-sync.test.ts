@@ -6,11 +6,14 @@ import type { ServerEventSummary } from '../../src/core/calendar-diff';
 import type { DesiredEvent } from '../../src/core/calendar-items';
 import { CalendarRequestError, type CalendarProvider } from '../../src/obsidian/calendar-provider';
 import {
+	getCalendarTimeZone,
 	getChosenCalendar,
 	isCalendarEnabled,
 	loadCalendarRecord,
 	saveCalendarRecord,
 	setCalendarEnabled,
+	setCalendarProvider,
+	setCalendarTimeZone,
 	setChosenCalendar,
 } from '../../src/obsidian/calendar-store';
 import { CalendarSyncEngine } from '../../src/obsidian/calendar-sync';
@@ -66,6 +69,7 @@ async function createHarness(options?: {
 	enabled?: boolean;
 	initRecord?: boolean;
 	onLostRecord?: () => Promise<'send' | 'keep' | null>;
+	onTurnOff?: (opts: { deleteCalendar: boolean; provider: string }) => Promise<void> | void;
 }): Promise<Harness> {
 	const { TFile: MockedTFile } = await import('obsidian');
 	const files = new Map<string, string>();
@@ -175,6 +179,7 @@ async function createHarness(options?: {
 		hash: sha256,
 		now: () => new Date(2026, 11, 4, 10, 0),
 		onLostRecord: options?.onLostRecord,
+		onTurnOff: options?.onTurnOff,
 	});
 
 	return harness;
@@ -371,5 +376,34 @@ describe('CalendarSyncEngine', () => {
 
 		await h.engine.sendAllAgain();
 		expect(h.provider.events.size).toBe(1);
+	});
+
+	test('Google turnOff keeps tokens on failed delete, clears local state on Keep, and uses provider-aware 401 notice', async () => {
+		const onTurnOff = vi.fn();
+		const h = await createHarness({ onTurnOff });
+		setCalendarProvider(h.app, 'google');
+		setCalendarTimeZone(h.app, 'Europe/Stockholm');
+
+		// Failed delete does not invoke onTurnOff and preserves local state.
+		h.provider.failDeleteCalendar = true;
+		expect(await h.engine.turnOff(true)).toBe(false);
+		expect(onTurnOff).not.toHaveBeenCalled();
+		expect(getCalendarTimeZone(h.app)).toBe('Europe/Stockholm');
+
+		// Keep invokes onTurnOff(deleteCalendar=false) and clears Google local state.
+		h.provider.failDeleteCalendar = false;
+		expect(await h.engine.turnOff(false)).toBe(true);
+		expect(onTurnOff).toHaveBeenCalledWith({ deleteCalendar: false, provider: 'google' });
+		expect(getChosenCalendar(h.app)).toBeNull();
+		expect(getCalendarTimeZone(h.app)).toBeNull();
+		expect(isCalendarEnabled(h.app)).toBe(false);
+
+		// Provider-aware 401 notice for Google.
+		const h2 = await createHarness();
+		setCalendarProvider(h2.app, 'google');
+		h2.files.set('Lists/Home.md', listText('- [ ] Item ⏳ 2026-12-05'));
+		h2.provider.nextError = new CalendarRequestError('unauthorized', '401');
+		await h2.engine.syncFile('Lists/Home.md');
+		expect(h2.notices).toEqual(['Google Calendar sign-in expired. Sign in again in PrinceLists settings.']);
 	});
 });

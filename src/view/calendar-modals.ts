@@ -90,15 +90,17 @@ export class ConfirmTurnOffModal extends Modal {
 	constructor(
 		app: App,
 		private readonly onResult: (choice: TurnOffChoice) => void,
+		private readonly isGoogle = false,
 	) {
 		super(app);
 	}
 
 	override onOpen(): void {
 		this.setTitle('Disconnect calendar sync?');
-		this.contentEl.createEl('p', {
-			text: 'Delete the PrinceLists calendar too? That calendar belongs to this vault on every device. Keeping it means its existing reminders will keep notifying, ticked items included.',
-		});
+		const body = this.isGoogle
+			? 'Delete the PrinceLists calendar too? That calendar belongs to this vault on every device. Deleting it revokes Google access and disconnects all devices. Keeping it disconnects only this device, and its existing reminders will keep notifying, ticked items included.'
+			: 'Delete the PrinceLists calendar too? That calendar belongs to this vault on every device. Keeping it means its existing reminders will keep notifying, ticked items included.';
+		this.contentEl.createEl('p', { text: body });
 		const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
 		addActionButton(actions, 'Cancel', () => this.finish('cancel'));
 		addActionButton(actions, 'Keep calendar', () => this.finish('keep'));
@@ -158,8 +160,8 @@ export function askFirstSignInDiff(app: App, diffCount: number): Promise<FirstSi
 	return new Promise((resolve) => new FirstSignInDiffModal(app, diffCount, resolve).open());
 }
 
-export function askConfirmTurnOff(app: App): Promise<TurnOffChoice> {
-	return new Promise((resolve) => new ConfirmTurnOffModal(app, resolve).open());
+export function askConfirmTurnOff(app: App, options?: { isGoogle?: boolean }): Promise<TurnOffChoice> {
+	return new Promise((resolve) => new ConfirmTurnOffModal(app, resolve, options?.isGoogle ?? false).open());
 }
 
 export function showCalendarCreated(app: App, calendarName: string, providerName: string): Promise<void> {
