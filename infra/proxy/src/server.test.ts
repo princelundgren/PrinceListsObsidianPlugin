@@ -50,6 +50,7 @@ describe('GET /health', () => {
 		const res = await fetch(`${baseUrl}/health`);
 		assert.equal(res.status, 200);
 		assert.equal(res.headers.get('cache-control'), 'no-store');
+		assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 		assert.equal(await res.text(), 'ok');
 	});
 
@@ -58,6 +59,7 @@ describe('GET /health', () => {
 		const res = await fetch(`${baseUrl}/health`, { method: 'POST' });
 		assert.equal(res.status, 405);
 		assert.equal(res.headers.get('allow'), 'GET');
+		assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 	});
 });
 
@@ -493,6 +495,7 @@ describe('malformed and unknown routes', () => {
 			socket.on('error', reject);
 		});
 		assert.ok(rawResponse.startsWith('HTTP/1.1 400'), `expected 400, got: ${rawResponse}`);
+		assert.ok(rawResponse.toLowerCase().includes('strict-transport-security: max-age=31536000'));
 
 		const health = await fetch(`${baseUrl}/health`);
 		assert.equal(health.status, 200);
@@ -503,5 +506,6 @@ describe('malformed and unknown routes', () => {
 		const res = await fetch(`${baseUrl}/unknown`);
 		assert.equal(res.status, 404);
 		assert.equal(res.headers.get('cache-control'), 'no-store');
+		assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 	});
 });
