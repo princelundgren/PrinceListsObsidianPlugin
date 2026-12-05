@@ -142,5 +142,12 @@ describe('diffServerEvents', () => {
 			{ kind: 'update', event: evNoAlarm },
 			{ kind: 'update', event: evWrongTrigger },
 		]);
+		expect(
+			diffServerEvents(
+				[evDefault],
+				[serverEvent({ id: hexId('4'), time: '09:00' })],
+				{ forceDefaultHour: true },
+			),
+		).toEqual([{ kind: 'update', event: evDefault }]);
 	});
 });

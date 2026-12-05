@@ -452,11 +452,12 @@ describe('CalendarSyncEngine', () => {
 		const onLostRecord = vi.fn(async () => 'send' as const);
 		const h = await createHarness({ initRecord: false, onLostRecord });
 		h.files.set('Lists/Home.md', listText('- [ ] No date'));
+		h.files.set('Lists/Other.md', listText('- [ ] Also no date'));
 
-		// Single-file sync with null record must reconcile cleanly without prompting for 0 diffs.
+		// Single-file sync with null record must reconcile all vault lists without prompting for 0 diffs.
 		await h.engine.syncFile('Lists/Home.md');
 		expect(onLostRecord).not.toHaveBeenCalled();
-		expect(loadCalendarRecord(h.app)).toEqual({ 'Lists/Home.md': {} });
+		expect(loadCalendarRecord(h.app)).toEqual({ 'Lists/Home.md': {}, 'Lists/Other.md': {} });
 	});
 
 	test('preserves forceDefaultHour across transient failure retries', async () => {

@@ -196,7 +196,9 @@ export class CalendarSyncEngine {
 		const pendingIds = new Set(data.ops.map((op) => (op.kind === 'delete' ? op.id : op.event.id)));
 		const record = buildInitialRecord(data.desiredByFile, pendingIds, data.serverIds);
 		if (!saveCalendarRecord(this.app, record)) {
-			return this.failWriteAhead();
+			this.failWriteAhead();
+			if (this.halted === null) this.pendingFullReconcile = true;
+			return false;
 		}
 		const fileMap = new Map<string, string>();
 		for (const [path, events] of data.desiredByFile) {
@@ -381,14 +383,14 @@ export class CalendarSyncEngine {
 		const record = loadCalendarRecord(this.app);
 		if (record === null) {
 			try {
-				const inspection = await this.inspectFirstSignIn(provider);
+				const inspection = await this.inspectFirstSignIn(provider, calendar, { forceDefaultHour });
 				if (!this.canSync()) return false;
 				if (inspection.ops.length === 0) {
-					return await this.applyFirstSignInInternal('keep', inspection, provider);
+					return await this.applyFirstSignInInternal('keep', inspection, provider, calendar, forceDefaultHour);
 				}
 				const choice = this.onLostRecord ? await this.onLostRecord(inspection) : 'send';
 				if (choice === null || !this.canSync()) return false;
-				return await this.applyFirstSignInInternal(choice, inspection, provider);
+				return await this.applyFirstSignInInternal(choice, inspection, provider, calendar, forceDefaultHour);
 			} catch (err) {
 				this.handleError(err);
 				return false;
@@ -410,6 +412,7 @@ export class CalendarSyncEngine {
 
 		const record = loadCalendarRecord(this.app);
 		if (record === null) {
+			if (this.pendingFullReconcile && this.retryTimer !== null) return true;
 			return this.runFullCheck(forceDefaultHour);
 		}
 		const today = dayOf(this.now());
