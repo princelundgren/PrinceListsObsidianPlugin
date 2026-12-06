@@ -58,7 +58,7 @@ export function drawBlockContent(
 	const fresh = createDiv();
 	const header = fresh.createDiv({ cls: 'princelists-block-header' });
 	header.createEl('a', { cls: 'internal-link', text: file.basename, attr: { 'data-href': file.path, href: file.path } });
-	const button = header.createEl('button', { cls: NEW_ITEM_CLASS, attr: { 'aria-label': 'New item', title: 'New item' } });
+	const button = header.createEl('button', { cls: NEW_ITEM_CLASS, attr: { 'aria-label': 'New item' } });
 	setIcon(button, 'plus');
 	const nextRows = fresh.createDiv({ cls: 'princelists-block-rows' });
 	let placedCard = openCard === null;

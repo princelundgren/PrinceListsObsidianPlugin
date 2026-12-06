@@ -43,12 +43,11 @@ import {
 	writeDateSelectorTime,
 } from './date-selector';
 import { fitHeight, targetOf } from './dom';
-import { hasOpenViewMenu } from './menu-press';
 import { notesText } from './editable-text';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
 import { barActionAt, FORMAT_BAR_CLASS } from './format';
 import type { ListBlock } from './list-block';
-import { registerMenuPress } from './menu-press';
+import { hasOpenViewMenu, registerMenuPress } from './menu-press';
 import { monthGridKeyDown } from './month-grid';
 import { insertNoteLink } from './note-link-modal';
 import { NOTES_CHECKBOX_SELECTOR, NOTES_DRAWN_CHECKBOX_SELECTOR } from './notes';
