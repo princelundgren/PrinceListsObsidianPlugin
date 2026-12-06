@@ -50,7 +50,11 @@ export function handleBlockCardContextMenu(block: ListBlock, evt: MouseEvent, ta
 			return true;
 		}
 		const line = block.selected;
-		if (line === null) return true;
+		if (line === null) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			return true;
+		}
 		evt.preventDefault();
 		evt.stopPropagation();
 		const menu = new Menu();

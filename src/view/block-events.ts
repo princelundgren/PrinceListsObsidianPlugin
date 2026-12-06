@@ -107,6 +107,7 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 		if (handleBlockCardClick(block, evt, target)) return;
 		if (target.closest(NOTES_CHECKBOX_SELECTOR)) {
 			evt.preventDefault();
+			evt.stopPropagation();
 			return;
 		}
 		// Match the list view: while a card is open, another row's checkbox ticks without closing the card;

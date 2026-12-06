@@ -328,9 +328,9 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 
 	bringBack(): void {
 		const { file } = this;
-		if (!file || this.viewClosed || !this.rootEl.isShown() || this.field || this.card || this.textEditor || this.dragging || this.message() !== null) return;
+		if (!file || this.viewClosed || !this.rootEl.isShown() || this.field || this.headingField || this.card || this.textEditor || this.dragging || this.message() !== null) return;
 		void this.enqueue(async () => {
-			if (this.viewClosed || this.file !== file || this.field || this.card || this.textEditor || this.dragging || this.message() !== null) return;
+			if (this.viewClosed || this.file !== file || this.field || this.headingField || this.card || this.textEditor || this.dragging || this.message() !== null) return;
 			const text = this.editing.text;
 			if (text === this.comeBackFailedOn) return;
 			const planned = planComeBacks(text, contentStartLine(text), new Date());
