@@ -196,10 +196,21 @@ test('handleScheduleCalendarKeyDown delegates grid keys and guards Escape in inp
 	expect(view.selectedDay).toBe('2026-12-06');
 
 	const input = document.body.createEl('input');
-	const fromInput = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
-	input.dispatchEvent(fromInput);
-	handleScheduleCalendarKeyDown(view, fromInput);
-	expect(view.selectedDay).toBe('2026-12-06');
+	for (const key of ['ArrowLeft', 'Home', 'Escape']) {
+		const evt = new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true });
+		input.dispatchEvent(evt);
+		handleScheduleCalendarKeyDown(view, evt);
+		expect(grid.focusDay).toBe('2026-12-07');
+		expect(view.selectedDay).toBe('2026-12-06');
+		expect(evt.defaultPrevented).toBe(false);
+	}
+
+	const outsideButton = document.body.createEl('button');
+	const spaceOutside = new KeyboardEvent('keydown', { key: ' ', cancelable: true, bubbles: true });
+	outsideButton.dispatchEvent(spaceOutside);
+	handleScheduleCalendarKeyDown(view, spaceOutside);
+	expect(grid.focusDay).toBe('2026-12-07');
+	expect(spaceOutside.defaultPrevented).toBe(false);
 
 	const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
 	handled.preventDefault();
@@ -213,11 +224,15 @@ test('handleScheduleCalendarKeyDown delegates grid keys and guards Escape in inp
 	expect(whileFinding.defaultPrevented).toBe(false);
 
 	view.filter = null;
-	const whenClosed = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+	outsideButton.focus();
+	draw.mockImplementationOnce(() => outsideButton.remove());
+	const whenClosed = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
+	outsideButton.dispatchEvent(whenClosed);
 	handleScheduleCalendarKeyDown(view, whenClosed);
 	expect(view.selectedDay).toBeNull();
 	expect(whenClosed.defaultPrevented).toBe(true);
 	expect(draw).toHaveBeenCalledTimes(1);
+	expect(document.activeElement).toBe(grid.el.querySelector('[data-day="2026-12-07"]'));
 });
 
 test('ScheduleView.draw renders selected day with grouping, empty/no-match hints, and restores groups on hide', () => {

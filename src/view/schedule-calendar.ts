@@ -99,10 +99,13 @@ export function handleScheduleCalendarClick(view: ScheduleView, target: HTMLElem
 
 /** Handles month-grid keyboard navigation and Escape to clear a selected day when Find is closed. */
 export function handleScheduleCalendarKeyDown(view: ScheduleView, evt: KeyboardEvent): void {
-	if (view.calendarGrid && monthGridKeyDown(view.calendarGrid, evt)) return;
-	if (evt.key === 'Escape' && !evt.defaultPrevented && view.filter === null && view.selectedDay !== null && !targetOf(evt)?.closest('input, textarea')) {
+	const target = targetOf(evt);
+	if (view.calendarGrid && target && view.calendarGrid.el.contains(target) && monthGridKeyDown(view.calendarGrid, evt)) return;
+	if (evt.key === 'Escape' && !evt.defaultPrevented && view.filter === null && view.selectedDay !== null && !target?.closest('input, textarea')) {
+		const active = view.calendarGrid?.el.ownerDocument.activeElement;
 		evt.preventDefault();
 		view.selectedDay = null;
 		view.draw();
+		if (active && !active.isConnected && view.calendarGrid) focusMonthGrid(view.calendarGrid);
 	}
 }
