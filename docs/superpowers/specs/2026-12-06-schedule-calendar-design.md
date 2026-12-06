@@ -73,7 +73,7 @@ variables and no `:has()`.
   `Today` group (which includes overdue items).
 - **Day heading and clear action (call).** While a day is selected, the four Schedule groups are
   replaced by one heading for that day (formatted with `dayLabel`, e.g., `Today`, `Tomorrow`,
-  `Yesterday`, or the localized date) with a **Show all** button right beside it.
+  `Yesterday`, or the localized date) with a **Show all** button at the end of the heading row.
 - **Respects `Sort by date` vs. grouped by list (call).** Under the selected day's heading, items
   are grouped by list when `groupScheduleByList` is on, or shown in time/list order with their
   list name when `Sort by date` is on.
