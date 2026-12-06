@@ -338,8 +338,12 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 		return;
 	}
 	if (!block.card || !target?.instanceOf(HTMLElement) || !block.card.el.contains(target)) return;
-	// Prevent Live Preview from intercepting keys (including IME composition) while interacting with an open card.
-	evt.stopPropagation();
+	// Prevent Live Preview from intercepting keys (including IME composition) while interacting with an open card,
+	// except ArrowUp/ArrowDown/Enter in the desktop tag field where AbstractInputSuggest's keymap scope handles them.
+	const inTagField = target === block.tagField?.input;
+	if (!inTagField || (evt.key !== 'ArrowDown' && evt.key !== 'ArrowUp' && evt.key !== 'Enter')) {
+		evt.stopPropagation();
+	}
 	if (evt.isComposing) return;
 	const grid = block.datePopover?.controls.grid;
 	if (grid?.el.contains(target) && monthGridKeyDown(grid, evt)) return;

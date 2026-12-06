@@ -15,7 +15,7 @@ import { enableTouchDrag } from './drag-touch';
 import type { ListBlock } from './list-block';
 import { shownRows } from './move';
 import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
-import { pathUnder } from './own-rows';
+import { eventInNestedBlock, pathUnder } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, TEXT_CLASS } from './render-list';
 import { closeTextEditor } from './text-editor';
 import { CHANGED_ELSEWHERE_NOTICE, tryEdit } from './write';
@@ -110,7 +110,12 @@ export function enableBlockDrag(block: ListBlock): void {
 		'contextmenu',
 		(evt) => {
 			const target = targetOf(evt);
-			if (!target || target.closest(`textarea, .${NOTES_CODEMIRROR_CLASS}`) || !target.closest(`.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}`)) return;
+			if (!target || eventInNestedBlock(block.contentEl, evt)) return;
+			const editor = target.closest(`textarea, .${NOTES_CODEMIRROR_CLASS}`);
+			if (editor && block.contentEl.contains(editor)) return;
+			const row = target.closest<HTMLElement>(`.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}`);
+			if (!row || !block.contentEl.contains(row) || row.hasClass(CARD_CLASS)) return;
+			if (block.compact && !row.hasClass(ITEM_CLASS)) return;
 			evt.preventDefault();
 			evt.stopPropagation();
 			block.swallowNextClick = true;
