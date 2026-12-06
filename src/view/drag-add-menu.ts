@@ -268,6 +268,8 @@ function enableTouch(
 
 	view.registerDomEvent(menuEl, 'pointerup', (evt) => {
 		if (!press || press.pointerId !== evt.pointerId) return;
+		press.x = evt.clientX;
+		press.y = evt.clientY;
 		update(press);
 		const armed = press.armed;
 		const dropped = armed ? press.drop : null;

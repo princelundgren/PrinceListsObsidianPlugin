@@ -424,9 +424,18 @@ describe('floating + speed-dial menu', () => {
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		expect(itemLabels(ctx.view.containerEl)).toEqual(['New list', 'New heading', 'New item']);
 
-		// Tab closes the menu.
+		// Tab from the trigger button closes the menu too.
+		ctx.button.focus();
+		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		ctx.button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+		expect(menuEl.hidden).toBe(true);
+
+		// Tab from inside the menu closes it and restores focus to + so Tab continues cleanly.
+		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
 		menuEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
 		expect(menuEl.hidden).toBe(true);
+		expect(document.activeElement).toBe(ctx.button);
 
 		// Outside focusin closes the menu.
 		state.isNewEmpty = false;

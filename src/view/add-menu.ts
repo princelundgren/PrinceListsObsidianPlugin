@@ -213,21 +213,20 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 
 	view.registerDomEvent(el, 'keydown', (evt) => {
 		if (!openState) return;
-		if (evt.key === 'Tab') {
-			close(false);
-			return;
-		}
 		const items = menuItems();
 		if (items.length === 0) return;
 		const current = items.indexOf(el.doc.activeElement as HTMLButtonElement);
 		if (evt.key === 'Home') {
 			evt.preventDefault();
+			evt.stopPropagation();
 			focusEntry(0);
 		} else if (evt.key === 'End') {
 			evt.preventDefault();
+			evt.stopPropagation();
 			focusEntry(items.length - 1);
 		} else if (evt.key === 'ArrowUp' || evt.key === 'ArrowDown') {
 			evt.preventDefault();
+			evt.stopPropagation();
 			const step = evt.key === 'ArrowUp' ? -1 : 1;
 			const next = current < 0 ? (step < 0 ? items.length - 1 : 0) : (current + step + items.length) % items.length;
 			focusEntry(next);
@@ -254,8 +253,11 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 					evt.preventDefault();
 					evt.stopPropagation();
 					close(true);
+				} else if (evt.key === 'Tab') {
+					close(el.contains(el.doc.activeElement));
 				} else if ((evt.key === 'ArrowUp' || evt.key === 'ArrowDown') && !el.contains(el.doc.activeElement)) {
 					evt.preventDefault();
+					evt.stopPropagation();
 					const items = menuItems();
 					if (items.length > 0) focusEntry(evt.key === 'ArrowUp' ? items.length - 1 : 0);
 				}
