@@ -56,7 +56,11 @@ function rowLine(block: ListBlock, target: Element): number | null {
 
 function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 	const target = targetOf(evt);
-	if (!target || eventInNestedBlock(block.contentEl, evt) || isInNestedBlock(block.contentEl, target)) return;
+	if (!target) return;
+	if (eventInNestedBlock(block.contentEl, evt) || isInNestedBlock(block.contentEl, target)) {
+		if (!block.compact) evt.stopPropagation();
+		return;
+	}
 	if (!block.compact) {
 		const arrow = target.closest<HTMLElement>(`.${COLLAPSE_CLASS}`);
 		if (arrow) {

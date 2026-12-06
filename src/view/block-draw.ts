@@ -98,7 +98,7 @@ export function drawBlockContent(
 			if (!placedCard && openCard && cardLine !== null && row.titleLine >= cardLine) {
 				placedCard = true;
 				list.append(cardSlot ?? openCard.el);
-				if (row.titleLine === cardLine) continue;
+				if (openCard.lostAt === null && row.titleLine === cardLine) continue;
 			}
 			list.append(buildRow(block, file.path, row, block.blocks));
 		}

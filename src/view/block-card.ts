@@ -137,25 +137,21 @@ export function addBlockCardItem(block: ListBlock, place: ItemPlace): void {
 	const file = block.file;
 	const anchor = itemPlaceLine(place);
 	const pending = anchor === null ? null : block.editing.track(anchor);
+	block.headingField?.el.blur();
 	closeTextEditor(block, null);
 	closeBlockCard(block);
 	void block.enqueue(async () => {
 		try {
 			if (block.viewClosed || block.file !== file) return;
-			const followed = followPlace(place, pending?.line ?? null);
-			if (!followed) return;
-			const anchorLine = itemPlaceLine(followed);
-			const heading = anchorLine === null ? null : sectionHeadingOf(block.parse().model, anchorLine);
-			const trackedHeading = heading === null ? null : block.editing.track(heading);
-			try {
-				const written = await writePlanned(block, (text) => planItemInsert(text, contentStartLine(text), followed));
-				if (!written || block.viewClosed || block.file !== file) return;
-				if (trackedHeading?.line != null) block.collapsed.expand(trackedHeading.line);
-				block.render();
-				openBlockCard(block, written.line, true, written.inserted);
-			} finally {
-				if (trackedHeading) block.editing.untrack(trackedHeading);
-			}
+			const written = await writePlanned(block, (text) => {
+				const followed = followPlace(place, pending?.line ?? null);
+				return followed ? planItemInsert(text, contentStartLine(text), followed) : null;
+			});
+			if (!written || block.viewClosed || block.file !== file) return;
+			const heading = sectionHeadingOf(block.parse().model, written.line);
+			if (heading !== null) block.collapsed.expand(heading);
+			block.render();
+			openBlockCard(block, written.line, true, written.inserted);
 		} finally {
 			if (pending) block.editing.untrack(pending);
 		}
@@ -249,8 +245,8 @@ function onPointerDown(block: ListBlock, evt: PointerEvent): void {
 function onDocPointerDown(block: ListBlock, evt: PointerEvent): void {
 	if (!evt.isPrimary || evt.button !== 0 || block.openModals > 0) return;
 	const target = evt.targetNode;
-	if (block.headingField && (!target || !block.headingField.el.contains(target))) {
-		if (!target || !block.contentEl.contains(target)) block.headingField.el.blur();
+	if (block.headingField && (!target || !block.contentEl.contains(target))) {
+		block.headingField.el.blur();
 	}
 	if (block.textEditor && (!target || !block.contentEl.contains(target))) {
 		if (!block.shownMenu) closeTextEditor(block, null);
@@ -327,7 +323,10 @@ function onFocusOut(block: ListBlock, evt: FocusEvent): void {
 }
 
 function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
-	if (eventInNestedBlock(block.contentEl, evt)) return;
+	if (eventInNestedBlock(block.contentEl, evt)) {
+		evt.stopPropagation();
+		return;
+	}
 	if (blockHeadingKeyDown(block, evt)) return;
 	const target = evt.targetNode;
 	if (block.textEditor && target?.instanceOf(HTMLElement) && block.textEditor.el.contains(target)) {
