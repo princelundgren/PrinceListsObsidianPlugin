@@ -134,21 +134,28 @@ export function clearOpenBlockCard(block: ListBlock): void {
 }
 
 export function addBlockCardItem(block: ListBlock, place: ItemPlace): void {
+	const file = block.file;
 	const anchor = itemPlaceLine(place);
 	const pending = anchor === null ? null : block.editing.track(anchor);
 	closeTextEditor(block, null);
 	closeBlockCard(block);
 	void block.enqueue(async () => {
 		try {
+			if (block.viewClosed || block.file !== file) return;
 			const followed = followPlace(place, pending?.line ?? null);
 			if (!followed) return;
 			const anchorLine = itemPlaceLine(followed);
 			const heading = anchorLine === null ? null : sectionHeadingOf(block.parse().model, anchorLine);
-			if (heading !== null) block.collapsed.expand(heading);
-			const written = await writePlanned(block, (text) => planItemInsert(text, contentStartLine(text), followed));
-			if (!written) return;
-			block.render();
-			openBlockCard(block, written.line, true, written.inserted);
+			const trackedHeading = heading === null ? null : block.editing.track(heading);
+			try {
+				const written = await writePlanned(block, (text) => planItemInsert(text, contentStartLine(text), followed));
+				if (!written || block.viewClosed || block.file !== file) return;
+				if (trackedHeading?.line != null) block.collapsed.expand(trackedHeading.line);
+				block.render();
+				openBlockCard(block, written.line, true, written.inserted);
+			} finally {
+				if (trackedHeading) block.editing.untrack(trackedHeading);
+			}
 		} finally {
 			if (pending) block.editing.untrack(pending);
 		}

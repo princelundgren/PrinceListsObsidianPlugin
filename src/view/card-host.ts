@@ -50,6 +50,7 @@ export interface CardHost extends Component, RowHost {
 	datePopover: DatePopover | null;
 	shownMenu: Menu | null;
 	openModals?: number;
+	readonly activeModals?: Set<Modal>;
 	swallowNextClick: boolean;
 	outsideChanges: number;
 	viewClosed: boolean;

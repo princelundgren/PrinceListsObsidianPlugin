@@ -12,9 +12,7 @@ import { openRepeatPopover } from './card-repeat';
 import { revealCardTools } from './card-tools';
 import { openDateSelector } from './date-selector';
 import { queueLineEdit, queueRemoveWhen } from './line-edit';
-import type { PrinceListView } from './list-view';
 import { atLine } from './menu-anchor';
-import { openRowTags } from './row-tags';
 import { queueTickAt } from './tick';
 
 // What the item's card does, from its row's right-click menu: tick, tags, star, the date and the repeat. Each entry
@@ -25,7 +23,7 @@ export function itemQuickMenu(
 	row: HTMLElement,
 	anchor: TrackedLine,
 	menu: Menu,
-	onTag: (line: number) => void = (line) => openRowTags(view as PrinceListView, line),
+	onTag: (line: number) => void,
 ): void {
 	const text = (view.lines()[item.titleLine] as Line).text;
 	const { done, starred, when } = timelessItemRow(text, item.titleLine);

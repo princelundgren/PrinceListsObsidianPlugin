@@ -45,12 +45,14 @@ export function addBlockHeading(block: ListBlock, place: HeadingPlace): void {
 					: 'underHeading' in place
 						? place.underHeading
 						: place.afterText;
+	const file = block.file;
 	enqueueAt(block, anchor, async (pending) => {
+		if (block.viewClosed || block.file !== file) return;
 		const added = await writePlanned(block, (text) => {
 			const followed = followHeadingPlace(place, pending?.line ?? null);
 			return followed ? planHeadingInsert(text, contentStartLine(text), followed) : null;
 		});
-		if (added) openBlockHeadingField(block, added.line, true);
+		if (added && !block.viewClosed && block.file === file) openBlockHeadingField(block, added.line, true);
 	});
 }
 
@@ -211,7 +213,11 @@ export function openBlockHeadingTags(block: ListBlock, line: number): void {
 
 	const apply = (change: TagChange, tag: string) => {
 		const at = tracked.line;
-		if (at === null) return;
+		if (at === null) {
+			new Notice(CHANGED_ELSEWHERE_NOTICE);
+			modal.close();
+			return;
+		}
 		enqueueAt(block, at, async (pending) => {
 			let save: HeadingSave = { kind: 'none' };
 			const written = await writePlanned(block, (text) => {

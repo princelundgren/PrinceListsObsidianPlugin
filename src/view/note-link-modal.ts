@@ -25,9 +25,11 @@ export function insertNoteLink(view: CardHost, text: EditableText): void {
 			text.replaceSelection(isOneLine ? link : selected + link);
 		},
 		() => {
+			view.activeModals?.delete(modal);
 			if (view.openModals !== undefined) view.openModals = Math.max(0, view.openModals - 1);
 		},
 	);
+	view.activeModals?.add(modal);
 	if (view.openModals !== undefined) view.openModals++;
 	modal.open();
 }

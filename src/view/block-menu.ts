@@ -250,9 +250,12 @@ export function showBlockTextMenu(block: ListBlock, evt: MouseEvent, textEl: HTM
 }
 
 export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
-	const excludeLine = isNewEmptyItem(block) ? block.selected : null;
-	const selected = excludeLine !== null ? null : block.selected;
-	const places = addMenuPlaces(block.parse().model, selected, excludeLine);
+	const currentPlaces = () => {
+		const excludeLine = isNewEmptyItem(block) ? block.selected : null;
+		const selected = excludeLine !== null ? null : block.selected;
+		return addMenuPlaces(block.parse().model, selected, excludeLine);
+	};
+	const places = currentPlaces();
 	const menu = new Menu();
 	menu.addItem((entry) =>
 		entry
@@ -261,19 +264,21 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 			.onClick(() => addBlockCardItem(block, 'first')),
 	);
 	if (places.text) {
-		const textPlace = places.text;
 		menu.addItem((entry) =>
 			entry
 				.setTitle('New text')
 				.setIcon(TEXT_ICON)
-				.onClick(() => openNewText(block, textPlace)),
+				.onClick(() => {
+					const { text } = currentPlaces();
+					if (text) openNewText(block, text);
+				}),
 		);
 	}
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New heading')
 			.setIcon('heading')
-			.onClick(() => addBlockHeading(block, places.heading)),
+			.onClick(() => addBlockHeading(block, currentPlaces().heading)),
 	);
 	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 }
@@ -322,10 +327,16 @@ export function openBlockItemInList(block: ListBlock, line: number): void {
 	closeBlockCard(block);
 	void block.enqueue(async () => {
 		try {
-			await block.save();
+			try {
+				await block.save();
+			} catch (error) {
+				console.error(error);
+				new Notice(SAVE_FAILED_NOTICE);
+				return;
+			}
 			const targetLine = pending.line;
 			const lineText = targetLine === null ? undefined : block.lines()[targetLine]?.text;
-			if (block.file !== file || targetLine === null || lineText === undefined) return;
+			if (block.viewClosed || block.file !== file || targetLine === null || lineText === undefined) return;
 			await openItemInListTab(block.app, file, targetLine, lineText);
 		} finally {
 			block.editing.untrack(pending);
@@ -366,6 +377,7 @@ function editBlockItemInMarkdown(block: ListBlock, line: number): void {
 			new Notice(SAVE_FAILED_NOTICE);
 			return;
 		}
+		if (block.viewClosed) return;
 		if (pending?.line == null || block.file !== file) {
 			new Notice(CHANGED_ELSEWHERE_NOTICE);
 			return;
