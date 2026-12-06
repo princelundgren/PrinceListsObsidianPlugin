@@ -116,7 +116,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 
 **Across lists**
 
-- **The Schedule** shows dated items by day and by list, or in date order with **Sort by date**, with a toggleable month calendar above the list to see busy days and filter to a single day. Overdue items sit under Today and show they're late. The ribbon icon opens it.
+- **The Schedule** shows a month calendar above your dated items—grouped under Overdue, Today and Upcoming, by list or in date order with **Sort by date**—so you can spot busy days and tap a day to filter to it. The ribbon icon opens it.
 - **Calendar sync (optional):** connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account under Settings → PrinceLists → Calendar sync to keep dated items in a dedicated PrinceLists calendar so your calendar app alerts you on every device, even while Obsidian is closed. Off until you connect an account.
 - **A list inside another note** can be ticked and edited there.
 - **Works with Tasks:** dates use the Tasks plugin's format.

@@ -33,16 +33,14 @@ vi.mock('obsidian', () => ({
 
 const {
 	buildSelectedDayHeader,
-	CALENDAR_BUTTON_CLASS,
 	CLEAR_DAY_BUTTON_CLASS,
 	EMPTY_DAY_HINT,
 	handleScheduleCalendarClick,
 	handleScheduleCalendarKeyDown,
-	removeScheduleCalendar,
-	syncCalendarButton,
 	syncScheduleCalendar,
 } = await import('../../src/view/schedule-calendar');
 const { NO_MATCH_HINT } = await import('../../src/view/filter');
+const { onScheduleClick } = await import('../../src/view/schedule-click');
 const { ScheduleView } = await import('../../src/view/schedule-view');
 
 afterEach(() => {
@@ -69,9 +67,8 @@ function scheduled(overrides: Partial<ScheduledItem> & { day: string; title: str
 	};
 }
 
-function makeScheduleView(initial: { byList?: boolean; showCalendar?: boolean } = {}) {
+function makeScheduleView(initial: { byList?: boolean } = {}) {
 	let byList = initial.byList ?? true;
-	let showCalendar = initial.showCalendar ?? true;
 	const archiveDelay = { ms: 24 * 60 * 60 * 1000, onChange: () => undefined } as unknown as ArchiveDelay;
 	const overdueLook = {
 		style: {
@@ -93,27 +90,12 @@ function makeScheduleView(initial: { byList?: boolean; showCalendar?: boolean } 
 		{
 			byList: () => byList,
 			setByList: (on) => { byList = on; view.render(); },
-			showCalendar: () => showCalendar,
-			setShowCalendar: (on) => { showCalendar = on; view.render(); },
 		},
 	);
-	return { view, setByList: (on: boolean) => { byList = on; }, setShowCalendar: (on: boolean) => { showCalendar = on; } };
+	return { view, setByList: (on: boolean) => { byList = on; } };
 }
 
-test('syncCalendarButton toggles active class, aria-pressed, and tooltip', () => {
-	const button = document.body.createEl('button', { cls: CALENDAR_BUTTON_CLASS });
-	syncCalendarButton(button, false);
-	expect(button.hasClass('princelists-calendar-open')).toBe(false);
-	expect(button.getAttribute('aria-pressed')).toBe('false');
-	expect(button.getAttribute('aria-label')).toBe('Show calendar');
-
-	syncCalendarButton(button, true);
-	expect(button.hasClass('princelists-calendar-open')).toBe(true);
-	expect(button.getAttribute('aria-pressed')).toBe('true');
-	expect(button.getAttribute('aria-label')).toBe('Hide calendar');
-});
-
-test('syncScheduleCalendar mounts, updates in place, and clears when closed', () => {
+test('syncScheduleCalendar mounts and updates in place', () => {
 	const slot = document.body.createDiv();
 	const chosen: string[] = [];
 	const markers = new Map([['2026-12-06', { count: 2, hasOpen: true, color: 'blue' as const }]]);
@@ -125,22 +107,15 @@ test('syncScheduleCalendar mounts, updates in place, and clears when closed', ()
 	const updated = syncScheduleCalendar(slot, grid, { today: '2026-12-06', selectedDay: '2026-12-06', markers, onChoose: (day) => chosen.push(day) });
 	expect(updated).toBe(grid);
 	expect(slot.querySelector('[data-day="2026-12-06"]')?.getAttribute('aria-selected')).toBe('true');
-
-	const closed = removeScheduleCalendar(slot, updated);
-	expect(closed).toBeNull();
-	expect(slot.children).toHaveLength(0);
 });
 
-test('handleScheduleCalendarClick toggles calendar, handles Show all, and delegates to MonthGrid', () => {
-	let showCalendar = true;
+test('handleScheduleCalendarClick handles Show all and delegates to MonthGrid', () => {
 	const draw = vi.fn();
 	const chosen: string[] = [];
 	const view = {
 		layout: {
 			byList: () => true,
 			setByList: () => undefined,
-			showCalendar: () => showCalendar,
-			setShowCalendar: (on: boolean) => { showCalendar = on; },
 		},
 		selectedDay: '2026-12-06' as string | null,
 		calendarGrid: syncScheduleCalendar(document.body.createDiv(), null, {
@@ -157,20 +132,21 @@ test('handleScheduleCalendarClick toggles calendar, handles Show all, and delega
 	expect(handleScheduleCalendarClick(view, cell)).toBe(true);
 	expect(chosen).toEqual(['2026-12-07']);
 
-	const toggleBtn = document.body.createEl('button', { cls: CALENDAR_BUTTON_CLASS });
-	expect(handleScheduleCalendarClick(view, toggleBtn)).toBe(true);
-	expect(showCalendar).toBe(false);
-	expect(view.selectedDay).toBeNull();
-
 	view.selectedDay = '2026-12-07';
 	buildSelectedDayHeader(document.body, '2026-12-07', '2026-12-06');
 	const clearBtn = document.body.querySelector<HTMLElement>(`.${CLEAR_DAY_BUTTON_CLASS}`)!;
-	expect(document.body.querySelector('[role="heading"]')?.textContent).toBe('Tomorrow');
+	expect(document.body.querySelector('[role="heading"]')?.firstChild?.textContent).toBe('Tomorrow');
+	expect(document.body.querySelector('.princelists-heading-date')?.textContent).toContain('2026');
 	clearBtn.focus();
 	expect(handleScheduleCalendarClick(view, clearBtn)).toBe(true);
 	expect(view.selectedDay).toBeNull();
 	expect(draw).toHaveBeenCalledTimes(1);
 	expect(document.activeElement).toBe(view.calendarGrid!.el.querySelector('[data-day="2026-12-07"]'));
+
+	const nonRelative = document.body.createDiv();
+	buildSelectedDayHeader(nonRelative, '2026-12-10', '2026-12-06');
+	expect(nonRelative.querySelector('[role="heading"]')?.textContent).toContain('2026');
+	expect(nonRelative.querySelector('.princelists-heading-date')).toBeNull();
 });
 
 test('handleScheduleCalendarKeyDown delegates grid keys and guards Escape in inputs or handled events', () => {
@@ -235,29 +211,36 @@ test('handleScheduleCalendarKeyDown delegates grid keys and guards Escape in inp
 	expect(document.activeElement).toBe(grid.el.querySelector('[data-day="2026-12-07"]'));
 });
 
-test('ScheduleView.draw renders selected day with grouping, empty/no-match hints, and restores groups on hide', () => {
+test('ScheduleView.draw shows calendar by default with Overdue, Today and Upcoming, and filters by selected day', () => {
 	vi.useFakeTimers();
 	vi.setSystemTime(new Date(2026, 11, 6, 12));
 
-	const { view, setByList, setShowCalendar } = makeScheduleView({ byList: true, showCalendar: true });
+	const { view, setByList } = makeScheduleView({ byList: true });
 	view.lists.set('Tasks.md', {
 		text: '',
 		items: [
-			scheduled({ day: '2026-12-06', title: 'Buy milk', listPath: 'Tasks.md', listName: 'Tasks' }),
+			scheduled({ day: '2026-12-05', title: 'Pay rent', listPath: 'Home.md', listName: 'Home' }),
+			scheduled({ day: '2026-12-06', title: 'Buy milk', listPath: 'Tasks.md', listName: 'Tasks', repeats: true, reminder: { day: '2026-12-06', time: '09:00' } }),
 			scheduled({ day: '2026-12-07', title: 'Send report', listPath: 'Work.md', listName: 'Work' }),
 		],
 	});
 	view.draw();
 
 	expect(view.calendarGrid).not.toBeNull();
-	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading')).map((el) => el.firstChild?.textContent)).toEqual(['Today', 'Tomorrow']);
+	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading')).map((el) => el.firstChild?.textContent)).toEqual(['Overdue', 'Today', 'Upcoming']);
+	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading-count')).map((el) => el.textContent)).toEqual(['1', '1', '1']);
+	expect(view.contentEl.querySelector('.princelists-heading-date')?.textContent).toContain('2026');
 
-	// Select Today via the grid's onChoose
+	// Select Today via the grid's onChoose: hides redundant day label on rows while keeping reminder times
 	view.calendarGrid!.options.onChoose('2026-12-06');
-	expect(view.contentEl.querySelector('.princelists-schedule-day-header .princelists-heading')?.textContent).toBe('Today');
+	expect(view.contentEl.querySelector('.princelists-schedule-day-header .princelists-heading')?.firstChild?.textContent).toBe('Today');
+	expect(view.contentEl.querySelector('.princelists-schedule-day-header .princelists-heading-date')?.textContent).toContain('2026');
 	expect(view.contentEl.querySelector(`.${CLEAR_DAY_BUTTON_CLASS}`)?.textContent).toBe('Show all');
 	expect(view.contentEl.querySelectorAll('.princelists-schedule-list-heading')).toHaveLength(1);
 	expect(view.contentEl.querySelectorAll('.princelists-item')).toHaveLength(1);
+	expect(view.contentEl.querySelectorAll('.princelists-when')).toHaveLength(0);
+	expect(view.contentEl.querySelectorAll('.princelists-repeat')).toHaveLength(1);
+	expect(view.contentEl.querySelectorAll('.princelists-reminder')).toHaveLength(1);
 
 	// Switch to flat Sort by date mode under the selected day
 	setByList(false);
@@ -275,10 +258,51 @@ test('ScheduleView.draw renders selected day with grouping, empty/no-match hints
 	view.calendarGrid!.options.onChoose('2026-12-10');
 	expect(view.contentEl.textContent).toContain(EMPTY_DAY_HINT);
 
-	// Hiding the calendar clears selectedDay and restores the group headings
-	setShowCalendar(false);
-	view.draw();
+	// Tapping the selected day again clears the day filter and restores the groups
+	view.calendarGrid!.options.onChoose('2026-12-10');
 	expect(view.selectedDay).toBeNull();
-	expect(view.calendarGrid).toBeNull();
-	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading')).map((el) => el.firstChild?.textContent)).toEqual(['Today', 'Tomorrow']);
+	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading')).map((el) => el.firstChild?.textContent)).toEqual(['Overdue', 'Today', 'Upcoming']);
+});
+
+test('ScheduleView.draw hides Overdue when empty and shows empty hints under Today and Upcoming', () => {
+	vi.useFakeTimers();
+	vi.setSystemTime(new Date(2026, 11, 6, 12));
+
+	const { view } = makeScheduleView({ byList: true });
+	view.lists.set('Tasks.md', {
+		text: '',
+		items: [scheduled({ day: '2026-12-07', title: 'Send report', listPath: 'Work.md', listName: 'Work' })],
+	});
+	view.draw();
+
+	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading')).map((el) => el.firstChild?.textContent)).toEqual(['Today', 'Upcoming']);
+	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading-count')).map((el) => el.textContent)).toEqual(['1']);
+	expect(view.contentEl.textContent).toContain('No items today.');
+	expect(view.contentEl.textContent).not.toContain('No upcoming items.');
+
+	// Collapsing empty Today by clicking anywhere on its heading hides its empty hint
+	const clickOn = (el: HTMLElement) => {
+		const evt = new MouseEvent('click', { bubbles: true });
+		el.dispatchEvent(evt);
+		onScheduleClick(view, evt);
+	};
+	const todayHeading = view.contentEl.querySelectorAll<HTMLElement>('.princelists-heading')[0]!;
+	clickOn(todayHeading);
+	expect(view.collapsed.has('today')).toBe(true);
+	expect(view.contentEl.textContent).not.toContain('No items today.');
+
+	// Clicking the heading's date span expands it again
+	const dateSpan = view.contentEl.querySelector<HTMLElement>('.princelists-heading-date')!;
+	clickOn(dateSpan);
+	expect(view.collapsed.has('today')).toBe(false);
+	expect(view.contentEl.textContent).toContain('No items today.');
+
+	// Empty Upcoming renders its own empty hint and omits a count
+	view.lists.set('Tasks.md', {
+		text: '',
+		items: [scheduled({ day: '2026-12-06', title: 'Buy milk', listPath: 'Tasks.md', listName: 'Tasks' })],
+	});
+	view.draw();
+	expect(view.contentEl.textContent).toContain('No upcoming items.');
+	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading-count')).map((el) => el.textContent)).toEqual(['1']);
 });

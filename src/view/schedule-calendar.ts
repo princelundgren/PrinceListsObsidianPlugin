@@ -1,21 +1,14 @@
-import { getLanguage, setTooltip } from 'obsidian';
+import { getLanguage } from 'obsidian';
 import { firstWeekday, type MonthGridMarker } from '../core/month-grid';
-import { dayLabel } from '../core/when';
+import { fullDayLabel, selectedDayLabel } from '../core/schedule-calendar';
 import { targetOf } from './dom';
 import { NO_MATCH_CLASS, NO_MATCH_HINT } from './filter';
 import { buildMonthGrid, focusMonthGrid, monthGridClick, monthGridKeyDown, updateMonthGrid, type MonthGrid } from './month-grid';
 import { HEADING_CLASS } from './render-list';
 import type { ScheduleView } from './schedule-view';
 
-export const CALENDAR_BUTTON_CLASS = 'princelists-calendar-button';
 export const CLEAR_DAY_BUTTON_CLASS = 'princelists-schedule-clear-day';
 export const EMPTY_DAY_HINT = 'No items on this day.';
-
-export function syncCalendarButton(button: HTMLElement, open: boolean): void {
-	button.toggleClass('princelists-calendar-open', open);
-	button.setAttribute('aria-pressed', String(open));
-	setTooltip(button, open ? 'Hide calendar' : 'Show calendar');
-}
 
 export interface CalendarDrawState {
 	today: string;
@@ -24,13 +17,7 @@ export interface CalendarDrawState {
 	onChoose: (day: string) => void;
 }
 
-/** Unmounts the Schedule's month grid when the calendar is hidden. */
-export function removeScheduleCalendar(slot: HTMLElement, current: MonthGrid | null): null {
-	if (current) slot.empty();
-	return null;
-}
-
-/** Keeps the Schedule's month grid mounted and current while open. */
+/** Keeps the Schedule's month grid mounted and current. */
 export function syncScheduleCalendar(
 	slot: HTMLElement,
 	current: MonthGrid | null,
@@ -57,8 +44,12 @@ export function syncScheduleCalendar(
 
 /** Heading for a selected calendar day with a button to clear the day filter. */
 export function buildSelectedDayHeader(parent: HTMLElement, day: string, today: string): void {
+	const language = getLanguage();
+	const label = selectedDayLabel(day, today, language);
+	const full = fullDayLabel(day, language);
 	const row = parent.createDiv({ cls: 'princelists-schedule-day-header' });
-	row.createDiv({ cls: HEADING_CLASS, text: dayLabel(day, today, getLanguage()), attr: { role: 'heading', 'aria-level': 2 } });
+	const heading = row.createDiv({ cls: HEADING_CLASS, text: label, attr: { role: 'heading', 'aria-level': 2 } });
+	if (label !== full) heading.createSpan({ cls: 'princelists-heading-date', text: full });
 	row.createEl('button', { cls: CLEAR_DAY_BUTTON_CLASS, text: 'Show all', attr: { type: 'button' } });
 }
 
@@ -79,14 +70,8 @@ export function drawSelectedDay(
 	drawItems();
 }
 
-/** Handles clicks on the calendar toggle, the Show all button, and inside the month grid. */
+/** Handles clicks on the Show all button and inside the month grid. */
 export function handleScheduleCalendarClick(view: ScheduleView, target: HTMLElement): boolean {
-	if (target.closest(`.${CALENDAR_BUTTON_CLASS}`)) {
-		const next = !view.layout.showCalendar();
-		if (!next) view.selectedDay = null;
-		view.layout.setShowCalendar(next);
-		return true;
-	}
 	const clearButton = target.closest(`.${CLEAR_DAY_BUTTON_CLASS}`);
 	if (clearButton) {
 		const restoreFocus = clearButton.contains(clearButton.ownerDocument.activeElement);

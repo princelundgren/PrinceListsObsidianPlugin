@@ -6,9 +6,8 @@ import { filterScheduleItems, type ScheduledItem, type ScheduleFilter } from '..
 import {
 	calendarDayMarkers,
 	dayFindsNothing,
-	DEFAULT_SHOW_CALENDAR,
 	itemsForDay,
-	showCalendarOf,
+	selectedDayLabel,
 } from '../../src/core/schedule-calendar';
 
 const NO_FILTER: ScheduleFilter = { find: null, starredOnly: false, lit: NO_LIT_TAGS };
@@ -33,14 +32,6 @@ function item(overrides: Partial<ScheduledItem> & { day: string; title: string }
 		...overrides,
 	};
 }
-
-test('showCalendarOf defaults to false for missing or non-boolean values', () => {
-	expect(DEFAULT_SHOW_CALENDAR).toBe(false);
-	expect(showCalendarOf(undefined)).toBe(false);
-	expect(showCalendarOf('true')).toBe(false);
-	expect(showCalendarOf(true)).toBe(true);
-	expect(showCalendarOf(false)).toBe(false);
-});
 
 test('calendarDayMarkers groups items by day and picks Appearance date colors', () => {
 	const items = [
@@ -103,4 +94,13 @@ test('dayFindsNothing distinguishes a filtered-out day from an empty day', () =>
 test('dayCellCountLabel formats singular and plural item counts', () => {
 	expect(dayCellCountLabel(1)).toBe('1 item');
 	expect(dayCellCountLabel(3)).toBe('3 items');
+});
+
+test('selectedDayLabel keeps Today/Tomorrow/Yesterday and includes the weekday and year on dates', () => {
+	expect(selectedDayLabel('2026-12-06', '2026-12-06', 'en-US')).toBe('Today');
+	expect(selectedDayLabel('2026-12-07', '2026-12-06', 'en-US')).toBe('Tomorrow');
+	expect(selectedDayLabel('2026-12-05', '2026-12-06', 'en-US')).toBe('Yesterday');
+	expect(selectedDayLabel('2026-12-10', '2026-12-06', 'en-US')).toBe('Thu, Dec 10, 2026');
+	expect(selectedDayLabel('2026-12-25', '2026-12-06', 'en-GB')).toBe('Fri, 25 Dec 2026');
+	expect(selectedDayLabel('2027-01-04', '2026-12-06', 'en-US')).toBe('Mon, Jan 4, 2027');
 });

@@ -6,10 +6,9 @@ governs: [src/**, styles.css]
 
 # PrinceLists for Obsidian: a calendar in the Schedule view
 
-The Schedule view lists dated items in four groups (`Today`, `Tomorrow`, `Next 7 days`, `Later`),
-so it is hard to see how items spread across a week or a month. A toggleable compact month
-calendar above the list lets someone scan a month at a glance and tap a day to focus on that
-day's items **(owner, 2026-12-06)**.
+A compact month calendar always sits above the Schedule list so you can scan a month at a glance
+and tap a day to focus on that day's items. Without a day selected, the list below shows three
+overview groups: `Overdue` (hidden when empty), `Today` and `Upcoming` **(owner, 2026-12-06)**.
 
 **How decisions are marked:** as in the [step one design](2026-10-20-prince-lists-design.md).
 **(owner)** means the owner decided it on 2026-12-06; **(call)** means the designer did, and a
@@ -18,10 +17,15 @@ variables and no `:has()`.
 
 ## At a glance
 
-- **Toggleable compact calendar above the list (owner).** A calendar button in the Schedule's
-  title row shows or hides a month grid above the list, fitting both a narrow sidebar and a phone.
+- **Always-visible compact calendar above the list (owner).** A month grid always sits above the
+  Schedule list, fitting both a narrow sidebar and a phone, with no toggle button in the title row.
+- **Three overview groups by default (owner).** With no day selected and no filter active, the list
+  shows `Overdue` (hidden when empty), `Today` (with today's localized weekday, date and year
+  beside it) and `Upcoming` (both shown whenever the vault has at least one dated item, with a
+  quiet empty hint when one has no items). Each non-empty group shows its item count muted at the
+  heading's end, including while collapsed.
 - **Tapping a day filters the list below to that day (owner).** Tapping the selected day again,
-  or clicking **Show all** beside the day's heading, clears the filter and brings back the four
+  or clicking **Show all** beside the day's heading, clears the filter and brings back the overview
   groups.
 - **Compact dots in each day cell (owner).** A day with dated items shows one small dot colored
   with the Appearance date colors (overdue, today, upcoming), so the grid stays clean in a narrow
@@ -32,14 +36,9 @@ variables and no `:has()`.
 
 ## Layout and controls
 
-- **Toggle button in the title row (call).** Placed before `Sort by date` and `Filter schedule` in
-  `.princelists-schedule-title-row` so it stays visible in a sidebar (which hides the view header)
-  and on mobile. Uses Lucide's `calendar` icon, tooltip `Show calendar` / `Hide calendar`, and
-  `aria-pressed`. Lit while open, matching the other title-row toggles.
-- **Persistence (call).** Whether the calendar is open is stored in plugin data
-  (`showScheduleCalendar`, default `false`), like `groupScheduleByList`. The selected day is
-  view-only state and resets when the Schedule closes or when the calendar is hidden, so a hidden
-  calendar never leaves an invisible day filter active.
+- **Always shown, no toggle button (owner).** The calendar mounts directly in the Schedule view
+  with no title-row toggle and no persisted show/hide setting. The selected day is view-only state
+  and resets when the Schedule closes.
 - **Reuses `MonthGrid` (call).** The calendar builds on `src/core/month-grid.ts` and
   `src/view/month-grid.ts`: locale-aware first weekday, six fixed weeks, `‹` / `›` month stepping,
   and clicking the month title to pick any month or year.
@@ -69,11 +68,13 @@ variables and no `:has()`.
 
 - **Exact day match (call).** Selecting a day shows only items whose `⏳` date equals that day.
   Overdue items sit on their own past dates in the calendar, so selecting `today` shows today's
-  items rather than pulling past days under today; clearing the selection returns to the normal
-  `Today` group (which includes overdue items).
-- **Day heading and clear action (call).** While a day is selected, the four Schedule groups are
-  replaced by one heading for that day (formatted with `dayLabel`, e.g., `Today`, `Tomorrow`,
-  `Yesterday`, or the localized date) with a **Show all** button at the end of the heading row.
+  items rather than pulling past days under today; clearing the selection returns to the overview
+  groups (`Overdue`, `Today`, `Upcoming`).
+- **Day heading and clear action (owner, 2026-12-06).** While a day is selected, the overview groups are
+  replaced by one heading for that day (`Today`, `Tomorrow` or `Yesterday` with the localized
+  weekday, date and year beside it, or the localized weekday, date and year, e.g.,
+  `Fri, 25 Dec 2026`) with a **Show all** button at the end of the heading row. Rows under a
+  selected day omit the redundant day label while keeping any reminder time and repeat icon.
 - **Respects `Sort by date` vs. grouped by list (call).** Under the selected day's heading, items
   are grouped by list when `groupScheduleByList` is on, or shown in time/list order with their
   list name when `Sort by date` is on.
@@ -91,7 +92,7 @@ variables and no `:has()`.
   Works with touch, pen, mouse and external keyboard.
 - **Phone:** Full width inside `.princelists-sizer` with 44 px touch targets and no horizontal
   overflow. Tapping a day filters the list below without opening the on-screen keyboard.
-- **Keyboard:** Tab reaches the calendar toggle, `‹` / month title / `Today` / `›`, and the grid.
+- **Keyboard:** Tab reaches `‹` / month title / `Today` / `›`, and the grid.
   Inside the grid, `Arrow*`, `Home`, `End`, `PageUp`, `PageDown`, `Shift+PageUp`, `Shift+PageDown`
   move focus, and `Enter` or `Space` selects or deselects the focused day. Pressing `Escape` while
   the Schedule has focus (and Find is closed) clears the selected day.
@@ -110,7 +111,7 @@ variables and no `:has()`.
 ## Docs to update in the build
 
 - **[Step two](2026-10-27-prince-lists-step-2-design.md), "When and the Schedule view":** note the
-  toggleable calendar and link here.
+  calendar and the `Overdue` / `Today` / `Upcoming` groups and link here.
 - **[AGENTS.md](../../../AGENTS.md):** add this spec to the design list.
 - **[README.md](../../../README.md):** mention the Schedule's calendar in the Schedule feature
   bullet.

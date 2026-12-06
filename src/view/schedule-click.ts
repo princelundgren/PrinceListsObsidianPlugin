@@ -9,7 +9,6 @@ import { editListFile } from '../obsidian/file-edit';
 import { contentStartLine } from '../obsidian/marker';
 import { openAsList } from '../obsidian/switch';
 import { closeCard } from './card';
-import { COLLAPSE_CLASS } from './collapse';
 import { targetOf } from './dom';
 import { FIND_BUTTON_CLASS, STARRED_TOGGLE_CLASS, toggleFilter, toggleStarredOnly } from './filter';
 import { PrinceListView } from './list-view';
@@ -41,7 +40,7 @@ export function onScheduleClick(view: ScheduleView, evt: MouseEvent): void {
 		toggleStarredOnly(view);
 		return;
 	}
-	const heading = target?.closest(`.${COLLAPSE_CLASS}`)?.closest(`.${HEADING_CLASS}`);
+	const heading = target?.closest(`.${HEADING_CLASS}`);
 	const group = heading && view.headings.get(heading);
 	if (group) {
 		toggleGroup(view, group);
