@@ -3,6 +3,7 @@ import { showsOn } from '../core/button-platforms';
 import { itemPlaceAt, itemPlaceLine, planItemInsert, type ItemPlace } from '../core/list-actions';
 import { contentStartLine, isListText } from '../obsidian/marker';
 import { closeCard, focusCardTitle, isNewEmptyItem, openCard } from './card';
+import { ADD_HOLD_MS, buildAddMenu } from './add-menu';
 import { expandFor } from './collapse';
 import { isTextField } from './dom';
 import type { RowDragHost } from './drag-host';
@@ -20,11 +21,24 @@ export function buildNewItemButton(view: PrinceListView, label: string, edgeScro
 	const button = view.containerEl.createEl('button', { cls: 'princelists-new-item', attr: { 'aria-label': label } });
 	setTooltip(button, label);
 	setIcon(button, 'plus');
-	const swallowsClick = enableNewItemDrag(view, button, edgeScroll, (place) => {
-		if (isListText(view.text)) addItem(view, place);
-	});
+	const addMenu = buildAddMenu(view, button, edgeScroll);
+	view.addMenu = addMenu;
+	const swallowsClick = enableNewItemDrag(
+		view,
+		button,
+		edgeScroll,
+		(place) => {
+			if (isListText(view.text)) addItem(view, place);
+		},
+		{ holdMs: ADD_HOLD_MS, isMenuOpen: () => addMenu.isOpen(), onHold: () => addMenu.open() },
+	);
 	view.registerDomEvent(button, 'click', () => {
-		if (!swallowsClick()) newItem(view);
+		if (swallowsClick() || addMenu.swallowsClick()) return;
+		if (addMenu.isOpen()) {
+			addMenu.close(false);
+			return;
+		}
+		newItem(view);
 	});
 	if (Platform.isMobile) {
 		// On the container, so a tag popover's field, which sits outside contentEl, counts too. They run
@@ -110,7 +124,9 @@ export function followPlace(place: ItemPlace, line: number | null): ItemPlace | 
 export function syncNewItemButton(view: PrinceListView, focused: Node | null = view.containerEl.doc.activeElement): void {
 	const typing = isTextField(focused) && view.containerEl.contains(focused);
 	const editing = Platform.isMobile && (view.card !== null || view.addsPending > 0 || typing);
-	view.newItemButton?.toggle(!editing && placesFloatingAdd(view));
+	const visible = !editing && placesFloatingAdd(view);
+	if (!visible) view.addMenu?.close(false);
+	view.newItemButton?.toggle(visible);
 }
 
 /** Whether the settings show the floating "+" that adds an item on this device. */

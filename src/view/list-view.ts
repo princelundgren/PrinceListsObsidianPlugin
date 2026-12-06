@@ -21,6 +21,7 @@ import type { OverdueLook } from '../obsidian/overdue-look';
 import { contentStartLine, isListText, listTags } from '../obsidian/marker';
 import type { PrinceListsSettings } from '../obsidian/settings';
 import { buildNewItemButton } from './add-button';
+import type { AddMenu } from './add-menu';
 import type { Card } from './card';
 import { closeRepeatPopover } from './card-repeat';
 import { closeTagSheet, type TagSheet } from './card-tag-sheet';
@@ -99,6 +100,8 @@ export class PrinceListView extends TextFileView implements FilterHost {
 	readonly dragsHeadings = true;
 	filterField: FilterField | null = null;
 	newItemButton: HTMLButtonElement | null = null;
+	/** The floating "+" button's speed-dial menu, null until the view opens. */
+	addMenu: AddMenu | null = null;
 	findAction: HTMLElement | null = null;
 	scheduleAction: HTMLElement | null = null;
 	/** The rendered titles, headings and list note, by the element they belong to. */
@@ -144,6 +147,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 		readonly overdueLook: OverdueLook,
 		readonly settings: () => Readonly<PrinceListsSettings>,
 		readonly onFileWritten?: (path: string) => void,
+		readonly onNewList?: () => void,
 	) {
 		super(leaf);
 		this.contentEl.addClass('princelists-content');
@@ -224,6 +228,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 
 	protected async onClose(): Promise<void> {
 		this.viewClosed = true;
+		this.addMenu?.close(false);
 		closeTagField(this);
 		closeTagSheet(this);
 		closeRepeatPopover(this);

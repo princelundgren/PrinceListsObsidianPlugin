@@ -865,6 +865,96 @@ button.princelists-new-item.princelists-new-item-lifted {
 	}
 }
 
+button.princelists-new-item.is-open svg {
+	transform: rotate(45deg);
+}
+
+/* Floating speed-dial menu stacked above the "+" button on hold or right-click. */
+.princelists-add-menu {
+	position: absolute;
+	right: var(--size-4-4);
+	bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--size-4-3) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--size-4-2);
+}
+
+.princelists-add-menu[hidden] {
+	display: none;
+}
+
+button.princelists-add-menu-item {
+	--icon-size: var(--icon-s);
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--size-4-2);
+	min-height: var(--size-4-10);
+	padding: var(--size-4-2) var(--size-4-4);
+	border-radius: var(--radius-l);
+	background-color: var(--background-secondary);
+	color: var(--text-normal);
+	border: var(--border-width) solid var(--background-modifier-border);
+	box-shadow: var(--shadow-s);
+	font-size: var(--font-ui-small);
+	white-space: nowrap;
+	touch-action: none;
+}
+
+.princelists-add-menu.princelists-add-menu-mouse-dragging {
+	visibility: hidden;
+}
+
+.princelists-add-menu.princelists-add-menu-dragging button.princelists-add-menu-item:not(.princelists-new-item-lifted) {
+	visibility: hidden;
+}
+
+button.princelists-add-menu-item.princelists-new-item-lifted {
+	z-index: 3;
+	box-shadow: var(--shadow-l);
+	transform: translate(var(--princelists-lift-x, 0px), var(--princelists-lift-y, 0px)) scale(1.05);
+}
+
+.princelists-add-menu.princelists-is-mobile button.princelists-add-menu-item {
+	min-height: var(--size-4-11);
+	padding: var(--size-4-2) var(--size-4-4);
+}
+
+.princelists-add-menu-icon {
+	display: inline-flex;
+	align-items: center;
+	color: var(--text-muted);
+}
+
+@media (hover: hover) {
+	button.princelists-add-menu-item:hover {
+		background-color: var(--interactive-hover);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	button.princelists-new-item svg {
+		transition: transform 0.12s ease;
+	}
+
+	.princelists-add-menu.is-open {
+		animation: princelists-add-menu-in 0.12s ease;
+	}
+}
+
+@keyframes princelists-add-menu-in {
+	from {
+		opacity: 0;
+		transform: translateY(var(--size-4-2));
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
 /* Room below the last row, so it can scroll clear of mobile's navigation bar, and of the floating "+"
    where it shows. The room stays while the "+" hides for editing, so the list doesn't move. */
 .princelists-is-mobile .princelists-end {

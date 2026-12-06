@@ -127,7 +127,15 @@ export default class PrinceListsPlugin extends Plugin {
 		});
 		this.registerView(
 			VIEW_TYPE_LIST,
-			(leaf) => new PrinceListView(leaf, this.archiveDelay, this.overdueLook, () => this.settings, (path) => void this.calendarSync.syncFile(path)),
+			(leaf) =>
+				new PrinceListView(
+					leaf,
+					this.archiveDelay,
+					this.overdueLook,
+					() => this.settings,
+					(path) => void this.calendarSync.syncFile(path),
+					() => void this.newList(() => this.folderForNewLists()),
+				),
 		);
 		this.registerView(VIEW_TYPE_SCHEDULE, (leaf) =>
 			new ScheduleView(leaf, this.archiveDelay, this.overdueLook, () => this.settings.tagStrip, {

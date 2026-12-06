@@ -8,6 +8,7 @@ import { dropTextEditor } from './text-editor';
  * writes: an empty new item stays when the file switches (spec, "Selecting and adding").
  */
 export function clearList(view: PrinceListView): void {
+	view.addMenu?.close(false);
 	dismissCard(view);
 	dropTextEditor(view);
 	view.editing.reset();
