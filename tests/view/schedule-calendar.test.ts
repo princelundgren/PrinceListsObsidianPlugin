@@ -38,6 +38,7 @@ const {
 	EMPTY_DAY_HINT,
 	handleScheduleCalendarClick,
 	handleScheduleCalendarKeyDown,
+	removeScheduleCalendar,
 	syncCalendarButton,
 	syncScheduleCalendar,
 } = await import('../../src/view/schedule-calendar');
@@ -117,16 +118,15 @@ test('syncScheduleCalendar mounts, updates in place, and clears when closed', ()
 	const chosen: string[] = [];
 	const markers = new Map([['2026-12-06', { count: 2, hasOpen: true, color: 'blue' as const }]]);
 
-	const grid = syncScheduleCalendar(slot, null, true, { today: '2026-12-06', selectedDay: null, markers, onChoose: (day) => chosen.push(day) });
-	expect(grid).not.toBeNull();
-	expect(grid?.el.hasClass('princelists-schedule-calendar')).toBe(true);
+	const grid = syncScheduleCalendar(slot, null, { today: '2026-12-06', selectedDay: null, markers, onChoose: (day) => chosen.push(day) });
+	expect(grid.el.hasClass('princelists-schedule-calendar')).toBe(true);
 	expect(slot.querySelector('[data-day="2026-12-06"] .princelists-month-grid-dot-blue')).not.toBeNull();
 
-	const updated = syncScheduleCalendar(slot, grid, true, { today: '2026-12-06', selectedDay: '2026-12-06', markers, onChoose: (day) => chosen.push(day) });
+	const updated = syncScheduleCalendar(slot, grid, { today: '2026-12-06', selectedDay: '2026-12-06', markers, onChoose: (day) => chosen.push(day) });
 	expect(updated).toBe(grid);
 	expect(slot.querySelector('[data-day="2026-12-06"]')?.getAttribute('aria-selected')).toBe('true');
 
-	const closed = syncScheduleCalendar(slot, updated, false, { today: '2026-12-06', selectedDay: null, markers, onChoose: () => undefined });
+	const closed = removeScheduleCalendar(slot, updated);
 	expect(closed).toBeNull();
 	expect(slot.children).toHaveLength(0);
 });
@@ -143,7 +143,7 @@ test('handleScheduleCalendarClick toggles calendar, handles Show all, and delega
 			setShowCalendar: (on: boolean) => { showCalendar = on; },
 		},
 		selectedDay: '2026-12-06' as string | null,
-		calendarGrid: syncScheduleCalendar(document.body.createDiv(), null, true, {
+		calendarGrid: syncScheduleCalendar(document.body.createDiv(), null, {
 			today: '2026-12-06',
 			selectedDay: '2026-12-06',
 			markers: new Map(),
@@ -175,12 +175,12 @@ test('handleScheduleCalendarClick toggles calendar, handles Show all, and delega
 
 test('handleScheduleCalendarKeyDown delegates grid keys and guards Escape in inputs or handled events', () => {
 	const draw = vi.fn();
-	const grid = syncScheduleCalendar(document.body.createDiv(), null, true, {
+	const grid = syncScheduleCalendar(document.body.createDiv(), null, {
 		today: '2026-12-06',
 		selectedDay: '2026-12-06',
 		markers: new Map(),
 		onChoose: () => undefined,
-	})!;
+	});
 	const view = {
 		selectedDay: '2026-12-06' as string | null,
 		calendarGrid: grid,

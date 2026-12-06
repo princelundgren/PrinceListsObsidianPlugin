@@ -24,17 +24,18 @@ export interface CalendarDrawState {
 	onChoose: (day: string) => void;
 }
 
-/** Keeps the Schedule's month grid mounted and current while `open`, and removes it when hidden. */
+/** Unmounts the Schedule's month grid when the calendar is hidden. */
+export function removeScheduleCalendar(slot: HTMLElement, current: MonthGrid | null): null {
+	if (current) slot.empty();
+	return null;
+}
+
+/** Keeps the Schedule's month grid mounted and current while open. */
 export function syncScheduleCalendar(
 	slot: HTMLElement,
 	current: MonthGrid | null,
-	open: boolean,
 	state: CalendarDrawState,
-): MonthGrid | null {
-	if (!open) {
-		if (current) slot.empty();
-		return null;
-	}
+): MonthGrid {
 	if (current) {
 		current.options.onChoose = state.onChoose;
 		updateMonthGrid(current, { chosen: state.selectedDay, today: state.today, markers: state.markers });

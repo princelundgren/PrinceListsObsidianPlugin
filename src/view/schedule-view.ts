@@ -21,7 +21,7 @@ import type { MonthGrid } from './month-grid';
 import type { MarkdownHost } from './notes';
 import { HEADING_CLASS, ITEM_TITLE_CLASS, ITEMS_CLASS } from './render-list';
 import { showStarColor, showTagColor } from './row-marks';
-import { CALENDAR_BUTTON_CLASS, drawSelectedDay, handleScheduleCalendarKeyDown, syncCalendarButton, syncScheduleCalendar } from './schedule-calendar';
+import { CALENDAR_BUTTON_CLASS, drawSelectedDay, handleScheduleCalendarKeyDown, removeScheduleCalendar, syncCalendarButton, syncScheduleCalendar } from './schedule-calendar';
 import { GROUP_BUTTON_CLASS, onScheduleClick } from './schedule-click';
 import { isList, listChanged, listDeleted, listRenamed, readList, type ReadList } from './schedule-lists';
 import { buildListHeading, buildScheduleRow, LIST_NAME_CLASS, ROW_LIST_CLASS } from './schedule-row';
@@ -250,13 +250,13 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		if (!calendarOpen) {
 			this.selectedDay = null;
 			this.drawnCalendar = null;
-			this.calendarGrid = syncScheduleCalendar(this.calendarSlotEl, this.calendarGrid, false, { today, selectedDay: null, markers: new Map(), onChoose: () => undefined });
+			this.calendarGrid = removeScheduleCalendar(this.calendarSlotEl, this.calendarGrid);
 		} else {
 			const markers = calendarDayMarkers(filtered, today, overdue);
 			const calendarKey = JSON.stringify([today, this.selectedDay, [...markers]]);
 			if (this.calendarGrid === null || calendarKey !== this.drawnCalendar) {
 				this.drawnCalendar = calendarKey;
-				this.calendarGrid = syncScheduleCalendar(this.calendarSlotEl, this.calendarGrid, true, {
+				this.calendarGrid = syncScheduleCalendar(this.calendarSlotEl, this.calendarGrid, {
 					today,
 					selectedDay: this.selectedDay,
 					markers,
