@@ -9,6 +9,7 @@ import { fitHeight, replaceKeeping } from './dom';
 import { buildListNote, buildListTitle, refreshListNote, TITLE_ROW_CLASS } from './fields';
 import { addArchivedToggle, addStarredToggle, buildFilterField, NO_MATCH_CLASS, NO_MATCH_HINT } from './filter';
 import { ADD_KEY_NAME } from './keys';
+import { captureRowFocus, restoreRowFocus } from './row-focus';
 import { paintFind } from './list-find';
 import { buildListTags, LIST_TAG_BUTTON_CLASS, LIST_TAGS_CLASS } from './list-tags';
 import type { PrinceListView } from './list-view';
@@ -24,6 +25,7 @@ import { dropTextEditor, placeTextEditor } from './text-editor';
 export function redraw(view: PrinceListView, focusing: Element | null): void {
 	const { contentEl, listScrollEl, listSizerEl } = view;
 	const { scrollTop } = listScrollEl;
+	const rowFocus = captureRowFocus(view);
 	const kept = keptElement(view, focusing);
 	const isEmpty = hasNoItems(view);
 	const drawn = drawnRows(listSizerEl);
@@ -105,6 +107,7 @@ export function redraw(view: PrinceListView, focusing: Element | null): void {
 	listScrollEl.scrollTop = scrollTop;
 	followCardPopover(view);
 	drawSelection(view);
+	restoreRowFocus(view, rowFocus);
 	paintFind(view);
 }
 

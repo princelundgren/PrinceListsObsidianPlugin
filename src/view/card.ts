@@ -21,6 +21,7 @@ import { closeDateSelector, isInDateSelector, refreshDateSelector } from './date
 import { addHiddenLabel, fitHeight, HIDDEN_LABEL_CLASS } from './dom';
 import { FIELD_CLASS, keepOneLine } from './fields';
 import { findOf } from './filter';
+import { syncRovingTabIndex } from './row-focus';
 import { handleTyped } from './list-follow';
 import type { PrinceListView } from './list-view';
 import { lockNotesEditor, showNotesEditor } from './notes-editor';
@@ -111,6 +112,7 @@ function putRowBack(view: PrinceListView, card: Card, line: number | null): void
 		card.el.replaceWith(rowEl);
 		const title = ownElement(rowEl, `.${ITEM_TITLE_CLASS}`);
 		if (title) view.findPaint.paint(title, findOf(view.filter ?? ''));
+		syncRovingTabIndex(view);
 	} else {
 		card.el.remove();
 		// The item may have shown only while its card was open, in a collapsed section or past the

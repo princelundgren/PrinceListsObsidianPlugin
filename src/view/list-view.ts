@@ -2,7 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { type Component, debounce, type Menu, type Modal, Platform, TextFileView, type TFile, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
 import { VIEW_TYPE_LIST, VIEW_TYPE_MARKDOWN } from '../constants';
 import { CollapsedHeadings } from '../core/collapsed';
-import { ListEditing } from '../core/editing';
+import { ListEditing, type TrackedLine } from '../core/editing';
 import { labelWithKey } from '../core/key-name';
 import { rememberLast } from '../core/last-result';
 import { splitLines, type Line } from '../core/lines';
@@ -94,6 +94,8 @@ export class PrinceListView extends TextFileView implements FilterHost {
 	readonly selection = new RowSelection(this.editing);
 	/** Whether the view is selecting: from the first row selected until none is, with the bar in place of the floating "+". */
 	selecting = false;
+	/** The active row for roving keyboard tabindex, tracked across edits. */
+	activeRow: TrackedLine | null = null;
 	/** The items and headings being added whose card or field hasn't opened yet; on mobile they hide the floating "+" as an open card does. */
 	addsPending = 0;
 	readonly dragsRows = true;

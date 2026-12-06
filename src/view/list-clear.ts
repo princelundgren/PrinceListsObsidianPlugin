@@ -25,6 +25,7 @@ export function clearList(view: PrinceListView): void {
 	view.filterField = null;
 	view.collapsed.clear();
 	view.selection.clear();
+	view.activeRow = null;
 	view.outsideChanges++;
 	// Nothing of the old file stays, not even a field with focus, which render() would keep.
 	view.listSizerEl.empty();
