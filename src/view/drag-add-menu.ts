@@ -118,7 +118,10 @@ function enableMouse(view: PrinceListView, menuEl: HTMLElement, closeMenu: () =>
 		const over = target && ownClosest(rowsEl, target, `[${LINE_ATTR}]`);
 		const line = over ? lineOf(over) : null;
 		const shown = shownRows(rowsEl);
-		if (shown.length > 0 && (!over || line === null)) return;
+		if (shown.length > 0 && (!over || line === null)) {
+			showAim(rowsEl, current, null);
+			return;
+		}
 		const box = over?.getBoundingClientRect();
 		const at = box && line !== null ? { line, below: evt.clientY > box.top + box.height / 2 } : null;
 		showAim(rowsEl, current, aimFor(current.kind, shown, at));

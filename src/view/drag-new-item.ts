@@ -177,6 +177,9 @@ function enableTouch(
 	const rowsEl = view.listScrollEl;
 	const swallow = clickSwallower();
 	let press: Press | null = null;
+	// True after a touch hold opens the menu until pointerup/pointercancel, so lostpointercapture
+	// while the finger is still down does not clear the click guard early.
+	let held = false;
 
 	const endPress = (): void => {
 		if (!press) return;
@@ -220,6 +223,7 @@ function enableTouch(
 
 	view.registerDomEvent(button, 'pointerdown', (evt) => {
 		if (!evt.isPrimary) return;
+		held = false;
 		swallow.reset();
 		if (evt.pointerType !== 'touch' || touchHold?.isMenuOpen()) return;
 		endPress();
@@ -227,6 +231,7 @@ function enableTouch(
 		const holdTimer = touchHold
 			? window.setTimeout(() => {
 					if (!press || press.armed) return;
+					held = true;
 					swallow.set();
 					endPress();
 					touchHold.onHold();
@@ -265,6 +270,7 @@ function enableTouch(
 		keepScrolling(press);
 	});
 	view.registerDomEvent(button, 'pointerup', (evt) => {
+		held = false;
 		swallow.releaseSoon();
 		if (!press || press.pointerId !== evt.pointerId) return;
 		// Aimed again, at the rows as they are now: a redraw since the last move may have moved them.
@@ -274,12 +280,15 @@ function enableTouch(
 		if (place) addAt(place);
 	});
 	// The button lets go of the pointer when it hides, and then no pointerup comes.
-	for (const ending of ['pointercancel', 'lostpointercapture'] as const) {
-		view.registerDomEvent(button, ending, (evt) => {
-			swallow.releaseSoon();
-			if (press?.pointerId === evt.pointerId) endPress();
-		});
-	}
+	view.registerDomEvent(button, 'pointercancel', (evt) => {
+		held = false;
+		swallow.releaseSoon();
+		if (press?.pointerId === evt.pointerId) endPress();
+	});
+	view.registerDomEvent(button, 'lostpointercapture', (evt) => {
+		if (!held) swallow.releaseSoon();
+		if (press?.pointerId === evt.pointerId) endPress();
+	});
 	view.registerDomEvent(
 		button,
 		'touchmove',

@@ -264,10 +264,12 @@ describe('floating + speed-dial menu', () => {
 		expect(ctx.button.hasClass('princelists-new-item-lifted')).toBe(true);
 		ctx.button.dispatchEvent(pointerEvent('pointerup', { pointerType: 'touch', pointerId: 1, clientX: 10, clientY: 30 }));
 
-		// Holding still opens the speed dial and swallows the release click.
+		// Holding still opens the speed dial and swallows the release click, even if lostpointercapture fires first.
 		ctx.button.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'touch', pointerId: 2, clientX: 10, clientY: 10 }));
 		vi.advanceTimersByTime(ADD_HOLD_MS);
 		expect(menuEl.hidden).toBe(false);
+		ctx.button.dispatchEvent(pointerEvent('lostpointercapture', { pointerType: 'touch', pointerId: 2 }));
+		vi.advanceTimersByTime(10);
 		ctx.button.dispatchEvent(pointerEvent('pointerup', { pointerType: 'touch', pointerId: 2, clientX: 10, clientY: 10 }));
 		ctx.button.click();
 		expect(menuEl.hidden).toBe(false);
@@ -476,7 +478,7 @@ describe('floating + speed-dial menu', () => {
 
 		// Tab from the trigger button closes the menu too.
 		ctx.button.focus();
-		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		expect(menuEl.hidden).toBe(false);
 		ctx.button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
 		expect(menuEl.hidden).toBe(true);
 
