@@ -1,12 +1,14 @@
-import { getLanguage, Notice, Platform } from 'obsidian';
+import { getLanguage, Keymap, Notice, Platform } from 'obsidian';
 import { toggleItem } from '../core/edit-items';
 import { joinLines, splitLines } from '../core/lines';
 import { itemAt, parseList } from '../core/parse';
 import { backDayMessage } from '../core/when';
 import { contentStartLine } from '../obsidian/marker';
 import { addBlockCardItem, blockRowElement, closeBlockCard, handleBlockCardClick, openBlockCard } from './block-card';
+import { commitBlockHeadingField } from './block-heading';
 import { handleBlockCardContextMenu, openBlockItemInList, showBlockAddMenu, showBlockHeadingMenu, showBlockRowMenu, showBlockTextMenu } from './block-menu';
 import { pressCanLift } from './block-drag';
+import { closeCard } from './card';
 import { COLLAPSE_CLASS } from './collapse';
 import {
 	addBlockItem,
@@ -27,7 +29,7 @@ import { eventInNestedBlock, isInNestedBlock } from './own-rows';
 import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS, TICK_SELECTOR } from './render-list';
 import { closeTextEditor, openTextEditor } from './text-editor';
 import { queueTick as queueCardTick } from './tick';
-import { CHANGED_ELSEWHERE_NOTICE, tryEdit } from './write';
+import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE, tryEdit } from './write';
 
 export const NEW_ITEM_CLASS = 'princelists-block-new-item';
 
@@ -78,6 +80,29 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 			evt.stopPropagation();
 			return;
 		}
+		const headerLink = target.closest<HTMLAnchorElement>('.princelists-block-header > a.internal-link');
+		if (headerLink && block.file) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			const file = block.file;
+			const newLeaf = Keymap.isModEvent(evt);
+			commitBlockHeadingField(block);
+			if (block.card) closeCard(block);
+			closeTextEditor(block, null);
+			void block.enqueue(async () => {
+				try {
+					await block.save();
+				} catch (error) {
+					console.error(error);
+					new Notice(SAVE_FAILED_NOTICE);
+					return;
+				}
+				if (!block.viewClosed && block.file === file) {
+					await block.app.workspace.openLinkText(file.path, notePath, newLeaf);
+				}
+			});
+			return;
+		}
 		if (handleLinkClick(block.app, block.file?.path ?? notePath, evt, target)) return;
 		if (handleBlockCardClick(block, evt, target)) return;
 		if (target.closest(NOTES_CHECKBOX_SELECTOR)) {
@@ -109,6 +134,7 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 		const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
 		if (textEl && block.rowsMatchText()) {
 			evt.stopPropagation();
+			commitBlockHeadingField(block);
 			openTextEditor(block, textEl);
 			return;
 		}

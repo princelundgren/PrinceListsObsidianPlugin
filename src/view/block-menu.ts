@@ -10,7 +10,7 @@ import { planTextDelete } from '../core/text-actions';
 import { contentStartLine } from '../obsidian/marker';
 import { editInMarkdown } from '../obsidian/switch';
 import { addBlockCardItem, closeBlockCard, openBlockCard } from './block-card';
-import { addBlockHeading, openBlockHeadingField, openBlockHeadingTags } from './block-heading';
+import { addBlockHeading, commitBlockHeadingField, openBlockHeadingField, openBlockHeadingTags } from './block-heading';
 import { closeCard, isNewEmptyItem } from './card';
 import { openTagField } from './card-tags';
 import { revealCardTools } from './card-tools';
@@ -82,7 +82,7 @@ export function showBlockRowMenu(block: ListBlock, evt: MouseEvent, rowEl: HTMLE
 		entry
 			.setTitle('New text below')
 			.setIcon(TEXT_ICON)
-			.onClick(atLine(anchor, (line) => openNewText(block, { afterItem: line }))),
+			.onClick(atLine(anchor, (line) => openBlockNewText(block, { afterItem: line }))),
 	);
 	menu.addItem((entry) =>
 		entry
@@ -120,7 +120,7 @@ export function showBlockHeadingMenu(block: ListBlock, evt: MouseEvent, headingE
 		entry
 			.setTitle('New text')
 			.setIcon(TEXT_ICON)
-			.onClick(atLine(anchor, (line) => openNewText(block, { underHeading: line }))),
+			.onClick(atLine(anchor, (line) => openBlockNewText(block, { underHeading: line }))),
 	);
 	menu.addItem((entry) =>
 		entry
@@ -220,7 +220,7 @@ export function showBlockTextMenu(block: ListBlock, evt: MouseEvent, textEl: HTM
 		entry
 			.setTitle('New text below')
 			.setIcon(TEXT_ICON)
-			.onClick(atLine(anchor, (start) => openNewText(block, { afterText: start }))),
+			.onClick(atLine(anchor, (start) => openBlockNewText(block, { afterText: start }))),
 	);
 	menu.addItem((entry) =>
 		entry
@@ -274,7 +274,7 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 				.setIcon(TEXT_ICON)
 				.onClick(() => {
 					const { text } = currentPlaces();
-					if (text) openNewText(block, text);
+					if (text) openBlockNewText(block, text);
 				}),
 		);
 	}
@@ -285,6 +285,11 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 			.onClick(() => addBlockHeading(block, currentPlaces().heading)),
 	);
 	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
+}
+
+function openBlockNewText(block: ListBlock, place: Parameters<typeof openNewText>[1]): void {
+	commitBlockHeadingField(block);
+	openNewText(block, place);
 }
 
 function duplicateBlockText(block: ListBlock, start: number): void {

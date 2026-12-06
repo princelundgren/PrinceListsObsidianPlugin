@@ -9,6 +9,7 @@ import { NO_LINES_MOVED, type OwnEdit } from '../core/follow';
 import type { InheritedTags } from '../core/inherited-tags';
 import { rememberLast } from '../core/last-result';
 import { splitLines, type Line } from '../core/lines';
+import { missingTyping } from '../core/missing-typing';
 import type { OverdueStyle } from '../core/overdue';
 import { parseList, type ListModel } from '../core/parse';
 import { serialQueue } from '../core/queue';
@@ -25,7 +26,7 @@ import { drawBlockContent, rowsKey } from './block-draw';
 import { registerBlockEvents } from './block-events';
 import { noticeLostField, type BlockField } from './block-fields';
 import { commitBlockHeadingField } from './block-heading';
-import { dismissCard, type Card } from './card';
+import { CARD_TITLE_CLASS, dismissCard, type Card } from './card';
 import type { CardHost } from './card-host';
 import type { TagSheet } from './card-tag-sheet';
 import type { DatePopover } from './date-selector';
@@ -40,7 +41,7 @@ import { onTabFocus } from './tab-focus';
 import type { TagSuggest } from './tag-suggest';
 import { closeTextEditor, dropTextEditor, type TextEditor } from './text-editor';
 import { onWindowReturn } from './window-return';
-import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE } from './write';
+import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE, showLostTypingNotice } from './write';
 
 const SAVE_DELAY_MS = 2000;
 
@@ -458,7 +459,20 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		this.takeOutsideChange(data);
 	}
 
+	private focusedUnsavedText(): { text: string; field: 'title' | 'notes' } | null {
+		if (this.card) {
+			const title = this.card.el.querySelector<HTMLTextAreaElement>(`.${CARD_TITLE_CLASS}`);
+			if (title && this.contentEl.doc.activeElement === title) return { text: title.value, field: 'title' };
+			if (this.card.editor?.hasFocus) return { text: this.card.editor.state.doc.toString(), field: 'notes' };
+		}
+		if (this.textEditor?.editor.hasFocus) return { text: this.textEditor.editor.state.doc.toString(), field: 'notes' };
+		return null;
+	}
+
 	private takeOutsideChange(text: string): void {
+		const hadUnsaved = !this.compact && this.editing.text !== this.savedText;
+		const typed = hadUnsaved ? this.focusedUnsavedText() : null;
+		this.requestSave.cancel();
 		this.savedText = text;
 		if (this.compact) {
 			this.outsideChanges++;
@@ -467,6 +481,14 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 			return;
 		}
 		outsideChange(this, text);
+		if (hadUnsaved && this.card?.lostAt == null) {
+			if (typed && missingTyping(text, typed.text, typed.field)) showLostTypingNotice(this.contentEl.win, typed.text);
+			else new Notice(CHANGED_ELSEWHERE_NOTICE);
+			const active = this.contentEl.doc.activeElement;
+			if (active?.instanceOf(HTMLElement) && (this.card?.el.contains(active) || this.textEditor?.el.contains(active))) {
+				active.blur();
+			}
+		}
 		if (this.card || this.textEditor) this.draw();
 		else this.drawIfRowsChanged();
 	}
