@@ -8,6 +8,8 @@ import { beginListTitle, commitListTitle, keepOneLine, TITLE_CLASS } from './fie
 import { filterKeyDown } from './filter';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
 import { HEADING_FIELD_CLASS, headingFieldBlur, headingFieldKey } from './heading-field';
+import { handleRowKeyDown } from './keyboard-nav';
+import { focusRowOrFallback } from './row-focus';
 import type { PrinceListView } from './list-view';
 import { monthGridKeyDown } from './month-grid';
 import { eventInDrawnListBlock } from './notes-blocks';
@@ -68,10 +70,14 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 			escapeDateSelector(view);
 		} else if (view.card?.el.contains(target)) {
 			evt.preventDefault();
+			const line = view.selected;
 			closeCard(view);
+			focusRowOrFallback(view, line, 0, false);
 		} else if (view.textEditor?.el.contains(target)) {
 			evt.preventDefault();
+			const line = view.textEditor.at?.line ?? null;
 			closeTextEditor(view, null);
+			focusRowOrFallback(view, line, 0, false);
 		} else if (target.hasClass(HEADING_FIELD_CLASS)) {
 			evt.preventDefault();
 			headingFieldKey(view, target, 'Escape');
@@ -92,8 +98,13 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 			writeDateSelectorTime(view);
 		} else if (target.hasClass(CARD_TITLE_CLASS)) {
 			evt.preventDefault();
-			if (evt.shiftKey) addItemBelowCard(view);
-			else closeCard(view);
+			if (evt.shiftKey) {
+				addItemBelowCard(view);
+			} else {
+				const line = view.selected;
+				closeCard(view);
+				focusRowOrFallback(view, line, 0, false);
+			}
 		} else if (target.hasClass(HEADING_FIELD_CLASS)) {
 			evt.preventDefault();
 			headingFieldKey(view, target, 'Enter');
@@ -103,7 +114,11 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 			// Renames, and the first item waits for that on the write queue.
 			target.blur();
 			if (firstItem) addItem(view, 'first');
+		} else {
+			handleRowKeyDown(view, evt);
 		}
+	} else {
+		handleRowKeyDown(view, evt);
 	}
 }
 
