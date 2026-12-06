@@ -439,8 +439,8 @@ this met on 2026-10-30 **(owner)**.
     settings page for the same value was dropped as a second way to do one thing.
   - **Subheadings go by list name,** then by path, so two lists of one name in different folders
     get one each **(call)**. Within one, items go by day, then by reminder time as above, then by
-    their order in the list. A list with no item shown gets no subheading, as an empty group gets
-    no heading.
+    their order in the list. A list with no item shown gets no subheading, as empty groups hide
+    while filtering.
   - **A subheading shows (owner, 2026-11-15)** the plugin's `list-checks` icon in the checkboxes'
     column, so it doesn't read as an item, the list's name in the text's color, and its folder path
     smaller and gray after it. A list at the vault's root has no folder to show. The folder always

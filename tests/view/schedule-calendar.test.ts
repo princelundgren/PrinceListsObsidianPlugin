@@ -142,6 +142,11 @@ test('handleScheduleCalendarClick handles Show all and delegates to MonthGrid', 
 	expect(view.selectedDay).toBeNull();
 	expect(draw).toHaveBeenCalledTimes(1);
 	expect(document.activeElement).toBe(view.calendarGrid!.el.querySelector('[data-day="2026-12-07"]'));
+
+	const nonRelative = document.body.createDiv();
+	buildSelectedDayHeader(nonRelative, '2026-12-10', '2026-12-06');
+	expect(nonRelative.querySelector('[role="heading"]')?.textContent).toContain('2026');
+	expect(nonRelative.querySelector('.princelists-heading-date')).toBeNull();
 });
 
 test('handleScheduleCalendarKeyDown delegates grid keys and guards Escape in inputs or handled events', () => {
@@ -215,7 +220,7 @@ test('ScheduleView.draw shows calendar by default with Overdue, Today and Upcomi
 		text: '',
 		items: [
 			scheduled({ day: '2026-12-05', title: 'Pay rent', listPath: 'Home.md', listName: 'Home' }),
-			scheduled({ day: '2026-12-06', title: 'Buy milk', listPath: 'Tasks.md', listName: 'Tasks' }),
+			scheduled({ day: '2026-12-06', title: 'Buy milk', listPath: 'Tasks.md', listName: 'Tasks', repeats: true, reminder: { day: '2026-12-06', time: '09:00' } }),
 			scheduled({ day: '2026-12-07', title: 'Send report', listPath: 'Work.md', listName: 'Work' }),
 		],
 	});
@@ -234,6 +239,8 @@ test('ScheduleView.draw shows calendar by default with Overdue, Today and Upcomi
 	expect(view.contentEl.querySelectorAll('.princelists-schedule-list-heading')).toHaveLength(1);
 	expect(view.contentEl.querySelectorAll('.princelists-item')).toHaveLength(1);
 	expect(view.contentEl.querySelectorAll('.princelists-when')).toHaveLength(0);
+	expect(view.contentEl.querySelectorAll('.princelists-repeat')).toHaveLength(1);
+	expect(view.contentEl.querySelectorAll('.princelists-reminder')).toHaveLength(1);
 
 	// Switch to flat Sort by date mode under the selected day
 	setByList(false);

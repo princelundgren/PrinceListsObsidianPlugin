@@ -182,9 +182,9 @@ export function shownScheduleGroups(
 }
 
 /**
- * The Schedule's groups as drawn: only the items `filter` matches, and a group only while one does. A
- * collapsed group has no items under it, unless a query, "Show starred only", a lit tag or No tag
- * filters the Schedule.
+ * The Schedule's groups as drawn: while unfiltered and at least one item exists, Today and
+ * Upcoming always show and Overdue hides when empty; while filtering, only matching items and
+ * non-empty groups show. A collapsed group has no items under it unless a filter is active.
  */
 export function shownSchedule(items: readonly ScheduledItem[], today: string, filter: ScheduleFilter, collapsed: ReadonlySet<ScheduleGroup>, defaultTime: string): ShownGroup[] {
 	return shownScheduleGroups(filterScheduleItems(items, filter), today, isFiltered(filter), collapsed, defaultTime);
