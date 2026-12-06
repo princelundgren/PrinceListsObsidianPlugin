@@ -1,13 +1,6 @@
 import type { PrinceListView } from './list-view';
 import { ownClosest, ownElements } from './own-rows';
-
-const ITEM_CLASS = 'princelists-item';
-const CARD_CLASS = 'princelists-card';
-const HEADING_CLASS = 'princelists-heading';
-const TEXT_CLASS = 'princelists-text';
-const CHECKBOX_CLASS = 'princelists-checkbox';
-const COLLAPSE_CLASS = 'princelists-collapse';
-const LINE_ATTR = 'data-princelists-line';
+import { CARD_CLASS, CHECKBOX_CLASS, COLLAPSE_CLASS, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, TEXT_CLASS } from './row-classes';
 
 /** Every shown item, heading and text block that participates in roving keyboard navigation. */
 export const NAV_ROW_SELECTOR = `.${ITEM_CLASS}[${LINE_ATTR}]:not(.${CARD_CLASS}), .${HEADING_CLASS}[${LINE_ATTR}], .${TEXT_CLASS}[${LINE_ATTR}]`;

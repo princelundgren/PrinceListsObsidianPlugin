@@ -12,25 +12,20 @@ import type { PrinceListView } from './list-view';
 import { renderInline, renderNotes, type MarkdownHost } from './notes';
 import { addReminder, addRepeat, addStar, addTags, addWhen } from './row-marks';
 
-export const ITEM_CLASS = 'princelists-item';
-export const CHECKBOX_CLASS = 'princelists-checkbox';
+import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, TEXT_CLASS } from './row-classes';
+export { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, TEXT_CLASS };
+
 const TICK_ZONE_CLASS = 'princelists-tick-zone';
 /** What a click lands on to tick a row: its checkbox, or the wider zone behind it. */
 export const TICK_SELECTOR = `.${CHECKBOX_CLASS}, .${TICK_ZONE_CLASS}`;
 export const ITEMS_CLASS = 'princelists-items';
 /** The room after the last row, so it scrolls clear of the floating "+". */
 export const END_CLASS = 'princelists-end';
-export const HEADING_CLASS = 'princelists-heading';
-/** A paragraph between items, drawn as Obsidian renders it. */
-export const TEXT_CLASS = 'princelists-text';
 export const OPEN_AS_MARKDOWN_CLASS = 'princelists-open-as-markdown';
 /** A row's title and the chips of its tail's tags, laid out as one run of text. */
 export const TITLE_AND_TAGS_CLASS = 'princelists-title-and-tags';
 /** The element holding a row's title text, which Find colors. */
 export const ITEM_TITLE_CLASS = 'princelists-item-title';
-// A row's or heading's first line. The plugin's own name: Markdown that Obsidian renders carries its
-// own `data-line` attributes, which the view must not read or shift.
-export const LINE_ATTR = 'data-princelists-line';
 // Rows drag with the mouse on desktop only (enableMouseDrag). On mobile, a hold on a row is kept
 // for the touch drag (1b).
 export const ROWS_DRAG = Platform.isDesktop;
