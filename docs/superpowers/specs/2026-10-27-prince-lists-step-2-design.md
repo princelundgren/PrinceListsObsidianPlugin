@@ -463,9 +463,9 @@ this met on 2026-10-30 **(owner)**.
   2026-11-15)**: the folder on every row made the Schedule busy. The star and the day stay right
   after the title, however long the list's name, and go to the row's right edge in a narrow pane, as
   in every row ("Where the star and the day sit").
-  - **Today's items show "Today" too (owner, 2026-10-28),** as in a list. Without it, a row in
-    Today with no day read as an item with no date beside the overdue ones, which always show a
-    label.
+  - **Today's items show "Today" too (owner, 2026-10-28),** as in a list, so rows in the `Today`
+    overview group still carry a date label (while rows under a selected calendar day omit the
+    redundant day label; see [Schedule calendar](2026-12-06-schedule-calendar-design.md)).
 - **The page (owner, 2026-12-06)** has a list's margins and readable line width, and "Schedule" as
   its title in a list's title style, with the month calendar directly below it (replacing the
   earlier muted description line so more items fit above the fold). The empty page says how an item
