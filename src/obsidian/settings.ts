@@ -5,6 +5,7 @@ import { DEFAULT_OVERDUE_COLOR, DEFAULT_TODAY_COLOR, DEFAULT_UPCOMING_COLOR } fr
 import { DEFAULT_OVERDUE_LABEL, type OverdueLabel } from '../core/overdue';
 import { DEFAULT_REMINDER_TIME, formatTime, REMINDER_TIMES } from '../core/reminder';
 import { DEFAULT_GROUP_BY_LIST } from '../core/schedule';
+import { DEFAULT_SHOW_CALENDAR } from '../core/schedule-calendar';
 import { withDefaultOption } from '../core/setting-options';
 import { DEFAULT_STAR_COLOR } from '../core/star';
 import { DEFAULT_TAG_COLOR, type TagColor } from '../core/tag-color';
@@ -51,6 +52,8 @@ export interface PrinceListsSettings {
 	tagStrip: TagStripMode;
 	/** Whether the Schedule splits each day by list, as its title row's button last left it. */
 	groupScheduleByList: boolean;
+	/** Whether the Schedule shows its month calendar above the list. */
+	showScheduleCalendar: boolean;
 }
 
 export const DEFAULT_SETTINGS: PrinceListsSettings = {
@@ -67,6 +70,7 @@ export const DEFAULT_SETTINGS: PrinceListsSettings = {
 	floatingAddButton: 'both',
 	tagStrip: DEFAULT_TAG_STRIP_MODE,
 	groupScheduleByList: DEFAULT_GROUP_BY_LIST,
+	showScheduleCalendar: DEFAULT_SHOW_CALENDAR,
 };
 
 const ARCHIVE_DELAY_NAMES: Record<ArchiveDelayHours, string> = {

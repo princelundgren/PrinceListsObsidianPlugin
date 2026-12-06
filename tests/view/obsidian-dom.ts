@@ -85,4 +85,5 @@ Object.defineProperty(Event.prototype, 'targetNode', { configurable: true, get(t
 Object.assign(globalThis, {
 	createDiv: (info?: ElInfo) => make('div', info),
 	createEl: (tag: keyof HTMLElementTagNameMap, info?: ElInfo) => make(tag, info),
+	createSpan: (info?: ElInfo) => make('span', info),
 });

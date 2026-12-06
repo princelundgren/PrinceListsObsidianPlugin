@@ -17,6 +17,7 @@ import { handleLinkClick } from './notes';
 import { openItem } from './open-item';
 import { HEADING_CLASS, ITEM_CLASS, TICK_SELECTOR } from './render-list';
 import { LIST_HEADING_CLASS } from './schedule-row';
+import { handleScheduleCalendarClick } from './schedule-calendar';
 import { listRead } from './schedule-lists';
 import type { ScheduleView } from './schedule-view';
 import { stripClick } from './tag-strip';
@@ -27,9 +28,9 @@ export const GROUP_BUTTON_CLASS = 'princelists-group-button';
 /** Handles a click anywhere in the Schedule: its buttons, group headings, list headings and rows. */
 export function onScheduleClick(view: ScheduleView, evt: MouseEvent): void {
 	const target = targetOf(evt);
-	if (target && stripClick(view, target)) return;
+	if (target && (stripClick(view, target) || handleScheduleCalendarClick(view, target))) return;
 	if (target?.closest(`.${GROUP_BUTTON_CLASS}`)) {
-		view.grouping.setByList(!view.grouping.byList());
+		view.layout.setByList(!view.layout.byList());
 		return;
 	}
 	if (target?.closest(`.${FIND_BUTTON_CLASS}`)) {
