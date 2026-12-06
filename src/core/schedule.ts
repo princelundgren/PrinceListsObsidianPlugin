@@ -156,21 +156,27 @@ export function filterScheduleItems(items: readonly ScheduledItem[], filter: Sch
 	return items.filter((item) => (!starredOnly || item.starred) && meetsLitTags(item.carried, lit) && (find === null || matchesSchedule(item, find)));
 }
 
+/** Already-filtered items grouped into the Schedule's four groups, respecting collapsed headings unless filtering. */
+export function shownScheduleGroups(
+	filtered: readonly ScheduledItem[],
+	today: string,
+	filtering: boolean,
+	collapsed: ReadonlySet<ScheduleGroup>,
+	defaultTime: string,
+): ShownGroup[] {
+	return groupSchedule(filtered, today, defaultTime).map(({ group, items: matches }) => {
+		const isCollapsed = collapsed.has(group);
+		return { group, collapsed: isCollapsed, items: isCollapsed && !filtering ? [] : matches };
+	});
+}
+
 /**
  * The Schedule's groups as drawn: only the items `filter` matches, and a group only while one does. A
  * collapsed group has no items under it, unless a query, "Show starred only", a lit tag or No tag
  * filters the Schedule.
  */
 export function shownSchedule(items: readonly ScheduledItem[], today: string, filter: ScheduleFilter, collapsed: ReadonlySet<ScheduleGroup>, defaultTime: string): ShownGroup[] {
-	const filtering = isFiltered(filter);
-	return groupSchedule(
-		filterScheduleItems(items, filter),
-		today,
-		defaultTime,
-	).map(({ group, items: matches }) => {
-		const isCollapsed = collapsed.has(group);
-		return { group, collapsed: isCollapsed, items: isCollapsed && !filtering ? [] : matches };
-	});
+	return shownScheduleGroups(filterScheduleItems(items, filter), today, isFiltered(filter), collapsed, defaultTime);
 }
 
 /** The tags the strip offers for the Schedule: those of `items` in the Schedule's order, and the lit ones. */

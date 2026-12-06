@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 import type { DayColors } from '../../src/core/day-color';
 import { NO_LIT_TAGS } from '../../src/core/tags';
+import { dayCellCountLabel } from '../../src/core/month-grid';
 import { filterScheduleItems, type ScheduledItem, type ScheduleFilter } from '../../src/core/schedule';
 import {
 	calendarDayMarkers,
-	dayCellCountLabel,
 	dayFindsNothing,
 	DEFAULT_SHOW_CALENDAR,
 	itemsForDay,

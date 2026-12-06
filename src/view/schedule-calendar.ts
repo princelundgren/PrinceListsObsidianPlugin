@@ -2,7 +2,8 @@ import { getLanguage, setTooltip } from 'obsidian';
 import { firstWeekday, type MonthGridMarker } from '../core/month-grid';
 import { dayLabel } from '../core/when';
 import { targetOf } from './dom';
-import { buildMonthGrid, monthGridClick, monthGridKeyDown, updateMonthGrid, type MonthGrid } from './month-grid';
+import { NO_MATCH_CLASS, NO_MATCH_HINT } from './filter';
+import { buildMonthGrid, focusMonthGrid, monthGridClick, monthGridKeyDown, updateMonthGrid, type MonthGrid } from './month-grid';
 import { HEADING_CLASS } from './render-list';
 import type { ScheduleView } from './schedule-view';
 
@@ -60,6 +61,23 @@ export function buildSelectedDayHeader(parent: HTMLElement, day: string, today: 
 	row.createEl('button', { cls: CLEAR_DAY_BUTTON_CLASS, text: 'Show all', attr: { type: 'button' } });
 }
 
+/** Draws the selected day's heading and either its empty/no-match hint or its rows via `drawItems`. */
+export function drawSelectedDay(
+	parent: HTMLElement,
+	day: string,
+	today: string,
+	hasItems: boolean,
+	filteredOut: boolean,
+	drawItems: () => void,
+): void {
+	buildSelectedDayHeader(parent, day, today);
+	if (!hasItems) {
+		parent.createDiv({ cls: filteredOut ? NO_MATCH_CLASS : 'princelists-schedule-empty', text: filteredOut ? NO_MATCH_HINT : EMPTY_DAY_HINT });
+		return;
+	}
+	drawItems();
+}
+
 /** Handles clicks on the calendar toggle, the Show all button, and inside the month grid. */
 export function handleScheduleCalendarClick(view: ScheduleView, target: HTMLElement): boolean {
 	if (target.closest(`.${CALENDAR_BUTTON_CLASS}`)) {
@@ -68,9 +86,12 @@ export function handleScheduleCalendarClick(view: ScheduleView, target: HTMLElem
 		view.layout.setShowCalendar(next);
 		return true;
 	}
-	if (target.closest(`.${CLEAR_DAY_BUTTON_CLASS}`)) {
+	const clearButton = target.closest(`.${CLEAR_DAY_BUTTON_CLASS}`);
+	if (clearButton) {
+		const restoreFocus = clearButton.contains(clearButton.ownerDocument.activeElement);
 		view.selectedDay = null;
 		view.draw();
+		if (restoreFocus && view.calendarGrid) focusMonthGrid(view.calendarGrid);
 		return true;
 	}
 	return view.calendarGrid !== null && monthGridClick(view.calendarGrid, target);

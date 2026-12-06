@@ -3,8 +3,6 @@ import { isFiltered } from './display';
 import type { MonthGridMarker } from './month-grid';
 import { inScheduleOrder, type ScheduledItem, type ScheduleFilter } from './schedule';
 
-export { dayCellCountLabel, type MonthGridMarker as CalendarDayMarker } from './month-grid';
-
 /** Whether the Schedule shows its calendar before anyone toggles it. */
 export const DEFAULT_SHOW_CALENDAR = false;
 

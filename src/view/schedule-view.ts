@@ -4,7 +4,7 @@ import { labelWithKey } from '../core/key-name';
 import { serialQueue } from '../core/queue';
 import { isFiltered, type Find } from '../core/display';
 import type { OverdueStyle } from '../core/overdue';
-import { byList, filterScheduleItems, groupSchedule, scheduleFindsNothing, scheduleStripTags, unarchived, type ScheduledItem, type ScheduleGroup } from '../core/schedule';
+import { byList, filterScheduleItems, scheduleFindsNothing, scheduleStripTags, shownScheduleGroups, unarchived, type ScheduledItem, type ScheduleGroup } from '../core/schedule';
 import { calendarDayMarkers, dayFindsNothing, itemsForDay } from '../core/schedule-calendar';
 import type { TagStripMode } from '../core/tag-strip-mode';
 import { litForStrip, NO_LIT_TAGS, type LitTags } from '../core/tags';
@@ -21,7 +21,7 @@ import type { MonthGrid } from './month-grid';
 import type { MarkdownHost } from './notes';
 import { HEADING_CLASS, ITEM_TITLE_CLASS, ITEMS_CLASS } from './render-list';
 import { showStarColor, showTagColor } from './row-marks';
-import { buildSelectedDayHeader, CALENDAR_BUTTON_CLASS, EMPTY_DAY_HINT, handleScheduleCalendarKeyDown, syncCalendarButton, syncScheduleCalendar } from './schedule-calendar';
+import { CALENDAR_BUTTON_CLASS, drawSelectedDay, handleScheduleCalendarKeyDown, syncCalendarButton, syncScheduleCalendar } from './schedule-calendar';
 import { GROUP_BUTTON_CLASS, onScheduleClick } from './schedule-click';
 import { isList, listChanged, listDeleted, listRenamed, readList, type ReadList } from './schedule-lists';
 import { buildListHeading, buildScheduleRow, LIST_NAME_CLASS, ROW_LIST_CLASS } from './schedule-row';
@@ -71,6 +71,8 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 	private readonly findPaint = new FindPaint();
 	// Today, the overdue settings, the groups and the tag strip as drawn last. Every field but the notes counts: the rows keep these items, and ticks use their lines.
 	private drawn: string | null = null;
+	// Today, the selected day and the calendar markers as drawn last, so no-op draws skip rewriting the grid.
+	private drawnCalendar: string | null = null;
 	// The day drawn last, whose days read differently after midnight.
 	private drawnDay: string | null = null;
 	filter: string | null = null;
@@ -178,6 +180,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		// A refresh still reading draws nothing once it finishes.
 		this.refreshes++;
 		this.drawn = null;
+		this.drawnCalendar = null;
 		this.redrawFiltered.cancel();
 		this.filter = null;
 		this.starredOnly = false;
@@ -244,27 +247,30 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		const filter = { find: findOf(this.filter ?? ''), starredOnly: this.starredOnly, lit: this.litTags };
 		const filtered = filterScheduleItems(dated, filter);
 		const calendarOpen = this.layout.showCalendar();
-		if (!calendarOpen) this.selectedDay = null;
-		const markers = calendarOpen ? calendarDayMarkers(filtered, today, overdue) : new Map();
-		this.calendarGrid = syncScheduleCalendar(this.calendarSlotEl, this.calendarGrid, calendarOpen, {
-			today,
-			selectedDay: this.selectedDay,
-			markers,
-			onChoose: (day) => {
-				this.selectedDay = this.selectedDay === day ? null : day;
-				this.draw();
-			},
-		});
+		if (!calendarOpen) {
+			this.selectedDay = null;
+			this.drawnCalendar = null;
+			this.calendarGrid = syncScheduleCalendar(this.calendarSlotEl, this.calendarGrid, false, { today, selectedDay: null, markers: new Map(), onChoose: () => undefined });
+		} else {
+			const markers = calendarDayMarkers(filtered, today, overdue);
+			const calendarKey = JSON.stringify([today, this.selectedDay, [...markers]]);
+			if (this.calendarGrid === null || calendarKey !== this.drawnCalendar) {
+				this.drawnCalendar = calendarKey;
+				this.calendarGrid = syncScheduleCalendar(this.calendarSlotEl, this.calendarGrid, true, {
+					today,
+					selectedDay: this.selectedDay,
+					markers,
+					onChoose: (day) => {
+						this.selectedDay = this.selectedDay === day ? null : day;
+						this.draw();
+					},
+				});
+			}
+		}
 		const selectedDay = this.selectedDay;
 		const dayItems = selectedDay !== null ? itemsForDay(filtered, selectedDay, overdue.defaultReminderTime) : null;
 		const filteredOut = selectedDay !== null && dayItems !== null && dayFindsNothing(dated, selectedDay, dayItems, filter);
-		const filtering = isFiltered(filter);
-		const groups = selectedDay !== null
-			? []
-			: groupSchedule(filtered, today, overdue.defaultReminderTime).map(({ group, items: matches }) => {
-				const isCollapsed = this.collapsed.has(group);
-				return { group, collapsed: isCollapsed, items: isCollapsed && !filtering ? [] : matches };
-			});
+		const groups = selectedDay !== null ? [] : shownScheduleGroups(filtered, today, isFiltered(filter), this.collapsed, overdue.defaultReminderTime);
 		// No row shows its notes, so saving them alone draws nothing again.
 		const withoutNotes = (items: readonly ScheduledItem[]) => items.map(({ notes: _notes, ...row }) => row);
 		const shown = dayItems !== null ? withoutNotes(dayItems) : groups.map(({ items, ...group }) => ({ ...group, items: withoutNotes(items) }));
@@ -283,12 +289,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		if (strip) buildTagStrip(this.groupsEl, strip, this.litTags);
 		if (selectedDay !== null) {
 			const matched = dayItems ?? [];
-			buildSelectedDayHeader(this.groupsEl, selectedDay, today);
-			if (matched.length === 0) {
-				this.groupsEl.createDiv({ cls: filteredOut ? NO_MATCH_CLASS : 'princelists-schedule-empty', text: filteredOut ? NO_MATCH_HINT : EMPTY_DAY_HINT });
-			} else {
-				this.drawItems(matched, today, grouped, overdue);
-			}
+			drawSelectedDay(this.groupsEl, selectedDay, today, matched.length > 0, filteredOut, () => this.drawItems(matched, today, grouped, overdue));
 		} else {
 			if (dated.length === 0) this.groupsEl.createDiv({ cls: 'princelists-schedule-empty', text: "No items have a date. Pick a day with the calendar icon on an item's card." });
 			if (scheduleFindsNothing(dated, groups, filter)) this.groupsEl.createDiv({ cls: NO_MATCH_CLASS, text: NO_MATCH_HINT });

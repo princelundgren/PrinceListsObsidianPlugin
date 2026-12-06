@@ -166,9 +166,11 @@ test('handleScheduleCalendarClick toggles calendar, handles Show all, and delega
 	buildSelectedDayHeader(document.body, '2026-12-07', '2026-12-06');
 	const clearBtn = document.body.querySelector<HTMLElement>(`.${CLEAR_DAY_BUTTON_CLASS}`)!;
 	expect(document.body.querySelector('[role="heading"]')?.textContent).toBe('Tomorrow');
+	clearBtn.focus();
 	expect(handleScheduleCalendarClick(view, clearBtn)).toBe(true);
 	expect(view.selectedDay).toBeNull();
 	expect(draw).toHaveBeenCalledTimes(1);
+	expect(document.activeElement).toBe(view.calendarGrid!.el.querySelector('[data-day="2026-12-07"]'));
 });
 
 test('handleScheduleCalendarKeyDown delegates grid keys and guards Escape in inputs or handled events', () => {
@@ -220,7 +222,7 @@ test('handleScheduleCalendarKeyDown delegates grid keys and guards Escape in inp
 
 test('ScheduleView.draw renders selected day with grouping, empty/no-match hints, and restores groups on hide', () => {
 	vi.useFakeTimers();
-	vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+	vi.setSystemTime(new Date(2026, 11, 6, 12));
 
 	const { view, setByList, setShowCalendar } = makeScheduleView({ byList: true, showCalendar: true });
 	view.lists.set('Tasks.md', {
