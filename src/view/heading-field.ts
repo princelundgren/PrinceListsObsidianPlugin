@@ -134,7 +134,7 @@ async function writeField(view: PrinceListView, field: HeadingField, name: strin
 		if (removed && field.el.isConnected) {
 			field.el.remove();
 			syncRovingTabIndex(view);
-			if (restoreFocus) focusRowOrFallback(view, null, fallback, false);
+			if (restoreFocus) restoreHeadingFocus(view, null, fallback);
 		} else {
 			showHeading(view, field, null, removed !== null, restoreFocus);
 		}
@@ -157,18 +157,26 @@ function showHeading(view: PrinceListView, field: HeadingField, line: number | n
 	const fallback = fallbackIndexForLine(view, at ?? field.openedAt);
 	if (!field.el.isConnected) {
 		if (wrote) view.render();
-		if (restoreFocus) focusRowOrFallback(view, at, fallback, false);
+		if (restoreFocus) restoreHeadingFocus(view, at, fallback);
 		return;
 	}
 	const lines = view.lines();
 	if (at === null || !view.parse().model.sections.some((section) => section.headingLine === at)) {
 		view.render();
-		if (restoreFocus) focusRowOrFallback(view, at, fallback, false);
+		if (restoreFocus) restoreHeadingFocus(view, at, fallback);
 		return;
 	}
 	const headingEl = buildHeading(view, view.sourcePath, { line: at, text: headingText(lines, at) }, view.blocks);
 	addCollapseArrow(headingEl, view.collapsed.lines().has(at));
 	field.el.replaceWith(headingEl);
 	syncRovingTabIndex(view);
-	if (restoreFocus) focusRowOrFallback(view, at, fallback, false);
+	if (restoreFocus) restoreHeadingFocus(view, at, fallback);
+}
+
+function restoreHeadingFocus(view: PrinceListView, line: number | null, fallback: number): void {
+	const doc = view.contentEl.doc;
+	const active = doc.activeElement;
+	const fellBack = !active || !active.isConnected || active === doc.body || active === view.listScrollEl;
+	if (!fellBack) return;
+	focusRowOrFallback(view, line, fallback, false);
 }

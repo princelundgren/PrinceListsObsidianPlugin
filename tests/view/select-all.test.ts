@@ -11,16 +11,27 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('obsidian', () => ({
+	AbstractInputSuggest: class {},
 	Keymap: { isModifier: () => false },
-	Platform: { isDesktop: true, isMobile: false },
+	Modal: class {},
+	Platform: { isDesktop: true, isMobile: false, isMacOS: true },
+	Scope: class {},
 }));
 
 vi.mock('../../src/obsidian/marker', () => ({ isListText: () => true }));
 vi.mock('../../src/view/add-button', () => ({ addItem: vi.fn(), newItem: vi.fn() }));
 vi.mock('../../src/view/card', () => ({ CARD_CLASS: 'princelists-card', closeCard: mocks.closeCard }));
+vi.mock('../../src/view/date-selector', () => ({ isInDateSelector: () => false }));
+vi.mock('../../src/view/filter', () => ({ openFilter: vi.fn() }));
+vi.mock('../../src/view/format', () => ({ applyFormat: vi.fn() }));
+vi.mock('../../src/view/keyboard-nav', () => ({ duplicateFromKeyboard: vi.fn(), selectAllFromKeyboard: vi.fn() }));
 vi.mock('../../src/view/list-buttons', () => ({ syncButtons: mocks.syncButtons }));
+vi.mock('../../src/view/notes-blocks', () => ({ eventInDrawnListBlock: () => false }));
+vi.mock('../../src/view/tags-popover', () => ({ isInTagsPopover: () => false }));
+vi.mock('../../src/view/undo', () => ({ redoKey: vi.fn(), undoKey: vi.fn() }));
 
-const { selectAllShown } = await import('../../src/view/select');
+const { clearSelection, selectAllShown } = await import('../../src/view/select');
+const { extendSelectionAndSync } = await import('../../src/view/keys');
 
 function makeView() {
 	const containerEl = document.body.createDiv({ cls: 'princelists-view' });
@@ -122,5 +133,35 @@ describe('selectAllShown', () => {
 		expect(selectAllShown(view, true)).toBe(false);
 		expect(view.selecting).toBe(false);
 		expect(document.activeElement).not.toBe(listScrollEl);
+	});
+});
+
+describe('extendSelectionAndSync', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	afterEach(() => {
+		document.body.empty();
+	});
+
+	test('seeds the selection anchor from a focused row when anchor is null or cleared', () => {
+		const { view, ul } = makeView();
+		const item1 = ul.createEl('li', { cls: 'princelists-item', attr: { 'data-princelists-line': 3, tabindex: 0 } });
+		const item2 = ul.createEl('li', { cls: 'princelists-item', attr: { 'data-princelists-line': 4, tabindex: -1 } });
+
+		item1.focus();
+		expect(view.selection.anchor).toBeNull();
+		expect(extendSelectionAndSync(view, 1)).toBe(true);
+		expect(view.selection.lines()).toEqual([3, 4]);
+		expect(document.activeElement).toBe(item2);
+
+		// Clearing selection resets anchor to null; Shift+ArrowUp from item2 still works
+		clearSelection(view);
+		item2.focus();
+		expect(view.selection.anchor).toBeNull();
+		expect(extendSelectionAndSync(view, -1)).toBe(true);
+		expect(view.selection.lines()).toEqual([3, 4]);
+		expect(document.activeElement).toBe(item1);
 	});
 });

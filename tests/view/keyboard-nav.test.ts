@@ -385,4 +385,19 @@ describe('roving focus and keyboard navigation', () => {
 		expect(handleRowKeyDown(view, key(view.listScrollEl, 'ArrowUp'))).toBe(true);
 		expect(document.activeElement).toBe(textRow);
 	});
+
+	test('syncRovingTabIndex falls back to the nearest shown row when the tracked row is hidden', () => {
+		const { view, item1, heading, item2, textRow } = makeView();
+		syncRovingTabIndex(view, heading);
+		heading.remove();
+
+		syncRovingTabIndex(view);
+		expect(item2.getAttr('tabindex')).toBe('0');
+		expect(item1.getAttr('tabindex')).toBe('-1');
+
+		syncRovingTabIndex(view, textRow);
+		textRow.remove();
+		syncRovingTabIndex(view);
+		expect(item2.getAttr('tabindex')).toBe('0');
+	});
 });

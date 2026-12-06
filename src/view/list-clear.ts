@@ -1,6 +1,7 @@
 import { NO_LIT_TAGS } from '../core/tags';
 import { dismissCard } from './card';
 import type { PrinceListView } from './list-view';
+import { setActiveRow } from './row-focus';
 import { dropTextEditor } from './text-editor';
 
 /**
@@ -25,7 +26,7 @@ export function clearList(view: PrinceListView): void {
 	view.filterField = null;
 	view.collapsed.clear();
 	view.selection.clear();
-	view.activeRow = null;
+	setActiveRow(view, null);
 	view.outsideChanges++;
 	// Nothing of the old file stays, not even a field with focus, which render() would keep.
 	view.listSizerEl.empty();

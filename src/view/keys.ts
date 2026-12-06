@@ -7,9 +7,12 @@ import { isTextField, targetOf } from './dom';
 import { openFilter } from './filter';
 import { applyFormat } from './format';
 import { duplicateFromKeyboard, selectAllFromKeyboard } from './keyboard-nav';
-import { focusRowAt, syncRovingTabIndex } from './row-focus';
+import { focusRowAt, NAV_ROW_SELECTOR, syncRovingTabIndex } from './row-focus';
 import type { PrinceListView } from './list-view';
 import { eventInDrawnListBlock } from './notes-blocks';
+import { ownClosest } from './own-rows';
+import { lineOf } from './render-list';
+import { HEADING_CLASS, ITEM_CLASS } from './row-classes';
 import { clearSelection, extendSelection, focusList, newItemBelowSelection } from './select';
 import { isInTagsPopover } from './tags-popover';
 import { redoKey, undoKey } from './undo';
@@ -89,7 +92,13 @@ function isInField(evt: KeyboardEvent): boolean {
 	return isTextField(targetOf(evt));
 }
 
-function extendSelectionAndSync(view: PrinceListView, step: 1 | -1): boolean {
+export function extendSelectionAndSync(view: PrinceListView, step: 1 | -1): boolean {
+	if (!view.card && view.selection.size === 0) {
+		const active = view.contentEl.doc.activeElement;
+		const row = active?.instanceOf(HTMLElement) ? ownClosest(view.listScrollEl, active, NAV_ROW_SELECTOR) : null;
+		const line = row && (row.hasClass(ITEM_CLASS) || row.hasClass(HEADING_CLASS)) ? lineOf(row) : null;
+		if (line !== null) view.selection.setAnchor(line);
+	}
 	if (!extendSelection(view, step, false)) return false;
 	const far = view.selection.farEndLine;
 	if (far === null || !focusRowAt(view, far, false)) {

@@ -124,8 +124,11 @@ function pickActiveRow(view: PrinceListView, rows: readonly HTMLElement[]): HTML
 	}
 	const tracked = view.activeRow?.line;
 	if (tracked !== null && tracked !== undefined) {
-		const found = rows.find((row) => rowLine(row) === tracked);
-		if (found) return found;
+		const found = rows.find((row) => {
+			const line = rowLine(row);
+			return line !== null && line >= tracked;
+		});
+		return found ?? (rows[rows.length - 1] as HTMLElement);
 	}
 	const anchor = view.selection.anchor;
 	if (anchor !== null) {
