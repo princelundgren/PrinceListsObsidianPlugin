@@ -212,4 +212,25 @@ describe('RowSelection', () => {
 		selection.clear();
 		expect(tracked.size).toBe(0);
 	});
+
+	test('selectAll selects every shown line, sets anchor and farEndLine, and clears prior chosen rows', () => {
+		const { selection } = selectionIn(TEXT);
+		expect(selection.farEndLine).toBeNull();
+
+		selection.toggle(7);
+		selection.selectAll([3, 4, 5]);
+		expect(selection.lines()).toEqual([3, 4, 5]);
+		expect(selection.anchor).toBe(3);
+		expect(selection.farEndLine).toBe(5);
+
+		selection.selectAll([4]);
+		expect(selection.lines()).toEqual([4]);
+		expect(selection.anchor).toBe(4);
+		expect(selection.farEndLine).toBe(4);
+
+		selection.selectAll([]);
+		expect(selection.lines()).toEqual([]);
+		expect(selection.anchor).toBeNull();
+		expect(selection.farEndLine).toBeNull();
+	});
 });

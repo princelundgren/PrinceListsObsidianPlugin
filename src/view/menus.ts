@@ -16,6 +16,7 @@ import { showViewMenu } from './menu-press';
 import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
 import { ownElements } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
+import { fallbackIndexForLine, focusRowOrFallback } from './row-focus';
 import { addSelectEntry, editItemInMarkdown, headingMenu, listMenu } from './section-menus';
 import { SELECTED_CLASS } from './select';
 import { addGroupEntries, duplicateItems, duplicateText } from './selection-menu';
@@ -88,6 +89,31 @@ function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 			.setIcon('trash-2')
 			.onClick(atLine(anchor, (line) => deleteItemAt(view, line))),
 	);
+}
+
+// Opens a row's, heading's, text's or selection's menu anchored below `rowEl` for keyboard triggers
+// (Shift+F10 / ContextMenu), highlighting it while shown and restoring focus when dismissed.
+export function openRowMenuAt(view: PrinceListView, rowEl: HTMLElement): boolean {
+	const menu = menuAt(view, rowEl);
+	if (!menu) return false;
+	markWhileShown(rowEl, menu);
+	const line = lineOf(rowEl);
+	const fallback = fallbackIndexForLine(view, line);
+	const tracked = line === null ? null : view.editing.track(line);
+	onMenuHide(menu, () => {
+		const targetLine = tracked?.line ?? null;
+		if (tracked) view.editing.untrack(tracked);
+		const doc = view.contentEl.doc;
+		const active = doc.activeElement;
+		// Only restore if focus fell back to the page, the scroll container or a detached element;
+		// a menu action that opened a field, popover (on containerEl) or modal (on body) keeps focus.
+		const fellBack = !active || !active.isConnected || active === doc.body || active === view.listScrollEl;
+		if (!fellBack) return;
+		focusRowOrFallback(view, targetLine, fallback, false);
+	});
+	const { left, bottom, width } = rowEl.getBoundingClientRect();
+	showViewMenu(view, menu, () => menu.showAtPosition({ x: left, y: bottom, width, overlap: true }, rowEl.doc));
+	return true;
 }
 
 // A right-click on desktop: a row's, a heading's or a text's menu, else the list's. A field and the

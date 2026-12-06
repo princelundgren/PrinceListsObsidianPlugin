@@ -310,8 +310,8 @@ Left out on purpose, each for its reason:
 
 - **The Schedule and lists inside other notes:** sorting happens in the list itself **(owner)**.
 - **Tags:** their own design, [tagging a selection](2026-11-12-select-tags-design.md).
-- **Moving between rows with the arrow keys alone, and Cmd+A:** #125 covers keyboard reach, and
-  selecting everything is a later step once it's asked for **(call)**.
+- **Moving between rows with the arrow keys alone, and Cmd+A:** covered by
+  [keyboard navigation](2026-12-06-keyboard-navigation-design.md).
 
 ## What the build changes in the other designs
 

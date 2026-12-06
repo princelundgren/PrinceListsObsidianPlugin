@@ -21,6 +21,7 @@ import { closeDateSelector, isInDateSelector, refreshDateSelector } from './date
 import { addHiddenLabel, fitHeight, HIDDEN_LABEL_CLASS } from './dom';
 import { FIELD_CLASS, keepOneLine } from './fields';
 import { findOf } from './filter';
+import { syncRovingTabIndex } from './row-focus';
 import { handleTyped } from './list-follow';
 import type { PrinceListView } from './list-view';
 import { lockNotesEditor, showNotesEditor } from './notes-editor';
@@ -30,7 +31,8 @@ import { ownElement } from './own-rows';
 import { addTickZone, buildRow, CHECKBOX_CLASS, ITEM_CLASS, ITEM_TITLE_CLASS, LINE_ATTR, rowFilter, setLine, showDone } from './render-list';
 import { CHANGED_ELSEWHERE_NOTICE, showLostTypingNotice, UNSAFE_EDIT_NOTICE, writeAction } from './write';
 
-export const CARD_CLASS = 'princelists-card';
+import { CARD_CLASS } from './row-classes';
+export { CARD_CLASS };
 export const CARD_TITLE_CLASS = 'princelists-card-title';
 export const CARD_NOTES_CLASS = 'princelists-card-notes';
 export const CARD_ACTIONS_CLASS = 'princelists-card-actions';
@@ -111,6 +113,7 @@ function putRowBack(view: PrinceListView, card: Card, line: number | null): void
 		card.el.replaceWith(rowEl);
 		const title = ownElement(rowEl, `.${ITEM_TITLE_CLASS}`);
 		if (title) view.findPaint.paint(title, findOf(view.filter ?? ''));
+		syncRovingTabIndex(view);
 	} else {
 		card.el.remove();
 		// The item may have shown only while its card was open, in a collapsed section or past the

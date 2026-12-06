@@ -6,9 +6,14 @@ import { isInDateSelector } from './date-selector';
 import { isTextField, targetOf } from './dom';
 import { openFilter } from './filter';
 import { applyFormat } from './format';
+import { duplicateFromKeyboard, selectAllFromKeyboard } from './keyboard-nav';
+import { focusRowAt, NAV_ROW_SELECTOR, syncRovingTabIndex } from './row-focus';
 import type { PrinceListView } from './list-view';
 import { eventInDrawnListBlock } from './notes-blocks';
-import { clearSelection, extendSelection, newItemBelowSelection } from './select';
+import { ownClosest } from './own-rows';
+import { lineOf } from './render-list';
+import { HEADING_CLASS, ITEM_CLASS } from './row-classes';
+import { clearSelection, extendSelection, focusList, newItemBelowSelection } from './select';
 import { isInTagsPopover } from './tags-popover';
 import { redoKey, undoKey } from './undo';
 
@@ -46,11 +51,13 @@ export function registerListKeys(view: PrinceListView): void {
 	});
 	// Not in a field, where Shift+Up and Shift+Down keep selecting text, nor in the date selector, whose
 	// month grid moves a week.
-	register(['Shift'], 'ArrowUp', (evt) => isInField(evt) || isInDateSelector(view, targetOf(evt)) || !extendSelection(view, -1));
-	register(['Shift'], 'ArrowDown', (evt) => isInField(evt) || isInDateSelector(view, targetOf(evt)) || !extendSelection(view, 1));
+	register(['Shift'], 'ArrowUp', (evt) => isInField(evt) || isInDateSelector(view, targetOf(evt)) || !extendSelectionAndSync(view, -1));
+	register(['Shift'], 'ArrowDown', (evt) => isInField(evt) || isInDateSelector(view, targetOf(evt)) || !extendSelectionAndSync(view, 1));
+	register(['Mod'], 'a', (evt) => selectAllFromKeyboard(view, evt));
+	register(['Mod'], 'd', (evt) => duplicateFromKeyboard(view, evt));
 	// In the scope, so the Escape that closes an open menu or modal, whose scope is on top, keeps the selection.
 	// The scope sees a key before any element does, so it passes the Escape the tag popover closes on.
-	register([], 'Escape', (evt) => evt.isComposing || isInField(evt) || isInCard(view, evt) || isInTagsPopover(view, targetOf(evt)) || !clearSelection(view));
+	register([], 'Escape', (evt) => evt.isComposing || isInField(evt) || isInCard(view, evt) || isInTagsPopover(view, targetOf(evt)) || !clearSelectionToRow(view));
 	// Only while the list has focus: elsewhere Cmd+F stays Obsidian's search.
 	register(['Mod'], FIND_KEY, () => {
 		if (!isListText(view.text)) return true;
@@ -83,4 +90,27 @@ function isInCard(view: PrinceListView, evt: KeyboardEvent): boolean {
 
 function isInField(evt: KeyboardEvent): boolean {
 	return isTextField(targetOf(evt));
+}
+
+export function extendSelectionAndSync(view: PrinceListView, step: 1 | -1): boolean {
+	if (!view.card && view.selection.size === 0) {
+		const active = view.contentEl.doc.activeElement;
+		const row = active?.instanceOf(HTMLElement) ? ownClosest(view.listScrollEl, active, NAV_ROW_SELECTOR) : null;
+		const line = row && (row.hasClass(ITEM_CLASS) || row.hasClass(HEADING_CLASS)) ? lineOf(row) : null;
+		if (line !== null) view.selection.setAnchor(line);
+	}
+	if (!extendSelection(view, step, false)) return false;
+	const far = view.selection.farEndLine;
+	if (far === null || !focusRowAt(view, far, false)) {
+		focusList(view);
+		syncRovingTabIndex(view);
+	}
+	return true;
+}
+
+function clearSelectionToRow(view: PrinceListView): boolean {
+	const anchor = view.selection.anchor;
+	if (!clearSelection(view)) return false;
+	if (anchor !== null) focusRowAt(view, anchor, false);
+	return true;
 }

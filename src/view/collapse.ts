@@ -5,7 +5,8 @@ import { itemPlaceLine, type ItemPlace } from '../core/list-actions';
 import { addHiddenLabel } from './dom';
 import type { PrinceListView } from './list-view';
 
-export const COLLAPSE_CLASS = 'princelists-collapse';
+import { COLLAPSE_CLASS } from './row-classes';
+export { COLLAPSE_CLASS };
 const COLLAPSED_HEADING_CLASS = 'princelists-is-collapsed';
 
 export function addCollapseArrow(headingEl: HTMLElement, collapsed: boolean): void {

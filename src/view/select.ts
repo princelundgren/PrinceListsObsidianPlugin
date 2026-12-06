@@ -89,7 +89,7 @@ export function keepTextUnselected(view: PrinceListView, evt: MouseEvent): void 
  * is open, which closes, and starts selecting. Returns whether it moved: false when the anchor isn't a
  * shown row, such as an empty new item that closing its card removed.
  */
-export function extendSelection(view: PrinceListView, step: 1 | -1): boolean {
+export function extendSelection(view: PrinceListView, step: 1 | -1, focusContainer = true): boolean {
 	const cardLine = closeCardForSelection(view);
 	if (cardLine !== null) view.selection.setAnchor(cardLine);
 	const shown = selectableLines(view);
@@ -99,10 +99,30 @@ export function extendSelection(view: PrinceListView, step: 1 | -1): boolean {
 		view.selection.extend(step, shown);
 		view.selecting = true;
 		drawSelection(view);
+		const far = view.selection.farEndLine;
+		if (far !== null) {
+			const farEl = ownElements(view.listScrollEl, `[${LINE_ATTR}="${far}"]`)[0];
+			if (farEl && typeof farEl.scrollIntoView === 'function') farEl.scrollIntoView({ block: 'nearest' });
+		}
 	}
 	// A card that closed took focus with it.
-	if (moves || cardLine !== null) focusList(view);
+	if ((focusContainer && moves) || (!moves && cardLine !== null)) focusList(view);
 	return moves;
+}
+
+/** Selects every shown item and heading in the list. Returns whether any row was selected. */
+export function selectAllShown(view: PrinceListView, focusContainer = true): boolean {
+	const cardLine = closeCardForSelection(view);
+	const shown = selectableLines(view);
+	if (shown.length === 0) {
+		if (cardLine !== null) focusList(view);
+		return false;
+	}
+	view.selection.selectAll(shown);
+	view.selecting = true;
+	if (focusContainer) focusList(view);
+	drawSelection(view);
+	return true;
 }
 
 /**
@@ -227,8 +247,8 @@ function isEmptySpace(view: PrinceListView, target: HTMLElement): boolean {
 }
 
 /**
- * Focuses the list without scrolling it, so the view's keys and Escape keep reaching the view once what
- * had focus, such as a card or the bar, is gone. The rows themselves aren't focusable (#125).
+ * Focuses the list container without scrolling it, so the view's keys and Escape keep reaching the
+ * view when no specific row should take focus (for example, an empty list or after pointer selection).
  */
 export function focusList(view: PrinceListView): void {
 	view.listScrollEl.focus({ preventScroll: true });

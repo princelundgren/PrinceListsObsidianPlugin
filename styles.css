@@ -788,6 +788,26 @@ textarea.princelists-heading-field {
 	outline: none;
 }
 
+.princelists-item[tabindex],
+.princelists-heading[tabindex],
+.princelists-text[tabindex] {
+	scroll-margin-bottom: calc(var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
+}
+
+.princelists-item:focus:not(:focus-visible),
+.princelists-heading:focus:not(:focus-visible),
+.princelists-text:focus:not(:focus-visible) {
+	outline: none;
+}
+
+.princelists-item:focus-visible,
+.princelists-heading:focus-visible,
+.princelists-text:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	border-radius: var(--radius-s);
+}
+
 /* Heard by screen readers, not seen: how many rows are selected, and that a row's day is overdue. */
 .princelists-selection-status,
 .princelists-spoken {

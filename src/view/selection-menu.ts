@@ -80,6 +80,15 @@ export function duplicateText(view: PrinceListView, start: number): void {
 	queueGroupAction(view, [start], (text, contentStart, [at]) => (at === undefined ? null : planTextDuplicate(text, contentStart, at)), () => 'Text duplicated.');
 }
 
+/** Ticks all selected items if any is unticked, otherwise unticks all. */
+export function toggleSelectionTick(view: PrinceListView): void {
+	const rows = view.selection.lines();
+	if (rows.length === 0) return;
+	const state = groupState(view.text, contentStartLine(view.text), rows);
+	if (state.anyUnticked) act(view, 'tick');
+	else if (state.anyTicked) act(view, 'untick');
+}
+
 /** Deletes the selected items and headings in one write, with an Undo message, and ends the selection. */
 export function deleteSelection(view: PrinceListView): void {
 	const rows = view.selection.lines();

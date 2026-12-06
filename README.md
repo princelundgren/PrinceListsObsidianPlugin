@@ -123,7 +123,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 
 **Keys and devices**
 
-- **Shortcuts:** Cmd+Enter adds an item, Cmd+F filters, Cmd+Shift+A shows or hides archived items, Cmd+Z undoes. Use Ctrl on Windows and Linux.
+- **Shortcuts:** Arrow keys, Home and End move between rows, Enter opens or edits, Space ticks or collapses a heading, Shift+F10 opens the row menu, Alt+Up/Down reorders, Backspace/Delete deletes, Cmd+A selects all, Cmd+D duplicates, Cmd+Enter adds an item, Cmd+F filters, Cmd+Shift+A shows or hides archived items, and Cmd+Z undoes. Use Ctrl on Windows and Linux (Option for Alt on macOS).
 - **Right-click menus** on items, headings, texts, pictures and the list.
 - **Made for touch:** finger-sized buttons, and hold to select or drag.
 - **Fits your theme,** light or dark.

@@ -14,6 +14,7 @@ const { landing, platform, openedModals, icons } = vi.hoisted(() => ({
 const DESKTOP = { ...platform };
 
 vi.mock('obsidian', () => ({
+	AbstractInputSuggest: class {},
 	Modal: class {
 		readonly contentEl = document.body.createDiv();
 		constructor(readonly app: unknown) {}
