@@ -249,7 +249,7 @@ describe('roving focus and keyboard navigation', () => {
 		syncRovingTabIndex(view);
 
 		expect(selectAllFromKeyboard(view, key(item1, 'a', { metaKey: true }))).toBe(false);
-		expect(mocks.selectAllShown).toHaveBeenCalledWith(view);
+		expect(mocks.selectAllShown).toHaveBeenCalledWith(view, false);
 
 		expect(duplicateFromKeyboard(view, key(item1, 'd', { metaKey: true }))).toBe(false);
 		expect(mocks.duplicateItems).toHaveBeenCalledWith(view, [3]);
@@ -346,5 +346,37 @@ describe('roving focus and keyboard navigation', () => {
 		view.selection.selectAll([3, 4, 5]);
 		expect(duplicateFromKeyboard(view, key(item1, 'd', { metaKey: true }))).toBe(true);
 		expect(mocks.duplicateItems).not.toHaveBeenCalled();
+	});
+
+	test('activeSelectedRow and selectAllFromKeyboard skip unselected activeRow', () => {
+		const { view, item1, item2, textRow } = makeView();
+		syncRovingTabIndex(view, item1);
+		view.selection.toggle(5);
+		view.listScrollEl.focus();
+
+		// activeRow is item1 (line 3, unselected), but selection is item2 (line 5)
+		expect(handleRowKeyDown(view, key(view.listScrollEl, 'F10', { shiftKey: true }))).toBe(true);
+		expect(mocks.openRowMenuAt).toHaveBeenCalledWith(view, item2);
+
+		// activeRow is a text block (line 6, unselected); Mod+A must focus a selected row instead
+		syncRovingTabIndex(view, textRow);
+		mocks.selectAllShown.mockImplementationOnce(() => {
+			view.selection.selectAll([3, 4, 5]);
+			return true;
+		});
+		expect(selectAllFromKeyboard(view, key(textRow, 'a', { metaKey: true }))).toBe(false);
+		expect(document.activeElement).toBe(item1);
+	});
+
+	test('ArrowUp from listScrollEl with no anchor focuses the last shown row, and IME composition is ignored', () => {
+		const { view, textRow } = makeView();
+		syncRovingTabIndex(view);
+		view.listScrollEl.focus();
+
+		expect(handleRowKeyDown(view, key(view.listScrollEl, 'ArrowUp', { isComposing: true }))).toBe(false);
+		expect(document.activeElement).toBe(view.listScrollEl);
+
+		expect(handleRowKeyDown(view, key(view.listScrollEl, 'ArrowUp'))).toBe(true);
+		expect(document.activeElement).toBe(textRow);
 	});
 });

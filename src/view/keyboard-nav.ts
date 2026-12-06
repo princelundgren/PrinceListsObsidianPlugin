@@ -21,7 +21,7 @@ import { queueTick } from './tick';
 
 /** Handles row-level keyboard navigation and actions when focus is on a shown row or the list container. */
 export function handleRowKeyDown(view: PrinceListView, evt: KeyboardEvent): boolean {
-	if (!isListText(view.text) || view.shownMenu) return false;
+	if (evt.isComposing || !isListText(view.text) || view.shownMenu) return false;
 	const target = targetOf(evt);
 	if (!target || isBlockedTarget(view, target)) return false;
 	const rowEl = ownClosest(view.listScrollEl, target, NAV_ROW_SELECTOR);
@@ -62,8 +62,10 @@ export function selectAllFromKeyboard(view: PrinceListView, evt: KeyboardEvent):
 	if (!isListText(view.text) || view.shownMenu || evt.isComposing) return true;
 	const target = targetOf(evt);
 	if (target && (!view.contentEl.contains(target) || isBlockedTarget(view, target))) return true;
-	if (!selectAllShown(view)) return true;
-	focusRowOrFallback(view, view.activeRow?.line ?? view.selection.anchor, 0, false);
+	if (!selectAllShown(view, false)) return true;
+	const active = view.activeRow?.line;
+	const targetLine = active !== null && active !== undefined && view.selection.has(active) ? active : view.selection.anchor;
+	focusRowOrFallback(view, targetLine, 0, false);
 	return false;
 }
 
@@ -95,9 +97,14 @@ export function duplicateFromKeyboard(view: PrinceListView, evt: KeyboardEvent):
 
 function activeSelectedRow(view: PrinceListView): HTMLElement | null {
 	if (view.selection.size === 0) return null;
-	const line = view.activeRow?.line ?? view.selection.farEndLine ?? view.selection.anchor ?? view.selection.lines()[0] ?? null;
-	if (line === null) return null;
-	return shownNavRows(view).find((el) => lineOf(el) === line) ?? null;
+	const rows = shownNavRows(view);
+	const candidates = [view.activeRow?.line, view.selection.farEndLine, view.selection.anchor, ...view.selection.lines()];
+	for (const line of candidates) {
+		if (line === null || line === undefined || !view.selection.has(line)) continue;
+		const found = rows.find((el) => lineOf(el) === line);
+		if (found) return found;
+	}
+	return null;
 }
 
 function moveFocusStep(view: PrinceListView, current: HTMLElement | null, evt: KeyboardEvent, step: -1 | 1): boolean {
@@ -110,7 +117,7 @@ function moveFocusStep(view: PrinceListView, current: HTMLElement | null, evt: K
 		const nextIdx = Math.min(rows.length - 1, Math.max(0, idx + step));
 		next = rows[nextIdx] as HTMLElement;
 	} else {
-		const fromLine = view.selection.farEndLine ?? view.selection.anchor ?? view.activeRow?.line ?? null;
+		const fromLine = view.selection.farEndLine ?? view.selection.anchor;
 		const fromEl = fromLine === null ? undefined : rows.find((el) => lineOf(el) === fromLine);
 		next = fromEl ?? (step === 1 ? (rows[0] as HTMLElement) : (rows[rows.length - 1] as HTMLElement));
 	}

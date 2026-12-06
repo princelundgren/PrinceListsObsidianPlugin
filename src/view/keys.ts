@@ -10,7 +10,7 @@ import { duplicateFromKeyboard, selectAllFromKeyboard } from './keyboard-nav';
 import { focusRowAt, syncRovingTabIndex } from './row-focus';
 import type { PrinceListView } from './list-view';
 import { eventInDrawnListBlock } from './notes-blocks';
-import { clearSelection, extendSelection, newItemBelowSelection } from './select';
+import { clearSelection, extendSelection, focusList, newItemBelowSelection } from './select';
 import { isInTagsPopover } from './tags-popover';
 import { redoKey, undoKey } from './undo';
 
@@ -90,10 +90,12 @@ function isInField(evt: KeyboardEvent): boolean {
 }
 
 function extendSelectionAndSync(view: PrinceListView, step: 1 | -1): boolean {
-	if (!extendSelection(view, step)) return false;
+	if (!extendSelection(view, step, false)) return false;
 	const far = view.selection.farEndLine;
-	if (far !== null) focusRowAt(view, far, false);
-	else syncRovingTabIndex(view);
+	if (far === null || !focusRowAt(view, far, false)) {
+		focusList(view);
+		syncRovingTabIndex(view);
+	}
 	return true;
 }
 

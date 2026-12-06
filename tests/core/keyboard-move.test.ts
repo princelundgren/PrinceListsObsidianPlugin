@@ -74,6 +74,14 @@ describe('keyboardStepDrop', () => {
 			expect(headingUp.rows).toEqual([10, 11]);
 			expect(headingUp.group.place).toEqual({ beforeSection: 5 });
 		}
+
+		// Selected heading + its item moves down past the next section.
+		const headingDown = keyboardStepDrop(rows, 5, [5, 6], 1);
+		expect(headingDown && 'group' in headingDown).toBe(true);
+		if (headingDown && 'group' in headingDown) {
+			expect(headingDown.rows).toEqual([5, 6]);
+			expect(headingDown.group.place).toEqual({ beforeSection: null });
+		}
 	});
 
 	it('returns null when the active line is not shown', () => {

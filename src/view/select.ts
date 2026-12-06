@@ -89,7 +89,7 @@ export function keepTextUnselected(view: PrinceListView, evt: MouseEvent): void 
  * is open, which closes, and starts selecting. Returns whether it moved: false when the anchor isn't a
  * shown row, such as an empty new item that closing its card removed.
  */
-export function extendSelection(view: PrinceListView, step: 1 | -1): boolean {
+export function extendSelection(view: PrinceListView, step: 1 | -1, focusContainer = true): boolean {
 	const cardLine = closeCardForSelection(view);
 	if (cardLine !== null) view.selection.setAnchor(cardLine);
 	const shown = selectableLines(view);
@@ -106,18 +106,18 @@ export function extendSelection(view: PrinceListView, step: 1 | -1): boolean {
 		}
 	}
 	// A card that closed took focus with it.
-	if (moves || cardLine !== null) focusList(view);
+	if (focusContainer && (moves || cardLine !== null)) focusList(view);
 	return moves;
 }
 
 /** Selects every shown item and heading in the list. Returns whether any row was selected. */
-export function selectAllShown(view: PrinceListView): boolean {
+export function selectAllShown(view: PrinceListView, focusContainer = true): boolean {
 	const shown = selectableLines(view);
 	if (shown.length === 0) return false;
 	closeCardForSelection(view);
 	view.selection.selectAll(shown);
 	view.selecting = true;
-	focusList(view);
+	if (focusContainer) focusList(view);
 	drawSelection(view);
 	return true;
 }
