@@ -282,8 +282,9 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   list's group when the Schedule groups by list, items with a `⏰` on that day come first, by its
   time; the rest follow in their present order **(call)**. The Schedule still places items by their
   When; an item with a `⏰` and no When isn't in it **(call)**.
-- **A time in the past** is written, and the card says it won't alert; with the calendar off, a
-  card with a `⏰` says it alerts only once the calendar is turned on **(call)**.
+- **A time in the past** is written, and while Calendar sync is on, the card says it won't alert.
+  When Calendar sync is off, the card shows no Calendar sync prompt **(owner, 2026-12-06)** so
+  users who set times without Calendar sync are not nagged.
 - **Changing the When puts the `⏰` on the new date, keeping its time (owner, 2026-12-01),** from
   the card, the item's menu or a selection. Removing the When removes the `⏰` too
   **(owner, 2026-12-01)**.

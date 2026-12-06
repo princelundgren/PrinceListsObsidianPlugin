@@ -14,16 +14,13 @@ export interface ReminderStatusInput {
 
 /**
  * Returns the muted status note for an open card, or null when none applies.
- * Precedence: outside-vault (when calendar is on) > calendar-off > past-time.
+ * Only shown while Calendar sync is enabled: outside-vault takes precedence over past-time.
  */
 export function reminderStatusNote(input: ReminderStatusInput): string | null {
 	const { done, when, reminder, defaultHour, calendarEnabled, outsideVault, now = new Date() } = input;
-	if (done) return null;
-	if (outsideVault && calendarEnabled && (when !== null || reminder !== null)) {
+	if (done || !calendarEnabled) return null;
+	if (outsideVault && (when !== null || reminder !== null)) {
 		return "Items outside the vault aren't synced to your calendar.";
-	}
-	if (!calendarEnabled && reminder !== null) {
-		return 'Turn on Calendar sync in Settings to get reminders for this item.';
 	}
 	if (reminder !== null && isReminderInPast(reminder, defaultHour, now)) {
 		return 'This reminder time is in the past.';
