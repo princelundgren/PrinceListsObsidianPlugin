@@ -55,6 +55,9 @@ Object.assign(element, {
 	toggleClass(this: Element, cls: string, on: boolean) {
 		this.classList.toggle(cls, on);
 	},
+	getText(this: Element) {
+		return this.textContent ?? '';
+	},
 	setText(this: Element, text: string) {
 		this.textContent = text;
 	},

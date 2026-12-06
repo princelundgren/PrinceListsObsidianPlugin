@@ -112,9 +112,12 @@ export function extendSelection(view: PrinceListView, step: 1 | -1, focusContain
 
 /** Selects every shown item and heading in the list. Returns whether any row was selected. */
 export function selectAllShown(view: PrinceListView, focusContainer = true): boolean {
+	const cardLine = closeCardForSelection(view);
 	const shown = selectableLines(view);
-	if (shown.length === 0) return false;
-	closeCardForSelection(view);
+	if (shown.length === 0) {
+		if (cardLine !== null) focusList(view);
+		return false;
+	}
 	view.selection.selectAll(shown);
 	view.selecting = true;
 	if (focusContainer) focusList(view);
