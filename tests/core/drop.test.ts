@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dropAt, groupDropAt, moveFromDrawn, newItemDropAt, sectionDropAt, textDropAt, type ShownRow } from '../../src/core/drop';
+import { dropAt, groupDropAt, moveFromDrawn, newHeadingDropAt, newItemDropAt, newTextDropAt, sectionDropAt, textDropAt, type ShownRow } from '../../src/core/drop';
 import { ListEditing } from '../../src/core/editing';
 import { planRemoval } from '../../src/core/empty-item';
 import { splitLines } from '../../src/core/lines';
@@ -258,5 +258,40 @@ describe('textDropAt', () => {
 	});
 	test("content the plugin leaves alone between doesn't count, as for an item", () => {
 		expect(textDropAt([item(0), untouched(2), item(4), text(6)], 6, lower(2))).toEqual({ place: { afterItem: 0 }, line: 0, above: false });
+	});
+});
+
+describe('newTextDropAt', () => {
+	const shown = [item(0), heading(2), item(3), text(5)];
+
+	test('aims after an item, under a heading, or after a text', () => {
+		expect(newTextDropAt(shown, lower(0))).toEqual({ place: { afterItem: 0 }, line: 0, above: false });
+		expect(newTextDropAt(shown, upper(3))).toEqual({ place: { underHeading: 2 }, line: 2, above: false });
+		expect(newTextDropAt(shown, lower(5))).toEqual({ place: { afterText: 5 }, line: 5, above: false });
+	});
+	test('returns null above the first item before any heading or in an empty list', () => {
+		expect(newTextDropAt(shown, upper(0))).toBeNull();
+		expect(newTextDropAt([], null)).toBeNull();
+	});
+});
+
+describe('newHeadingDropAt', () => {
+	const shown = [item(0), heading(2), item(3), text(5), heading(7)];
+
+	test('aims at first above the first row, after an item or text, and under an expanded heading', () => {
+		expect(newHeadingDropAt(shown, upper(0))).toEqual({ place: 'first', line: 0, above: true });
+		expect(newHeadingDropAt(shown, lower(0))).toEqual({ place: { afterItem: 0 }, line: 0, above: false });
+		expect(newHeadingDropAt(shown, upper(3))).toEqual({ place: { underHeading: 2 }, line: 2, above: false });
+		expect(newHeadingDropAt(shown, lower(5))).toEqual({ place: { afterText: 5 }, line: 5, above: false });
+	});
+	test('aims afterSection below a heading with no shown rows under it', () => {
+		expect(newHeadingDropAt(shown, lower(7))).toEqual({ place: { afterSection: 7 }, line: 7, above: false });
+		expect(newHeadingDropAt([heading(0), heading(2)], lower(0))).toEqual({ place: { afterSection: 0 }, line: 0, above: false });
+	});
+	test('aims at top above a leading heading so hidden loose items stay outside it', () => {
+		expect(newHeadingDropAt([heading(2), item(3)], upper(2))).toEqual({ place: 'top', line: 2, above: true });
+	});
+	test('goes to top in a list that shows no rows, with no drop line', () => {
+		expect(newHeadingDropAt([], null)).toEqual({ place: 'top', line: null, above: true });
 	});
 });

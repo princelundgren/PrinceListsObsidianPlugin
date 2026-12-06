@@ -70,6 +70,9 @@ Object.assign(element, {
 	createSpan(this: HTMLElement, info?: ElInfo) {
 		return make('span', info, this);
 	},
+	onWindowMigrated() {
+		return () => undefined;
+	},
 });
 Object.assign(Node.prototype, {
 	instanceOf(this: Node, type: abstract new () => Node) {

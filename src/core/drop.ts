@@ -1,5 +1,5 @@
 import type { GroupPlace } from './group-actions';
-import type { ItemPlace } from './list-actions';
+import type { HeadingPlace, ItemPlace } from './list-actions';
 import type { TextPlace } from './text-actions';
 
 /** A row or heading the view shows, by its first line. Hidden rows aren't shown. */
@@ -40,6 +40,43 @@ export function newItemDropAt(shown: readonly ShownRow[], over: { line: number; 
 	if (shown.length === 0) return { place: 'first', line: null, above: true };
 	const at = over ? shown.findIndex((row) => row.line === over.line) : -1;
 	return over && at !== -1 ? dropAbove(shown, over.below ? at + 1 : at) : null;
+}
+
+/**
+ * Where a new text dragged from the "+" speed-dial goes, over the shown row on `over.line`.
+ * null when the list has no rows, `over` isn't shown, or above the first item before any heading.
+ */
+export function newTextDropAt(shown: readonly ShownRow[], over: { line: number; below: boolean } | null): TextDrop | null {
+	if (shown.length === 0 || !over) return null;
+	const at = shown.findIndex((row) => row.line === over.line);
+	return at === -1 ? null : textDropAbove(shown, over.below ? at + 1 : at);
+}
+
+/** A new heading's drop: a place in the list and the drop line's row, or at 'top' in an empty list. */
+export type NewHeadingDrop = { place: HeadingPlace; line: number; above: boolean } | { place: 'top'; line: null; above: true };
+
+/**
+ * Where a new heading dragged from the "+" speed-dial goes, over the shown row on `over.line`.
+ * Goes at 'top' in a list with no shown rows, 'first' above the first row, after an item or text,
+ * under an expanded heading, or afterSection below a heading with no shown rows under it.
+ */
+export function newHeadingDropAt(shown: readonly ShownRow[], over: { line: number; below: boolean } | null): NewHeadingDrop | null {
+	if (shown.length === 0) return { place: 'top', line: null, above: true };
+	const at = over ? shown.findIndex((row) => row.line === over.line) : -1;
+	if (!over || at === -1) return null;
+	const gap = over.below ? at + 1 : at;
+	for (let i = gap - 1; i >= 0; i--) {
+		const row = shown[i] as ShownRow;
+		if (row.kind === 'item') return { place: { afterItem: row.line }, line: row.line, above: false };
+		if (row.kind === 'text') return { place: { afterText: row.line }, line: row.line, above: false };
+		if (row.kind === 'heading') {
+			const next = shown.slice(gap).find((below) => below.kind !== 'untouched');
+			const place: HeadingPlace = !next || next.kind === 'heading' ? { afterSection: row.line } : { underHeading: row.line };
+			return { place, line: row.line, above: false };
+		}
+	}
+	const first = shown[0] as ShownRow;
+	return { place: first.kind === 'heading' ? 'top' : 'first', line: first.line, above: true };
 }
 
 /** A dragged item's move: the title line it's on, and where it goes. */

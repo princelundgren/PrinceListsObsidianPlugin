@@ -30,9 +30,10 @@ export function itemPlaceAt(place: ItemPlace, line: number): ItemPlace {
 
 /**
  * Where a new heading goes: after the item whose title is on a line, after the section whose heading is
- * on a line, after the text that starts on a line, or after the part before the first heading.
+ * on a line, directly under a heading, after the text that starts on a line, at the very start of the
+ * list's rows ('first'), or after the part before the first heading ('top').
  */
-export type HeadingPlace = { afterItem: number } | { afterSection: number } | { afterText: number } | 'top';
+export type HeadingPlace = { afterItem: number } | { afterSection: number } | { underHeading: number } | { afterText: number } | 'first' | 'top';
 
 export interface PlannedInsert {
 	next: string;
@@ -80,6 +81,10 @@ export function planHeadingInsert(text: string, contentStart: number, place: Hea
 	let at: Parameters<typeof insertHeading>[2];
 	if (place === 'top') {
 		at = { afterSection: model.sections[0] as Section };
+	} else if (place === 'first') {
+		const firstSection = model.sections[0] as Section;
+		const firstItem = firstSection.items[0];
+		at = { atLine: firstItem ? firstItem.titleLine : firstSection.endLine };
 	} else if ('afterItem' in place) {
 		const item = itemAt(model, place.afterItem);
 		if (!item) return null;
@@ -88,6 +93,12 @@ export function planHeadingInsert(text: string, contentStart: number, place: Hea
 		const block = textBlockAt(model, place.afterText);
 		if (!block) return null;
 		at = { afterText: block };
+	} else if ('underHeading' in place) {
+		const line = place.underHeading;
+		if (!model.sections.some((section) => section.headingLine === line)) return null;
+		const block = model.blocks.find((b) => b.type === 'heading' && b.start <= line && line < b.end);
+		if (!block) return null;
+		at = { atLine: block.end };
 	} else {
 		const section = sectionAt(model, place.afterSection);
 		if (!section) return null;

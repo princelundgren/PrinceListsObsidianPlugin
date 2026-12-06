@@ -71,11 +71,21 @@ function aimGroupDrop(shown: readonly ShownRow[], moving: readonly number[], ove
 
 // Takes the drop line off `marked` and shows it for `drop`. Returns the element that shows it now.
 export function markDrop(listEl: HTMLElement, marked: HTMLElement | null, drop: RowDrop | null): HTMLElement | null {
-	marked?.removeClass(DROP_ABOVE, DROP_BELOW);
-	if (!drop) return null;
+	if (!drop) return markDropLine(listEl, marked, null);
 	const { line, above } = 'item' in drop ? drop.item : 'section' in drop ? drop.section : 'text' in drop ? drop.text : drop.group;
-	const next = ownElement(listEl, `[${LINE_ATTR}="${line}"]`);
-	next?.addClass(above ? DROP_ABOVE : DROP_BELOW);
+	return markDropLine(listEl, marked, { line, above });
+}
+
+/** Moves the drop indicator from `marked` to `target.line` (above or below it), or clears it when null. */
+export function markDropLine(
+	listEl: HTMLElement,
+	marked: HTMLElement | null,
+	target: { line: number; above: boolean } | null,
+): HTMLElement | null {
+	marked?.removeClass(DROP_ABOVE, DROP_BELOW);
+	if (!target) return null;
+	const next = ownElement(listEl, `[${LINE_ATTR}="${target.line}"]`);
+	next?.addClass(target.above ? DROP_ABOVE : DROP_BELOW);
 	return next;
 }
 
