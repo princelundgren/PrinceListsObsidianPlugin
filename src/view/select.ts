@@ -99,10 +99,27 @@ export function extendSelection(view: PrinceListView, step: 1 | -1): boolean {
 		view.selection.extend(step, shown);
 		view.selecting = true;
 		drawSelection(view);
+		const far = view.selection.farEndLine;
+		if (far !== null) {
+			const farEl = ownElements(view.listScrollEl, `[${LINE_ATTR}="${far}"]`)[0];
+			if (farEl && typeof farEl.scrollIntoView === 'function') farEl.scrollIntoView({ block: 'nearest' });
+		}
 	}
 	// A card that closed took focus with it.
 	if (moves || cardLine !== null) focusList(view);
 	return moves;
+}
+
+/** Selects every shown item and heading in the list. Returns whether any row was selected. */
+export function selectAllShown(view: PrinceListView): boolean {
+	const shown = selectableLines(view);
+	if (shown.length === 0) return false;
+	closeCardForSelection(view);
+	view.selection.selectAll(shown);
+	view.selecting = true;
+	focusList(view);
+	drawSelection(view);
+	return true;
 }
 
 /**
