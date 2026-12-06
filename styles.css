@@ -1177,6 +1177,7 @@ button.princelists-when-button,
 button.princelists-archived-toggle,
 button.princelists-starred-toggle,
 button.princelists-clear-tags,
+button.princelists-calendar-button,
 button.princelists-group-button,
 button.princelists-find-button {
 	flex: none;
@@ -1214,9 +1215,11 @@ button.princelists-starred-toggle:not(:focus-visible),
 button.princelists-clear-tags:not(:focus-visible),
 button.princelists-strip-tag:not(:focus-visible),
 button.princelists-strip-no-tag:not(:focus-visible),
+button.princelists-calendar-button:not(:focus-visible),
 button.princelists-group-button:not(:focus-visible),
 button.princelists-find-button:not(:focus-visible),
 button.princelists-collapse:not(:focus-visible),
+button.princelists-schedule-clear-day:not(:focus-visible),
 button.princelists-schedule-list-label:not(:focus-visible) {
 	box-shadow: none;
 }
@@ -1235,6 +1238,7 @@ button.princelists-schedule-list-label:not(:focus-visible) {
 	button.princelists-archived-toggle:hover,
 	button.princelists-starred-toggle:hover,
 	button.princelists-clear-tags:hover,
+	button.princelists-calendar-button:hover,
 	button.princelists-group-button:hover,
 	button.princelists-find-button:hover {
 		background-color: var(--background-modifier-hover);
@@ -1256,9 +1260,11 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 	fill: currentColor;
 }
 
-/* A filter icon while its field is open, in the header or beside the Schedule's title, and the Schedule's
-   group icon while it doesn't group by list. Their own icon colors, so a hover keeps them too. */
+/* A filter icon while its field is open, in the header or beside the Schedule's title, the Schedule's
+   calendar icon while its calendar is open, and its group icon while it doesn't group by list. Their
+   own icon colors, so a hover keeps them too. */
 .princelists-filter-open,
+.princelists-calendar-open,
 .princelists-ungrouped {
 	--icon-color: var(--icon-color-active);
 	--icon-color-hover: var(--icon-color-active);
@@ -1273,6 +1279,7 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 .princelists-is-mobile .princelists-when-button,
 .princelists-is-mobile button.princelists-archived-toggle,
 .princelists-is-mobile button.princelists-starred-toggle,
+.princelists-is-mobile button.princelists-calendar-button,
 .princelists-is-mobile button.princelists-group-button,
 .princelists-is-mobile button.princelists-find-button,
 .princelists-is-mobile button.princelists-block-trash {
@@ -1292,6 +1299,7 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 .princelists-is-mobile button.princelists-archived-toggle,
 .princelists-is-mobile button.princelists-starred-toggle,
 .princelists-is-mobile button.princelists-clear-tags,
+.princelists-is-mobile button.princelists-calendar-button,
 .princelists-is-mobile button.princelists-group-button,
 .princelists-is-mobile button.princelists-find-button,
 .princelists-is-mobile button.princelists-block-trash {
@@ -2571,6 +2579,7 @@ button.princelists-block-new-item {
 
 button.princelists-month-grid-step,
 button.princelists-month-grid-title,
+button.princelists-month-grid-today,
 button.princelists-month-grid-month {
 	flex: none;
 	height: auto;
@@ -2578,6 +2587,12 @@ button.princelists-month-grid-month {
 	border-radius: var(--clickable-icon-radius);
 	background-color: transparent;
 	color: var(--icon-color);
+}
+
+button.princelists-month-grid-today {
+	padding: var(--size-2-1) var(--size-4-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
 }
 
 /* The title shows the months in the days' place, and back. */
@@ -2589,6 +2604,7 @@ button.princelists-month-grid-title {
 
 button.princelists-month-grid-step:not(:focus-visible),
 button.princelists-month-grid-title:not(:focus-visible),
+button.princelists-month-grid-today:not(:focus-visible),
 button.princelists-month-grid-month:not(:focus-visible) {
 	box-shadow: none;
 }
@@ -2596,6 +2612,7 @@ button.princelists-month-grid-month:not(:focus-visible) {
 @media (hover: hover) {
 	button.princelists-month-grid-step:hover,
 	button.princelists-month-grid-title:hover,
+	button.princelists-month-grid-today:hover,
 	button.princelists-month-grid-month:hover {
 		background-color: var(--background-modifier-hover);
 		color: var(--icon-color-hover);
@@ -2652,10 +2669,111 @@ button.princelists-month-grid-month.is-shown {
 }
 
 .princelists-month-grid td {
+	position: relative;
 	height: var(--input-height);
 	padding: var(--size-2-1);
 	border-radius: var(--radius-s);
 	text-align: center;
+}
+
+.princelists-month-grid-dot {
+	position: absolute;
+	bottom: 3px;
+	left: 50%;
+	width: 4px;
+	height: 4px;
+	border-radius: var(--radius-s);
+	background-color: var(--text-muted);
+	transform: translateX(-50%);
+	pointer-events: none;
+}
+
+.princelists-month-grid-dot-done {
+	background-color: var(--text-faint);
+}
+
+.princelists-month-grid-dot-red {
+	background-color: var(--color-red);
+}
+
+.princelists-month-grid-dot-orange {
+	background-color: var(--color-orange);
+}
+
+.princelists-month-grid-dot-yellow {
+	background-color: var(--color-yellow);
+}
+
+.princelists-month-grid-dot-green {
+	background-color: var(--color-green);
+}
+
+.princelists-month-grid-dot-cyan {
+	background-color: var(--color-cyan);
+}
+
+.princelists-month-grid-dot-blue {
+	background-color: var(--color-blue);
+}
+
+.princelists-month-grid-dot-purple {
+	background-color: var(--color-purple);
+}
+
+.princelists-month-grid-dot-pink {
+	background-color: var(--color-pink);
+}
+
+.princelists-month-grid td[aria-selected="true"] .princelists-month-grid-dot {
+	background-color: var(--text-on-accent);
+}
+
+.princelists-schedule-calendar {
+	max-width: 340px;
+	margin: var(--size-4-2) auto var(--size-4-3);
+	padding-bottom: var(--size-4-2);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.princelists-schedule-day-header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	margin: var(--size-4-4) calc(-1 * var(--princelists-reach, 0px)) var(--size-4-1);
+	padding-bottom: var(--size-2-3);
+	padding-inline-end: var(--princelists-reach, 0px);
+	border-bottom: var(--border-width) solid var(--background-modifier-border);
+}
+
+.princelists-schedule-day-header .princelists-heading {
+	flex: 1;
+	margin: 0;
+	padding: 0;
+	border-bottom: 0;
+}
+
+button.princelists-schedule-clear-day {
+	flex: none;
+	height: auto;
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--clickable-icon-radius);
+	background-color: transparent;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.princelists-month-grid.princelists-is-mobile button.princelists-month-grid-today,
+.princelists-is-mobile button.princelists-schedule-clear-day {
+	min-height: 44px;
+	padding: var(--size-2-2) var(--size-4-2);
+}
+
+@media (hover: hover) {
+	button.princelists-schedule-clear-day:hover {
+		background-color: var(--background-modifier-hover);
+		color: var(--text-normal);
+	}
 }
 
 .princelists-month-grid td[role="gridcell"] {
