@@ -1,4 +1,5 @@
 import { Menu } from 'obsidian';
+import { NEW_ITEM_ICON } from '../constants';
 import type { TrackedLine } from '../core/editing';
 import type { PlacesBelow } from '../core/group-menu';
 import { itemAt, textBlockAt, type Section } from '../core/parse';
@@ -44,7 +45,7 @@ function addInsertEntries(view: PrinceListView, anchor: TrackedLine, menu: Menu,
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New item below')
-			.setIcon('list-plus')
+			.setIcon(NEW_ITEM_ICON)
 			.onClick(atLine(anchor, (line) => addItem(view, inserts.places(line).item))),
 	);
 	menu.addItem((entry) =>

@@ -1,4 +1,5 @@
 import type { Menu } from 'obsidian';
+import { NEW_ITEM_ICON } from '../constants';
 import { groupCount } from '../core/group-actions';
 import { planGroupDuplicate, planTextDuplicate } from '../core/duplicate';
 import { countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupTick, type PlannedGroupChange } from '../core/group-edits';
@@ -121,7 +122,7 @@ const ENTRY_LOOKS: Record<Exclude<GroupEntry, 'delete'>, { title: string; icon: 
 	pickDate: { title: 'Set date…', icon: 'calendar' },
 	removeDate: { title: 'Remove date', icon: 'calendar-x' },
 	removeTime: { title: 'Remove time', icon: 'bell-off' },
-	newItem: { title: 'New item below', icon: 'list-plus' },
+	newItem: { title: 'New item below', icon: NEW_ITEM_ICON },
 	newText: { title: 'New text below', icon: TEXT_ICON },
 	newHeading: { title: 'New heading below', icon: 'heading' },
 	duplicate: { title: 'Duplicate', icon: 'copy' },
