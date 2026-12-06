@@ -9,7 +9,7 @@ vi.mock('obsidian', () => ({
 	setIcon: () => undefined,
 }));
 
-const { buildMonthGrid, focusMonthGrid, monthGridClick, monthGridKeyDown, showChosen } = await import('../../src/view/month-grid');
+const { buildMonthGrid, focusMonthGrid, monthGridClick, monthGridKeyDown, showChosen, updateMonthGrid } = await import('../../src/view/month-grid');
 
 // Chromium blurs an element the moment it stops being focusable; jsdom doesn't, so this stands in.
 beforeEach(() => {
@@ -324,4 +324,67 @@ test('writes the live title only when the month changes', () => {
 	expect(written).not.toHaveBeenCalled();
 	monthGridClick(grid, step(grid, 'Next month'));
 	expect(written).toHaveBeenCalledWith('January 2027');
+});
+
+test('draws day markers with color and done classes and announces item counts', () => {
+	const markers = new Map([
+		['2026-12-01', { count: 1, hasOpen: true, color: 'blue' as const }],
+		['2026-12-04', { count: 3, hasOpen: true, color: 'none' as const }],
+		['2026-12-05', { count: 2, hasOpen: false, color: 'none' as const }],
+	]);
+	const grid = buildMonthGrid(document.body, { chosen: null, today: '2026-12-01', language: 'en', firstDay: 1, onChoose: () => undefined, markers });
+
+	const todayDot = dayCell(grid, '2026-12-01').querySelector('.princelists-month-grid-dot');
+	expect(todayDot?.classList.contains('princelists-month-grid-dot-blue')).toBe(true);
+	expect(todayDot?.getAttribute('aria-hidden')).toBe('true');
+	expect(dayCell(grid, '2026-12-01').getAttribute('aria-label')).toBe('Tuesday, December 1, 2026, 1 item');
+
+	const plainDot = dayCell(grid, '2026-12-04').querySelector('.princelists-month-grid-dot');
+	expect(plainDot).not.toBeNull();
+	expect(plainDot?.classList.contains('princelists-month-grid-dot-done')).toBe(false);
+	expect(dayCell(grid, '2026-12-04').getAttribute('aria-label')).toBe('Friday, December 4, 2026, 3 items');
+
+	const doneDot = dayCell(grid, '2026-12-05').querySelector('.princelists-month-grid-dot');
+	expect(doneDot?.classList.contains('princelists-month-grid-dot-done')).toBe(true);
+	expect(dayCell(grid, '2026-12-05').getAttribute('aria-label')).toBe('Saturday, December 5, 2026, 2 items');
+
+	expect(dayCell(grid, '2026-12-06').querySelector('.princelists-month-grid-dot')).toBeNull();
+});
+
+test('updateMonthGrid keeps the browsed month when chosen clears and updates markers', () => {
+	const grid = buildMonthGrid(document.body, { chosen: null, today: '2026-12-01', language: 'en', firstDay: 1, onChoose: () => undefined, showTodayButton: true });
+	const todayBtn = grid.el.querySelector<HTMLButtonElement>('.princelists-month-grid-today');
+	expect(todayBtn?.hidden).toBe(true);
+
+	monthGridClick(grid, step(grid, 'Next month'));
+	expect(todayBtn?.hidden).toBe(false);
+
+	updateMonthGrid(grid, { chosen: '2027-01-15', markers: new Map([['2027-01-15', { count: 1, hasOpen: true, color: 'purple' }]]) });
+	expect(dayCell(grid, '2027-01-15').getAttribute('aria-selected')).toBe('true');
+	expect(dayCell(grid, '2027-01-15').querySelector('.princelists-month-grid-dot-purple')).not.toBeNull();
+
+	updateMonthGrid(grid, { chosen: null });
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('January 2027');
+	expect(grid.el.querySelector('[aria-selected="true"]')).toBeNull();
+
+	todayBtn?.focus();
+	monthGridClick(grid, todayBtn as HTMLElement);
+	expect(grid.el.querySelector('[aria-live]')?.textContent).toBe('December 2026');
+	expect(todayBtn?.hidden).toBe(true);
+	expect(document.activeElement).toBe(dayCell(grid, '2026-12-01'));
+});
+
+test('updateMonthGrid moves the today marker across a month boundary and unhides Today', () => {
+	const grid = buildMonthGrid(document.body, { chosen: null, today: '2026-12-31', language: 'en', firstDay: 1, onChoose: () => undefined, showTodayButton: true });
+	const todayBtn = grid.el.querySelector<HTMLButtonElement>('.princelists-month-grid-today');
+	expect(dayCell(grid, '2026-12-31').classList.contains('is-today')).toBe(true);
+	expect(dayCell(grid, '2026-12-31').getAttribute('aria-current')).toBe('date');
+	expect(todayBtn?.hidden).toBe(true);
+
+	updateMonthGrid(grid, { today: '2027-01-01' });
+	expect(dayCell(grid, '2026-12-31').classList.contains('is-today')).toBe(false);
+	expect(dayCell(grid, '2026-12-31').getAttribute('aria-current')).toBeNull();
+	expect(dayCell(grid, '2027-01-01').classList.contains('is-today')).toBe(true);
+	expect(dayCell(grid, '2027-01-01').getAttribute('aria-current')).toBe('date');
+	expect(todayBtn?.hidden).toBe(false);
 });

@@ -1,5 +1,6 @@
 import { Platform, setIcon } from 'obsidian';
 import { dayInMonth, moveDay, monthOf, monthWeeks, stepMonth, type GridKey, type Month, type Weekday } from '../core/month-grid';
+import { dayCellCountLabel, type CalendarDayMarker } from '../core/schedule-calendar';
 import { utcOf, utcTime } from '../core/when';
 
 export interface MonthGridOptions {
@@ -8,6 +9,8 @@ export interface MonthGridOptions {
 	language: string;
 	firstDay: Weekday;
 	onChoose: (day: string) => void;
+	markers?: ReadonlyMap<string, CalendarDayMarker>;
+	showTodayButton?: boolean;
 }
 
 export interface MonthGrid {
@@ -27,6 +30,7 @@ const MONTHS = 12;
 const STEP_CLASS = 'princelists-month-grid-step';
 const PREVIOUS_CLASS = 'princelists-month-grid-previous';
 const NEXT_CLASS = 'princelists-month-grid-next';
+const TODAY_BUTTON_CLASS = 'princelists-month-grid-today';
 const TITLE_CLASS = 'princelists-month-grid-title';
 const MONTHS_CLASS = 'princelists-month-grid-months';
 const UNSHOWN_CLASS = 'princelists-month-grid-unshown';
@@ -46,6 +50,7 @@ export function buildMonthGrid(parent: HTMLElement, options: MonthGridOptions): 
 	const header = el.createDiv({ cls: 'princelists-month-grid-header' });
 	setIcon(header.createEl('button', { cls: [STEP_CLASS, PREVIOUS_CLASS], attr: { type: 'button', 'aria-label': 'Previous month' } }), 'chevron-left');
 	header.createEl('button', { cls: TITLE_CLASS, attr: { type: 'button', 'aria-live': 'polite' } });
+	if (options.showTodayButton) header.createEl('button', { cls: TODAY_BUTTON_CLASS, text: 'Today', attr: { type: 'button' } });
 	setIcon(header.createEl('button', { cls: [STEP_CLASS, NEXT_CLASS], attr: { type: 'button', 'aria-label': 'Next month' } }), 'chevron-right');
 
 	// The days and the months share one place, the larger one's size, so switching never resizes it.
@@ -101,6 +106,25 @@ export function showChosen(grid: MonthGrid, chosen: string | null): void {
 	draw(grid);
 }
 
+/** Updates `today`, `chosen`, and/or `markers` without leaving the month the user paged to on clear. */
+export function updateMonthGrid(
+	grid: MonthGrid,
+	update: { chosen?: string | null; today?: string; markers?: ReadonlyMap<string, CalendarDayMarker> },
+): void {
+	if (update.today !== undefined) grid.options.today = update.today;
+	if (update.markers !== undefined) grid.options.markers = update.markers;
+	if (update.chosen !== undefined && update.chosen !== grid.options.chosen) {
+		grid.options.chosen = update.chosen;
+		if (update.chosen !== null) {
+			const month = monthOf(update.chosen);
+			if (month.year !== grid.shown.year || month.monthIndex !== grid.shown.monthIndex) grid.shown = month;
+			grid.focusDay = update.chosen;
+			grid.picking = false;
+		}
+	}
+	draw(grid);
+}
+
 /**
  * Handles a click on ‹ or › (a month, or a year while picking), the title (switching between the
  * days and the months), a month (showing its days) or a day (focusing it, then calling `onChoose`);
@@ -116,6 +140,13 @@ export function monthGridClick(grid: MonthGrid, target: HTMLElement): boolean {
 			grid.focusDay = dayInMonth(grid.focusDay, month);
 			draw(grid);
 		}
+		return true;
+	}
+	if (target.closest(`.${TODAY_BUTTON_CLASS}`)) {
+		grid.shown = monthOf(grid.options.today);
+		grid.focusDay = grid.options.today;
+		grid.picking = false;
+		draw(grid);
 		return true;
 	}
 	if (target.closest(`.${TITLE_CLASS}`)) {
@@ -204,18 +235,24 @@ function draw(grid: MonthGrid): void {
 	rows.forEach((row, index) => {
 		Array.from(row.children).forEach((cell, column) => {
 			const day = weeks[index]?.[column] ?? null;
+			const marker = day ? grid.options.markers?.get(day) : undefined;
+			const baseLabel = day ? grid.formats.day.format(utcOf(day)) : '';
 			writeCell(cell as HTMLElement, day, {
-				label: day ? grid.formats.day.format(utcOf(day)) : '',
+				label: marker ? `${baseLabel}, ${dayCellCountLabel(marker.count)}` : baseLabel,
 				focusable: day === grid.focusDay,
 				chosen: day === chosen,
 				today: day === today,
 				outside: day !== null && !inMonth(day, grid.shown),
+				marker,
 			});
 		});
 	});
 
 	const previous = grid.el.querySelector<HTMLElement>(`.${PREVIOUS_CLASS}`);
 	const next = grid.el.querySelector<HTMLElement>(`.${NEXT_CLASS}`);
+	const todayButton = grid.el.querySelector<HTMLElement>(`.${TODAY_BUTTON_CLASS}`);
+	const todayMonth = monthOf(today);
+	const hideToday = !grid.picking && grid.shown.year === todayMonth.year && grid.shown.monthIndex === todayMonth.monthIndex;
 	const step = grid.picking ? MONTHS : 1;
 	const hidePrevious = stepMonth(grid.shown, -step) === null;
 	const hideNext = stepMonth(grid.shown, step) === null;
@@ -230,11 +267,12 @@ function draw(grid: MonthGrid): void {
 	const active = grid.el.ownerDocument.activeElement;
 	const focused = focusCell(grid);
 	const onOtherDay = active !== null && active !== focused && rows.some((row) => row.contains(active));
-	const losing = onOtherDay || hiddenPage?.contains(active) || (hidePrevious && previous?.contains(active)) || (hideNext && next?.contains(active));
+	const losing = onOtherDay || hiddenPage?.contains(active) || (hidePrevious && previous?.contains(active)) || (hideNext && next?.contains(active)) || (hideToday && todayButton?.contains(active));
 	if (losing) (grid.picking ? title : focused)?.focus();
 	hiddenPage?.toggleClass(UNSHOWN_CLASS, true);
 	if (previous) previous.hidden = hidePrevious;
 	if (next) next.hidden = hideNext;
+	if (todayButton) todayButton.hidden = hideToday;
 }
 
 interface CellState {
@@ -243,6 +281,7 @@ interface CellState {
 	chosen: boolean;
 	today: boolean;
 	outside: boolean;
+	marker: CalendarDayMarker | undefined;
 }
 
 const CELL_ATTRIBUTES = ['role', 'data-day', 'aria-label', 'aria-selected', 'aria-current'];
@@ -260,4 +299,10 @@ function writeCell(cell: HTMLElement, day: string | null, state: CellState): voi
 	cell.setAttr('aria-label', state.label);
 	if (state.chosen) cell.setAttr('aria-selected', 'true');
 	if (state.today) cell.setAttr('aria-current', 'date');
+	if (state.marker) {
+		const cls = ['princelists-month-grid-dot'];
+		if (!state.marker.hasOpen) cls.push('princelists-month-grid-dot-done');
+		else if (state.marker.color !== 'none') cls.push(`princelists-month-grid-dot-${state.marker.color}`);
+		cell.createSpan({ cls, attr: { 'aria-hidden': 'true' } });
+	}
 }
