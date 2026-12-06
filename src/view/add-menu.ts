@@ -168,40 +168,64 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 		run();
 	});
 
-	// Desktop right-click toggles the speed dial; mobile contextmenu is suppressed in drag-new-item.ts.
-	if (!Platform.isMobile) {
-		view.registerDomEvent(button, 'contextmenu', (evt) => {
-			evt.preventDefault();
-			evt.stopPropagation();
-			if (openState) close(false);
-			else open();
-		});
-		// Desktop left-click hold opens the speed dial without blocking drag-to-place.
-		view.registerDomEvent(button, 'pointerdown', (evt) => {
-			cancelHold();
-			swallow.reset();
-			if (openState || evt.pointerType !== 'mouse' || evt.button !== 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey) return;
-			const timer = window.setTimeout(() => {
-				holdPress = null;
-				swallow.set();
-				open();
-			}, ADD_HOLD_MS);
-			holdPress = { x: evt.clientX, y: evt.clientY, timer };
-		});
-		view.registerDomEvent(button, 'pointermove', (evt) => {
-			if (holdPress && !isInPlace(holdPress, { x: evt.clientX, y: evt.clientY })) cancelHold();
-		});
-		view.registerDomEvent(button, 'dragstart', () => {
-			cancelHold();
-			close(false);
-		});
-		for (const ending of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
-			view.registerDomEvent(button, ending, releaseHold);
+	// Right-click (mouse/pen on any platform, including tablets with trackpads) toggles the speed dial;
+	// touch long-press contextmenu is suppressed so only the hold timer opens it.
+	let lastPointerType = '';
+	view.registerDomEvent(button, 'contextmenu', (evt) => {
+		evt.preventDefault();
+		evt.stopPropagation();
+		if (lastPointerType === 'touch') return;
+		if (openState) close(false);
+		else open();
+	});
+	// Mouse or pen hold opens the speed dial on any platform without blocking drag-to-place.
+	view.registerDomEvent(button, 'pointerdown', (evt) => {
+		lastPointerType = evt.pointerType;
+		cancelHold();
+		swallow.reset();
+		if (
+			openState ||
+			(evt.pointerType !== 'mouse' && evt.pointerType !== 'pen') ||
+			evt.button !== 0 ||
+			evt.ctrlKey ||
+			evt.metaKey ||
+			evt.shiftKey ||
+			evt.altKey
+		) {
+			return;
 		}
+		const timer = window.setTimeout(() => {
+			holdPress = null;
+			swallow.set();
+			open();
+		}, ADD_HOLD_MS);
+		holdPress = { x: evt.clientX, y: evt.clientY, timer };
+	});
+	view.registerDomEvent(button, 'pointermove', (evt) => {
+		if (holdPress && !isInPlace(holdPress, { x: evt.clientX, y: evt.clientY })) cancelHold();
+	});
+	view.registerDomEvent(button, 'dragstart', () => {
+		cancelHold();
+		close(false);
+	});
+	for (const ending of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
+		view.registerDomEvent(button, ending, releaseHold);
 	}
 
+	const isUnmodified = (evt: KeyboardEvent): boolean => !evt.altKey && !evt.ctrlKey && !evt.metaKey && !evt.shiftKey;
+
+	// Keyboard users can open the speed dial from a focused "+" with ArrowUp or ArrowDown.
+	view.registerDomEvent(button, 'keydown', (evt) => {
+		if (openState || !isUnmodified(evt) || (evt.key !== 'ArrowUp' && evt.key !== 'ArrowDown')) return;
+		evt.preventDefault();
+		evt.stopPropagation();
+		open();
+		const items = menuItems();
+		if (items.length > 0) focusEntry(evt.key === 'ArrowUp' ? items.length - 1 : 0);
+	});
+
 	view.registerDomEvent(el, 'keydown', (evt) => {
-		if (!openState) return;
+		if (!openState || !isUnmodified(evt)) return;
 		const items = menuItems();
 		if (items.length === 0) return;
 		const current = items.indexOf(el.doc.activeElement as HTMLButtonElement);
@@ -228,11 +252,9 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	const listen = (win: Window) => {
 		if (listened.has(win)) return;
 		listened.add(win);
-		if (!Platform.isMobile) {
-			view.registerDomEvent(win, 'blur', () => {
-				if (el.win === win) releaseHold();
-			});
-		}
+		view.registerDomEvent(win, 'blur', () => {
+			if (el.win === win) releaseHold();
+		});
 		view.registerDomEvent(
 			win.document,
 			'keydown',
@@ -244,7 +266,11 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 					close(true);
 				} else if (evt.key === 'Tab') {
 					close(el.contains(el.doc.activeElement));
-				} else if ((evt.key === 'ArrowUp' || evt.key === 'ArrowDown' || evt.key === 'Home' || evt.key === 'End') && !el.contains(el.doc.activeElement)) {
+				} else if (
+					isUnmodified(evt) &&
+					(evt.key === 'ArrowUp' || evt.key === 'ArrowDown' || evt.key === 'Home' || evt.key === 'End') &&
+					!el.contains(el.doc.activeElement)
+				) {
 					evt.preventDefault();
 					evt.stopPropagation();
 					const items = menuItems();

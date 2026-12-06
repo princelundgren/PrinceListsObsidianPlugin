@@ -9,6 +9,12 @@ export interface ClickSwallower {
 	reset(): void;
 }
 
+/**
+ * Delay (ms) before an unconsumed click guard resets after release. Long enough to outlive
+ * mobile WebView touch-to-click synthesis while still clearing after aborted gestures.
+ */
+const RELEASE_MS = 400;
+
 export function clickSwallower(): ClickSwallower {
 	let on = false;
 	let timer: number | null = null;
@@ -28,7 +34,7 @@ export function clickSwallower(): ClickSwallower {
 			timer = window.setTimeout(() => {
 				timer = null;
 				on = false;
-			}, 0);
+			}, RELEASE_MS);
 		},
 		take: () => {
 			clear();

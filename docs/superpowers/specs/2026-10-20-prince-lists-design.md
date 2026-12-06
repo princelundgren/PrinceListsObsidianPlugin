@@ -804,8 +804,9 @@ back only what was typed and leaves the empty line, which can be deleted like an
     touch drag with edge scrolling on mobile) to insert wherever dropped, showing the same drop
     line as a dragged row; New list is not draggable. Each pill stretches to the widest button's
     width, uses Obsidian's theme variables, keeps at least 44 px height on mobile (tablets and
-    phones), and exposes menu roles with ArrowUp/ArrowDown/Home/End navigation and Escape focus
-    restoration for keyboard and screen reader users.
+    phones), and exposes menu roles with ArrowUp/ArrowDown on a focused "+" to open the stack,
+    ArrowUp/ArrowDown/Home/End navigation inside it, and Escape focus restoration for keyboard and
+    screen reader users.
 - **Where a new item goes (call):** directly below the selected item. When nothing is selected, it
   becomes the first item of the list, before the first heading. On mobile, where "+" shows only
   while no card is open, nothing is selected when it's tapped, so it always adds the first item; a

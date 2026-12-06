@@ -177,9 +177,9 @@ function enableTouch(
 	const rowsEl = view.listScrollEl;
 	const swallow = clickSwallower();
 	let press: Press | null = null;
-	// True after a touch hold opens the menu until pointerup/pointercancel, so lostpointercapture
-	// while the finger is still down does not clear the click guard early.
-	let held = false;
+	// The pointerId of a touch hold that opened the menu, until its pointerup/pointercancel,
+	// so lostpointercapture or secondary fingers do not clear the click guard early.
+	let heldPointerId: number | null = null;
 
 	const endPress = (): void => {
 		if (!press) return;
@@ -223,7 +223,7 @@ function enableTouch(
 
 	view.registerDomEvent(button, 'pointerdown', (evt) => {
 		if (!evt.isPrimary) return;
-		held = false;
+		heldPointerId = null;
 		swallow.reset();
 		if (evt.pointerType !== 'touch' || touchHold?.isMenuOpen()) return;
 		endPress();
@@ -231,7 +231,7 @@ function enableTouch(
 		const holdTimer = touchHold
 			? window.setTimeout(() => {
 					if (!press || press.armed) return;
-					held = true;
+					heldPointerId = started.pointerId;
 					swallow.set();
 					endPress();
 					touchHold.onHold();
@@ -270,9 +270,12 @@ function enableTouch(
 		keepScrolling(press);
 	});
 	view.registerDomEvent(button, 'pointerup', (evt) => {
-		held = false;
-		swallow.releaseSoon();
+		if (evt.pointerId === heldPointerId) {
+			heldPointerId = null;
+			swallow.releaseSoon();
+		}
 		if (!press || press.pointerId !== evt.pointerId) return;
+		swallow.releaseSoon();
 		// Aimed again, at the rows as they are now: a redraw since the last move may have moved them.
 		update(press);
 		const place = press.armed ? press.place : null;
@@ -281,13 +284,20 @@ function enableTouch(
 	});
 	// The button lets go of the pointer when it hides, and then no pointerup comes.
 	view.registerDomEvent(button, 'pointercancel', (evt) => {
-		held = false;
-		swallow.releaseSoon();
-		if (press?.pointerId === evt.pointerId) endPress();
+		if (evt.pointerId === heldPointerId) {
+			heldPointerId = null;
+			swallow.releaseSoon();
+		}
+		if (press?.pointerId === evt.pointerId) {
+			swallow.releaseSoon();
+			endPress();
+		}
 	});
 	view.registerDomEvent(button, 'lostpointercapture', (evt) => {
-		if (!held) swallow.releaseSoon();
-		if (press?.pointerId === evt.pointerId) endPress();
+		if (press?.pointerId === evt.pointerId) {
+			if (heldPointerId !== evt.pointerId) swallow.releaseSoon();
+			endPress();
+		}
 	});
 	view.registerDomEvent(
 		button,
@@ -299,12 +309,8 @@ function enableTouch(
 		},
 		{ passive: false },
 	);
-	// Obsidian makes a contextmenu after a still hold, which on the "+" opens no menu.
-	view.registerDomEvent(button, 'contextmenu', (evt) => {
-		evt.preventDefault();
-		evt.stopPropagation();
-	});
 	view.register(() => {
+		heldPointerId = null;
 		swallow.reset();
 		endPress();
 	});
