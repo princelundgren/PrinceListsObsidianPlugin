@@ -25,8 +25,8 @@ only documented Obsidian APIs are used.
   block. Its items can be ticked, added, deleted and dragged there, without cards.
 - **"Turn into list"** adds the marker to the note you're in.
 - **An item can have a When,** the day you plan to do it, shown as the day alone. A Schedule
-  view gathers every list's items with a When: Today, with anything overdue, then Tomorrow, Next
-  7 days and Later.
+  view gathers every list's items with a When under a month calendar: Overdue (when non-empty),
+  Today and Upcoming.
 - **An item can be starred.**
 - **An empty list says how to add an item,** and Cmd+Enter adds one.
 - **Dragging a heading moves its whole section,** and an arrow beside a heading collapses it.
@@ -404,24 +404,23 @@ this met on 2026-10-30 **(owner)**.
     setting, so an overdue item's date is one click away **(call)**. The repeat form's next days
     and the "Back …" notice are never past, so they don't change.
   - **Showing "Today" for every past day by default was weighed (owner, 2026-11-26)** and left as
-    an option: it hides which items slipped. A separate Overdue group above Today would change the
-    decided groups.
+    an option: it hides which items slipped.
 - **The Schedule view** is a view of its own, opened with an "Open schedule" command and a ribbon
   icon **(call)**. The icon is Lucide's `calendar-clock`, not `calendar`, which the Daily notes
   core plugin's ribbon button uses **(owner, 2026-10-27)**. It gathers, from every list in the vault, the items with a When
   that are open or done but not yet archived. A row shows its tags too, after the title and before
-  the star (filtering by tag's design, "Rows"). A toggleable month calendar above the list shows
-  dots for dated items and filters to a tapped day ([Schedule calendar](2026-12-06-schedule-calendar-design.md)).
+  the star (filtering by tag's design, "Rows"). A compact month calendar sits above the list by
+  default, showing dots for dated items and filtering to a tapped day ([Schedule calendar](2026-12-06-schedule-calendar-design.md)).
 - **A list's ⋯ menu also has "Open schedule" (owner, 2026-10-27),** for anyone who keeps the
   ribbon hidden or doesn't know the command.
 - **So can a list's header (owner, 2026-11-05):** a `calendar-clock` view action named "Open
   schedule", left of Filter list, which shows once the settings turn it on; it's off by
   default. Like Filter list, it shows only on a list. The ⋯ menu's item stays either way.
-- **Its groups (owner, 2026-10-27):** Today, which includes everything overdue, then Tomorrow,
-  Next 7 days and Later. An earlier "Next month", 8 to 31 days ahead, read as the calendar month
-  and seemed to leave a gap after the week.
-  - The ranges **(call)**: Next 7 days is two to seven days ahead, and Later anything after that.
-    An empty group is hidden.
+- **Its groups (owner, 2026-12-06):** Overdue (days before today), Today and Upcoming (days after
+  today), replacing the earlier four-group layout (`Today`, `Tomorrow`, `Next 7 days`, `Later`).
+  - While unfiltered and the vault has at least one dated item, `Overdue` hides when empty while
+    `Today` and `Upcoming` always show, with a quiet empty hint when one has no items **(owner,
+    2026-12-06)**. While filtering, empty groups hide as before.
   - Within a group, items go by day, then those whose reminder is on that day by its time (a date-only
     reminder at the default time), then by list name, then by their order in the list **(call)**.
 - **Group by list (owner, 2026-11-15, #239)** splits each group into a subheading per list, so a busy
@@ -466,10 +465,10 @@ this met on 2026-10-30 **(owner)**.
   - **Today's items show "Today" too (owner, 2026-10-28),** as in a list. Without it, a row in
     Today with no day read as an item with no date beside the overdue ones, which always show a
     label.
-- **The page (owner, 2026-10-27)** has a list's margins and readable line width, and "Schedule" as
-  its title in a list's title style. A muted line under it says in a few words what the page shows,
-  so it takes one line on a phone, and the empty page says how an item gets a When **(owner,
-  2026-11-04)**.
+- **The page (owner, 2026-12-06)** has a list's margins and readable line width, and "Schedule" as
+  its title in a list's title style, with the month calendar directly below it (replacing the
+  earlier muted description line so more items fit above the fold). The empty page says how an item
+  gets a When **(owner, 2026-11-04)**.
   - **In a pane about as narrow as a sidebar (owner, 2026-11-04),** it has a sidebar's margins and
     the title at heading size, through a container query; the width where that starts, 480 px, is
     a **(call)**. On desktop its bottom margin grows by the floating "+"'s room for the status bar,
@@ -479,9 +478,10 @@ this met on 2026-10-30 **(owner)**.
   of ticking. A tick is worked out on the text the view last read, so a list changed, renamed or
   deleted since then shows "This list changed elsewhere. Try again." and writes nothing, and so does
   a click that opens a list that's gone. Rows can't be dragged: their order comes from the days.
-- **A day's heading collapses as a list's does (owner, 2026-11-05),** with the same arrow in the
-  checkboxes' column, so it doesn't read as an item without its checkbox. As in a list, it isn't
-  remembered: every day is open each time the view opens.
+- **A group's heading collapses as a list's does (owner, 2026-11-05),** with the same arrow in the
+  checkboxes' column, so it doesn't read as an item without its checkbox, and clicking anywhere on
+  the heading collapses or expands it **(owner, 2026-12-06)**. As in a list, it isn't remembered:
+  every group is open each time the view opens.
 - **A click on a row,** away from a link, its checkbox and the zone beside it, opens its list with
   that item's card open **(call)**: in a tab whose list view already shows that list, else in a new
   tab. The card opens only while the item's line still reads as the view showed it, so an edit since

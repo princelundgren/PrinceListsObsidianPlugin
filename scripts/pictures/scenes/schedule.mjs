@@ -1,5 +1,5 @@
-// The Schedule in the right sidebar scrolls through dated items from several lists, under Today,
-// Tomorrow, Next 7 days and the start of Later.
+// The Schedule in the right sidebar scrolls through dated items from several lists, under Overdue,
+// Today and Upcoming.
 import { boundsOf, closeSchedule, drawnMouse, headingBounds, hover, middleOf, paneClip, scroll, showAlone, showScheduleInSidebar, sleep } from '../page.mjs';
 import { pointer } from '../pointer.mjs';
 import { recordGif } from '../record.mjs';
@@ -37,9 +37,9 @@ const scene = {
 				await sleep(1200);
 				await scrollBy(320);
 				await sleep(900);
-				// However many dated items the vault has, the GIF ends with Later's heading in view.
-				const later = await headingBounds(session, 'Later');
-				await scrollBy(later.y - 200);
+				// However many dated items the vault has, the GIF ends with Upcoming's heading in view.
+				const upcoming = await headingBounds(session, 'Upcoming');
+				await scrollBy(upcoming.y - 200);
 				await sleep(1400);
 			});
 		} finally {
