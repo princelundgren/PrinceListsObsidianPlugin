@@ -106,7 +106,7 @@ export function extendSelection(view: PrinceListView, step: 1 | -1, focusContain
 		}
 	}
 	// A card that closed took focus with it.
-	if (focusContainer && (moves || cardLine !== null)) focusList(view);
+	if ((focusContainer && moves) || (!moves && cardLine !== null)) focusList(view);
 	return moves;
 }
 

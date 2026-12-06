@@ -105,9 +105,9 @@ export function openRowMenuAt(view: PrinceListView, rowEl: HTMLElement): boolean
 		if (tracked) view.editing.untrack(tracked);
 		const doc = view.contentEl.doc;
 		const active = doc.activeElement;
-		// Only restore if focus fell back to the page, the scroll container or the closing menu;
+		// Only restore if focus fell back to the page, the scroll container or a detached element;
 		// a menu action that opened a field, popover (on containerEl) or modal (on body) keeps focus.
-		const fellBack = !active || active === doc.body || active === view.listScrollEl || (active.instanceOf(HTMLElement) && active.closest('.menu') !== null);
+		const fellBack = !active || !active.isConnected || active === doc.body || active === view.listScrollEl;
 		if (!fellBack) return;
 		focusRowOrFallback(view, targetLine, fallback, false);
 	});

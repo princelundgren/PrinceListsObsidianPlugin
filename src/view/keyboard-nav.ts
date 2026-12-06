@@ -26,17 +26,23 @@ export function handleRowKeyDown(view: PrinceListView, evt: KeyboardEvent): bool
 	if (!target || isBlockedTarget(view, target)) return false;
 	const rowEl = ownClosest(view.listScrollEl, target, NAV_ROW_SELECTOR);
 	if (!rowEl && target !== view.listScrollEl) return false;
-	const effectiveRow = rowEl ?? activeSelectedRow(view);
+	const rowLine = rowEl ? lineOf(rowEl) : null;
+	const actionRow =
+		view.selection.size > 0
+			? rowEl && rowLine !== null && view.selection.has(rowLine)
+				? rowEl
+				: activeSelectedRow(view)
+			: rowEl;
 
 	if (isContextMenuKey(evt)) {
-		if (!effectiveRow) return false;
+		if (!actionRow) return false;
 		evt.preventDefault();
-		return openRowMenuAt(view, effectiveRow);
+		return openRowMenuAt(view, actionRow);
 	}
 	if (isAltMoveKey(evt)) {
-		if (!effectiveRow) return false;
+		if (!actionRow) return false;
 		const direction: -1 | 1 = evt.key === 'ArrowUp' ? -1 : 1;
-		return moveRowByKey(view, effectiveRow, evt, direction);
+		return moveRowByKey(view, actionRow, evt, direction);
 	}
 	if (!isUnmodified(evt)) return false;
 
@@ -46,14 +52,14 @@ export function handleRowKeyDown(view: PrinceListView, evt: KeyboardEvent): bool
 	if (evt.key === 'Home' || evt.key === 'End') {
 		return moveFocusEdge(view, evt, evt.key === 'Home' ? 'first' : 'last');
 	}
-	if (!effectiveRow) return false;
+	if (evt.key === ' ') return actionRow ? spaceOnRow(view, actionRow, evt) : false;
+	if (evt.key === 'Backspace' || evt.key === 'Delete') return actionRow ? deleteByKey(view, actionRow, evt) : false;
+	if (!rowEl) return false;
 
 	if (evt.key === 'ArrowLeft' || evt.key === 'ArrowRight') {
-		return toggleHeadingCollapseByArrow(view, effectiveRow, evt, evt.key === 'ArrowRight');
+		return toggleHeadingCollapseByArrow(view, rowEl, evt, evt.key === 'ArrowRight');
 	}
-	if (evt.key === 'Enter') return activateRow(view, effectiveRow, target, evt);
-	if (evt.key === ' ') return spaceOnRow(view, effectiveRow, evt);
-	if (evt.key === 'Backspace' || evt.key === 'Delete') return deleteByKey(view, effectiveRow, evt);
+	if (evt.key === 'Enter') return activateRow(view, rowEl, target, evt);
 	return false;
 }
 

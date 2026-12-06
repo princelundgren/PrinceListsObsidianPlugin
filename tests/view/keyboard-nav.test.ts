@@ -358,6 +358,12 @@ describe('roving focus and keyboard navigation', () => {
 		expect(handleRowKeyDown(view, key(view.listScrollEl, 'F10', { shiftKey: true }))).toBe(true);
 		expect(mocks.openRowMenuAt).toHaveBeenCalledWith(view, item2);
 
+		// Even when focus sits directly on unselected item1, Shift+F10 targets selected item2
+		mocks.openRowMenuAt.mockClear();
+		item1.focus();
+		expect(handleRowKeyDown(view, key(item1, 'F10', { shiftKey: true }))).toBe(true);
+		expect(mocks.openRowMenuAt).toHaveBeenCalledWith(view, item2);
+
 		// activeRow is a text block (line 6, unselected); Mod+A must focus a selected row instead
 		syncRovingTabIndex(view, textRow);
 		mocks.selectAllShown.mockImplementationOnce(() => {
