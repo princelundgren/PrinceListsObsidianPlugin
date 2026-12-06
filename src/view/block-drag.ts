@@ -1,17 +1,23 @@
 import { Notice, Platform } from 'obsidian';
+import { sectionHeadingOf } from '../core/collapsed';
 import { moveFromDrawn, type ShownRow } from '../core/drop';
 import type { TrackedLine } from '../core/editing';
-import { planItemMove, type ItemPlace } from '../core/list-actions';
+import { itemPlaceLine, planItemMove, planSectionMove, type ItemPlace } from '../core/list-actions';
+import { placeAnchor, placeOn, planTextMove, type TextPlace } from '../core/text-actions';
 import { contentStartLine } from '../obsidian/marker';
+import { closeBlockCard } from './block-card';
 import { closeBlockField } from './block-fields';
+import { CARD_CLASS } from './card';
 import { targetOf } from './dom';
 import type { RowDragHost } from './drag-host';
 import { enableMouseDrag } from './drag-mouse';
 import { enableTouchDrag } from './drag-touch';
 import type { ListBlock } from './list-block';
 import { shownRows } from './move';
+import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
 import { pathUnder } from './own-rows';
-import { ITEM_CLASS } from './render-list';
+import { HEADING_CLASS, ITEM_CLASS, TEXT_CLASS } from './render-list';
+import { closeTextEditor } from './text-editor';
 import { CHANGED_ELSEWHERE_NOTICE, tryEdit } from './write';
 
 // Items drag within the block, headings don't, and nothing scrolls at the edges: the note's scroller
@@ -24,14 +30,21 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 		rowsEl: block.rowsEl,
 		edgeScroll: null,
 		liftScrollEl: null,
-		dragsHeadings: false,
+		dragsHeadings: !block.compact,
 		get swallowNextClick() {
 			return block.swallowNextClick;
 		},
 		set swallowNextClick(value: boolean) {
 			block.swallowNextClick = value;
 		},
-		beforeLift: () => closeBlockField(block, true),
+		beforeLift: () => {
+			if (block.compact) closeBlockField(block, true);
+			else {
+				block.headingField?.el.blur();
+				closeTextEditor(block, null);
+				closeBlockCard(block);
+			}
+		},
 		// drawIfChanged waits while a drag holds the rows, so the field closed at the lift can't end it;
 		// any other draw ends it with no drop. It aims with drawn lines; the move maps them to current ones.
 		track: (line) => {
@@ -53,6 +66,8 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 		endSelection: () => undefined,
 		drop: (line, drop) => {
 			if ('item' in drop && drag) queueBlockMove(block, drag, line, drop.item.place);
+			else if ('section' in drop && drag) queueBlockSectionMove(block, drag, line, drop.section.before);
+			else if ('text' in drop && drag) queueBlockTextMove(block, drag, line, drop.text.place);
 		},
 		selectsOnHold: false,
 		selectHold: () => undefined,
@@ -77,7 +92,8 @@ function trackDrawn(block: ListBlock): DrawnRows {
  */
 export function pressCanLift(rootEl: HTMLElement, evt: MouseEvent): boolean {
 	if (evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return false;
-	return pathUnder(rootEl, evt).find((el) => el.draggable)?.hasClass(ITEM_CLASS) ?? false;
+	const draggable = pathUnder(rootEl, evt).find((el) => el.draggable);
+	return Boolean(draggable?.hasClass(ITEM_CLASS) && !draggable.hasClass(CARD_CLASS));
 }
 
 export function enableBlockDrag(block: ListBlock): void {
@@ -93,7 +109,7 @@ export function enableBlockDrag(block: ListBlock): void {
 		'contextmenu',
 		(evt) => {
 			const target = targetOf(evt);
-			if (!target || target.closest('textarea') || !target.closest(`.${ITEM_CLASS}`)) return;
+			if (!target || target.closest(`textarea, .${NOTES_CODEMIRROR_CLASS}`) || !target.closest(`.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}`)) return;
 			evt.preventDefault();
 			evt.stopPropagation();
 			block.swallowNextClick = true;
@@ -131,8 +147,71 @@ function queueBlockMove(block: ListBlock, drag: DrawnRows, line: number, place: 
 				return;
 			}
 			const text = block.editing.text;
-			const moved = tryEdit(() => planItemMove(text, contentStartLine(text), move.from, move.to));
+			const anchorLine = itemPlaceLine(move.to);
+			const landing = anchorLine === null ? null : sectionHeadingOf(block.parse().model, anchorLine);
+			const trackedLanding = landing === null ? null : block.editing.track(landing);
+			try {
+				const moved = tryEdit(() => planItemMove(text, contentStartLine(text), move.from, move.to));
+				if (moved && (await block.write(moved.next, text, moved.edit)) === 'written' && !block.field) {
+					if (trackedLanding?.line != null) block.collapsed.expand(trackedLanding.line);
+					block.drawIfChanged();
+				}
+			} finally {
+				if (trackedLanding) block.editing.untrack(trackedLanding);
+			}
+		} finally {
+			for (const row of now) block.editing.untrack(row);
+		}
+	});
+}
+
+function queueBlockSectionMove(block: ListBlock, drag: DrawnRows, headingLine: number, before: number | null): void {
+	const file = block.file;
+	const seen = block.outsideChanges;
+	const now = drag.now.map((row) => (row.line === null ? row : block.editing.track(row.line)));
+	const drawnIndex = (line: number) => drag.drawn.findIndex((shown) => shown.line === line);
+	const fromIdx = drawnIndex(headingLine);
+	const beforeIdx = before === null ? -1 : drawnIndex(before);
+	void block.enqueue(async () => {
+		try {
+			if (block.file !== file) return;
+			const from = fromIdx >= 0 ? (now[fromIdx]?.line ?? null) : null;
+			const targetBefore = before === null ? null : beforeIdx >= 0 ? (now[beforeIdx]?.line ?? null) : null;
+			if (block.outsideChanges !== seen || from === null || (before !== null && targetBefore === null)) {
+				new Notice(CHANGED_ELSEWHERE_NOTICE);
+				return;
+			}
+			const text = block.editing.text;
+			const moved = tryEdit(() => planSectionMove(text, contentStartLine(text), from, targetBefore));
 			if (moved && (await block.write(moved.next, text, moved.edit)) === 'written' && !block.field) block.drawIfChanged();
+		} finally {
+			for (const row of now) block.editing.untrack(row);
+		}
+	});
+}
+
+function queueBlockTextMove(block: ListBlock, drag: DrawnRows, start: number, place: TextPlace): void {
+	const file = block.file;
+	const seen = block.outsideChanges;
+	const now = drag.now.map((row) => (row.line === null ? row : block.editing.track(row.line)));
+	const drawnIndex = (line: number) => drag.drawn.findIndex((shown) => shown.line === line);
+	const fromIdx = drawnIndex(start);
+	const anchorIdx = drawnIndex(placeAnchor(place));
+	void block.enqueue(async () => {
+		try {
+			if (block.file !== file) return;
+			const from = fromIdx >= 0 ? (now[fromIdx]?.line ?? null) : null;
+			const anchor = anchorIdx >= 0 ? (now[anchorIdx]?.line ?? null) : null;
+			if (block.outsideChanges !== seen || from === null || anchor === null) {
+				new Notice(CHANGED_ELSEWHERE_NOTICE);
+				return;
+			}
+			const text = block.editing.text;
+			const moved = tryEdit(() => planTextMove(text, contentStartLine(text), from, placeOn(place, anchor)));
+			if (moved && (await block.write(moved.next, text, moved.edit)) === 'written' && !block.field) {
+				if ('underHeading' in place && now[anchorIdx]?.line != null) block.collapsed.expand(now[anchorIdx].line);
+				block.drawIfChanged();
+			}
 		} finally {
 			for (const row of now) block.editing.untrack(row);
 		}

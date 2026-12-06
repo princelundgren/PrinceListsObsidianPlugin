@@ -1,61 +1,91 @@
-import { getLinkpath, MarkdownRenderChild, Notice, Platform, setIcon, type App, type Component, type TFile } from 'obsidian';
+import { debounce, getLinkpath, MarkdownRenderChild, Notice, Platform, type App, type Component, type Menu, type Modal, type TFile } from 'obsidian';
 import { guardedWrite, type WriteResult } from '../core/action-write';
 import { blockLink } from '../core/block-source';
+import { CollapsedHeadings } from '../core/collapsed';
 import { planComeBacks } from '../core/come-back';
-import { visibleSections, type SectionRows } from '../core/display';
-import { NO_INHERITED_TAGS } from '../core/inherited-tags';
+import { listInheritedTags, visibleSections, type ItemRow, type SectionRows } from '../core/display';
 import { ListEditing } from '../core/editing';
 import { NO_LINES_MOVED, type OwnEdit } from '../core/follow';
-import { splitLines } from '../core/lines';
-import { parseList } from '../core/parse';
-import { serialQueue } from '../core/queue';
+import type { InheritedTags } from '../core/inherited-tags';
+import { rememberLast } from '../core/last-result';
+import { splitLines, type Line } from '../core/lines';
 import type { OverdueStyle } from '../core/overdue';
+import { parseList, type ListModel } from '../core/parse';
+import { serialQueue } from '../core/queue';
+import type { RepeatDraft } from '../core/repeat-line';
 import { NO_LIT_TAGS } from '../core/tags';
 import { dayOf } from '../core/when';
 import { WriteEchoes } from '../core/write-echoes';
 import type { ArchiveDelay } from '../obsidian/archive-delay';
+import { contentStartLine, isListText, listTags } from '../obsidian/marker';
 import type { OverdueLook } from '../obsidian/overdue-look';
-import { contentStartLine, isListText } from '../obsidian/marker';
+import { clearOpenBlockCard, closeBlockCardPopovers, registerBlockCardEvents, syncOpenBlockCard } from './block-card';
 import { blockDragHost, enableBlockDrag } from './block-drag';
-import { NEW_ITEM_CLASS, registerBlockEvents } from './block-events';
+import { drawBlockContent, rowsKey } from './block-draw';
+import { registerBlockEvents } from './block-events';
 import { noticeLostField, type BlockField } from './block-fields';
+import { dismissCard, type Card } from './card';
+import type { CardHost } from './card-host';
+import type { TagSheet } from './card-tag-sheet';
+import type { DatePopover } from './date-selector';
 import type { RowDragHost } from './drag-host';
+import type { HeadingField } from './heading-field';
+import type { DraftBase } from './line-edit';
+import { outsideChange } from './list-follow';
 import { LIST_BLOCK_CLASS } from './own-rows';
-import { buildHeading, buildRow, ITEMS_CLASS, type RowHost } from './render-list';
 import { showStarColor, showTagColor } from './row-marks';
 import { onTabFocus } from './tab-focus';
+import type { TagSuggest } from './tag-suggest';
+import { dropTextEditor, type TextEditor } from './text-editor';
 import { onWindowReturn } from './window-return';
 import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE } from './write';
 
-// A list drawn inside another note by a `princelists` code block (spec, "A list inside another note").
-// It shows the list's headings and items, not its list note, notes or content the plugin leaves alone.
-export class ListBlock extends MarkdownRenderChild implements RowHost {
+const SAVE_DELAY_MS = 2000;
+
+// A list drawn inside another note by a `princelists` code block (spec, "A list inside another note"
+// and "Full item cards in embedded lists"). Top-level blocks open full item cards; nested blocks
+// inside another list's notes run in compact mode with an inline title field.
+export class ListBlock extends MarkdownRenderChild implements CardHost {
 	readonly dragsRows = true;
-	readonly dragsHeadings = false;
 	readonly editing = new ListEditing(contentStartLine);
+	readonly collapsed = new CollapsedHeadings(this.editing);
 	readonly enqueue = serialQueue((error) => console.error(error));
+	readonly blocks = new Map<HTMLElement, Component>();
 	readonly rowsEl: HTMLElement;
+	readonly filter = null;
+	readonly useModalPopovers = true;
+	compact = false;
 	file: TFile | null = null;
 	field: BlockField | null = null;
+	headingField: HeadingField | null = null;
+	textEditor: TextEditor | null = null;
+	card: Card | null = null;
+	tagField: { el: HTMLElement; input: HTMLInputElement; suggest: TagSuggest } | null = null;
+	tagSheet: TagSheet | null = null;
+	repeatPopover: { el: HTMLElement; opened: DraftBase; draft: RepeatDraft | 'read-only'; modal: Modal | null } | null = null;
+	datePopover: DatePopover | null = null;
+	shownMenu: Menu | null = null;
 	swallowNextClick = false;
 	dragging = false;
 	outsideChanges = 0;
+	viewClosed = false;
+	showArchived = false;
+	readonly requestSave = debounce(() => this.flushSave(), SAVE_DELAY_MS, true);
 	private readonly rootEl: HTMLElement;
 	private readonly link: string | null;
-	private readonly blocks = new Map<HTMLElement, Component>();
+	private readonly parsedText = rememberLast((text) => {
+		const lines = splitLines(text);
+		const model = parseList(lines, contentStartLine(text));
+		return { lines, model, inherited: listInheritedTags(lines, model, listTags(text)) };
+	});
 	private echoes = new WriteEchoes();
-	// The path drawn last: a rename that keeps the link's file still redraws its name and link.
+	private savedText = '';
+	private saveChain: Promise<void> = Promise.resolve();
 	private shownPath: string | null | undefined;
 	private drawnText: string | null = null;
-	// What the rows showed when drawn, or null when the block drew a message instead.
 	private drawnRows: string | null = null;
-	// The archive delay, the overdue settings or the day changed under an open field or a drag, so the
-	// rows are drawn when that ends.
 	private rowLookChangedSinceDraw = false;
-	// The day the rows were drawn on, whose days read differently after midnight.
 	private drawnDay: string | null = null;
-	// The text the last comeback failed to write on: a failed write isn't tried again (step one's design,
-	// "Saving").
 	private comeBackFailedOn: string | null = null;
 
 	constructor(
@@ -63,17 +93,40 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 		containerEl: HTMLElement,
 		source: string,
 		private readonly notePath: string,
-		private readonly archiveDelay: ArchiveDelay,
-		private readonly overdueLook: OverdueLook,
+		readonly archiveDelay: ArchiveDelay,
+		readonly overdueLook: OverdueLook,
 	) {
 		super(containerEl);
 		this.link = blockLink(source);
 		this.rootEl = containerEl.createDiv({ cls: LIST_BLOCK_CLASS });
 		this.rootEl.toggleClass('princelists-is-mobile', Platform.isMobile);
+		this.rootEl.toggleClass('princelists-is-phone', Platform.isPhone);
 		this.rowsEl = createDiv({ cls: 'princelists-block-rows' });
 	}
 
+	get contentEl(): HTMLElement {
+		return this.rootEl;
+	}
+
+	get text(): string {
+		return this.editing.text;
+	}
+
+	get selected(): number | null {
+		return this.editing.selected;
+	}
+
+	get sourcePath(): string {
+		return this.file?.path ?? this.notePath;
+	}
+
+	get dragsHeadings(): boolean {
+		return !this.compact;
+	}
+
 	onload(): void {
+		this.compact = this.containerEl.closest('.princelists-content, .princelists-block') !== null;
+		this.rootEl.toggleClass('princelists-block-compact', this.compact);
 		const { metadataCache, vault } = this.app;
 		this.registerEvent(metadataCache.on('changed', (file, data) => this.fileChanged(file, data)));
 		onTabFocus(this, this.app, this.rootEl, () => this.returned());
@@ -90,16 +143,105 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 			this.rowLookChanged();
 		}));
 		registerBlockEvents(this, this.rootEl, this.notePath);
+		if (!this.compact) registerBlockCardEvents(this, this.rootEl);
 		enableBlockDrag(this);
 		void this.resolve().then(() => this.bringBack());
 	}
 
 	onunload(): void {
-		this.removeBlocks();
+		this.viewClosed = true;
+		this.requestSave.cancel();
+		this.flushSave();
+		this.headingField = null;
+		dropTextEditor(this);
+		clearOpenBlockCard(this);
+		closeBlockCardPopovers(this);
+		dismissCard(this);
+		this.clearBlocks();
 	}
 
-	// guardedWrite with nothing of its own to save: the block's text changes only by its own writes and
-	// the file's. A refusal shows `refusedNotice`, or nothing when it is null.
+	lines(): readonly Line[] {
+		return this.parse().lines;
+	}
+
+	parse(): { lines: readonly Line[]; model: Readonly<ListModel>; inherited: InheritedTags } {
+		return this.parsedText(this.editing.text);
+	}
+
+	render(): void {
+		this.draw();
+	}
+
+	dropBlock(el: HTMLElement): void {
+		const block = this.blocks.get(el);
+		if (block) this.removeChild(block);
+		this.blocks.delete(el);
+	}
+
+	clearBlocks(): void {
+		for (const block of this.blocks.values()) this.removeChild(block);
+		this.blocks.clear();
+	}
+
+	rereadText(text: string): void {
+		this.takeOutsideChange(text);
+	}
+
+	onOwnWrite(text: string): void {
+		this.echoes.wrote(text);
+		this.savedText = text;
+	}
+
+	onCardChange(): void {
+		if (!this.compact) syncOpenBlockCard(this);
+	}
+
+	isRowVisible(row: ItemRow): boolean {
+		return !row.archived;
+	}
+
+	popoverBounds(): { top: number; right: number; bottom: number; left: number } {
+		const win = this.containerEl.win;
+		return { top: 0, left: 0, right: win.innerWidth, bottom: win.innerHeight };
+	}
+
+	flushSave(): void {
+		void this.save().catch((error: unknown) => {
+			console.error(error);
+			new Notice(SAVE_FAILED_NOTICE);
+		});
+	}
+
+	// Serializes pending saves so overlapping debounce/close/action flushes never race on savedText.
+	save(): Promise<void> {
+		this.requestSave.cancel();
+		const run = this.saveChain.then(() => this.saveOnce());
+		this.saveChain = run.catch(() => {});
+		return run;
+	}
+
+	private async saveOnce(): Promise<void> {
+		const file = this.file;
+		const next = this.editing.text;
+		const expected = this.savedText;
+		if (!file || next === expected) return;
+		let mismatch = false;
+		await this.app.vault.process(file, (disk) => {
+			if (this.file !== file) return disk;
+			if (disk !== expected) {
+				mismatch = true;
+				return disk;
+			}
+			this.echoes.wrote(next);
+			this.savedText = next;
+			return next;
+		});
+		if (mismatch && !this.viewClosed && this.file === file) {
+			const disk = await this.app.vault.read(file);
+			if (!this.viewClosed && this.file === file) this.takeOutsideChange(disk);
+		}
+	}
+
 	async write(next: string, expected: string, edit: OwnEdit, refusedNotice: string | null = CHANGED_ELSEWHERE_NOTICE): Promise<WriteResult> {
 		const { file, editing } = this;
 		if (!file) return 'refused';
@@ -108,11 +250,12 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 				get text() {
 					return editing.text;
 				},
-				save: async () => {},
+				save: () => this.save(),
 				process: (fn) => this.app.vault.process(file, fn),
 				sameFile: () => this.file === file,
 				took: (text) => {
 					this.echoes.wrote(text);
+					this.savedText = text;
 					editing.applyOwn(text, edit);
 				},
 				reread: async () => {
@@ -132,26 +275,21 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 		return outcome === 'written' ? outcome : 'refused';
 	}
 
-	// Writes every due repeating item in the block's list back open, hidden ones included (spec, "Coming
-	// back"): only when its note opens or gets focus or Obsidian returns to the screen, never when the
-	// list changes, and not while it is out of sight or a field or a drag is open. A list another view
-	// wrote first refuses it with no notice.
 	bringBack(): void {
 		const { file } = this;
-		if (!file || !this.rootEl.isShown() || this.field || this.dragging || this.message() !== null) return;
+		if (!file || !this.rootEl.isShown() || this.field || this.card || this.textEditor || this.dragging || this.message() !== null) return;
 		void this.enqueue(async () => {
-			if (this.file !== file || this.field || this.dragging || this.message() !== null) return;
+			if (this.file !== file || this.field || this.card || this.textEditor || this.dragging || this.message() !== null) return;
 			const text = this.editing.text;
 			if (text === this.comeBackFailedOn) return;
 			const planned = planComeBacks(text, contentStartLine(text), new Date());
 			if (!planned) return;
 			const result = await this.write(planned.next, text, NO_LINES_MOVED, null);
 			if (result === 'failed') this.comeBackFailedOn = text;
-			if (result === 'written' && !this.field) this.draw();
+			if (result === 'written' && !this.field && !this.card) this.draw();
 		});
 	}
 
-	// Its note or window got focus. No timer moves the rows' days, so on a new day they draw again.
 	private returned(): void {
 		if (this.drawnDay !== null && dayOf(new Date()) !== this.drawnDay) this.rowLookChanged();
 		this.bringBack();
@@ -161,15 +299,10 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 		return blockDragHost(this);
 	}
 
-	// Rows aren't drawn while a field is open or a drag holds one, so once the text has changed under
-	// them their line attributes are out of date.
 	rowsMatchText(): boolean {
-		return this.editing.text === this.drawnText;
+		return this.compact ? this.editing.text === this.drawnText : this.drawnRows !== null;
 	}
 
-	// After a field closes, whose title went back in its place, or a drag ends: the rows are drawn
-	// again only if the text, the archive delay, the overdue settings or the day changed since they were,
-	// and never under a drag.
 	drawIfChanged(): void {
 		if (!this.dragging && (this.editing.text !== this.drawnText || this.rowLookChangedSinceDraw)) this.draw();
 	}
@@ -178,46 +311,28 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 		this.drawWith(null);
 	}
 
-	// `sections`, when given, are shownSections() of the current text.
 	private drawWith(sections: SectionRows[] | null): void {
 		this.drawnText = this.editing.text;
 		this.rowLookChangedSinceDraw = false;
 		this.drawnDay = dayOf(new Date());
 		this.drawnRows = null;
-		// A drag whose row this detaches may never end here: a drop outside the block, or Escape,
-		// sends rowsEl nothing.
 		this.dragging = false;
-		this.removeBlocks();
-		this.rootEl.empty();
 		const { file } = this;
 		const message = this.message();
-		if (!file || message !== null) {
-			this.rootEl.createDiv({ cls: 'princelists-block-message', text: message ?? '' });
-			return;
-		}
-		this.rootEl.createEl('a', { cls: 'internal-link', text: file.basename, attr: { 'data-href': file.path, href: file.path } });
-		this.rowsEl.empty();
-		this.rootEl.append(this.rowsEl);
-		const shown = sections ?? this.shownSections();
-		this.drawnRows = rowsKey(file, this.overdueStyle(), shown);
-		for (const section of shown) {
-			if (section.heading) this.rowsEl.append(buildHeading(this, file.path, section.heading, this.blocks));
-			let list: HTMLUListElement | null = null;
-			for (const row of section.rows) {
-				if (row.kind !== 'item') continue;
-				list ??= this.rowsEl.createEl('ul', { cls: ITEMS_CLASS });
-				list.append(buildRow(this, file.path, row, this.blocks));
-			}
-		}
-		const button = this.rootEl.createEl('button', { cls: NEW_ITEM_CLASS });
-		setIcon(button.createSpan({ cls: 'princelists-block-new-item-icon' }), 'plus');
-		button.createSpan({ text: 'New item' });
+		const shown = file && message === null ? (sections ?? this.shownSections()) : [];
+		if (file && message === null) this.drawnRows = rowsKey(file, this.overdueStyle(), shown);
+		drawBlockContent(this, this.rootEl, file, message, shown);
 	}
 
 	private shownSections(): SectionRows[] {
-		const lines = splitLines(this.editing.text);
-		const model = parseList(lines, contentStartLine(this.editing.text));
-		return visibleSections(lines, model, new Date(), { showArchived: false, starredOnly: false, lit: NO_LIT_TAGS, archiveDelayMs: this.archiveDelay.ms, find: null, keepLine: null, collapsed: new Set() }, NO_INHERITED_TAGS);
+		const { lines, model, inherited } = this.parse();
+		return visibleSections(
+			lines,
+			model,
+			new Date(),
+			{ showArchived: false, starredOnly: false, lit: NO_LIT_TAGS, archiveDelayMs: this.archiveDelay.ms, find: null, keepLine: this.selected, collapsed: this.compact ? new Set() : this.collapsed.lines() },
+			inherited,
+		);
 	}
 
 	overdueStyle(): OverdueStyle {
@@ -229,7 +344,6 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 		else this.drawIfRowsChanged();
 	}
 
-	// A change from outside often leaves every row as drawn, such as a list view's save of an item's notes.
 	private drawIfRowsChanged(): void {
 		const { file, drawnRows } = this;
 		if (!file || drawnRows === null || this.message() !== null) {
@@ -241,7 +355,6 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 		else this.drawWith(sections);
 	}
 
-	// The gray line in place of the rows, or null when there are rows to draw.
 	private message(): string | null {
 		if (this.link === null) return 'This block needs a link to a list, such as [[Groceries]].';
 		if (!this.file) return `[[${this.link}]] doesn't lead to a note.`;
@@ -249,20 +362,27 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 		return isListText(this.editing.text) ? null : `[[${this.link}]] isn't a list.`;
 	}
 
-	// Which file the link leads to, read again when the vault adds, renames or removes a file.
 	private async resolve(): Promise<void> {
 		const file = this.link === null ? null : this.app.metadataCache.getFirstLinkpathDest(getLinkpath(this.link), this.notePath);
 		if (file === this.file && (file?.path ?? null) === this.shownPath) return;
 		this.file = file;
 		this.shownPath = file?.path ?? null;
+		this.drawnRows = null;
 		if (this.field) noticeLostField(this.field);
 		this.field = null;
+		this.headingField = null;
+		dropTextEditor(this);
+		this.collapsed.clear();
+		if (this.card) dismissCard(this);
+		clearOpenBlockCard(this);
 		this.echoes = new WriteEchoes();
+		this.savedText = '';
 		this.comeBackFailedOn = null;
 		this.editing.reset();
 		this.outsideChanges++;
 		const text = file && file.extension === 'md' && file.path !== this.notePath ? await this.app.vault.cachedRead(file) : '';
 		if (this.file !== file) return;
+		this.savedText = text;
 		this.editing.text = text;
 		this.draw();
 	}
@@ -273,23 +393,16 @@ export class ListBlock extends MarkdownRenderChild implements RowHost {
 		this.takeOutsideChange(data);
 	}
 
-	// An open field stays as it is **(call)**: it saves to its line as the change moved it, and the block
-	// draws the change when it closes.
 	private takeOutsideChange(text: string): void {
-		this.outsideChanges++;
-		this.editing.outsideChange(text);
-		if (!this.field) this.drawIfRowsChanged();
+		this.savedText = text;
+		if (this.compact) {
+			this.outsideChanges++;
+			this.editing.outsideChange(text);
+			if (!this.field) this.drawIfRowsChanged();
+			return;
+		}
+		outsideChange(this, text);
+		if (this.card || this.textEditor) this.draw();
+		else this.drawIfRowsChanged();
 	}
-
-	private removeBlocks(): void {
-		for (const block of this.blocks.values()) this.removeChild(block);
-		this.blocks.clear();
-	}
-}
-
-// The link's file, today and the overdue settings, which a row's day is shown with, and every heading
-// and item row the block draws, with the lines their LINE_ATTRs must keep true.
-function rowsKey(file: TFile, overdue: OverdueStyle, sections: SectionRows[]): string {
-	const drawn = sections.map(({ heading, rows }) => [heading, rows.filter((row) => row.kind === 'item')]);
-	return JSON.stringify([file.path, dayOf(new Date()), overdue, drawn]);
 }

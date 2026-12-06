@@ -9,6 +9,7 @@ import { setTitleKeepingStar, splitStar } from '../core/star';
 import { joinTypedLines } from '../core/title-field';
 import { contentStartLine } from '../obsidian/marker';
 import { followPlace } from './add-button';
+import { openBlockItemInList } from './block-menu';
 import { showUndoNotice } from './delete';
 import { fitHeight } from './dom';
 import { FIELD_CLASS } from './fields';
@@ -16,6 +17,7 @@ import type { ListBlock } from './list-block';
 import { ITEM_CLASS, LINE_ATTR, ROWS_DRAG, TITLE_AND_TAGS_CLASS } from './render-list';
 import { CHANGED_ELSEWHERE_NOTICE, showLostTypingNotice, tryEdit } from './write';
 
+export const BLOCK_OPEN_CLASS = 'princelists-block-open';
 export const BLOCK_TRASH_CLASS = 'princelists-block-trash';
 export const BLOCK_FIELD_CLASS = 'princelists-block-field';
 
@@ -43,6 +45,8 @@ export function openBlockField(block: ListBlock, titleLine: number, inserted: In
 	const wrapper = createDiv({ cls: BLOCK_FIELD_CLASS });
 	const el = wrapper.createEl('textarea', { cls: FIELD_CLASS, attr: { rows: 1 } });
 	el.value = splitStar(title).plain;
+	const open = wrapper.createEl('button', { cls: BLOCK_OPEN_CLASS, attr: { 'aria-label': 'Open in list' } });
+	setIcon(open, 'arrow-up-right');
 	const trash = wrapper.createEl('button', { cls: BLOCK_TRASH_CLASS, attr: { 'aria-label': 'Delete item' } });
 	setIcon(trash, 'trash-2');
 	titleEl.replaceWith(wrapper);
@@ -153,6 +157,15 @@ export function deleteBlockItem(block: ListBlock, titleLine: number): void {
 export function showBlockItemMenu(block: ListBlock, evt: MouseEvent, titleLine: number): void {
 	const seen = block.editing.text;
 	const menu = new Menu();
+	menu.addItem((item) =>
+		item
+			.setTitle('Open in list')
+			.setIcon('arrow-up-right')
+			.onClick(() => {
+				if (block.editing.text === seen) openBlockItemInList(block, titleLine);
+				else new Notice(CHANGED_ELSEWHERE_NOTICE);
+			}),
+	);
 	menu.addItem((item) =>
 		item
 			.setTitle('Delete item')
