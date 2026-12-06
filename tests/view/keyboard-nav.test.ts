@@ -1,0 +1,278 @@
+// @vitest-environment jsdom
+import './obsidian-dom';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { CollapsedHeadings } from '../../src/core/collapsed';
+import { ListEditing } from '../../src/core/editing';
+import { RowSelection } from '../../src/core/selection';
+import type { PrinceListView } from '../../src/view/list-view';
+
+const mocks = vi.hoisted(() => ({
+	openCard: vi.fn(),
+	openHeadingField: vi.fn(),
+	openTextEditor: vi.fn(),
+	openRowMenuAt: vi.fn(() => true),
+	queueTick: vi.fn(),
+	queueDrop: vi.fn(),
+	deleteItemAt: vi.fn(),
+	deleteHeadingAt: vi.fn(),
+	deleteTextAt: vi.fn(),
+	deleteSelection: vi.fn(),
+	duplicateItems: vi.fn(),
+	duplicateText: vi.fn(),
+	toggleSelectionTick: vi.fn(),
+	selectAllShown: vi.fn(() => true),
+	clearSelection: vi.fn(),
+}));
+
+vi.mock('obsidian', () => ({ Platform: { isDesktop: true, isMobile: false } }));
+vi.mock('../../src/obsidian/marker', () => ({ isListText: () => true }));
+vi.mock('../../src/view/card', () => ({ CARD_CLASS: 'princelists-card', openCard: mocks.openCard }));
+vi.mock('../../src/view/card-repeat', () => ({ isInRepeatPopover: () => false }));
+vi.mock('../../src/view/date-selector', () => ({ isInDateSelector: () => false }));
+vi.mock('../../src/view/delete', () => ({
+	deleteItemAt: mocks.deleteItemAt,
+	deleteHeadingAt: mocks.deleteHeadingAt,
+	deleteTextAt: mocks.deleteTextAt,
+}));
+vi.mock('../../src/view/heading-field', () => ({ openHeadingField: mocks.openHeadingField }));
+vi.mock('../../src/view/menus', () => ({ openRowMenuAt: mocks.openRowMenuAt }));
+vi.mock('../../src/view/move', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../src/view/move')>();
+	return { ...actual, queueDrop: mocks.queueDrop };
+});
+vi.mock('../../src/view/select', () => ({
+	clearSelection: mocks.clearSelection,
+	selectAllShown: mocks.selectAllShown,
+}));
+vi.mock('../../src/view/selection-menu', () => ({
+	deleteSelection: mocks.deleteSelection,
+	duplicateItems: mocks.duplicateItems,
+	duplicateText: mocks.duplicateText,
+	toggleSelectionTick: mocks.toggleSelectionTick,
+}));
+vi.mock('../../src/view/tags-popover', () => ({ isInTagsPopover: () => false }));
+vi.mock('../../src/view/text-editor', () => ({ openTextEditor: mocks.openTextEditor }));
+vi.mock('../../src/view/tick', () => ({ queueTick: mocks.queueTick }));
+
+const { duplicateFromKeyboard, handleRowKeyDown, selectAllFromKeyboard } = await import('../../src/view/keyboard-nav');
+const { captureRowFocus, restoreRowFocus, syncRovingTabIndex } = await import('../../src/view/row-focus');
+
+function makeView() {
+	const contentEl = document.body.createDiv({ cls: 'princelists-content' });
+	const listScrollEl = contentEl.createDiv({ cls: 'princelists-scroll', attr: { tabindex: -1 } });
+	const listSizerEl = listScrollEl.createDiv({ cls: 'princelists-sizer' });
+	const editing = new ListEditing(() => 3);
+	editing.text = '---\nprincelists: true\n---\n- [ ] Milk\n## Kitchen\n- [ ] Bread\nA note paragraph\n';
+	const selection = new RowSelection(editing);
+	const collapsed = new CollapsedHeadings(editing);
+
+	const ul1 = listSizerEl.createEl('ul', { cls: 'princelists-items' });
+	const item1 = ul1.createEl('li', { cls: 'princelists-item', attr: { 'data-princelists-line': 3 } });
+	const box1 = item1.createEl('input', { cls: 'princelists-checkbox', type: 'checkbox' });
+	const link1 = item1.createEl('a', { text: 'Link 1', attr: { href: '#' } });
+
+	const heading = listSizerEl.createDiv({ cls: 'princelists-heading', attr: { 'data-princelists-line': 4 } });
+	const collapseBtn = heading.createEl('button', { cls: 'princelists-collapse' });
+
+	const ul2 = listSizerEl.createEl('ul', { cls: 'princelists-items' });
+	const item2 = ul2.createEl('li', { cls: 'princelists-item', attr: { 'data-princelists-line': 5 } });
+	item2.createEl('input', { cls: 'princelists-checkbox', type: 'checkbox' });
+	const link2 = item2.createEl('a', { text: 'Link 2', attr: { href: '#' } });
+
+	const textRow = listSizerEl.createDiv({ cls: 'princelists-text', attr: { 'data-princelists-line': 6 } });
+
+	const render = vi.fn();
+	const view = {
+		contentEl,
+		listScrollEl,
+		listSizerEl,
+		editing,
+		selection,
+		collapsed,
+		text: editing.text,
+		activeRow: null,
+		card: null,
+		textEditor: null,
+		headingField: null,
+		shownMenu: null,
+		render,
+	} as unknown as PrinceListView;
+
+	return { view, item1, box1, link1, heading, collapseBtn, item2, link2, textRow, render };
+}
+
+function key(target: HTMLElement, k: string, init: KeyboardEventInit = {}): KeyboardEvent {
+	const evt = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
+	target.dispatchEvent(evt);
+	return evt;
+}
+
+describe('roving focus and keyboard navigation', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	afterEach(() => {
+		document.body.empty();
+	});
+
+	test('syncRovingTabIndex keeps one row tabbable and takes checkboxes, collapse buttons and inactive links out of Tab order', () => {
+		const { view, item1, box1, link1, heading, collapseBtn, item2, link2, textRow } = makeView();
+		syncRovingTabIndex(view);
+
+		expect(item1.getAttribute('tabindex')).toBe('0');
+		expect(heading.getAttribute('tabindex')).toBe('-1');
+		expect(item2.getAttribute('tabindex')).toBe('-1');
+		expect(textRow.getAttribute('tabindex')).toBe('-1');
+		expect(box1.getAttribute('tabindex')).toBe('-1');
+		expect(collapseBtn.getAttribute('tabindex')).toBe('-1');
+		expect(link1.hasAttribute('tabindex')).toBe(false);
+		expect(link2.getAttribute('tabindex')).toBe('-1');
+	});
+
+	test('ArrowDown, ArrowUp, Home and End move focus across items, headings and text blocks and update anchor', () => {
+		const { view, item1, heading, item2, textRow } = makeView();
+		syncRovingTabIndex(view);
+		item1.focus();
+
+		expect(handleRowKeyDown(view, key(item1, 'ArrowDown'))).toBe(true);
+		expect(document.activeElement).toBe(heading);
+		expect(view.selection.anchor).toBe(4);
+		expect(heading.getAttribute('tabindex')).toBe('0');
+		expect(item1.getAttribute('tabindex')).toBe('-1');
+
+		expect(handleRowKeyDown(view, key(heading, 'End'))).toBe(true);
+		expect(document.activeElement).toBe(textRow);
+
+		expect(handleRowKeyDown(view, key(textRow, 'ArrowUp'))).toBe(true);
+		expect(document.activeElement).toBe(item2);
+		expect(view.selection.anchor).toBe(5);
+
+		expect(handleRowKeyDown(view, key(item2, 'Home'))).toBe(true);
+		expect(document.activeElement).toBe(item1);
+	});
+
+	test('Enter opens card on item, renames heading, edits text block, and no-ops while multi-selecting', () => {
+		const { view, item1, heading, textRow } = makeView();
+		syncRovingTabIndex(view);
+
+		handleRowKeyDown(view, key(item1, 'Enter'));
+		expect(mocks.openCard).toHaveBeenCalledWith(view, 3, true);
+
+		handleRowKeyDown(view, key(heading, 'Enter'));
+		expect(mocks.openHeadingField).toHaveBeenCalledWith(view, 4);
+
+		handleRowKeyDown(view, key(textRow, 'Enter'));
+		expect(mocks.openTextEditor).toHaveBeenCalledWith(view, textRow);
+
+		view.selection.selectAll([3, 4, 5]);
+		mocks.openCard.mockClear();
+		handleRowKeyDown(view, key(item1, 'Enter'));
+		expect(mocks.openCard).not.toHaveBeenCalled();
+	});
+
+	test('Space ticks an item, toggles heading collapse, or ticks the selection', () => {
+		const { view, item1, heading, textRow, render } = makeView();
+		syncRovingTabIndex(view);
+
+		handleRowKeyDown(view, key(item1, ' '));
+		expect(mocks.queueTick).toHaveBeenCalledWith(view, item1);
+
+		handleRowKeyDown(view, key(heading, ' '));
+		expect(view.collapsed.lines().has(4)).toBe(true);
+		expect(render).toHaveBeenCalled();
+
+		const textEvt = key(textRow, ' ');
+		expect(handleRowKeyDown(view, textEvt)).toBe(true);
+		expect(textEvt.defaultPrevented).toBe(true);
+
+		view.selection.selectAll([3, 5]);
+		handleRowKeyDown(view, key(item1, ' '));
+		expect(mocks.toggleSelectionTick).toHaveBeenCalledWith(view);
+	});
+
+	test('ArrowLeft collapses and ArrowRight expands a focused heading', () => {
+		const { view, heading, render } = makeView();
+		syncRovingTabIndex(view);
+
+		expect(handleRowKeyDown(view, key(heading, 'ArrowRight'))).toBe(false);
+		expect(handleRowKeyDown(view, key(heading, 'ArrowLeft'))).toBe(true);
+		expect(view.collapsed.lines().has(4)).toBe(true);
+		expect(render).toHaveBeenCalledTimes(1);
+
+		expect(handleRowKeyDown(view, key(heading, 'ArrowLeft'))).toBe(false);
+		expect(handleRowKeyDown(view, key(heading, 'ArrowRight'))).toBe(true);
+		expect(view.collapsed.lines().has(4)).toBe(false);
+		expect(render).toHaveBeenCalledTimes(2);
+	});
+
+	test('Shift+F10 and ContextMenu open the focused row menu', () => {
+		const { view, heading, item2 } = makeView();
+		syncRovingTabIndex(view);
+
+		expect(handleRowKeyDown(view, key(heading, 'F10', { shiftKey: true }))).toBe(true);
+		expect(mocks.openRowMenuAt).toHaveBeenCalledWith(view, heading);
+
+		expect(handleRowKeyDown(view, key(item2, 'ContextMenu'))).toBe(true);
+		expect(mocks.openRowMenuAt).toHaveBeenCalledWith(view, item2);
+	});
+
+	test('Alt+ArrowUp and Alt+ArrowDown reorder rows via queueDrop', () => {
+		const { view, item2 } = makeView();
+		syncRovingTabIndex(view);
+
+		expect(handleRowKeyDown(view, key(item2, 'ArrowUp', { altKey: true }))).toBe(true);
+		expect(mocks.queueDrop).toHaveBeenCalledTimes(1);
+		expect(mocks.queueDrop.mock.calls[0]?.[1]).toBe(5);
+	});
+
+	test('Backspace and Delete delete the focused row or selection', () => {
+		const { view, item1, heading, textRow } = makeView();
+		syncRovingTabIndex(view);
+
+		handleRowKeyDown(view, key(item1, 'Backspace'));
+		expect(mocks.deleteItemAt).toHaveBeenCalledWith(view, 3);
+
+		handleRowKeyDown(view, key(heading, 'Delete'));
+		expect(mocks.deleteHeadingAt).toHaveBeenCalledWith(view, 4);
+
+		handleRowKeyDown(view, key(textRow, 'Backspace'));
+		expect(mocks.deleteTextAt).toHaveBeenCalledWith(view, 6);
+
+		view.selection.selectAll([3, 5]);
+		handleRowKeyDown(view, key(item1, 'Delete'));
+		expect(mocks.deleteSelection).toHaveBeenCalledWith(view);
+	});
+
+	test('Mod+A selects all and Mod+D duplicates, while passing through inside text fields', () => {
+		const { view, item1, textRow } = makeView();
+		syncRovingTabIndex(view);
+
+		expect(selectAllFromKeyboard(view, key(item1, 'a', { metaKey: true }))).toBe(false);
+		expect(mocks.selectAllShown).toHaveBeenCalledWith(view);
+
+		expect(duplicateFromKeyboard(view, key(item1, 'd', { metaKey: true }))).toBe(false);
+		expect(mocks.duplicateItems).toHaveBeenCalledWith(view, [3]);
+
+		expect(duplicateFromKeyboard(view, key(textRow, 'd', { metaKey: true }))).toBe(false);
+		expect(mocks.duplicateText).toHaveBeenCalledWith(view, 6);
+
+		const input = document.body.createEl('textarea');
+		expect(selectAllFromKeyboard(view, key(input, 'a', { metaKey: true }))).toBe(true);
+		expect(duplicateFromKeyboard(view, key(input, 'd', { metaKey: true }))).toBe(true);
+	});
+
+	test('captureRowFocus and restoreRowFocus preserve focus across redraws and fall back when a row disappears', () => {
+		const { view, item2, textRow } = makeView();
+		syncRovingTabIndex(view);
+		item2.focus();
+
+		const snap = captureRowFocus(view);
+		expect(snap).toEqual({ hadFocus: true, index: 2 });
+
+		// Simulate item2 removed during redraw
+		item2.remove();
+		restoreRowFocus(view, snap);
+		expect(document.activeElement).toBe(textRow);
+	});
+});
