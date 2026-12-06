@@ -93,7 +93,8 @@ function trackDrawn(block: ListBlock): DrawnRows {
 export function pressCanLift(rootEl: HTMLElement, evt: MouseEvent): boolean {
 	if (evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return false;
 	const draggable = pathUnder(rootEl, evt).find((el) => el.draggable);
-	return Boolean(draggable?.hasClass(ITEM_CLASS) && !draggable.hasClass(CARD_CLASS));
+	if (!draggable || draggable.hasClass(CARD_CLASS)) return false;
+	return draggable.hasClass(ITEM_CLASS) || draggable.hasClass(HEADING_CLASS) || draggable.hasClass(TEXT_CLASS);
 }
 
 export function enableBlockDrag(block: ListBlock): void {

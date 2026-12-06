@@ -9,7 +9,7 @@ import { addCollapseArrow } from './collapse';
 import { fitHeight, replaceKeeping } from './dom';
 import type { ListBlock } from './list-block';
 import { buildHeading, buildRow, buildText, ITEMS_CLASS } from './render-list';
-import { placeTextEditor } from './text-editor';
+import { dropTextEditor, placeTextEditor } from './text-editor';
 
 // Draws the block's title link, rows (keeping any open card mounted in place so focus and CodeMirror
 // survive redraws), and the New item button.
@@ -22,6 +22,11 @@ export function drawBlockContent(
 ): void {
 	if (!file || message !== null) {
 		if (block.card) dismissCard(block);
+		dropTextEditor(block);
+		if (block.headingField) {
+			block.editing.untrack(block.headingField.heading);
+			block.headingField = null;
+		}
 		block.clearBlocks();
 		rootEl.empty();
 		rootEl.createDiv({ cls: 'princelists-block-message', text: message ?? '' });
@@ -44,7 +49,7 @@ export function drawBlockContent(
 	const headingSlot = keptHeading ? createDiv() : null;
 	const textPlace = placeTextEditor(block, keptText);
 	const headingField = block.headingField;
-	const headingFieldLine = headingField ? (headingField.heading.line ?? headingField.openedAt) : null;
+	const headingFieldLine = headingField ? headingField.heading.line : null;
 
 	const fresh = createDiv();
 	const header = fresh.createDiv({ cls: 'princelists-block-header' });
@@ -98,7 +103,7 @@ export function drawBlockContent(
 	if (!placedCard && openCard) nextRows.createEl('ul', { cls: ITEMS_CLASS }).append(cardSlot ?? openCard.el);
 
 	const slot = keptCard ? cardSlot : textPlace?.keeps ? textPlace.el : headingSlot;
-	if (kept && slot) {
+	if (kept && slot && nextRows.contains(slot)) {
 		// Keep `rowsEl` and the focused card/text editor mounted by replacing children of `rowsEl` in place.
 		if (!rootEl.contains(block.rowsEl)) {
 			rootEl.empty();

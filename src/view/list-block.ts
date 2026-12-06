@@ -66,6 +66,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 	datePopover: DatePopover | null = null;
 	shownMenu: Menu | null = null;
 	openModals = 0;
+	readonly activeModals = new Set<Modal>();
 	swallowNextClick = false;
 	dragging = false;
 	outsideChanges = 0;
@@ -153,7 +154,12 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		this.viewClosed = true;
 		this.requestSave.cancel();
 		this.flushSave();
-		this.headingField = null;
+		for (const modal of Array.from(this.activeModals)) modal.close();
+		this.activeModals.clear();
+		if (this.headingField) {
+			this.editing.untrack(this.headingField.heading);
+			this.headingField = null;
+		}
 		dropTextEditor(this);
 		clearOpenBlockCard(this);
 		closeBlockCardPopovers(this);
@@ -201,6 +207,11 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 			}
 			syncOpenBlockCard(this);
 		}
+	}
+
+	onRowPutBack(): void {
+		this.drawnText = this.editing.text;
+		this.drawnRows = this.file && this.message() === null ? rowsKey(this.file, this.overdueStyle(), this.shownSections()) : null;
 	}
 
 	isRowVisible(row: ItemRow): boolean {
@@ -251,7 +262,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		let mismatch = false;
 		await this.app.vault.process(file, (disk) => {
 			if (this.file !== file) return disk;
-			if (disk !== expected) {
+			if (disk !== expected && disk !== next) {
 				mismatch = true;
 				return disk;
 			}
@@ -259,9 +270,12 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 			this.savedText = next;
 			return next;
 		});
-		if (mismatch && !this.viewClosed && this.file === file) {
-			const disk = await this.app.vault.read(file);
-			if (!this.viewClosed && this.file === file) this.takeOutsideChange(disk);
+		if (mismatch) {
+			new Notice(CHANGED_ELSEWHERE_NOTICE);
+			if (!this.viewClosed && this.file === file) {
+				const disk = await this.app.vault.read(file);
+				if (!this.viewClosed && this.file === file) this.takeOutsideChange(disk);
+			}
 		}
 	}
 
@@ -390,17 +404,22 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		if (file === this.file) {
 			if ((file?.path ?? null) === this.shownPath) return;
 			this.shownPath = file?.path ?? null;
-			this.draw();
+			if (this.field || this.dragging) this.rowLookChangedSinceDraw = true;
+			else this.draw();
 			return;
 		}
 		this.requestSave.cancel();
 		if (this.file) await this.save().catch((error: unknown) => console.error(error));
+		if (this.viewClosed) return;
 		this.file = file;
 		this.shownPath = file?.path ?? null;
 		this.drawnRows = null;
 		if (this.field) noticeLostField(this.field);
 		this.field = null;
-		this.headingField = null;
+		if (this.headingField) {
+			this.editing.untrack(this.headingField.heading);
+			this.headingField = null;
+		}
 		dropTextEditor(this);
 		this.collapsed.clear();
 		if (this.card) dismissCard(this);
@@ -411,7 +430,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		this.editing.reset();
 		this.outsideChanges++;
 		const text = file && file.extension === 'md' && file.path !== this.notePath ? await this.app.vault.cachedRead(file) : '';
-		if (this.file !== file) return;
+		if (this.viewClosed || this.file !== file) return;
 		this.savedText = text;
 		this.editing.text = text;
 		this.draw();

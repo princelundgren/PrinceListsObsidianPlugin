@@ -316,7 +316,7 @@ function onFocusOut(block: ListBlock, evt: FocusEvent): void {
 	}
 	if (block.tagField?.input === target && !block.tagField.el.contains(focusing)) closeTagField(block);
 	dateSelectorFocusOut(block, target, focusing);
-	if (block.card?.lostAt !== null && !block.card.el.contains(focusing)) dismissCard(block);
+	if (block.card && block.card.lostAt !== null && !block.card.el.contains(focusing)) dismissCard(block);
 }
 
 function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {

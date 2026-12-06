@@ -142,8 +142,8 @@ function closeHeadingField(block: ListBlock, field: HeadingField, name: string |
 async function writeHeadingField(block: ListBlock, field: HeadingField, name: string | null): Promise<void> {
 	if (name === null) {
 		const removed = await writePlanned(block, (text) => planHeadingRemoval(text, contentStartLine(text), field));
-		if (removed && field.el.isConnected) field.el.remove();
-		else showHeadingRow(block, field, null, removed !== null);
+		if (removed) block.render();
+		else showHeadingRow(block, field, null, false);
 		return;
 	}
 	let save: HeadingSave = { kind: 'none' };
@@ -156,11 +156,12 @@ async function writeHeadingField(block: ListBlock, field: HeadingField, name: st
 }
 
 function showHeadingRow(block: ListBlock, field: HeadingField, line: number | null, wrote: boolean): void {
-	const at = line ?? field.heading.line;
-	if (!field.el.isConnected) {
-		if (wrote) block.render();
+	if (wrote) {
+		block.render();
 		return;
 	}
+	const at = line ?? field.heading.line;
+	if (!field.el.isConnected) return;
 	const lines = block.lines();
 	if (at === null || !block.parse().model.sections.some((section) => section.headingLine === at)) {
 		block.render();
@@ -255,11 +256,12 @@ export function openBlockHeadingTags(block: ListBlock, line: number): void {
 			draw();
 		},
 		() => {
+			block.activeModals.delete(modal);
 			block.openModals = Math.max(0, block.openModals - 1);
 			block.editing.untrack(tracked);
 		},
 	);
-	block.register(() => modal.close());
+	block.activeModals.add(modal);
 	modal.scope.register([], 'Enter', (evt) => {
 		if (evt.isComposing || evt.target !== inputEl) return true;
 		const typed = inputEl?.value ?? '';
