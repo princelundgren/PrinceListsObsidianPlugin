@@ -7,7 +7,6 @@ import { overdueLabelOf } from './core/overdue';
 import { serialQueue } from './core/queue';
 import { reminderTimeOf } from './core/reminder';
 import { groupByListOf } from './core/schedule';
-import { showCalendarOf } from './core/schedule-calendar';
 import { DEFAULT_STAR_COLOR } from './core/star';
 import { tagColorOf } from './core/tag-color';
 import { tagStripModeOf } from './core/tag-strip-mode';
@@ -142,8 +141,6 @@ export default class PrinceListsPlugin extends Plugin {
 			new ScheduleView(leaf, this.archiveDelay, this.overdueLook, () => this.settings.tagStrip, {
 				byList: () => this.settings.groupScheduleByList,
 				setByList: (on) => void this.groupScheduleByList(on),
-				showCalendar: () => this.settings.showScheduleCalendar,
-				setShowCalendar: (on) => void this.showScheduleCalendar(on),
 			}),
 		);
 		this.registerMarkdownCodeBlockProcessor('princelists', (source, el, ctx) =>
@@ -286,14 +283,14 @@ export default class PrinceListsPlugin extends Plugin {
 
 	override async onExternalSettingsChange() {
 		const before = this.archiveDelay.ms;
-		const { floatingAddButton, tagStrip, groupScheduleByList, showScheduleCalendar } = this.settings;
+		const { floatingAddButton, tagStrip, groupScheduleByList } = this.settings;
 		const look = LOOK_KEYS.map((key) => this.settings[key]);
 		await this.loadSettings();
 		if (this.archiveDelay.ms !== before) this.archiveDelay.changed();
 		if (this.settings.floatingAddButton !== floatingAddButton) this.syncAddButtons();
 		else this.syncListButtons();
 		if (this.settings.tagStrip !== tagStrip) this.followTagStripModeInViews();
-		if (this.settings.groupScheduleByList !== groupScheduleByList || this.settings.showScheduleCalendar !== showScheduleCalendar) this.renderSchedules();
+		if (this.settings.groupScheduleByList !== groupScheduleByList) this.renderSchedules();
 		if (LOOK_KEYS.some((key, at) => this.settings[key] !== look[at])) this.overdueLook.changed();
 	}
 
@@ -338,12 +335,6 @@ export default class PrinceListsPlugin extends Plugin {
 		await this.saveData(this.settings);
 	}
 
-	private async showScheduleCalendar(on: boolean): Promise<void> {
-		this.settings.showScheduleCalendar = on;
-		this.renderSchedules();
-		await this.saveData(this.settings);
-	}
-
 	private async loadSettings(): Promise<void> {
 		const stored = (await this.loadData()) as Partial<PrinceListsSettings> | null;
 		this.settings = {
@@ -360,7 +351,6 @@ export default class PrinceListsPlugin extends Plugin {
 			tagColor: tagColorOf(stored?.tagColor),
 			defaultReminderTime: reminderTimeOf(stored?.defaultReminderTime),
 			groupScheduleByList: groupByListOf(stored?.groupScheduleByList),
-			showScheduleCalendar: showCalendarOf(stored?.showScheduleCalendar),
 		};
 	}
 

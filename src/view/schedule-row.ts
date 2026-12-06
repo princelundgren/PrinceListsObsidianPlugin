@@ -17,7 +17,12 @@ export const ROW_LIST_CLASS = 'princelists-schedule-list';
  * A Schedule row for `item`, with its list's name when `showsList`, and the Component its
  * rendered title needs, which `host` must remove once the row goes.
  */
-export function buildScheduleRow(host: MarkdownHost, item: ScheduledItem, today: string, { showsList, overdue }: { showsList: boolean; overdue: OverdueStyle }): { rowEl: HTMLLIElement; block: Component | null } {
+export function buildScheduleRow(
+	host: MarkdownHost,
+	item: ScheduledItem,
+	today: string,
+	{ showsList, showsDay = true, overdue }: { showsList: boolean; showsDay?: boolean; overdue: OverdueStyle },
+): { rowEl: HTMLLIElement; block: Component | null } {
 	const rowEl = createEl('li', { cls: ITEM_CLASS });
 	rowEl.toggleClass('is-done', item.done);
 	addTickZone(rowEl);
@@ -30,7 +35,7 @@ export function buildScheduleRow(host: MarkdownHost, item: ScheduledItem, today:
 	const block = renderInline(host, item.listPath, titleAndTags.createDiv({ cls: ITEM_TITLE_CLASS }), item.title);
 	addTags(titleAndTags, item.tailTags);
 	if (item.starred) addStar(titleLine);
-	addWhen(titleLine, item.day, today, item.done, overdue);
+	if (showsDay) addWhen(titleLine, item.day, today, item.done, overdue);
 	if (item.repeats) addRepeat(titleLine);
 	if (item.reminder !== null) addReminder(titleLine, item.reminder, item.day, today, overdue.defaultReminderTime);
 	if (showsList) addListName(text, item.listName, listFolder(item.listPath));
