@@ -388,3 +388,27 @@ test('updateMonthGrid moves the today marker across a month boundary and unhides
 	expect(dayCell(grid, '2027-01-01').getAttribute('aria-current')).toBe('date');
 	expect(todayBtn?.hidden).toBe(false);
 });
+
+test('Today shows while picking a month and exits picking mode, and updateMonthGrid clears removed markers', () => {
+	const grid = buildMonthGrid(document.body, {
+		chosen: null,
+		today: '2026-12-01',
+		language: 'en',
+		firstDay: 1,
+		onChoose: () => undefined,
+		markers: new Map([['2026-12-01', { count: 2, hasOpen: true, color: 'blue' }]]),
+		showTodayButton: true,
+	});
+	const todayBtn = grid.el.querySelector<HTMLButtonElement>('.princelists-month-grid-today')!;
+	expect(todayBtn.hidden).toBe(true);
+
+	monthGridClick(grid, title(grid));
+	expect(todayBtn.hidden).toBe(false);
+	monthGridClick(grid, todayBtn);
+	expect(todayBtn.hidden).toBe(true);
+	expect(isShown(grid.el.querySelector('.princelists-month-grid-months'))).toBe(false);
+
+	updateMonthGrid(grid, { markers: new Map() });
+	expect(dayCell(grid, '2026-12-01').querySelector('.princelists-month-grid-dot')).toBeNull();
+	expect(dayCell(grid, '2026-12-01').getAttribute('aria-label')).toBe('Tuesday, December 1, 2026');
+});

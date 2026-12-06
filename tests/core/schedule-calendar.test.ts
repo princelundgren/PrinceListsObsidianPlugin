@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { DayColors } from '../../src/core/day-color';
 import { NO_LIT_TAGS } from '../../src/core/tags';
-import type { ScheduledItem, ScheduleFilter } from '../../src/core/schedule';
+import { filterScheduleItems, type ScheduledItem, type ScheduleFilter } from '../../src/core/schedule';
 import {
 	calendarDayMarkers,
 	dayCellCountLabel,
@@ -50,7 +50,7 @@ test('calendarDayMarkers groups items by day and picks Appearance date colors', 
 		item({ day: '2026-12-10', title: 'Upcoming one' }),
 		item({ day: '2026-12-12', title: 'Done only', done: true }),
 	];
-	const markers = calendarDayMarkers(items, '2026-12-06', NO_FILTER, COLORS);
+	const markers = calendarDayMarkers(items, '2026-12-06', COLORS);
 	expect(markers.get('2026-12-04')).toEqual({ count: 2, hasOpen: true, color: 'red' });
 	expect(markers.get('2026-12-06')).toEqual({ count: 1, hasOpen: true, color: 'blue' });
 	expect(markers.get('2026-12-10')).toEqual({ count: 1, hasOpen: true, color: 'purple' });
@@ -60,22 +60,22 @@ test('calendarDayMarkers groups items by day and picks Appearance date colors', 
 
 test('calendarDayMarkers preserves none color when Appearance colors are unset', () => {
 	const items = [item({ day: '2026-12-06', title: 'Today' })];
-	const markers = calendarDayMarkers(items, '2026-12-06', NO_FILTER, PLAIN_COLORS);
+	const markers = calendarDayMarkers(items, '2026-12-06', PLAIN_COLORS);
 	expect(markers.get('2026-12-06')).toEqual({ count: 1, hasOpen: true, color: 'none' });
 });
 
-test('calendarDayMarkers respects starredOnly, tag, and find filters', () => {
+test('calendarDayMarkers over filterScheduleItems respects starredOnly, tag, and find filters', () => {
 	const items = [
 		item({ day: '2026-12-06', title: 'Buy milk', starred: true, carried: ['errands'] }),
 		item({ day: '2026-12-07', title: 'Send report', starred: false, carried: ['work'] }),
 	];
-	const starred = calendarDayMarkers(items, '2026-12-06', { ...NO_FILTER, starredOnly: true }, COLORS);
+	const starred = calendarDayMarkers(filterScheduleItems(items, { ...NO_FILTER, starredOnly: true }), '2026-12-06', COLORS);
 	expect([...starred.keys()]).toEqual(['2026-12-06']);
 
-	const byTag = calendarDayMarkers(items, '2026-12-06', { ...NO_FILTER, lit: { tags: ['work'], untagged: false } }, COLORS);
+	const byTag = calendarDayMarkers(filterScheduleItems(items, { ...NO_FILTER, lit: { tags: ['work'], untagged: false } }), '2026-12-06', COLORS);
 	expect([...byTag.keys()]).toEqual(['2026-12-07']);
 
-	const byFind = calendarDayMarkers(items, '2026-12-06', { ...NO_FILTER, find: { text: 'milk', words: [], matches: (text) => text.toLowerCase().includes('milk') } }, COLORS);
+	const byFind = calendarDayMarkers(filterScheduleItems(items, { ...NO_FILTER, find: { text: 'milk', words: [], matches: (text) => text.toLowerCase().includes('milk') } }), '2026-12-06', COLORS);
 	expect([...byFind.keys()]).toEqual(['2026-12-06']);
 });
 
@@ -87,7 +87,7 @@ test('itemsForDay returns only items on that exact day, sorted by reminder time 
 		item({ day: '2026-12-06', title: 'Early', listName: 'Beta', reminder: { day: '2026-12-06', time: '09:00' }, order: 2 }),
 		item({ day: '2026-12-07', title: 'Tomorrow' }),
 	];
-	const matched = itemsForDay(items, '2026-12-06', NO_FILTER, '09:00');
+	const matched = itemsForDay(items, '2026-12-06', '09:00');
 	expect(matched.map((entry) => entry.title)).toEqual(['Early', 'Late', 'No time']);
 });
 
