@@ -59,6 +59,7 @@ export function drawBlockContent(
 	const nextRows = fresh.createDiv({ cls: 'princelists-block-rows' });
 	let placedCard = openCard === null;
 	let placedText = textPlace === null;
+	let placedHeading = headingField === null;
 	if (openCard && !keptCard) refreshCard(block, openCard);
 	for (const section of shown) {
 		if (section.heading) {
@@ -67,6 +68,7 @@ export function drawBlockContent(
 				nextRows.append(textPlace.el);
 			}
 			if (headingField && headingFieldLine === section.heading.line) {
+				placedHeading = true;
 				nextRows.append(headingSlot ?? headingField.el);
 			} else {
 				const headingEl = buildHeading(block, file.path, section.heading, block.blocks);
@@ -101,6 +103,10 @@ export function drawBlockContent(
 	}
 	if (!placedText && textPlace) nextRows.append(textPlace.el);
 	if (!placedCard && openCard) nextRows.createEl('ul', { cls: ITEMS_CLASS }).append(cardSlot ?? openCard.el);
+	if (headingField && !placedHeading) {
+		block.editing.untrack(headingField.heading);
+		block.headingField = null;
+	}
 
 	const slot = keptCard ? cardSlot : textPlace?.keeps ? textPlace.el : headingSlot;
 	if (kept && slot && nextRows.contains(slot)) {

@@ -9,6 +9,7 @@ import type { CardHost } from './card-host';
 export function insertNoteLink(view: CardHost, text: EditableText): void {
 	if (text.isReadOnly) return;
 	const card = view.card;
+	const textEditor = view.textEditor;
 	// The search box takes focus, and a card title's field gets its saved title back when it loses it.
 	const restoreSelection = text.holdSelection();
 	const selected = text.selectedText();
@@ -16,8 +17,8 @@ export function insertNoteLink(view: CardHost, text: EditableText): void {
 	const modal = new NoteLinkModal(
 		view.app,
 		(file) => {
-			// The card may have closed or been lost while the search box was open.
-			if (view.card !== card || (card && card.lostAt !== null)) return;
+			// The card or text editor may have closed, or the view unloaded, while the search box was open.
+			if (view.viewClosed || view.card !== card || view.textEditor !== textEditor || (card && card.lostAt !== null)) return;
 			text.focus();
 			restoreSelection();
 			const link = view.app.fileManager.generateMarkdownLink(file, view.sourcePath, undefined, isOneLine ? selected || undefined : undefined);

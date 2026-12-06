@@ -281,7 +281,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 
 	async write(next: string, expected: string, edit: OwnEdit, refusedNotice: string | null = CHANGED_ELSEWHERE_NOTICE): Promise<WriteResult> {
 		const { file, editing } = this;
-		if (!file) return 'refused';
+		if (!file || this.viewClosed) return 'refused';
 		const outcome = await guardedWrite(
 			{
 				get text() {
@@ -289,7 +289,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 				},
 				save: () => this.save(),
 				process: (fn) => this.app.vault.process(file, fn),
-				sameFile: () => this.file === file,
+				sameFile: () => !this.viewClosed && this.file === file,
 				took: (text) => {
 					this.echoes.wrote(text);
 					this.savedText = text;
@@ -297,7 +297,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 				},
 				reread: async () => {
 					const text = await this.app.vault.read(file);
-					if (this.file === file) this.takeOutsideChange(text);
+					if (!this.viewClosed && this.file === file) this.takeOutsideChange(text);
 				},
 			},
 			next,
@@ -314,9 +314,9 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 
 	bringBack(): void {
 		const { file } = this;
-		if (!file || !this.rootEl.isShown() || this.field || this.card || this.textEditor || this.dragging || this.message() !== null) return;
+		if (!file || this.viewClosed || !this.rootEl.isShown() || this.field || this.card || this.textEditor || this.dragging || this.message() !== null) return;
 		void this.enqueue(async () => {
-			if (this.file !== file || this.field || this.card || this.textEditor || this.dragging || this.message() !== null) return;
+			if (this.viewClosed || this.file !== file || this.field || this.card || this.textEditor || this.dragging || this.message() !== null) return;
 			const text = this.editing.text;
 			if (text === this.comeBackFailedOn) return;
 			const planned = planComeBacks(text, contentStartLine(text), new Date());
@@ -349,6 +349,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 	}
 
 	private drawWith(sections: SectionRows[] | null): void {
+		if (this.viewClosed) return;
 		this.drawnText = this.editing.text;
 		this.rowLookChangedSinceDraw = false;
 		this.drawnDay = dayOf(new Date());
@@ -416,6 +417,8 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		this.drawnRows = null;
 		if (this.field) noticeLostField(this.field);
 		this.field = null;
+		for (const modal of Array.from(this.activeModals)) modal.close();
+		this.activeModals.clear();
 		if (this.headingField) {
 			this.editing.untrack(this.headingField.heading);
 			this.headingField = null;

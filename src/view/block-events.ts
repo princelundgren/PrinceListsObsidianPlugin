@@ -96,6 +96,11 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 			addBlockCardItem(block, 'first');
 			return;
 		}
+		if (block.card) {
+			evt.stopPropagation();
+			closeBlockCard(block);
+			return;
+		}
 		const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
 		if (textEl && block.rowsMatchText()) {
 			evt.stopPropagation();
@@ -105,11 +110,6 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 		if (block.textEditor && !block.textEditor.el.contains(target)) {
 			evt.stopPropagation();
 			closeTextEditor(block, null);
-			return;
-		}
-		if (block.card) {
-			evt.stopPropagation();
-			closeBlockCard(block);
 			return;
 		}
 		const row = blockRowElement(block, target);

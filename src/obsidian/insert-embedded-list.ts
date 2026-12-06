@@ -22,7 +22,8 @@ class EmbeddedListPickerModal extends FuzzySuggestModal<TFile> {
 	}
 
 	getItemText(file: TFile): string {
-		return this.duplicateNames.has(file.basename) ? `${file.basename} (${file.parent?.path ?? ''})` : file.basename;
+		const folder = file.parent?.path;
+		return this.duplicateNames.has(file.basename) && folder && folder !== '/' ? `${file.basename} (${folder})` : file.basename;
 	}
 
 	onChooseItem(file: TFile): void {
