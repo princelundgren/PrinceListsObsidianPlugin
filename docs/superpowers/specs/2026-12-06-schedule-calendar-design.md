@@ -6,7 +6,7 @@ governs: [src/**, styles.css]
 
 # PrinceLists for Obsidian: a calendar in the Schedule view
 
-A compact month calendar sits above the Schedule list by default so you can scan a month at a glance
+A compact month calendar always sits above the Schedule list so you can scan a month at a glance
 and tap a day to focus on that day's items. Without a day selected, the list below shows three
 overview groups: `Overdue` (hidden when empty), `Today` and `Upcoming` **(owner, 2026-12-06)**.
 
@@ -17,9 +17,8 @@ variables and no `:has()`.
 
 ## At a glance
 
-- **Always-visible compact calendar above the list (owner).** A month grid sits above the Schedule
-  list by default, fitting both a narrow sidebar and a phone, with no toggle button in the title
-  row.
+- **Always-visible compact calendar above the list (owner).** A month grid always sits above the
+  Schedule list, fitting both a narrow sidebar and a phone, with no toggle button in the title row.
 - **Three overview groups by default (owner).** With no day selected and no filter active, the list
   shows `Overdue` (hidden when empty), `Today` (with today's localized weekday, date and year
   beside it) and `Upcoming` (both shown whenever the vault has at least one dated item, with a

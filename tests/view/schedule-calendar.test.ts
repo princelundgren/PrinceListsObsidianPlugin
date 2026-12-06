@@ -276,6 +276,7 @@ test('ScheduleView.draw hides Overdue when empty and shows empty hints under Tod
 	view.draw();
 
 	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading')).map((el) => el.firstChild?.textContent)).toEqual(['Today', 'Upcoming']);
+	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading-count')).map((el) => el.textContent)).toEqual(['1']);
 	expect(view.contentEl.textContent).toContain('No items today.');
 	expect(view.contentEl.textContent).not.toContain('No upcoming items.');
 
@@ -295,4 +296,13 @@ test('ScheduleView.draw hides Overdue when empty and shows empty hints under Tod
 	clickOn(dateSpan);
 	expect(view.collapsed.has('today')).toBe(false);
 	expect(view.contentEl.textContent).toContain('No items today.');
+
+	// Empty Upcoming renders its own empty hint and omits a count
+	view.lists.set('Tasks.md', {
+		text: '',
+		items: [scheduled({ day: '2026-12-06', title: 'Buy milk', listPath: 'Tasks.md', listName: 'Tasks' })],
+	});
+	view.draw();
+	expect(view.contentEl.textContent).toContain('No upcoming items.');
+	expect(Array.from(view.contentEl.querySelectorAll('.princelists-heading-count')).map((el) => el.textContent)).toEqual(['1']);
 });

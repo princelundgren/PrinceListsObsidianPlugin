@@ -197,7 +197,8 @@ this met on 2026-10-30 **(owner)**.
   goes after the visible row above it, as it does past hidden archived rows. A new item, or an item
   whose card is open, stays shown while its card is open even if it doesn't match.
 - **The Schedule filters too (owner, 2026-11-06).** Cmd+F while it has focus, or "Filter list"
-  while it's the active view, opens a field under its description, which reads "Search..."
+  while it's the active view, opens a field under its title, above the calendar, which reads
+  "Search..."
   as a list's does. One command keeps one hotkey for both views. A filter icon at the right of its title,
   "Filter schedule", opens and closes it too, since a sidebar hides a view's header
   **(owner, 2026-11-06)**; its row has no archived toggle, since the Schedule never shows archived
@@ -382,8 +383,8 @@ this met on 2026-10-30 **(owner)**.
     again when it or Obsidian's window gets focus on a new day, as the Schedule does **(call)**.
   - **Its label is a setting (owner, 2026-11-26),** "Overdue label" (Settings, below):
     "Yesterday or the date", the default, which shows the day as any past day shows it, so a row
-    shows when it slipped without opening the card; "Overdue"; or "Today", which matches the group
-    it sits in.
+    shows when it slipped without opening the card; "Overdue", which matches its Schedule group; or
+    "Today".
   - **Its color is a setting too (owner, 2026-11-27),** "Overdue color", None by default, with
     every label. Each choice is one of Obsidian's documented theme colors, such as `--color-red`, so
     it follows the theme and light and dark mode; a free color picker was weighed and turned down
@@ -409,8 +410,8 @@ this met on 2026-10-30 **(owner)**.
   icon **(call)**. The icon is Lucide's `calendar-clock`, not `calendar`, which the Daily notes
   core plugin's ribbon button uses **(owner, 2026-10-27)**. It gathers, from every list in the vault, the items with a When
   that are open or done but not yet archived. A row shows its tags too, after the title and before
-  the star (filtering by tag's design, "Rows"). A compact month calendar sits above the list by
-  default, showing dots for dated items and filtering to a tapped day ([Schedule calendar](2026-12-06-schedule-calendar-design.md)).
+  the star (filtering by tag's design, "Rows"). A compact month calendar always sits above the list,
+  showing dots for dated items and filtering to a tapped day ([Schedule calendar](2026-12-06-schedule-calendar-design.md)).
 - **A list's ⋯ menu also has "Open schedule" (owner, 2026-10-27),** for anyone who keeps the
   ribbon hidden or doesn't know the command.
 - **So can a list's header (owner, 2026-11-05):** a `calendar-clock` view action named "Open
