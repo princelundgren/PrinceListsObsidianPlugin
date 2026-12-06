@@ -3,7 +3,7 @@ import { sectionHeadingOf } from '../core/collapsed';
 import { itemPlaceLine, planItemInsert, type ItemPlace } from '../core/list-actions';
 import { contentStartLine } from '../obsidian/marker';
 import { followPlace } from './add-button';
-import { blockHeadingBlur, blockHeadingKeyDown } from './block-heading';
+import { blockHeadingBlur, blockHeadingKeyDown, commitBlockHeadingField } from './block-heading';
 import { showBlockCardActionsMenu } from './block-menu';
 import {
 	CARD_ACTIONS_CLASS,
@@ -15,6 +15,7 @@ import {
 	closeCard,
 	dismissCard,
 	focusCardNotesEnd,
+	isNewEmptyItem,
 	openCard,
 } from './card';
 import { registerCardPopoverCleanup, refloatCardPopover } from './card-float';
@@ -118,7 +119,7 @@ export function syncOpenBlockCard(block: ListBlock): void {
 }
 
 export function openBlockCard(block: ListBlock, titleLine: number, focusTitle = false, inserted?: Parameters<typeof openCard>[3]): void {
-	block.headingField?.el.blur();
+	commitBlockHeadingField(block);
 	closeTextEditor(block, null);
 	openCard(block, titleLine, focusTitle, inserted);
 }
@@ -138,7 +139,7 @@ export function addBlockCardItem(block: ListBlock, place: ItemPlace): void {
 	const file = block.file;
 	const anchor = itemPlaceLine(place);
 	const pending = anchor === null ? null : block.editing.track(anchor);
-	block.headingField?.el.blur();
+	commitBlockHeadingField(block);
 	closeTextEditor(block, null);
 	closeBlockCard(block);
 	void block.enqueue(async () => {
@@ -247,7 +248,7 @@ function onDocPointerDown(block: ListBlock, evt: PointerEvent): void {
 	if (!evt.isPrimary || evt.button !== 0 || block.openModals > 0 || hasOpenViewMenu(block.contentEl.doc)) return;
 	const target = evt.targetNode;
 	if (block.headingField && (!target || !block.contentEl.contains(target))) {
-		block.headingField.el.blur();
+		commitBlockHeadingField(block);
 	}
 	if (block.textEditor && (!target || !block.contentEl.contains(target))) {
 		if (!block.shownMenu) closeTextEditor(block, null);
@@ -373,7 +374,7 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 			evt.preventDefault();
 			if (evt.shiftKey) {
 				const line = block.selected;
-				if (line !== null) addBlockCardItem(block, { after: line });
+				if (line !== null && !isNewEmptyItem(block, line)) addBlockCardItem(block, { after: line });
 			} else {
 				closeBlockCard(block);
 			}

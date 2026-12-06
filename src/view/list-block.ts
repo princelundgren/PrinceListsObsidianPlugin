@@ -24,6 +24,7 @@ import { blockDragHost, enableBlockDrag } from './block-drag';
 import { drawBlockContent, rowsKey } from './block-draw';
 import { registerBlockEvents } from './block-events';
 import { noticeLostField, type BlockField } from './block-fields';
+import { commitBlockHeadingField } from './block-heading';
 import { dismissCard, type Card } from './card';
 import type { CardHost } from './card-host';
 import type { TagSheet } from './card-tag-sheet';
@@ -204,7 +205,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 	onCardChange(): void {
 		if (!this.compact) {
 			if (this.card) {
-				this.headingField?.el.blur();
+				commitBlockHeadingField(this);
 				closeTextEditor(this, null);
 			}
 			syncOpenBlockCard(this);

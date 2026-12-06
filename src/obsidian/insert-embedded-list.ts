@@ -39,7 +39,7 @@ export function openInsertEmbeddedList(app: App, editor: Editor, sourcePath: str
 	const lists = app.vault
 		.getMarkdownFiles()
 		.filter((file) => file.path !== sourcePath && isMarkerValue(app.metadataCache.getFileCache(file)?.frontmatter))
-		.sort((a, b) => a.basename.localeCompare(b.basename));
+		.sort((a, b) => a.basename.localeCompare(b.basename) || a.path.localeCompare(b.path));
 	if (lists.length === 0) {
 		new Notice('No lists to insert.');
 		return;

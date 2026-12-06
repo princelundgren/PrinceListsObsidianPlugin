@@ -32,7 +32,7 @@ const tagOf = new WeakMap<HTMLElement, string>();
 
 /** Inserts an empty heading at `place` and opens the inline heading field on it. */
 export function addBlockHeading(block: ListBlock, place: HeadingPlace): void {
-	block.headingField?.el.blur();
+	commitBlockHeadingField(block);
 	closeTextEditor(block, null);
 	closeBlockCard(block);
 	const anchor =
@@ -67,7 +67,7 @@ function followHeadingPlace(place: HeadingPlace, line: number | null): HeadingPl
 
 /** Opens the inline heading rename field in place of the heading row on `line`. */
 export function openBlockHeadingField(block: ListBlock, line: number, isNew = false): void {
-	block.headingField?.el.blur();
+	commitBlockHeadingField(block);
 	closeTextEditor(block, null);
 	closeBlockCard(block);
 	const el = createEl('textarea', { cls: [FIELD_CLASS, HEADING_FIELD_CLASS], attr: { rows: 1, placeholder: 'Heading' } });
@@ -104,6 +104,12 @@ export function blockHeadingKeyDown(block: ListBlock, evt: KeyboardEvent): boole
 		return true;
 	}
 	return false;
+}
+
+/** Commits and closes any open heading rename field, even if it does not currently hold focus. */
+export function commitBlockHeadingField(block: ListBlock): void {
+	const field = block.headingField;
+	if (field) commitHeading(block, field, false);
 }
 
 export function blockHeadingBlur(block: ListBlock, target: HTMLElement): void {

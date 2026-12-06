@@ -3,7 +3,7 @@ import { NEW_ITEM_ICON } from '../constants';
 import { addMenuPlaces } from '../core/add-menu';
 import { collapseChoices } from '../core/collapsed';
 import { planGroupDuplicate, planTextDuplicate } from '../core/duplicate';
-import { NO_LINES_MOVED } from '../core/follow';
+import { inverse } from '../core/history';
 import { planHeadingDelete, planItemDelete, type PlannedDelete } from '../core/list-actions';
 import { itemAt, textBlockAt, type ListModel } from '../core/parse';
 import { planTextDelete } from '../core/text-actions';
@@ -298,7 +298,7 @@ function duplicateBlockText(block: ListBlock, start: number): void {
 		});
 		if (!written || block.viewClosed || block.file !== file) return;
 		block.render();
-		const undo = { next: before, expected: written.next, edit: NO_LINES_MOVED };
+		const undo = { next: before, expected: written.next, edit: inverse(written.edit, written.next, before) };
 		showUndoNotice('Text duplicated.', () => void block.enqueue(() => undoWrite(block, file, undo)));
 	});
 }
@@ -403,7 +403,7 @@ function duplicateBlockItem(block: ListBlock, titleLine: number): void {
 		});
 		if (!written || block.viewClosed || block.file !== file) return;
 		block.render();
-		const undo = { next: before, expected: written.next, edit: NO_LINES_MOVED };
+		const undo = { next: before, expected: written.next, edit: inverse(written.edit, written.next, before) };
 		showUndoNotice('1 item duplicated.', () => void block.enqueue(() => undoWrite(block, file, undo)));
 	});
 }

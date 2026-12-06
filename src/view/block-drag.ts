@@ -7,6 +7,7 @@ import { placeAnchor, placeOn, planTextMove, type TextPlace } from '../core/text
 import { contentStartLine } from '../obsidian/marker';
 import { closeBlockCard } from './block-card';
 import { closeBlockField } from './block-fields';
+import { commitBlockHeadingField } from './block-heading';
 import { CARD_CLASS } from './card';
 import { targetOf } from './dom';
 import type { RowDragHost } from './drag-host';
@@ -40,7 +41,7 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 		beforeLift: () => {
 			if (block.compact) closeBlockField(block, true);
 			else {
-				block.headingField?.el.blur();
+				commitBlockHeadingField(block);
 				closeTextEditor(block, null);
 				closeBlockCard(block);
 			}
