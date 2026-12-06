@@ -30,7 +30,7 @@ export function onScheduleClick(view: ScheduleView, evt: MouseEvent): void {
 	const target = targetOf(evt);
 	if (target && (stripClick(view, target) || handleScheduleCalendarClick(view, target))) return;
 	if (target?.closest(`.${GROUP_BUTTON_CLASS}`)) {
-		view.grouping.setByList(!view.grouping.byList());
+		view.layout.setByList(!view.layout.byList());
 		return;
 	}
 	if (target?.closest(`.${FIND_BUTTON_CLASS}`)) {

@@ -1,6 +1,5 @@
 import { Platform, setIcon } from 'obsidian';
-import { dayInMonth, moveDay, monthOf, monthWeeks, stepMonth, type GridKey, type Month, type Weekday } from '../core/month-grid';
-import { dayCellCountLabel, type CalendarDayMarker } from '../core/schedule-calendar';
+import { dayCellCountLabel, dayInMonth, moveDay, monthOf, monthWeeks, stepMonth, type GridKey, type Month, type MonthGridMarker, type Weekday } from '../core/month-grid';
 import { utcOf, utcTime } from '../core/when';
 
 export interface MonthGridOptions {
@@ -9,7 +8,7 @@ export interface MonthGridOptions {
 	language: string;
 	firstDay: Weekday;
 	onChoose: (day: string) => void;
-	markers?: ReadonlyMap<string, CalendarDayMarker>;
+	markers?: ReadonlyMap<string, MonthGridMarker>;
 	showTodayButton?: boolean;
 }
 
@@ -109,7 +108,7 @@ export function showChosen(grid: MonthGrid, chosen: string | null): void {
 /** Updates `today`, `chosen`, and/or `markers` without leaving the month the user paged to on clear. */
 export function updateMonthGrid(
 	grid: MonthGrid,
-	update: { chosen?: string | null; today?: string; markers?: ReadonlyMap<string, CalendarDayMarker> },
+	update: { chosen?: string | null; today?: string; markers?: ReadonlyMap<string, MonthGridMarker> },
 ): void {
 	if (update.today !== undefined) grid.options.today = update.today;
 	if (update.markers !== undefined) grid.options.markers = update.markers;
@@ -281,7 +280,7 @@ interface CellState {
 	chosen: boolean;
 	today: boolean;
 	outside: boolean;
-	marker: CalendarDayMarker | undefined;
+	marker: MonthGridMarker | undefined;
 }
 
 const CELL_ATTRIBUTES = ['role', 'data-day', 'aria-label', 'aria-selected', 'aria-current'];

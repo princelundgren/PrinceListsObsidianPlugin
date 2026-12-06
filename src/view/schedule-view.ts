@@ -2,9 +2,9 @@ import { debounce, ItemView, type Menu, Platform, Scope, setIcon, setTooltip, ty
 import { SCHEDULE_ICON, VIEW_TYPE_SCHEDULE } from '../constants';
 import { labelWithKey } from '../core/key-name';
 import { serialQueue } from '../core/queue';
-import type { Find } from '../core/display';
+import { isFiltered, type Find } from '../core/display';
 import type { OverdueStyle } from '../core/overdue';
-import { byList, scheduleFindsNothing, scheduleStripTags, shownSchedule, unarchived, type ScheduledItem, type ScheduleGroup } from '../core/schedule';
+import { byList, filterScheduleItems, groupSchedule, scheduleFindsNothing, scheduleStripTags, unarchived, type ScheduledItem, type ScheduleGroup } from '../core/schedule';
 import { calendarDayMarkers, dayFindsNothing, itemsForDay } from '../core/schedule-calendar';
 import type { TagStripMode } from '../core/tag-strip-mode';
 import { litForStrip, NO_LIT_TAGS, type LitTags } from '../core/tags';
@@ -40,7 +40,7 @@ const FIND_SELECTOR = `.${ITEM_TITLE_CLASS}, .${ROW_LIST_CLASS}, .${LIST_NAME_CL
 const SCHEDULE_ABOUT = 'Dated items from all your lists, by day.';
 
 /** Whether the Schedule groups by list and shows its calendar, which the plugin keeps for every Schedule. */
-export interface ScheduleGrouping {
+export interface ScheduleLayout {
 	byList(): boolean;
 	setByList(on: boolean): void;
 	showCalendar(): boolean;
@@ -98,7 +98,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		private readonly archiveDelay: ArchiveDelay,
 		private readonly overdueLook: OverdueLook,
 		readonly tagStripMode: () => TagStripMode,
-		readonly grouping: ScheduleGrouping,
+		readonly layout: ScheduleLayout,
 	) {
 		super(leaf);
 		const sizer = this.scrollEl.createDiv({ cls: 'princelists-sizer' });
@@ -107,7 +107,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		// Here rather than in the view's header, which a sidebar hides.
 		this.calendarButton = titleRow.createEl('button', { cls: CALENDAR_BUTTON_CLASS });
 		setIcon(this.calendarButton, 'calendar');
-		syncCalendarButton(this.calendarButton, this.grouping.showCalendar());
+		syncCalendarButton(this.calendarButton, this.layout.showCalendar());
 		this.groupButton = titleRow.createEl('button', { cls: GROUP_BUTTON_CLASS });
 		setIcon(this.groupButton, 'calendar-arrow-down');
 		setTooltip(this.groupButton, 'Sort by date');
@@ -227,7 +227,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 			this.filterField = buildFilterField(this, this.filterSlotEl);
 			addStarredToggle(this.filterField);
 		}
-		syncCalendarButton(this.calendarButton, this.grouping.showCalendar());
+		syncCalendarButton(this.calendarButton, this.layout.showCalendar());
 		this.syncGroupButton();
 		syncFilterButton(this.findButton, this);
 		syncStarredToggle(this.filterField, this.starredOnly);
@@ -242,9 +242,10 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		const strip = showsTagStrip(this) ? scheduleStripTags(dated, this.litTags.tags, overdue.defaultReminderTime) : null;
 		if (strip) this.litTags = litForStrip(this.litTags, strip);
 		const filter = { find: findOf(this.filter ?? ''), starredOnly: this.starredOnly, lit: this.litTags };
-		const calendarOpen = this.grouping.showCalendar();
+		const filtered = filterScheduleItems(dated, filter);
+		const calendarOpen = this.layout.showCalendar();
 		if (!calendarOpen) this.selectedDay = null;
-		const markers = calendarOpen ? calendarDayMarkers(dated, today, filter, overdue) : new Map();
+		const markers = calendarOpen ? calendarDayMarkers(filtered, today, overdue) : new Map();
 		this.calendarGrid = syncScheduleCalendar(this.calendarSlotEl, this.calendarGrid, calendarOpen, {
 			today,
 			selectedDay: this.selectedDay,
@@ -255,13 +256,19 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 			},
 		});
 		const selectedDay = this.selectedDay;
-		const dayItems = selectedDay ? itemsForDay(dated, selectedDay, filter, overdue.defaultReminderTime) : null;
-		const filteredOut = selectedDay && dayItems ? dayFindsNothing(dated, selectedDay, dayItems, filter) : false;
-		const groups = selectedDay ? [] : shownSchedule(dated, today, filter, this.collapsed, overdue.defaultReminderTime);
+		const dayItems = selectedDay !== null ? itemsForDay(filtered, selectedDay, overdue.defaultReminderTime) : null;
+		const filteredOut = selectedDay !== null && dayItems !== null && dayFindsNothing(dated, selectedDay, dayItems, filter);
+		const filtering = isFiltered(filter);
+		const groups = selectedDay !== null
+			? []
+			: groupSchedule(filtered, today, overdue.defaultReminderTime).map(({ group, items: matches }) => {
+				const isCollapsed = this.collapsed.has(group);
+				return { group, collapsed: isCollapsed, items: isCollapsed && !filtering ? [] : matches };
+			});
 		// No row shows its notes, so saving them alone draws nothing again.
 		const withoutNotes = (items: readonly ScheduledItem[]) => items.map(({ notes: _notes, ...row }) => row);
-		const shown = dayItems ? withoutNotes(dayItems) : groups.map(({ items, ...group }) => ({ ...group, items: withoutNotes(items) }));
-		const grouped = this.grouping.byList();
+		const shown = dayItems !== null ? withoutNotes(dayItems) : groups.map(({ items, ...group }) => ({ ...group, items: withoutNotes(items) }));
+		const grouped = this.layout.byList();
 		const drawn = JSON.stringify([today, overdue, dated.length === 0, selectedDay, filteredOut, shown, strip, this.litTags, grouped]);
 		this.drawnDay = today;
 		// Rows that show the same still match a new query, as from "mi" to "mil", so they're colored again.
@@ -274,12 +281,13 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		this.removeBlocks();
 		this.groupsEl.empty();
 		if (strip) buildTagStrip(this.groupsEl, strip, this.litTags);
-		if (selectedDay && dayItems) {
+		if (selectedDay !== null) {
+			const matched = dayItems ?? [];
 			buildSelectedDayHeader(this.groupsEl, selectedDay, today);
-			if (dayItems.length === 0) {
+			if (matched.length === 0) {
 				this.groupsEl.createDiv({ cls: filteredOut ? NO_MATCH_CLASS : 'princelists-schedule-empty', text: filteredOut ? NO_MATCH_HINT : EMPTY_DAY_HINT });
 			} else {
-				this.drawItems(dayItems, today, grouped, overdue);
+				this.drawItems(matched, today, grouped, overdue);
 			}
 		} else {
 			if (dated.length === 0) this.groupsEl.createDiv({ cls: 'princelists-schedule-empty', text: "No items have a date. Pick a day with the calendar icon on an item's card." });
@@ -329,7 +337,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 
 	// Lit while sorted by date, away from the default, as the filter icon is lit while filtering.
 	private syncGroupButton(): void {
-		const ungrouped = !this.grouping.byList();
+		const ungrouped = !this.layout.byList();
 		this.groupButton.toggleClass('princelists-ungrouped', ungrouped);
 		this.groupButton.setAttribute('aria-pressed', String(ungrouped));
 	}

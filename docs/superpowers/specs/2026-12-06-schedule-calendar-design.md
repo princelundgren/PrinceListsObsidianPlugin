@@ -91,7 +91,7 @@ variables and no `:has()`.
   Works with touch, pen, mouse and external keyboard.
 - **Phone:** Full width inside `.princelists-sizer` with 44 px touch targets and no horizontal
   overflow. Tapping a day filters the list below without opening the on-screen keyboard.
-- **Keyboard:** Tab reaches the calendar toggle, `‹` / month title / `›` / `Today`, and the grid.
+- **Keyboard:** Tab reaches the calendar toggle, `‹` / month title / `Today` / `›`, and the grid.
   Inside the grid, `Arrow*`, `Home`, `End`, `PageUp`, `PageDown`, `Shift+PageUp`, `Shift+PageDown`
   move focus, and `Enter` or `Space` selects or deselects the focused day. Pressing `Escape` while
   the Schedule has focus (and Find is closed) clears the selected day.

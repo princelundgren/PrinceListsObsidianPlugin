@@ -1,7 +1,9 @@
 import { dayColor, type DayColors } from './day-color';
 import { isFiltered } from './display';
-import { filterScheduleItems, inScheduleOrder, type ScheduledItem, type ScheduleFilter } from './schedule';
-import type { ThemeColor } from './theme-color';
+import type { MonthGridMarker } from './month-grid';
+import { inScheduleOrder, type ScheduledItem, type ScheduleFilter } from './schedule';
+
+export { dayCellCountLabel, type MonthGridMarker as CalendarDayMarker } from './month-grid';
 
 /** Whether the Schedule shows its calendar before anyone toggles it. */
 export const DEFAULT_SHOW_CALENDAR = false;
@@ -11,24 +13,17 @@ export function showCalendarOf(stored: unknown): boolean {
 	return typeof stored === 'boolean' ? stored : DEFAULT_SHOW_CALENDAR;
 }
 
-export interface CalendarDayMarker {
-	readonly count: number;
-	readonly hasOpen: boolean;
-	readonly color: ThemeColor;
-}
-
 /**
- * Per-day markers for the Schedule calendar: only items that pass `filter` count, colored with
- * `colors` when a day has at least one open item and `'none'` when all of its items are done.
+ * Per-day markers for the Schedule calendar from already-filtered `items`, colored with `colors`
+ * when a day has at least one open item and `'none'` when all of its items are done.
  */
 export function calendarDayMarkers(
 	items: readonly ScheduledItem[],
 	today: string,
-	filter: ScheduleFilter,
 	colors: DayColors,
-): Map<string, CalendarDayMarker> {
+): Map<string, MonthGridMarker> {
 	const counts = new Map<string, { count: number; hasOpen: boolean }>();
-	for (const item of filterScheduleItems(items, filter)) {
+	for (const item of items) {
 		const entry = counts.get(item.day);
 		if (entry) {
 			entry.count++;
@@ -37,22 +32,20 @@ export function calendarDayMarkers(
 			counts.set(item.day, { count: 1, hasOpen: !item.done });
 		}
 	}
-	const markers = new Map<string, CalendarDayMarker>();
+	const markers = new Map<string, MonthGridMarker>();
 	for (const [day, { count, hasOpen }] of counts) {
 		markers.set(day, { count, hasOpen, color: hasOpen ? dayColor(day, today, false, colors) : 'none' });
 	}
 	return markers;
 }
 
-/** Items on `day` that pass `filter`, in Schedule order. */
+/** Already-filtered items on `day`, in Schedule order. */
 export function itemsForDay(
 	items: readonly ScheduledItem[],
 	day: string,
-	filter: ScheduleFilter,
 	defaultTime: string,
 ): ScheduledItem[] {
-	const onDay = items.filter((item) => item.day === day);
-	return inScheduleOrder(filterScheduleItems(onDay, filter), defaultTime);
+	return inScheduleOrder(items.filter((item) => item.day === day), defaultTime);
 }
 
 /** Whether `filter` hid every item on `day` (as opposed to `day` having no items at all). */
@@ -63,9 +56,4 @@ export function dayFindsNothing(
 	filter: ScheduleFilter,
 ): boolean {
 	return isFiltered(filter) && matched.length === 0 && items.some((item) => item.day === day);
-}
-
-/** Spoken count appended to a calendar day's `aria-label`. */
-export function dayCellCountLabel(count: number): string {
-	return count === 1 ? '1 item' : `${count} items`;
 }

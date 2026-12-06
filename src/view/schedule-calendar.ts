@@ -1,7 +1,7 @@
 import { getLanguage, setTooltip } from 'obsidian';
-import { firstWeekday } from '../core/month-grid';
-import type { CalendarDayMarker } from '../core/schedule-calendar';
+import { firstWeekday, type MonthGridMarker } from '../core/month-grid';
 import { dayLabel } from '../core/when';
+import { targetOf } from './dom';
 import { buildMonthGrid, monthGridClick, monthGridKeyDown, updateMonthGrid, type MonthGrid } from './month-grid';
 import { HEADING_CLASS } from './render-list';
 import type { ScheduleView } from './schedule-view';
@@ -19,7 +19,7 @@ export function syncCalendarButton(button: HTMLElement, open: boolean): void {
 export interface CalendarDrawState {
 	today: string;
 	selectedDay: string | null;
-	markers: ReadonlyMap<string, CalendarDayMarker>;
+	markers: ReadonlyMap<string, MonthGridMarker>;
 	onChoose: (day: string) => void;
 }
 
@@ -63,9 +63,9 @@ export function buildSelectedDayHeader(parent: HTMLElement, day: string, today: 
 /** Handles clicks on the calendar toggle, the Show all button, and inside the month grid. */
 export function handleScheduleCalendarClick(view: ScheduleView, target: HTMLElement): boolean {
 	if (target.closest(`.${CALENDAR_BUTTON_CLASS}`)) {
-		const next = !view.grouping.showCalendar();
+		const next = !view.layout.showCalendar();
 		if (!next) view.selectedDay = null;
-		view.grouping.setShowCalendar(next);
+		view.layout.setShowCalendar(next);
 		return true;
 	}
 	if (target.closest(`.${CLEAR_DAY_BUTTON_CLASS}`)) {
@@ -79,7 +79,7 @@ export function handleScheduleCalendarClick(view: ScheduleView, target: HTMLElem
 /** Handles month-grid keyboard navigation and Escape to clear a selected day when Find is closed. */
 export function handleScheduleCalendarKeyDown(view: ScheduleView, evt: KeyboardEvent): void {
 	if (view.calendarGrid && monthGridKeyDown(view.calendarGrid, evt)) return;
-	if (evt.key === 'Escape' && view.filter === null && view.selectedDay !== null) {
+	if (evt.key === 'Escape' && !evt.defaultPrevented && view.filter === null && view.selectedDay !== null && !targetOf(evt)?.closest('input, textarea')) {
 		evt.preventDefault();
 		view.selectedDay = null;
 		view.draw();
