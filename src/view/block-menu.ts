@@ -195,10 +195,11 @@ function headingLinesOf(model: ListModel): number[] {
 function deleteBlockHeading(block: ListBlock, headingLine: number): void {
 	const file = block.file;
 	enqueueAt(block, headingLine, async (pending) => {
+		if (block.viewClosed || block.file !== file) return;
 		const deleted = await writePlanned(block, (text) =>
 			pending?.line == null ? null : planHeadingDelete(text, contentStartLine(text), pending.line),
 		);
-		if (!deleted) return;
+		if (!deleted || block.viewClosed || block.file !== file) return;
 		block.render();
 		showUndoNotice('Heading deleted.', () => void block.enqueue(() => undoWrite(block, file, deleted.undo)));
 	});
@@ -289,12 +290,13 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 function duplicateBlockText(block: ListBlock, start: number): void {
 	const file = block.file;
 	enqueueAt(block, start, async (pending) => {
+		if (block.viewClosed || block.file !== file) return;
 		let before = '';
 		const written = await writePlanned(block, (text) => {
 			before = text;
 			return pending?.line == null ? null : planTextDuplicate(text, contentStartLine(text), pending.line);
 		});
-		if (!written) return;
+		if (!written || block.viewClosed || block.file !== file) return;
 		block.render();
 		const undo = { next: before, expected: written.next, edit: NO_LINES_MOVED };
 		showUndoNotice('Text duplicated.', () => void block.enqueue(() => undoWrite(block, file, undo)));
@@ -304,10 +306,11 @@ function duplicateBlockText(block: ListBlock, start: number): void {
 function deleteBlockText(block: ListBlock, start: number): void {
 	const file = block.file;
 	enqueueAt(block, start, async (pending) => {
+		if (block.viewClosed || block.file !== file) return;
 		const deleted = await writePlanned(block, (text) =>
 			pending?.line == null ? null : planTextDelete(text, contentStartLine(text), pending.line),
 		);
-		if (!deleted) return;
+		if (!deleted || block.viewClosed || block.file !== file) return;
 		block.render();
 		showUndoNotice('Text deleted.', () => void block.enqueue(() => undoWrite(block, file, deleted.undo)));
 	});
@@ -392,12 +395,13 @@ function editBlockItemInMarkdown(block: ListBlock, line: number): void {
 function duplicateBlockItem(block: ListBlock, titleLine: number): void {
 	const file = block.file;
 	enqueueAt(block, titleLine, async (pending) => {
+		if (block.viewClosed || block.file !== file) return;
 		let before = '';
 		const written = await writePlanned(block, (text) => {
 			before = text;
 			return pending?.line == null ? null : planGroupDuplicate(text, contentStartLine(text), [pending.line]);
 		});
-		if (!written) return;
+		if (!written || block.viewClosed || block.file !== file) return;
 		block.render();
 		const undo = { next: before, expected: written.next, edit: NO_LINES_MOVED };
 		showUndoNotice('1 item duplicated.', () => void block.enqueue(() => undoWrite(block, file, undo)));
@@ -411,17 +415,18 @@ function deleteBlockCardItem(block: ListBlock, titleLine: number): void {
 	}
 	const file = block.file;
 	enqueueAt(block, titleLine, async (pending) => {
+		if (block.viewClosed || block.file !== file) return;
 		const deleted = await writePlanned(block, (text) =>
 			pending?.line == null ? null : planItemDelete(text, contentStartLine(text), pending.line),
 		);
-		if (!deleted) return;
+		if (!deleted || block.viewClosed || block.file !== file) return;
 		block.render();
 		showUndoNotice('Item deleted.', () => void block.enqueue(() => undoWrite(block, file, deleted.undo)));
 	});
 }
 
 async function undoWrite(block: ListBlock, file: ListBlock['file'], undo: PlannedDelete['undo']): Promise<void> {
-	if (block.file !== file || block.text !== undo.expected) {
+	if (block.viewClosed || block.file !== file || block.text !== undo.expected) {
 		new Notice("This list changed since that action, so it can't be undone.");
 		return;
 	}

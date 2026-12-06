@@ -8,6 +8,7 @@ import { followCardPopover } from './card-float';
 import { addCollapseArrow } from './collapse';
 import { fitHeight, replaceKeeping } from './dom';
 import type { ListBlock } from './list-block';
+import { hideViewMenu } from './menu-press';
 import { buildHeading, buildRow, buildText, ITEMS_CLASS } from './render-list';
 import { dropTextEditor, placeTextEditor } from './text-editor';
 
@@ -21,6 +22,7 @@ export function drawBlockContent(
 	shown: SectionRows[],
 ): void {
 	if (!file || message !== null) {
+		hideViewMenu(block);
 		for (const modal of Array.from(block.activeModals)) modal.close();
 		block.activeModals.clear();
 		if (block.card) dismissCard(block);
@@ -91,6 +93,12 @@ export function drawBlockContent(
 				nextRows.append(textPlace.el);
 				if (row.kind === 'text' && row.start === textPlace.line) continue;
 			}
+			if (!placedCard && openCard && cardLine !== null && rowStart >= cardLine) {
+				placedCard = true;
+				list ??= nextRows.createEl('ul', { cls: ITEMS_CLASS });
+				list.append(cardSlot ?? openCard.el);
+				if (openCard.lostAt === null && row.kind === 'item' && row.titleLine === cardLine) continue;
+			}
 			if (row.kind === 'text') {
 				if (block.compact) continue;
 				list = null;
@@ -99,11 +107,6 @@ export function drawBlockContent(
 			}
 			if (row.kind !== 'item') continue;
 			list ??= nextRows.createEl('ul', { cls: ITEMS_CLASS });
-			if (!placedCard && openCard && cardLine !== null && row.titleLine >= cardLine) {
-				placedCard = true;
-				list.append(cardSlot ?? openCard.el);
-				if (openCard.lostAt === null && row.titleLine === cardLine) continue;
-			}
 			list.append(buildRow(block, file.path, row, block.blocks));
 		}
 	}

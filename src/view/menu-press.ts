@@ -27,6 +27,15 @@ export function showViewMenu(view: CardHost, menu: Menu, show: () => void): void
 	show();
 }
 
+/** Hides `view`'s open menu, if any, and clears its document tracking entry. */
+export function hideViewMenu(view: CardHost): void {
+	const menu = view.shownMenu;
+	if (!menu) return;
+	view.shownMenu = null;
+	openMenusByDoc.get(view.contentEl.doc)?.delete(menu);
+	menu.hide();
+}
+
 /**
  * A primary press in the list while one of the view's menus shows only closes the menu, as a press
  * outside an open card only closes the card (spec, "Selecting and adding"): it opens, ticks, selects

@@ -32,6 +32,7 @@ import type { RowDragHost } from './drag-host';
 import type { HeadingField } from './heading-field';
 import type { DraftBase } from './line-edit';
 import { outsideChange } from './list-follow';
+import { hideViewMenu } from './menu-press';
 import { LIST_BLOCK_CLASS } from './own-rows';
 import { showStarColor, showTagColor } from './row-marks';
 import { onTabFocus } from './tab-focus';
@@ -154,6 +155,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		this.viewClosed = true;
 		this.requestSave.cancel();
 		this.flushSave();
+		hideViewMenu(this);
 		for (const modal of Array.from(this.activeModals)) modal.close();
 		this.activeModals.clear();
 		if (this.headingField) {
@@ -330,7 +332,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 			if (!planned) return;
 			const result = await this.write(planned.next, text, NO_LINES_MOVED, null);
 			if (result === 'failed') this.comeBackFailedOn = text;
-			if (result === 'written' && !this.field && !this.card) this.draw();
+			if (result === 'written' && !this.field) this.draw();
 		});
 	}
 
@@ -426,6 +428,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		this.drawnRows = null;
 		if (this.field) noticeLostField(this.field);
 		this.field = null;
+		hideViewMenu(this);
 		for (const modal of Array.from(this.activeModals)) modal.close();
 		this.activeModals.clear();
 		if (this.headingField) {
