@@ -9,6 +9,7 @@ import type { PrinceListView } from './list-view';
 import { markDrop, shownRows } from './move';
 import { ownClosest, ownElements } from './own-rows';
 import { LINE_ATTR, lineOf, ROWS_DRAG } from './render-list';
+import { clickSwallower } from './swallow-click';
 
 // With a random token added, as a row's drag type is, so a "+" from another list pane is left alone.
 const DRAG_TYPE = 'application/x-princelists-new-item';
@@ -174,24 +175,8 @@ function enableTouch(
 	touchHold?: TouchHoldOptions,
 ): () => boolean {
 	const rowsEl = view.listScrollEl;
+	const swallow = clickSwallower();
 	let press: Press | null = null;
-	let swallowClick = false;
-	let swallowResetTimer: number | null = null;
-
-	const clearSwallowReset = (): void => {
-		if (swallowResetTimer === null) return;
-		window.clearTimeout(swallowResetTimer);
-		swallowResetTimer = null;
-	};
-
-	const scheduleSwallowReset = (): void => {
-		if (!swallowClick) return;
-		clearSwallowReset();
-		swallowResetTimer = window.setTimeout(() => {
-			swallowResetTimer = null;
-			swallowClick = false;
-		}, 0);
-	};
 
 	const endPress = (): void => {
 		if (!press) return;
@@ -234,15 +219,15 @@ function enableTouch(
 	};
 
 	view.registerDomEvent(button, 'pointerdown', (evt) => {
-		clearSwallowReset();
-		swallowClick = false;
-		if (evt.pointerType !== 'touch' || !evt.isPrimary || touchHold?.isMenuOpen()) return;
+		if (!evt.isPrimary) return;
+		swallow.reset();
+		if (evt.pointerType !== 'touch' || touchHold?.isMenuOpen()) return;
 		endPress();
 		button.setPointerCapture(evt.pointerId);
 		const holdTimer = touchHold
 			? window.setTimeout(() => {
 					if (!press || press.armed) return;
-					swallowClick = true;
+					swallow.set();
 					endPress();
 					touchHold.onHold();
 				}, touchHold.holdMs)
@@ -273,14 +258,14 @@ function enableTouch(
 			}
 			press.armed = true;
 			// The release of a drag is never a tap, also when it adds nothing.
-			swallowClick = true;
+			swallow.set();
 			button.addClass(LIFTED_CLASS);
 		}
 		update(press);
 		keepScrolling(press);
 	});
 	view.registerDomEvent(button, 'pointerup', (evt) => {
-		scheduleSwallowReset();
+		swallow.releaseSoon();
 		if (!press || press.pointerId !== evt.pointerId) return;
 		// Aimed again, at the rows as they are now: a redraw since the last move may have moved them.
 		update(press);
@@ -291,7 +276,7 @@ function enableTouch(
 	// The button lets go of the pointer when it hides, and then no pointerup comes.
 	for (const ending of ['pointercancel', 'lostpointercapture'] as const) {
 		view.registerDomEvent(button, ending, (evt) => {
-			scheduleSwallowReset();
+			swallow.releaseSoon();
 			if (press?.pointerId === evt.pointerId) endPress();
 		});
 	}
@@ -311,13 +296,8 @@ function enableTouch(
 		evt.stopPropagation();
 	});
 	view.register(() => {
-		clearSwallowReset();
+		swallow.reset();
 		endPress();
 	});
-	return () => {
-		clearSwallowReset();
-		const swallowed = swallowClick;
-		swallowClick = false;
-		return swallowed;
-	};
+	return () => swallow.take();
 }

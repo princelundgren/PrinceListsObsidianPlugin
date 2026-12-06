@@ -11,6 +11,7 @@ import type { RowDragHost } from './drag-host';
 import { addHeading } from './heading-field';
 import type { PrinceListView } from './list-view';
 import { ROWS_DRAG } from './render-list';
+import { clickSwallower } from './swallow-click';
 import { openNewText, TEXT_ICON } from './text-editor';
 
 /** Hold duration (ms) on the floating "+" button to open its speed-dial menu. */
@@ -56,9 +57,8 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	button.setAttribute('aria-haspopup', 'menu');
 	button.setAttribute('aria-expanded', 'false');
 
+	const swallow = clickSwallower();
 	let openState = false;
-	let swallowClick = false;
-	let swallowResetTimer: number | null = null;
 	let holdPress: (PointerMark & { timer: number }) | null = null;
 	const actions = new Map<HTMLElement, () => void>();
 
@@ -68,21 +68,9 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 		holdPress = null;
 	};
 
-	const clearSwallowReset = (): void => {
-		if (swallowResetTimer === null) return;
-		window.clearTimeout(swallowResetTimer);
-		swallowResetTimer = null;
-	};
-
 	const releaseHold = (): void => {
 		cancelHold();
-		if (swallowClick) {
-			clearSwallowReset();
-			swallowResetTimer = window.setTimeout(() => {
-				swallowResetTimer = null;
-				swallowClick = false;
-			}, 0);
-		}
+		swallow.releaseSoon();
 	};
 
 	const menuItems = (): HTMLButtonElement[] =>
@@ -95,10 +83,11 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	};
 
 	const close = (restoreFocus = false): void => {
-		clearSwallowReset();
-		swallowClick = false;
+		cancelHold();
+		swallow.reset();
 		if (!openState) return;
 		openState = false;
+		actions.clear();
 		drag.cancel();
 		el.hidden = true;
 		el.removeClass(OPEN_CLASS);
@@ -170,7 +159,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	};
 
 	view.registerDomEvent(el, 'click', (evt) => {
-		if (drag.swallowsClick()) return;
+		if (!openState || drag.swallowsClick()) return;
 		const target = targetOf(evt)?.closest<HTMLElement>(`.${ITEM_CLASS}`) ?? null;
 		const run = target ? actions.get(target) : undefined;
 		if (!run) return;
@@ -190,12 +179,11 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 		// Desktop left-click hold opens the speed dial without blocking drag-to-place.
 		view.registerDomEvent(button, 'pointerdown', (evt) => {
 			cancelHold();
-			clearSwallowReset();
-			swallowClick = false;
+			swallow.reset();
 			if (openState || evt.pointerType !== 'mouse' || evt.button !== 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey) return;
 			const timer = window.setTimeout(() => {
 				holdPress = null;
-				swallowClick = true;
+				swallow.set();
 				open();
 			}, ADD_HOLD_MS);
 			holdPress = { x: evt.clientX, y: evt.clientY, timer };
@@ -302,21 +290,13 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	listen(el.win);
 	view.register(el.onWindowMigrated(listen));
 
-	view.register(() => {
-		cancelHold();
-		close(false);
-	});
+	view.register(() => close(false));
 
 	return {
 		el,
 		isOpen: () => openState,
 		open,
 		close,
-		swallowsClick: () => {
-			clearSwallowReset();
-			const swallowed = swallowClick;
-			swallowClick = false;
-			return swallowed;
-		},
+		swallowsClick: () => swallow.take(),
 	};
 }

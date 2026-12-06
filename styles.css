@@ -891,7 +891,7 @@ button.princelists-add-menu-item {
 	align-items: center;
 	justify-content: flex-start;
 	gap: var(--size-4-2);
-	min-height: var(--size-4-10);
+	min-height: calc(var(--size-4-1) * 10);
 	padding: var(--size-4-2) var(--size-4-4);
 	border-radius: var(--radius-l);
 	background-color: var(--background-secondary);
@@ -918,7 +918,7 @@ button.princelists-add-menu-item.princelists-new-item-lifted {
 }
 
 .princelists-add-menu.princelists-is-mobile button.princelists-add-menu-item {
-	min-height: var(--size-4-11);
+	min-height: calc(var(--size-4-1) * 11);
 	/* Keep desktop padding against Obsidian's (0,2,1) .is-tablet button:not(.clickable-icon) rule. */
 	padding: var(--size-4-2) var(--size-4-4);
 }

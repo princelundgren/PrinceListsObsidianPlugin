@@ -414,6 +414,8 @@ describe('floating + speed-dial menu', () => {
 		headingPill.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'touch', pointerId: 3, clientX: 220, clientY: 120 }));
 		headingPill.dispatchEvent(pointerEvent('pointermove', { pointerType: 'touch', pointerId: 3, clientX: 100, clientY: 70 }));
 		headingPill.dispatchEvent(pointerEvent('pointerup', { pointerType: 'touch', pointerId: 3, clientX: 100, clientY: 45 }));
+		// The synthetic click that follows pointerup must not insert a second heading.
+		headingPill.click();
 		expect(menuEl.hidden).toBe(true);
 		expect(state.addedHeadings).toEqual([{ underHeading: 0 }]);
 	});
