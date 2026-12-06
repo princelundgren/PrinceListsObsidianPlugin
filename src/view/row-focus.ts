@@ -12,14 +12,35 @@ const LINE_ATTR = 'data-princelists-line';
 /** Every shown item, heading and text block that participates in roving keyboard navigation. */
 export const NAV_ROW_SELECTOR = `.${ITEM_CLASS}[${LINE_ATTR}]:not(.${CARD_CLASS}), .${HEADING_CLASS}[${LINE_ATTR}], .${TEXT_CLASS}[${LINE_ATTR}]`;
 
+// Matches rows even after `shiftLines` clears `data-princelists-line` on a deleted row before redraw.
+const ANY_ROW_SELECTOR = `.${ITEM_CLASS}:not(.${CARD_CLASS}), .${HEADING_CLASS}, .${TEXT_CLASS}`;
+
+const scrollOnNextRedraw = new WeakSet<PrinceListView>();
+
 export interface RowFocusSnapshot {
 	hadFocus: boolean;
 	index: number;
 }
 
+/** Marks the next redraw to scroll the restored row into view (used after keyboard reordering). */
+export function scrollRowOnNextRedraw(view: PrinceListView): void {
+	scrollOnNextRedraw.add(view);
+}
+
 /** All shown navigable row elements in document order. */
 export function shownNavRows(view: PrinceListView): HTMLElement[] {
 	return ownElements(view.listScrollEl, NAV_ROW_SELECTOR);
+}
+
+/** Index of the nearest shown row at or after `line`, for fallback focus when a row is discarded. */
+export function fallbackIndexForLine(view: PrinceListView, line: number | null): number {
+	if (line === null) return 0;
+	const rows = shownNavRows(view);
+	const idx = rows.findIndex((el) => {
+		const rowL = rowLine(el);
+		return rowL !== null && rowL >= line;
+	});
+	return idx === -1 ? Math.max(0, rows.length - 1) : idx;
 }
 
 /** Updates the tracked active row for roving tabindex without moving focus. */
@@ -41,10 +62,10 @@ export function syncRovingTabIndex(view: PrinceListView, preferredEl?: HTMLEleme
 	for (const row of rows) {
 		const isActive = row === activeEl;
 		row.setAttr('tabindex', isActive ? '0' : '-1');
-		for (const control of row.querySelectorAll<HTMLElement>(`.${CHECKBOX_CLASS}, .${COLLAPSE_CLASS}`)) {
+		for (const control of ownElements(row, `.${CHECKBOX_CLASS}, .${COLLAPSE_CLASS}`)) {
 			control.setAttr('tabindex', '-1');
 		}
-		for (const link of row.querySelectorAll<HTMLElement>('a')) {
+		for (const link of ownElements(row, 'a')) {
 			if (isActive) link.removeAttribute('tabindex');
 			else link.setAttr('tabindex', '-1');
 		}
@@ -57,7 +78,7 @@ export function focusRowAt(view: PrinceListView, line: number, scroll = true): b
 	if (!row) return false;
 	setActiveRow(view, line);
 	syncRovingTabIndex(view, row);
-	row.focus({ preventScroll: !scroll });
+	row.focus({ preventScroll: true });
 	if (scroll && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
 	return true;
 }
@@ -78,22 +99,28 @@ export function focusRowOrFallback(view: PrinceListView, line: number | null, fa
 /** Captures whether a navigable row held focus before a redraw so it can be restored afterwards. */
 export function captureRowFocus(view: PrinceListView): RowFocusSnapshot {
 	const active = view.contentEl.doc.activeElement;
-	const row = active?.instanceOf(HTMLElement) ? ownClosest(view.listScrollEl, active, NAV_ROW_SELECTOR) : null;
+	const row = active?.instanceOf(HTMLElement) ? ownClosest(view.listScrollEl, active, ANY_ROW_SELECTOR) : null;
 	if (!row) return { hadFocus: false, index: -1 };
-	const rows = shownNavRows(view);
+	const rows = ownElements(view.listScrollEl, ANY_ROW_SELECTOR);
 	const line = rowLine(row);
-	if (line !== null && view.activeRow?.line !== line) setActiveRow(view, line);
+	// Only seed when no tracked line exists yet: ListEditing already mapped `view.activeRow` through
+	// the edit's LineMap, while the DOM still holds pre-redraw line attributes.
+	if (line !== null && !view.activeRow) setActiveRow(view, line);
 	return { hadFocus: true, index: rows.indexOf(row) };
 }
 
 /** Restores roving tabindex after a redraw, and re-applies focus if a row held focus before it. */
 export function restoreRowFocus(view: PrinceListView, snapshot: RowFocusSnapshot): void {
 	const targetLine = view.activeRow?.line ?? null;
+	const shouldScroll = scrollOnNextRedraw.delete(view);
 	syncRovingTabIndex(view);
 	if (!snapshot.hadFocus) return;
 	const active = view.contentEl.doc.activeElement;
-	if (active?.instanceOf(HTMLElement) && ownClosest(view.listScrollEl, active, NAV_ROW_SELECTOR)) return;
-	focusRowOrFallback(view, targetLine, snapshot.index, false);
+	if (active?.instanceOf(HTMLElement) && ownClosest(view.listScrollEl, active, NAV_ROW_SELECTOR)) {
+		if (shouldScroll && typeof active.scrollIntoView === 'function') active.scrollIntoView({ block: 'nearest' });
+		return;
+	}
+	focusRowOrFallback(view, targetLine, snapshot.index, shouldScroll);
 }
 
 function pickActiveRow(view: PrinceListView, rows: readonly HTMLElement[]): HTMLElement {

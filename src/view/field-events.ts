@@ -9,11 +9,11 @@ import { filterKeyDown } from './filter';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
 import { HEADING_FIELD_CLASS, headingFieldBlur, headingFieldKey } from './heading-field';
 import { handleRowKeyDown } from './keyboard-nav';
-import { focusRowOrFallback } from './row-focus';
+import { fallbackIndexForLine, focusRowOrFallback, NAV_ROW_SELECTOR, syncRovingTabIndex } from './row-focus';
 import type { PrinceListView } from './list-view';
 import { monthGridKeyDown } from './month-grid';
 import { eventInDrawnListBlock } from './notes-blocks';
-import { pathUnder } from './own-rows';
+import { ownClosest, pathUnder } from './own-rows';
 import { closeTextEditor } from './text-editor';
 
 export function onChange(view: PrinceListView, evt: Event): void {
@@ -71,13 +71,15 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 		} else if (view.card?.el.contains(target)) {
 			evt.preventDefault();
 			const line = view.selected;
+			const fallback = fallbackIndexForLine(view, line);
 			closeCard(view);
-			focusRowOrFallback(view, line, 0, false);
+			focusRowOrFallback(view, line, fallback, false);
 		} else if (view.textEditor?.el.contains(target)) {
 			evt.preventDefault();
 			const line = view.textEditor.at?.line ?? null;
+			const fallback = fallbackIndexForLine(view, line);
 			closeTextEditor(view, null);
-			focusRowOrFallback(view, line, 0, false);
+			focusRowOrFallback(view, line, fallback, false);
 		} else if (target.hasClass(HEADING_FIELD_CLASS)) {
 			evt.preventDefault();
 			headingFieldKey(view, target, 'Escape');
@@ -102,8 +104,9 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 				addItemBelowCard(view);
 			} else {
 				const line = view.selected;
+				const fallback = fallbackIndexForLine(view, line);
 				closeCard(view);
-				focusRowOrFallback(view, line, 0, false);
+				focusRowOrFallback(view, line, fallback, false);
 			}
 		} else if (target.hasClass(HEADING_FIELD_CLASS)) {
 			evt.preventDefault();
@@ -126,7 +129,12 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 // its own, the view's beforeinput, input and focusout listeners leave it be.
 export function onFocusIn(view: PrinceListView, evt: FocusEvent): void {
 	const target = evt.targetNode;
-	if (!target?.instanceOf(HTMLTextAreaElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
+	if (!target?.instanceOf(HTMLElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
+	if (!target.instanceOf(HTMLTextAreaElement)) {
+		const row = ownClosest(view.listScrollEl, target, NAV_ROW_SELECTOR);
+		if (row) syncRovingTabIndex(view, row);
+		return;
+	}
 	if (view.card?.el.contains(target)) startFieldHistory(target);
 	if (target.hasClass(CARD_TITLE_CLASS) && view.card?.el.contains(target)) view.editing.focusTitle();
 	else if (target.hasClass(TITLE_CLASS)) beginListTitle(view, target);

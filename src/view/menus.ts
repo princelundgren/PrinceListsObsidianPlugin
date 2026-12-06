@@ -15,7 +15,8 @@ import { atLine, onMenuHide, trackWhileShown } from './menu-anchor';
 import { showViewMenu } from './menu-press';
 import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
 import { ownElements } from './own-rows';
-import { HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf, TEXT_CLASS } from './render-list';
+import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
+import { fallbackIndexForLine, focusRowOrFallback } from './row-focus';
 import { addSelectEntry, editItemInMarkdown, headingMenu, listMenu } from './section-menus';
 import { SELECTED_CLASS } from './select';
 import { addGroupEntries, duplicateItems, duplicateText } from './selection-menu';
@@ -97,15 +98,18 @@ export function openRowMenuAt(view: PrinceListView, rowEl: HTMLElement): boolean
 	if (!menu) return false;
 	markWhileShown(rowEl, menu);
 	const line = lineOf(rowEl);
+	const fallback = fallbackIndexForLine(view, line);
 	const tracked = line === null ? null : view.editing.track(line);
 	onMenuHide(menu, () => {
 		const targetLine = tracked?.line ?? null;
 		if (tracked) view.editing.untrack(tracked);
 		const doc = view.contentEl.doc;
-		if (doc.activeElement && doc.activeElement !== doc.body && view.contentEl.contains(doc.activeElement)) return;
-		if (targetLine === null) return;
-		const el = ownElements(view.listScrollEl, `[${LINE_ATTR}="${targetLine}"]`)[0];
-		el?.focus({ preventScroll: true });
+		const active = doc.activeElement;
+		// Only restore if focus fell back to the page, the scroll container or the closing menu;
+		// a menu action that opened a field, popover (on containerEl) or modal (on body) keeps focus.
+		const fellBack = !active || active === doc.body || active === view.listScrollEl || (active.instanceOf(HTMLElement) && active.closest('.menu') !== null);
+		if (!fellBack) return;
+		focusRowOrFallback(view, targetLine, fallback, false);
 	});
 	const { left, bottom, width } = rowEl.getBoundingClientRect();
 	showViewMenu(view, menu, () => menu.showAtPosition({ x: left, y: bottom, width, overlap: true }, rowEl.doc));

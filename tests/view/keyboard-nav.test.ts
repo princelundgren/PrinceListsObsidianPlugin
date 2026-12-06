@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('obsidian', () => ({ Platform: { isDesktop: true, isMobile: false } }));
-vi.mock('../../src/obsidian/marker', () => ({ isListText: () => true }));
+vi.mock('../../src/obsidian/marker', () => ({ contentStartLine: () => 3, isListText: () => true }));
 vi.mock('../../src/view/card', () => ({ CARD_CLASS: 'princelists-card', openCard: mocks.openCard }));
 vi.mock('../../src/view/card-repeat', () => ({ isInRepeatPopover: () => false }));
 vi.mock('../../src/view/date-selector', () => ({ isInDateSelector: () => false }));
@@ -264,15 +264,87 @@ describe('roving focus and keyboard navigation', () => {
 
 	test('captureRowFocus and restoreRowFocus preserve focus across redraws and fall back when a row disappears', () => {
 		const { view, item2, textRow } = makeView();
-		syncRovingTabIndex(view);
+		syncRovingTabIndex(view, item2);
 		item2.focus();
 
 		const snap = captureRowFocus(view);
 		expect(snap).toEqual({ hadFocus: true, index: 2 });
 
-		// Simulate item2 removed during redraw
+		// Simulate delete: ListEditing maps activeRow to null and shiftLines clears data-princelists-line
+		if (view.activeRow) view.activeRow.line = null;
+		item2.removeAttribute('data-princelists-line');
+		const deleteSnap = captureRowFocus(view);
+		expect(deleteSnap).toEqual({ hadFocus: true, index: 2 });
 		item2.remove();
-		restoreRowFocus(view, snap);
+		restoreRowFocus(view, deleteSnap);
 		expect(document.activeElement).toBe(textRow);
+	});
+
+	test('captureRowFocus does not clobber ListEditing-mapped activeRow with stale pre-redraw DOM lines', () => {
+		const { view, item1, item2 } = makeView();
+		syncRovingTabIndex(view);
+		item1.focus();
+		// Simulate ListEditing moving item1 from line 3 to line 5 before redraw updates DOM attributes
+		if (view.activeRow) view.activeRow.line = 5;
+		const snap = captureRowFocus(view);
+		expect(snap.hadFocus).toBe(true);
+		expect(view.activeRow?.line).toBe(5);
+
+		item1.remove();
+		restoreRowFocus(view, snap);
+		expect(document.activeElement).toBe(item2);
+	});
+
+	test('selection shortcuts work when focus sits on listScrollEl', () => {
+		const { view, item1 } = makeView();
+		syncRovingTabIndex(view);
+		view.selection.selectAll([3, 5]);
+		view.listScrollEl.focus();
+
+		expect(handleRowKeyDown(view, key(view.listScrollEl, ' '))).toBe(true);
+		expect(mocks.toggleSelectionTick).toHaveBeenCalledWith(view);
+
+		expect(handleRowKeyDown(view, key(view.listScrollEl, 'F10', { shiftKey: true }))).toBe(true);
+		expect(mocks.openRowMenuAt).toHaveBeenCalledWith(view, item1);
+
+		expect(handleRowKeyDown(view, key(view.listScrollEl, 'Delete'))).toBe(true);
+		expect(mocks.deleteSelection).toHaveBeenCalledWith(view);
+	});
+
+	test('Enter on a Tab-focused inline link inside a row does not open the card', () => {
+		const { view, link1 } = makeView();
+		syncRovingTabIndex(view);
+		link1.focus();
+
+		const evt = key(link1, 'Enter');
+		expect(handleRowKeyDown(view, evt)).toBe(false);
+		expect(evt.defaultPrevented).toBe(false);
+		expect(mocks.openCard).not.toHaveBeenCalled();
+	});
+
+	test('ArrowLeft and ArrowRight do nothing on a heading while multi-selecting', () => {
+		const { view, heading, render } = makeView();
+		syncRovingTabIndex(view);
+		view.selection.selectAll([3, 4]);
+
+		expect(handleRowKeyDown(view, key(heading, 'ArrowLeft'))).toBe(false);
+		expect(render).not.toHaveBeenCalled();
+	});
+
+	test('Mod+A and Mod+D ignore IME composition, open menus, and selections containing headings', () => {
+		const { view, item1 } = makeView();
+		syncRovingTabIndex(view);
+
+		expect(selectAllFromKeyboard(view, key(item1, 'a', { metaKey: true, isComposing: true }))).toBe(true);
+		expect(duplicateFromKeyboard(view, key(item1, 'd', { metaKey: true, isComposing: true }))).toBe(true);
+
+		view.shownMenu = {} as PrinceListView['shownMenu'];
+		expect(selectAllFromKeyboard(view, key(item1, 'a', { metaKey: true }))).toBe(true);
+		expect(duplicateFromKeyboard(view, key(item1, 'd', { metaKey: true }))).toBe(true);
+		view.shownMenu = null;
+
+		view.selection.selectAll([3, 4, 5]);
+		expect(duplicateFromKeyboard(view, key(item1, 'd', { metaKey: true }))).toBe(true);
+		expect(mocks.duplicateItems).not.toHaveBeenCalled();
 	});
 });

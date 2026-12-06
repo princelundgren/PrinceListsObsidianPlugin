@@ -66,6 +66,14 @@ describe('keyboardStepDrop', () => {
 			expect(down.rows).toEqual([2, 3]);
 			expect(down.group.place).toEqual({ firstUnder: 5 });
 		}
+
+		// Selected heading + its item moves up past a section that has items and text.
+		const headingUp = keyboardStepDrop(rows, 10, [10, 11], -1);
+		expect(headingUp && 'group' in headingUp).toBe(true);
+		if (headingUp && 'group' in headingUp) {
+			expect(headingUp.rows).toEqual([10, 11]);
+			expect(headingUp.group.place).toEqual({ beforeSection: 5 });
+		}
 	});
 
 	it('returns null when the active line is not shown', () => {

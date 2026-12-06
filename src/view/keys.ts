@@ -7,7 +7,7 @@ import { isTextField, targetOf } from './dom';
 import { openFilter } from './filter';
 import { applyFormat } from './format';
 import { duplicateFromKeyboard, selectAllFromKeyboard } from './keyboard-nav';
-import { focusRowAt, setActiveRow, syncRovingTabIndex } from './row-focus';
+import { focusRowAt, syncRovingTabIndex } from './row-focus';
 import type { PrinceListView } from './list-view';
 import { eventInDrawnListBlock } from './notes-blocks';
 import { clearSelection, extendSelection, newItemBelowSelection } from './select';
@@ -92,8 +92,8 @@ function isInField(evt: KeyboardEvent): boolean {
 function extendSelectionAndSync(view: PrinceListView, step: 1 | -1): boolean {
 	if (!extendSelection(view, step)) return false;
 	const far = view.selection.farEndLine;
-	if (far !== null) setActiveRow(view, far);
-	syncRovingTabIndex(view);
+	if (far !== null) focusRowAt(view, far, false);
+	else syncRovingTabIndex(view);
 	return true;
 }
 

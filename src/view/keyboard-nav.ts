@@ -1,5 +1,6 @@
+import { groupState } from '../core/group-edits';
 import { keyboardStepDrop } from '../core/keyboard-move';
-import { isListText } from '../obsidian/marker';
+import { contentStartLine, isListText } from '../obsidian/marker';
 import { openCard } from './card';
 import { isInRepeatPopover } from './card-repeat';
 import { isInDateSelector } from './date-selector';
@@ -11,7 +12,7 @@ import { openRowMenuAt } from './menus';
 import { queueDrop, shownRows } from './move';
 import { ownClosest } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
-import { focusRowAt, NAV_ROW_SELECTOR, shownNavRows, syncRovingTabIndex } from './row-focus';
+import { focusRowAt, focusRowOrFallback, NAV_ROW_SELECTOR, scrollRowOnNextRedraw, shownNavRows } from './row-focus';
 import { clearSelection, selectAllShown } from './select';
 import { deleteSelection, duplicateItems, duplicateText, toggleSelectionTick } from './selection-menu';
 import { isInTagsPopover } from './tags-popover';
@@ -25,16 +26,17 @@ export function handleRowKeyDown(view: PrinceListView, evt: KeyboardEvent): bool
 	if (!target || isBlockedTarget(view, target)) return false;
 	const rowEl = ownClosest(view.listScrollEl, target, NAV_ROW_SELECTOR);
 	if (!rowEl && target !== view.listScrollEl) return false;
+	const effectiveRow = rowEl ?? activeSelectedRow(view);
 
 	if (isContextMenuKey(evt)) {
-		if (!rowEl) return false;
+		if (!effectiveRow) return false;
 		evt.preventDefault();
-		return openRowMenuAt(view, rowEl);
+		return openRowMenuAt(view, effectiveRow);
 	}
 	if (isAltMoveKey(evt)) {
-		if (!rowEl) return false;
+		if (!effectiveRow) return false;
 		const direction: -1 | 1 = evt.key === 'ArrowUp' ? -1 : 1;
-		return moveRowByKey(view, rowEl, evt, direction);
+		return moveRowByKey(view, effectiveRow, evt, direction);
 	}
 	if (!isUnmodified(evt)) return false;
 
@@ -44,34 +46,37 @@ export function handleRowKeyDown(view: PrinceListView, evt: KeyboardEvent): bool
 	if (evt.key === 'Home' || evt.key === 'End') {
 		return moveFocusEdge(view, evt, evt.key === 'Home' ? 'first' : 'last');
 	}
-	if (!rowEl) return false;
+	if (!effectiveRow) return false;
 
 	if (evt.key === 'ArrowLeft' || evt.key === 'ArrowRight') {
-		return toggleHeadingCollapseByArrow(view, rowEl, evt, evt.key === 'ArrowRight');
+		return toggleHeadingCollapseByArrow(view, effectiveRow, evt, evt.key === 'ArrowRight');
 	}
-	if (evt.key === 'Enter') return activateRow(view, rowEl, evt);
-	if (evt.key === ' ') return spaceOnRow(view, rowEl, evt);
-	if (evt.key === 'Backspace' || evt.key === 'Delete') return deleteByKey(view, rowEl, evt);
+	if (evt.key === 'Enter') return activateRow(view, effectiveRow, target, evt);
+	if (evt.key === ' ') return spaceOnRow(view, effectiveRow, evt);
+	if (evt.key === 'Backspace' || evt.key === 'Delete') return deleteByKey(view, effectiveRow, evt);
 	return false;
 }
 
 /** Mod+A: selects all shown items and headings when focus is outside fields, cards and editors. */
 export function selectAllFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boolean {
-	if (!isListText(view.text)) return true;
+	if (!isListText(view.text) || view.shownMenu || evt.isComposing) return true;
 	const target = targetOf(evt);
-	if (target && isBlockedTarget(view, target)) return true;
+	if (target && (!view.contentEl.contains(target) || isBlockedTarget(view, target))) return true;
 	if (!selectAllShown(view)) return true;
-	syncRovingTabIndex(view);
+	focusRowOrFallback(view, view.activeRow?.line ?? view.selection.anchor, 0, false);
 	return false;
 }
 
 /** Mod+D: duplicates the focused item, text block or selection when focus is outside fields and editors. */
 export function duplicateFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boolean {
-	if (!isListText(view.text)) return true;
+	if (!isListText(view.text) || view.shownMenu || evt.isComposing) return true;
 	const target = targetOf(evt);
-	if (!target || isBlockedTarget(view, target)) return true;
+	if (!target || !view.contentEl.contains(target) || isBlockedTarget(view, target)) return true;
 	if (view.selection.size > 0) {
-		duplicateItems(view, view.selection.lines());
+		const rows = view.selection.lines();
+		const state = groupState(view.text, contentStartLine(view.text), rows);
+		if (state.headings > 0 || state.items === 0) return true;
+		duplicateItems(view, rows);
 		return false;
 	}
 	const rowEl = ownClosest(view.listScrollEl, target, NAV_ROW_SELECTOR);
@@ -88,6 +93,13 @@ export function duplicateFromKeyboard(view: PrinceListView, evt: KeyboardEvent):
 	return true;
 }
 
+function activeSelectedRow(view: PrinceListView): HTMLElement | null {
+	if (view.selection.size === 0) return null;
+	const line = view.activeRow?.line ?? view.selection.farEndLine ?? view.selection.anchor ?? view.selection.lines()[0] ?? null;
+	if (line === null) return null;
+	return shownNavRows(view).find((el) => lineOf(el) === line) ?? null;
+}
+
 function moveFocusStep(view: PrinceListView, current: HTMLElement | null, evt: KeyboardEvent, step: -1 | 1): boolean {
 	const rows = shownNavRows(view);
 	if (rows.length === 0) return false;
@@ -98,9 +110,9 @@ function moveFocusStep(view: PrinceListView, current: HTMLElement | null, evt: K
 		const nextIdx = Math.min(rows.length - 1, Math.max(0, idx + step));
 		next = rows[nextIdx] as HTMLElement;
 	} else {
-		const anchor = view.selection.anchor;
-		const fromAnchor = anchor === null ? undefined : rows.find((el) => lineOf(el) === anchor);
-		next = fromAnchor ?? (step === 1 ? (rows[0] as HTMLElement) : (rows[rows.length - 1] as HTMLElement));
+		const fromLine = view.selection.farEndLine ?? view.selection.anchor ?? view.activeRow?.line ?? null;
+		const fromEl = fromLine === null ? undefined : rows.find((el) => lineOf(el) === fromLine);
+		next = fromEl ?? (step === 1 ? (rows[0] as HTMLElement) : (rows[rows.length - 1] as HTMLElement));
 	}
 	focusMovedRow(view, next);
 	return true;
@@ -123,7 +135,7 @@ function focusMovedRow(view: PrinceListView, row: HTMLElement): void {
 }
 
 function toggleHeadingCollapseByArrow(view: PrinceListView, rowEl: HTMLElement, evt: KeyboardEvent, expand: boolean): boolean {
-	if (!rowEl.hasClass(HEADING_CLASS)) return false;
+	if (view.selection.size > 1 || !rowEl.hasClass(HEADING_CLASS)) return false;
 	const line = lineOf(rowEl);
 	if (line === null) return false;
 	const collapsed = view.collapsed.lines().has(line);
@@ -135,7 +147,8 @@ function toggleHeadingCollapseByArrow(view: PrinceListView, rowEl: HTMLElement, 
 	return true;
 }
 
-function activateRow(view: PrinceListView, rowEl: HTMLElement, evt: KeyboardEvent): boolean {
+function activateRow(view: PrinceListView, rowEl: HTMLElement, target: HTMLElement, evt: KeyboardEvent): boolean {
+	if (target.closest('a, button')) return false;
 	const line = lineOf(rowEl);
 	if (line === null) return false;
 	evt.preventDefault();
@@ -170,7 +183,10 @@ function moveRowByKey(view: PrinceListView, rowEl: HTMLElement, evt: KeyboardEve
 	const shown = shownRows(view.listScrollEl);
 	const selected = view.selection.linesWith(line) ?? [];
 	const drop = keyboardStepDrop(shown, line, selected, direction);
-	if (drop) queueDrop(view, line, drop);
+	if (drop) {
+		scrollRowOnNextRedraw(view);
+		queueDrop(view, line, drop);
+	}
 	return true;
 }
 

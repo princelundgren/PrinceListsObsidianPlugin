@@ -7,7 +7,7 @@ import { whileAdding } from './add-button';
 import { addCollapseArrow } from './collapse';
 import { fitHeight } from './dom';
 import { FIELD_CLASS } from './fields';
-import { focusRowOrFallback, syncRovingTabIndex } from './row-focus';
+import { fallbackIndexForLine, focusRowOrFallback, syncRovingTabIndex } from './row-focus';
 import type { PrinceListView } from './list-view';
 import { ownElement } from './own-rows';
 import { buildHeading, HEADING_CLASS, LINE_ATTR } from './render-list';
@@ -129,11 +129,12 @@ function closeField(view: PrinceListView, field: HeadingField, name: string | nu
 
 async function writeField(view: PrinceListView, field: HeadingField, name: string | null, restoreFocus: boolean): Promise<void> {
 	if (name === null) {
+		const fallback = fallbackIndexForLine(view, field.heading.line ?? field.openedAt);
 		const removed = await writePlanned(view, (text) => planHeadingRemoval(text, contentStartLine(text), field));
 		if (removed && field.el.isConnected) {
 			field.el.remove();
 			syncRovingTabIndex(view);
-			if (restoreFocus) focusRowOrFallback(view, null, 0, false);
+			if (restoreFocus) focusRowOrFallback(view, null, fallback, false);
 		} else {
 			showHeading(view, field, null, removed !== null, restoreFocus);
 		}
@@ -153,20 +154,21 @@ async function writeField(view: PrinceListView, field: HeadingField, name: strin
 // replaced the field after a write, the whole list is drawn again.
 function showHeading(view: PrinceListView, field: HeadingField, line: number | null, wrote: boolean, restoreFocus: boolean): void {
 	const at = line ?? field.heading.line;
+	const fallback = fallbackIndexForLine(view, at ?? field.openedAt);
 	if (!field.el.isConnected) {
 		if (wrote) view.render();
-		if (restoreFocus) focusRowOrFallback(view, at, 0, false);
+		if (restoreFocus) focusRowOrFallback(view, at, fallback, false);
 		return;
 	}
 	const lines = view.lines();
 	if (at === null || !view.parse().model.sections.some((section) => section.headingLine === at)) {
 		view.render();
-		if (restoreFocus) focusRowOrFallback(view, at, 0, false);
+		if (restoreFocus) focusRowOrFallback(view, at, fallback, false);
 		return;
 	}
 	const headingEl = buildHeading(view, view.sourcePath, { line: at, text: headingText(lines, at) }, view.blocks);
 	addCollapseArrow(headingEl, view.collapsed.lines().has(at));
 	field.el.replaceWith(headingEl);
 	syncRovingTabIndex(view);
-	if (restoreFocus) focusRowOrFallback(view, at, 0, false);
+	if (restoreFocus) focusRowOrFallback(view, at, fallback, false);
 }

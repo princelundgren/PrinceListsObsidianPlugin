@@ -244,8 +244,8 @@ function isEmptySpace(view: PrinceListView, target: HTMLElement): boolean {
 }
 
 /**
- * Focuses the list without scrolling it, so the view's keys and Escape keep reaching the view once what
- * had focus, such as a card or the bar, is gone. The rows themselves aren't focusable (#125).
+ * Focuses the list container without scrolling it, so the view's keys and Escape keep reaching the
+ * view when no specific row should take focus (for example, an empty list or after pointer selection).
  */
 export function focusList(view: PrinceListView): void {
 	view.listScrollEl.focus({ preventScroll: true });

@@ -87,7 +87,7 @@ menu, or an embedded `princelists` block inside a card's notes.
 |---|---|
 | `Alt+ArrowUp` / `Alt+ArrowDown` | Moves the focused item, text block, heading (whole section), or multi-row selection one shown step up or down, reusing the existing move primitives (`queueDrop` / `queueSectionMove` / `queueGroupMove`). Works while filtered, stepping relative to shown rows just as dragging does. Keeps focus and selection on the moved row(s) after re-render **(call)**. |
 | `Backspace` / `Delete` | Deletes the focused item, heading, text block, or multi-row selection (with the existing Undo notice and undo history), then moves focus to the next shown row, or the previous one if it was last **(call)**. |
-| `Mod+D` | Duplicates the focused item, text block, or multi-row selection (reusing `duplicateItems` / `duplicateText`), moving focus to the duplicate **(call)**. |
+| `Mod+D` | Duplicates the focused item, text block, or multi-row selection of items (reusing `duplicateItems` / `duplicateText`), keeping focus on the active row **(call)**. |
 
 ## Focus restoration and re-renders
 
@@ -101,8 +101,8 @@ menu, or an embedded `princelists` block inside a card's notes.
   - Closing a text editor (`Escape`) returns focus to that text block (or nearest shown row if an
     empty new text was discarded).
   - Finishing or canceling a heading rename (`Enter` / `Escape`) returns focus to that heading.
-  - Closing a keyboard-opened menu (`Escape`) or date/tag popover returns focus to the row that
-    opened it.
+  - Closing a keyboard-opened menu (`Escape`) returns focus to the row that opened it (card
+    popovers continue returning focus to the button that opened them).
 - **No stolen focus on background updates (call).** Outside file changes restore focus to the
   tracked row only if focus was already inside the list's rows before the re-render.
 
