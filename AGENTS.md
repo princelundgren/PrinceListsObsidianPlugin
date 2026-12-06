@@ -27,9 +27,11 @@ this project.
     colors the words Find matches. [Text between items](docs/superpowers/specs/2026-12-02-text-in-lists-design.md)
     makes a paragraph among the items a text that can be edited and dragged.
     [Calendar reminders](docs/superpowers/specs/2026-12-01-calendar-reminders-design.md) put the
-    items with a date in a CalDAV calendar that alerts you, and
+    items with a date in a CalDAV calendar that alerts you,
     [Google Calendar sync](docs/superpowers/specs/2026-12-04-google-calendar-design.md) adds
-    OAuth-backed Google Calendar support behind the same interface.
+    OAuth-backed Google Calendar support behind the same interface, and
+    [Schedule calendar](docs/superpowers/specs/2026-12-06-schedule-calendar-design.md) adds a
+    toggleable month calendar above the Schedule list.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.

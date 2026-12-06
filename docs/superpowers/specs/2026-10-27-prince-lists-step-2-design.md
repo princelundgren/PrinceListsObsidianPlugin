@@ -410,7 +410,8 @@ this met on 2026-10-30 **(owner)**.
   icon **(call)**. The icon is Lucide's `calendar-clock`, not `calendar`, which the Daily notes
   core plugin's ribbon button uses **(owner, 2026-10-27)**. It gathers, from every list in the vault, the items with a When
   that are open or done but not yet archived. A row shows its tags too, after the title and before
-  the star (filtering by tag's design, "Rows").
+  the star (filtering by tag's design, "Rows"). A toggleable month calendar above the list shows
+  dots for dated items and filters to a tapped day ([Schedule calendar](2026-12-06-schedule-calendar-design.md)).
 - **A list's ⋯ menu also has "Open schedule" (owner, 2026-10-27),** for anyone who keeps the
   ribbon hidden or doesn't know the command.
 - **So can a list's header (owner, 2026-11-05):** a `calendar-clock` view action named "Open
