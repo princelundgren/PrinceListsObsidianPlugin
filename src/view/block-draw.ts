@@ -21,6 +21,8 @@ export function drawBlockContent(
 	shown: SectionRows[],
 ): void {
 	if (!file || message !== null) {
+		for (const modal of Array.from(block.activeModals)) modal.close();
+		block.activeModals.clear();
 		if (block.card) dismissCard(block);
 		dropTextEditor(block);
 		if (block.headingField) {

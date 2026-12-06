@@ -141,7 +141,7 @@ function queueBlockMove(block: ListBlock, drag: DrawnRows, line: number, place: 
 	const now = drag.now.map((row) => (row.line === null ? row : block.editing.track(row.line)));
 	void block.enqueue(async () => {
 		try {
-			if (block.file !== file) return;
+			if (block.viewClosed || block.file !== file) return;
 			const move = block.outsideChanges === seen && moveFromDrawn(drag.drawn, now.map((row) => row.line), line, place);
 			if (!move) {
 				new Notice(CHANGED_ELSEWHERE_NOTICE);
@@ -175,7 +175,7 @@ function queueBlockSectionMove(block: ListBlock, drag: DrawnRows, headingLine: n
 	const beforeIdx = before === null ? -1 : drawnIndex(before);
 	void block.enqueue(async () => {
 		try {
-			if (block.file !== file) return;
+			if (block.viewClosed || block.file !== file) return;
 			const from = fromIdx >= 0 ? (now[fromIdx]?.line ?? null) : null;
 			const targetBefore = before === null ? null : beforeIdx >= 0 ? (now[beforeIdx]?.line ?? null) : null;
 			if (block.outsideChanges !== seen || from === null || (before !== null && targetBefore === null)) {
@@ -200,7 +200,7 @@ function queueBlockTextMove(block: ListBlock, drag: DrawnRows, start: number, pl
 	const anchorIdx = drawnIndex(placeAnchor(place));
 	void block.enqueue(async () => {
 		try {
-			if (block.file !== file) return;
+			if (block.viewClosed || block.file !== file) return;
 			const from = fromIdx >= 0 ? (now[fromIdx]?.line ?? null) : null;
 			const anchor = anchorIdx >= 0 ? (now[anchorIdx]?.line ?? null) : null;
 			if (block.outsideChanges !== seen || from === null || anchor === null) {

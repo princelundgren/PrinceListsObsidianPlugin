@@ -260,16 +260,23 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		const expected = this.savedText;
 		if (!file || next === expected) return;
 		let mismatch = false;
-		await this.app.vault.process(file, (disk) => {
-			if (this.file !== file) return disk;
-			if (disk !== expected && disk !== next) {
-				mismatch = true;
-				return disk;
-			}
-			this.echoes.wrote(next);
-			this.savedText = next;
-			return next;
-		});
+		let wrote = false;
+		try {
+			await this.app.vault.process(file, (disk) => {
+				if (this.file !== file) return disk;
+				if (disk !== expected && disk !== next) {
+					mismatch = true;
+					return disk;
+				}
+				wrote = true;
+				this.echoes.wrote(next);
+				this.savedText = next;
+				return next;
+			});
+		} catch (error) {
+			if (wrote && this.savedText === next) this.savedText = expected;
+			throw error;
+		}
 		if (mismatch) {
 			new Notice(CHANGED_ELSEWHERE_NOTICE);
 			if (!this.viewClosed && this.file === file) {
@@ -412,6 +419,8 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		this.requestSave.cancel();
 		if (this.file) await this.save().catch((error: unknown) => console.error(error));
 		if (this.viewClosed) return;
+		const latest = this.link === null ? null : this.app.metadataCache.getFirstLinkpathDest(getLinkpath(this.link), this.notePath);
+		if (latest !== file || file === this.file) return;
 		this.file = file;
 		this.shownPath = file?.path ?? null;
 		this.drawnRows = null;

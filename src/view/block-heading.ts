@@ -132,18 +132,26 @@ function closeHeadingField(block: ListBlock, field: HeadingField, name: string |
 		block.editing.untrack(field.heading);
 		return;
 	}
+	const file = block.file;
 	enqueueAt(block, null, async () => {
 		try {
-			await writeHeadingField(block, field, name);
+			if (block.viewClosed || block.file !== file) return;
+			await writeHeadingField(block, file, field, name);
 		} finally {
 			block.editing.untrack(field.heading);
 		}
 	});
 }
 
-async function writeHeadingField(block: ListBlock, field: HeadingField, name: string | null): Promise<void> {
+async function writeHeadingField(
+	block: ListBlock,
+	file: ListBlock['file'],
+	field: HeadingField,
+	name: string | null,
+): Promise<void> {
 	if (name === null) {
 		const removed = await writePlanned(block, (text) => planHeadingRemoval(text, contentStartLine(text), field));
+		if (block.viewClosed || block.file !== file) return;
 		if (removed) block.render();
 		else showHeadingRow(block, field, null, false);
 		return;
@@ -153,6 +161,7 @@ async function writeHeadingField(block: ListBlock, field: HeadingField, name: st
 		save = saveHeadingName(text, contentStartLine(text), field, name);
 		return save.kind === 'write' ? save : null;
 	});
+	if (block.viewClosed || block.file !== file) return;
 	if (!written) tellSave(save);
 	showHeadingRow(block, field, written?.line ?? null, written !== null);
 }
@@ -218,15 +227,18 @@ export function openBlockHeadingTags(block: ListBlock, line: number): void {
 			modal.close();
 			return;
 		}
+		const file = block.file;
 		enqueueAt(block, at, async (pending) => {
+			if (block.viewClosed || block.file !== file) return;
 			let save: HeadingSave = { kind: 'none' };
 			const written = await writePlanned(block, (text) => {
 				save = pending?.line == null ? { kind: 'lost' } : planHeadingTag(text, contentStartLine(text), pending.line, change, tag);
 				return save.kind === 'write' ? save : null;
 			});
+			if (block.viewClosed || block.file !== file) return;
 			if (written) {
 				block.render();
-				draw();
+				if (block.activeModals.has(modal)) draw();
 			}
 			tellSave(save);
 		});
