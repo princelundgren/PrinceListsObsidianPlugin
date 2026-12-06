@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App, TFile } from 'obsidian';
 import type { ServerEventSummary } from '../../src/core/calendar-diff';
 import type { DesiredEvent } from '../../src/core/calendar-items';
+import { connectCalendarProvider } from '../../src/obsidian/calendar-connect';
 import { CalendarRequestError, type CalendarProvider } from '../../src/obsidian/calendar-provider';
 import {
 	getCalendarTimeZone,
@@ -17,6 +18,13 @@ import {
 	setChosenCalendar,
 } from '../../src/obsidian/calendar-store';
 import { CalendarSyncEngine } from '../../src/obsidian/calendar-sync';
+
+vi.mock('../../src/view/calendar-modals', () => ({
+	askChooseCalendar: vi.fn(async () => null),
+	askFirstSignInDiff: vi.fn(async () => 'send'),
+	askConfirmTurnOff: vi.fn(async () => 'cancel'),
+	showCalendarCreated: vi.fn(async () => {}),
+}));
 
 vi.mock('obsidian', () => ({
 	Notice: vi.fn(),
@@ -654,5 +662,111 @@ describe('CalendarSyncEngine', () => {
 
 		expect(h.provider.events.size).toBe(0);
 		expect(loadCalendarRecord(h.app)).toBeNull();
+	});
+
+	test('failed switch rollback restores previous calendar record and avoids spurious calls or stale retry', async () => {
+		const h = await createHarness({ initRecord: false });
+		h.files.set('Lists/Home.md', listText('- [ ] Overdue ⏳ 2026-11-28', '- [ ] Tomorrow ⏳ 2026-12-05'));
+		const overdueId = `pl1-${await sha256('princelists-1\x00Lists/Home.md\x00Overdue\x000')}`;
+		const tomorrowId = `pl1-${await sha256('princelists-1\x00Lists/Home.md\x00Tomorrow\x000')}`;
+		h.provider.events.set(overdueId, {
+			id: overdueId,
+			summary: 'Overdue',
+			day: '2026-11-28',
+			time: '09:00',
+			atDefaultHour: true,
+			description: 'obsidian://open?vault=TestVault&file=Lists%2FHome.md',
+			pastDays: 6,
+		});
+		h.provider.events.set(tomorrowId, {
+			id: tomorrowId,
+			summary: 'Tomorrow',
+			day: '2026-12-05',
+			time: '09:00',
+			atDefaultHour: true,
+			description: 'obsidian://open?vault=TestVault&file=Lists%2FHome.md',
+			pastDays: -1,
+		});
+		await h.engine.applyFirstSignIn('send');
+		const recordBeforeSwitch = structuredClone(loadCalendarRecord(h.app));
+		h.provider.calls.length = 0;
+
+		// Attempt to switch to a new calendar whose createEvent fails transiently.
+		const failingProvider: CalendarProvider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://cal2.example.com/princelists-2/', id: 'princelists-2', displayName: 'PL 2' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(async () => true),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(async () => { throw new CalendarRequestError('transient', '500'); }),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+
+		const ok = await connectCalendarProvider({
+			app: h.app,
+			syncEngine: h.engine,
+			provider: failingProvider,
+			providerPreset: 'fastmail',
+			notify: () => {},
+		});
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(ok).toBe(false);
+		expect(loadCalendarRecord(h.app)).toEqual(recordBeforeSwitch);
+		expect(h.provider.calls).toEqual([]);
+
+		// No stale retry timer or pendingFullReconcile from the failed switch fires against Calendar A.
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(h.provider.calls).toEqual([]);
+
+		// Ticking the >2-day-old overdue item still deletes it from Calendar A.
+		h.files.set('Lists/Home.md', listText('- [x] Overdue ⏳ 2026-11-28', '- [ ] Tomorrow ⏳ 2026-12-05'));
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.provider.events.has(overdueId)).toBe(false);
+		expect(h.provider.events.has(tomorrowId)).toBe(true);
+	});
+
+	test('failed switch on 401 does not leave the previously connected calendar halted', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Existing ⏳ 2026-12-05'));
+		await h.engine.syncFile('Lists/Home.md');
+		const recordBeforeSwitch = structuredClone(loadCalendarRecord(h.app));
+		h.provider.calls.length = 0;
+
+		const unauthorizedProvider: CalendarProvider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://cal2.example.com/princelists-2/', id: 'princelists-2', displayName: 'PL 2' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(async () => true),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(async () => { throw new CalendarRequestError('unauthorized', '401'); }),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+
+		const ok = await connectCalendarProvider({
+			app: h.app,
+			syncEngine: h.engine,
+			provider: unauthorizedProvider,
+			providerPreset: 'fastmail',
+			notify: () => {},
+		});
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(ok).toBe(false);
+		expect(loadCalendarRecord(h.app)).toEqual(recordBeforeSwitch);
+
+		// Subsequent edits still sync normally to the previously connected calendar.
+		h.files.set('Lists/Home.md', listText('- [ ] Existing ⏳ 2026-12-05', '- [ ] Added ⏳ 2026-12-06'));
+		await h.engine.syncFile('Lists/Home.md');
+		expect(h.provider.calls).toEqual(['create:Added']);
+		expect(h.provider.events.size).toBe(2);
 	});
 });

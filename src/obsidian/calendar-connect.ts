@@ -1,4 +1,5 @@
 import { Notice, type App } from 'obsidian';
+import type { CalendarRecord, RecordedEvent } from '../core/calendar-diff';
 import {
 	askChooseCalendar,
 	askFirstSignInDiff,
@@ -12,6 +13,8 @@ import {
 	getChosenCalendar,
 	getGoogleRefreshToken,
 	isCalendarEnabled,
+	loadCalendarRecord,
+	saveCalendarRecord,
 	setCalendarEnabled,
 	setCalendarProvider,
 	setCalendarTimeZone,
@@ -83,24 +86,29 @@ export async function connectCalendarProvider(options: ConnectProviderOptions): 
 		const switchingGoogleCalendar = providerPreset === 'google' && previousCalendarUrl !== null && previousCalendarUrl !== chosenCalendar.url;
 		const previousTimeZone = switchingGoogleCalendar ? getCalendarTimeZone(app) : null;
 		await syncEngine.pauseAndDrain();
+		const previousRecord = cloneCalendarRecord(loadCalendarRecord(app));
 		if (switchingGoogleCalendar) {
 			// Clear the cached timezone after draining the old sync run and before applyFirstSignIn.
 			setCalendarTimeZone(app, null);
 		}
 		syncEngine.resetHalt();
+		const rollback = async (): Promise<void> => {
+			await syncEngine.pauseAndDrain();
+			saveCalendarRecord(app, previousRecord);
+			if (switchingGoogleCalendar) setCalendarTimeZone(app, previousTimeZone);
+			options.onRollback?.();
+			syncEngine.resetHalt();
+			if (isCalendarEnabled(app)) void syncEngine.syncAll();
+		};
 		let applied = false;
 		try {
 			applied = await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
 		} catch (err) {
-			if (switchingGoogleCalendar) setCalendarTimeZone(app, previousTimeZone);
-			options.onRollback?.();
-			if (isCalendarEnabled(app)) void syncEngine.syncAll();
+			await rollback();
 			throw err;
 		}
 		if (!applied) {
-			if (switchingGoogleCalendar) setCalendarTimeZone(app, previousTimeZone);
-			options.onRollback?.();
-			if (isCalendarEnabled(app)) void syncEngine.syncAll();
+			await rollback();
 			notify("Couldn't finish syncing calendar reminders.");
 			return false;
 		}
@@ -242,4 +250,17 @@ export async function disconnectGoogleAccount(options: DisconnectGoogleOptions):
 		clearGoogleRefreshToken(app);
 		setCalendarTimeZone(app, null);
 	}
+}
+
+function cloneCalendarRecord(record: CalendarRecord | null): CalendarRecord | null {
+	if (record === null) return null;
+	const copy: CalendarRecord = {};
+	for (const [path, entries] of Object.entries(record)) {
+		const fileCopy: Record<string, RecordedEvent> = {};
+		for (const [id, ev] of Object.entries(entries)) {
+			fileCopy[id] = { ...ev };
+		}
+		copy[path] = fileCopy;
+	}
+	return copy;
 }
