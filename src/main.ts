@@ -28,6 +28,7 @@ import {
 } from './obsidian/calendar-store';
 import { CalendarSyncEngine } from './obsidian/calendar-sync';
 import { createList, openNewList } from './obsidian/create-list';
+import { openInsertEmbeddedList } from './obsidian/insert-embedded-list';
 import {
 	GOOGLE_AUTH_PROTOCOL_ACTION,
 	GoogleAuthFlow,
@@ -196,6 +197,13 @@ export default class PrinceListsPlugin extends Plugin {
 				}
 			}),
 		);
+		this.addCommand({
+			id: 'insert-embedded-list',
+			name: 'Insert embedded list',
+			editorCallback: (editor, ctx) => {
+				openInsertEmbeddedList(this.app, editor, ctx.file?.path ?? '');
+			},
+		});
 		this.addCommand({
 			id: 'turn-into-list',
 			name: 'Turn into list',
