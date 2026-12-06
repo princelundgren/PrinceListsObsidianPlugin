@@ -919,6 +919,7 @@ button.princelists-add-menu-item.princelists-new-item-lifted {
 
 .princelists-add-menu.princelists-is-mobile button.princelists-add-menu-item {
 	min-height: var(--size-4-11);
+	/* Keep desktop padding against Obsidian's (0,2,1) .is-tablet button:not(.clickable-icon) rule. */
 	padding: var(--size-4-2) var(--size-4-4);
 }
 

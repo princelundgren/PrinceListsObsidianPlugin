@@ -43,16 +43,14 @@ export interface AddMenu {
  * through `drag-new-item.ts` so moving past the touch tolerance still starts a drag immediately.
  */
 export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, edgeScroll: RowDragHost['edgeScroll']): AddMenu {
-	const hasFocusGroup = 'focusGroup' in HTMLElement.prototype;
 	const el = view.containerEl.createDiv({
 		cls: MENU_CLASS,
 		attr: {
-			focusgroup: 'menu nomemory wrap',
+			role: 'menu',
 			'aria-label': 'Add to list',
 		},
 	});
 	el.toggleClass('princelists-is-mobile', Platform.isMobile);
-	if (!hasFocusGroup) el.setAttribute('role', 'menu');
 	el.hidden = true;
 
 	button.setAttribute('aria-haspopup', 'menu');
@@ -60,6 +58,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 
 	let openState = false;
 	let swallowClick = false;
+	let swallowResetTimer: number | null = null;
 	let holdPress: (PointerMark & { timer: number }) | null = null;
 	const actions = new Map<HTMLElement, () => void>();
 
@@ -67,6 +66,23 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 		if (!holdPress) return;
 		window.clearTimeout(holdPress.timer);
 		holdPress = null;
+	};
+
+	const clearSwallowReset = (): void => {
+		if (swallowResetTimer === null) return;
+		window.clearTimeout(swallowResetTimer);
+		swallowResetTimer = null;
+	};
+
+	const releaseHold = (): void => {
+		cancelHold();
+		if (swallowClick) {
+			clearSwallowReset();
+			swallowResetTimer = window.setTimeout(() => {
+				swallowResetTimer = null;
+				swallowClick = false;
+			}, 0);
+		}
 	};
 
 	const menuItems = (): HTMLButtonElement[] =>
@@ -79,6 +95,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	};
 
 	const close = (restoreFocus = false): void => {
+		clearSwallowReset();
 		swallowClick = false;
 		if (!openState) return;
 		openState = false;
@@ -135,8 +152,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 		actions.clear();
 		el.empty();
 		for (const entry of entries()) {
-			const item = el.createEl('button', { cls: ITEM_CLASS, attr: { type: 'button' } });
-			if (!hasFocusGroup) item.setAttribute('role', 'menuitem');
+			const item = el.createEl('button', { cls: ITEM_CLASS, attr: { type: 'button', role: 'menuitem' } });
 			if (entry.dragKind) {
 				item.setAttribute(ADD_KIND_ATTR, entry.dragKind);
 				if (ROWS_DRAG) item.draggable = true;
@@ -173,6 +189,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 		// Desktop left-click hold opens the speed dial without blocking drag-to-place.
 		view.registerDomEvent(button, 'pointerdown', (evt) => {
 			cancelHold();
+			clearSwallowReset();
 			swallowClick = false;
 			if (openState || evt.pointerType !== 'mouse' || evt.button !== 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey) return;
 			const timer = window.setTimeout(() => {
@@ -190,31 +207,12 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 			close(false);
 		});
 		for (const ending of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
-			view.registerDomEvent(button, ending, cancelHold);
+			view.registerDomEvent(button, ending, releaseHold);
 		}
 	}
 
-	// Keyboard navigation from the trigger button and within the speed dial.
-	view.registerDomEvent(button, 'keydown', (evt) => {
-		if (evt.key === 'Escape' && openState) {
-			evt.preventDefault();
-			evt.stopPropagation();
-			close(true);
-		} else if ((evt.key === 'ArrowUp' || evt.key === 'ArrowDown') && openState) {
-			evt.preventDefault();
-			const items = menuItems();
-			if (items.length > 0) focusEntry(evt.key === 'ArrowUp' ? items.length - 1 : 0);
-		}
-	});
-
 	view.registerDomEvent(el, 'keydown', (evt) => {
 		if (!openState) return;
-		if (evt.key === 'Escape') {
-			evt.preventDefault();
-			evt.stopPropagation();
-			close(true);
-			return;
-		}
 		if (evt.key === 'Tab') {
 			close(false);
 			return;
@@ -228,7 +226,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 		} else if (evt.key === 'End') {
 			evt.preventDefault();
 			focusEntry(items.length - 1);
-		} else if (!hasFocusGroup && (evt.key === 'ArrowUp' || evt.key === 'ArrowDown')) {
+		} else if (evt.key === 'ArrowUp' || evt.key === 'ArrowDown') {
 			evt.preventDefault();
 			const step = evt.key === 'ArrowUp' ? -1 : 1;
 			const next = current < 0 ? (step < 0 ? items.length - 1 : 0) : (current + step + items.length) % items.length;
@@ -238,23 +236,43 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 
 	// Window and document listeners follow the view into popout windows (window-return.ts).
 	const listened = new Set<Window>();
+	let suppressMouseDown = false;
 	const listen = (win: Window) => {
 		if (listened.has(win)) return;
 		listened.add(win);
 		if (!Platform.isMobile) {
 			view.registerDomEvent(win, 'blur', () => {
-				if (el.win === win) cancelHold();
+				if (el.win === win) releaseHold();
 			});
 		}
 		view.registerDomEvent(
 			win.document,
+			'keydown',
+			(evt) => {
+				if (!openState || el.win !== win) return;
+				if (evt.key === 'Escape') {
+					evt.preventDefault();
+					evt.stopPropagation();
+					close(true);
+				} else if ((evt.key === 'ArrowUp' || evt.key === 'ArrowDown') && !el.contains(el.doc.activeElement)) {
+					evt.preventDefault();
+					const items = menuItems();
+					if (items.length > 0) focusEntry(evt.key === 'ArrowUp' ? items.length - 1 : 0);
+				}
+			},
+			{ capture: true },
+		);
+		view.registerDomEvent(
+			win.document,
 			'pointerdown',
 			(evt) => {
+				suppressMouseDown = false;
 				if (!openState || el.win !== win) return;
 				const target = evt.target as Node | null;
 				if (target && (el.contains(target) || button.contains(target))) return;
 				close(false);
-				if (evt.isPrimary && target && view.contentEl.contains(target)) {
+				if (evt.isPrimary && evt.button === 0 && target && view.contentEl.contains(target)) {
+					suppressMouseDown = true;
 					view.swallowNextClick = true;
 					evt.stopPropagation();
 				}
@@ -265,11 +283,9 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 			win.document,
 			'mousedown',
 			(evt) => {
-				if (!openState || el.win !== win || evt.button !== 0) return;
-				const target = evt.target as Node | null;
-				if (target && view.contentEl.contains(target) && !el.contains(target) && !button.contains(target)) {
-					evt.preventDefault();
-				}
+				if (!suppressMouseDown) return;
+				suppressMouseDown = false;
+				if (el.win === win && evt.button === 0) evt.preventDefault();
 			},
 			{ capture: true },
 		);
@@ -294,6 +310,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 		open,
 		close,
 		swallowsClick: () => {
+			clearSwallowReset();
 			const swallowed = swallowClick;
 			swallowClick = false;
 			return swallowed;

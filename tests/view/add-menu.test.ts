@@ -273,13 +273,13 @@ describe('floating + speed-dial menu', () => {
 		expect(menuEl.hidden).toBe(false);
 	});
 
-	test('keyboard navigation moves through items and Escape restores focus to +', () => {
+	test('keyboard navigation moves through items even when opened by right-click without focus, and Escape restores focus to +', () => {
 		const ctx = makeView('- [ ] One\n');
 		cleanup = ctx.cleanup;
 		const menuEl = ctx.view.containerEl.querySelector<HTMLElement>('.princelists-add-menu')!;
 
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-		ctx.button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
 		const items = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item'));
 		expect(document.activeElement).toBe(items[items.length - 1]);
 
@@ -289,12 +289,12 @@ describe('floating + speed-dial menu', () => {
 		menuEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
 		expect(document.activeElement).toBe(items[1]);
 
-		menuEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 		expect(menuEl.hidden).toBe(true);
 		expect(document.activeElement).toBe(ctx.button);
 	});
 
-	test('outside pointerdown closes the menu and swallows clicks inside the list', () => {
+	test('outside primary pointerdown closes the menu, swallows clicks and prevents mousedown in the list; right-click does not swallow', () => {
 		const ctx = makeView('- [ ] One\n');
 		cleanup = ctx.cleanup;
 		const menuEl = ctx.view.containerEl.querySelector<HTMLElement>('.princelists-add-menu')!;
@@ -302,9 +302,19 @@ describe('floating + speed-dial menu', () => {
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		expect(menuEl.hidden).toBe(false);
 
-		ctx.view.listScrollEl.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse' }));
+		// Right-click outside closes without setting swallowNextClick.
+		ctx.view.listScrollEl.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', button: 2 }));
+		expect(menuEl.hidden).toBe(true);
+		expect(ctx.view.swallowNextClick).toBe(false);
+
+		// Primary press outside closes, sets swallowNextClick, and prevents the matching mousedown.
+		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		ctx.view.listScrollEl.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', button: 0 }));
 		expect(menuEl.hidden).toBe(true);
 		expect(ctx.view.swallowNextClick).toBe(true);
+		const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
+		ctx.view.listScrollEl.dispatchEvent(down);
+		expect(down.defaultPrevented).toBe(true);
 	});
 
 	test('desktop drag of New heading and New text drops them at the aimed row; New list is not draggable', () => {

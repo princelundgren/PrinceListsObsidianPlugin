@@ -128,9 +128,10 @@ function enableMouse(view: PrinceListView, menuEl: HTMLElement, closeMenu: () =>
 	view.registerDomEvent(rowsEl, 'dragover', (evt) => {
 		const current = ownDrag(evt);
 		if (!current) return;
+		aim(current, evt);
+		if (!current.drop) return;
 		evt.preventDefault();
 		if (evt.dataTransfer) evt.dataTransfer.dropEffect = 'move';
-		aim(current, evt);
 	});
 
 	view.registerDomEvent(rowsEl, 'dragleave', (evt) => {
@@ -173,6 +174,13 @@ function enableTouch(
 	const rowsEl = view.listScrollEl;
 	let press: TouchPress | null = null;
 	let swallowClick = false;
+	let swallowResetTimer: number | null = null;
+
+	const clearSwallowReset = (): void => {
+		if (swallowResetTimer === null) return;
+		window.clearTimeout(swallowResetTimer);
+		swallowResetTimer = null;
+	};
 
 	const endPress = (): void => {
 		if (!press) return;
@@ -182,6 +190,13 @@ function enableTouch(
 		press.pill.setCssProps({ '--princelists-lift-x': '', '--princelists-lift-y': '' });
 		menuEl.removeClass(DRAGGING_MENU_CLASS);
 		press = null;
+		if (swallowClick) {
+			clearSwallowReset();
+			swallowResetTimer = window.setTimeout(() => {
+				swallowResetTimer = null;
+				swallowClick = false;
+			}, 0);
+		}
 	};
 
 	const update = (current: TouchPress): void => {
@@ -286,8 +301,12 @@ function enableTouch(
 		evt.stopPropagation();
 	});
 
-	view.register(endPress);
+	view.register(() => {
+		clearSwallowReset();
+		endPress();
+	});
 	return () => {
+		clearSwallowReset();
 		const swallowed = swallowClick;
 		swallowClick = false;
 		return swallowed;
