@@ -2682,7 +2682,7 @@ button.princelists-month-grid-month.is-shown {
 	left: 50%;
 	width: 4px;
 	height: 4px;
-	border-radius: var(--radius-s);
+	border-radius: 50%;
 	background-color: var(--text-muted);
 	transform: translateX(-50%);
 	pointer-events: none;
