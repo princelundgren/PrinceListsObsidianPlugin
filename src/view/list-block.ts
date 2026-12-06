@@ -3,7 +3,7 @@ import { guardedWrite, type WriteResult } from '../core/action-write';
 import { blockLink } from '../core/block-source';
 import { CollapsedHeadings } from '../core/collapsed';
 import { planComeBacks } from '../core/come-back';
-import { listInheritedTags, visibleSections, type ItemRow, type SectionRows } from '../core/display';
+import { isItemVisible, listInheritedTags, visibleSections, type ItemRow, type SectionRows } from '../core/display';
 import { ListEditing } from '../core/editing';
 import { NO_LINES_MOVED, type OwnEdit } from '../core/follow';
 import type { InheritedTags } from '../core/inherited-tags';
@@ -36,7 +36,7 @@ import { LIST_BLOCK_CLASS } from './own-rows';
 import { showStarColor, showTagColor } from './row-marks';
 import { onTabFocus } from './tab-focus';
 import type { TagSuggest } from './tag-suggest';
-import { dropTextEditor, type TextEditor } from './text-editor';
+import { closeTextEditor, dropTextEditor, type TextEditor } from './text-editor';
 import { onWindowReturn } from './window-return';
 import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE } from './write';
 
@@ -65,6 +65,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 	repeatPopover: { el: HTMLElement; opened: DraftBase; draft: RepeatDraft | 'read-only'; modal: Modal | null } | null = null;
 	datePopover: DatePopover | null = null;
 	shownMenu: Menu | null = null;
+	openModals = 0;
 	swallowNextClick = false;
 	dragging = false;
 	outsideChanges = 0;
@@ -193,11 +194,33 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 	}
 
 	onCardChange(): void {
-		if (!this.compact) syncOpenBlockCard(this);
+		if (!this.compact) {
+			if (this.card) {
+				this.headingField?.el.blur();
+				closeTextEditor(this, null);
+			}
+			syncOpenBlockCard(this);
+		}
 	}
 
 	isRowVisible(row: ItemRow): boolean {
-		return !row.archived;
+		const { lines, model, inherited } = this.parse();
+		return isItemVisible(
+			lines,
+			model,
+			new Date(),
+			{
+				showArchived: false,
+				starredOnly: false,
+				lit: NO_LIT_TAGS,
+				archiveDelayMs: this.archiveDelay.ms,
+				find: null,
+				keepLine: null,
+				collapsed: this.compact ? new Set() : this.collapsed.lines(),
+			},
+			row.titleLine,
+			inherited,
+		);
 	}
 
 	popoverBounds(): { top: number; right: number; bottom: number; left: number } {
@@ -364,7 +387,14 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 
 	private async resolve(): Promise<void> {
 		const file = this.link === null ? null : this.app.metadataCache.getFirstLinkpathDest(getLinkpath(this.link), this.notePath);
-		if (file === this.file && (file?.path ?? null) === this.shownPath) return;
+		if (file === this.file) {
+			if ((file?.path ?? null) === this.shownPath) return;
+			this.shownPath = file?.path ?? null;
+			this.draw();
+			return;
+		}
+		this.requestSave.cancel();
+		if (this.file) await this.save().catch((error: unknown) => console.error(error));
 		this.file = file;
 		this.shownPath = file?.path ?? null;
 		this.drawnRows = null;

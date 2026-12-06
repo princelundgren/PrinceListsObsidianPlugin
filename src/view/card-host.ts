@@ -49,6 +49,7 @@ export interface CardHost extends Component, RowHost {
 	repeatPopover: { el: HTMLElement; opened: DraftBase; draft: RepeatDraft | 'read-only'; modal: Modal | null } | null;
 	datePopover: DatePopover | null;
 	shownMenu: Menu | null;
+	openModals?: number;
 	swallowNextClick: boolean;
 	outsideChanges: number;
 	viewClosed: boolean;

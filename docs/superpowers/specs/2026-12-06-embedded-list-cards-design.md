@@ -143,7 +143,7 @@ variables, no `:has()`, and no reaching into Obsidian's own DOM.
 ## Every device
 
 - **Desktop:** Full card opens inline within the note's readable line width. Hover states, right-
-  click quick menu, floating date/repeat popovers, and inline tag field match the list view.
+  click quick menu, date/repeat modals, and inline tag field match the list view.
 - **Tablet:** Uses `princelists-is-mobile` touch target sizing (44 px controls), modals for date
   and repeat, tag sheet for tags, and works with touch, pen, mouse and external keyboard.
 - **Phone:** Card spans the block's full width with no horizontal overflow; tapping a row opens the

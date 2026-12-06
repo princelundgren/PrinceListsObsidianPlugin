@@ -8,6 +8,7 @@ import { inlineTags } from '../core/item-tags';
 import { planHeadingInsert, type HeadingPlace } from '../core/list-actions';
 import { tagChoices } from '../core/tag-choices';
 import { contentStartLine } from '../obsidian/marker';
+import { closeBlockCard } from './block-card';
 import { addCollapseArrow } from './collapse';
 import { fitHeight, targetOf } from './dom';
 import { FIELD_CLASS } from './fields';
@@ -19,6 +20,7 @@ import { showTagColor } from './row-marks';
 import { buildTagField } from './tag-field';
 import { TagModal } from './tag-modal';
 import { stripTagOrder } from './tag-suggest';
+import { closeTextEditor } from './text-editor';
 import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, writePlanned } from './write';
 
 const SHEET_CLASS = 'princelists-tag-sheet';
@@ -30,6 +32,9 @@ const tagOf = new WeakMap<HTMLElement, string>();
 
 /** Inserts an empty heading at `place` and opens the inline heading field on it. */
 export function addBlockHeading(block: ListBlock, place: HeadingPlace): void {
+	block.headingField?.el.blur();
+	closeTextEditor(block, null);
+	closeBlockCard(block);
 	const anchor =
 		place === 'top' || place === 'first'
 			? null
@@ -61,6 +66,8 @@ function followHeadingPlace(place: HeadingPlace, line: number | null): HeadingPl
 /** Opens the inline heading rename field in place of the heading row on `line`. */
 export function openBlockHeadingField(block: ListBlock, line: number, isNew = false): void {
 	block.headingField?.el.blur();
+	closeTextEditor(block, null);
+	closeBlockCard(block);
 	const el = createEl('textarea', { cls: [FIELD_CLASS, HEADING_FIELD_CLASS], attr: { rows: 1, placeholder: 'Heading' } });
 	const before = headingText(block.lines(), line);
 	const field: HeadingField = { el, heading: block.editing.track(line), openedAt: line, before, isNew };
@@ -81,8 +88,9 @@ export function openBlockHeadingField(block: ListBlock, line: number, isNew = fa
 /** Handles Enter (save) and Escape (cancel) while focus is inside the heading field. */
 export function blockHeadingKeyDown(block: ListBlock, evt: KeyboardEvent): boolean {
 	const field = block.headingField;
-	if (!field || evt.target !== field.el || evt.isComposing) return false;
+	if (!field || evt.target !== field.el) return false;
 	evt.stopPropagation();
+	if (evt.isComposing) return true;
 	if (evt.key === 'Enter') {
 		evt.preventDefault();
 		commitHeading(block, field, true);
@@ -247,9 +255,11 @@ export function openBlockHeadingTags(block: ListBlock, line: number): void {
 			draw();
 		},
 		() => {
+			block.openModals = Math.max(0, block.openModals - 1);
 			block.editing.untrack(tracked);
 		},
 	);
+	block.register(() => modal.close());
 	modal.scope.register([], 'Enter', (evt) => {
 		if (evt.isComposing || evt.target !== inputEl) return true;
 		const typed = inputEl?.value ?? '';
@@ -261,5 +271,6 @@ export function openBlockHeadingTags(block: ListBlock, line: number): void {
 		}
 		return false;
 	});
+	block.openModals++;
 	modal.open();
 }

@@ -34,9 +34,14 @@ export function drawBlockContent(
 		!keptCard && block.textEditor && rootEl.contains(block.textEditor.el) && active !== null && block.textEditor.el.contains(active)
 			? block.textEditor.el
 			: null;
-	const kept = keptCard ?? keptText;
+	const keptHeading =
+		!keptCard && !keptText && block.headingField && rootEl.contains(block.headingField.el) && active === block.headingField.el
+			? block.headingField.el
+			: null;
+	const kept = keptCard ?? keptText ?? keptHeading;
 	const cardLine = openCard ? (openCard.lostAt ?? block.selected) : null;
 	const cardSlot = keptCard ? createEl('li') : null;
+	const headingSlot = keptHeading ? createDiv() : null;
 	const textPlace = placeTextEditor(block, keptText);
 	const headingField = block.headingField;
 	const headingFieldLine = headingField ? (headingField.heading.line ?? headingField.openedAt) : null;
@@ -57,7 +62,7 @@ export function drawBlockContent(
 				nextRows.append(textPlace.el);
 			}
 			if (headingField && headingFieldLine === section.heading.line) {
-				nextRows.append(headingField.el);
+				nextRows.append(headingSlot ?? headingField.el);
 			} else {
 				const headingEl = buildHeading(block, file.path, section.heading, block.blocks);
 				if (!block.compact) addCollapseArrow(headingEl, section.collapsed);
@@ -92,7 +97,7 @@ export function drawBlockContent(
 	if (!placedText && textPlace) nextRows.append(textPlace.el);
 	if (!placedCard && openCard) nextRows.createEl('ul', { cls: ITEMS_CLASS }).append(cardSlot ?? openCard.el);
 
-	const slot = keptCard ? cardSlot : textPlace?.keeps ? textPlace.el : null;
+	const slot = keptCard ? cardSlot : textPlace?.keeps ? textPlace.el : headingSlot;
 	if (kept && slot) {
 		// Keep `rowsEl` and the focused card/text editor mounted by replacing children of `rowsEl` in place.
 		if (!rootEl.contains(block.rowsEl)) {

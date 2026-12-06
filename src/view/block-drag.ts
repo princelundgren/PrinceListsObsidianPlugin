@@ -20,8 +20,8 @@ import { HEADING_CLASS, ITEM_CLASS, TEXT_CLASS } from './render-list';
 import { closeTextEditor } from './text-editor';
 import { CHANGED_ELSEWHERE_NOTICE, tryEdit } from './write';
 
-// Items drag within the block, headings don't, and nothing scrolls at the edges: the note's scroller
-// is Obsidian's (spec, "A list inside another note").
+// Top-level blocks drag items, headings and text blocks; compact nested blocks drag only items.
+// Nothing scrolls at the edges: the note's scroller is Obsidian's (spec, "A list inside another note").
 export function blockDragHost(block: ListBlock): RowDragHost {
 	// The latest drag's rows, kept past its untrack, which comes before its drop.
 	let drag: DrawnRows | null = null;

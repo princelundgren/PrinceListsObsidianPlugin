@@ -45,7 +45,7 @@ export function openInsertEmbeddedList(app: App, editor: Editor, sourcePath: str
 	}
 	new EmbeddedListPickerModal(app, lists, (file) => {
 		const linkText = app.metadataCache.fileToLinktext(file, sourcePath, true);
-		const block = formatEmbeddedListBlock(linkText, editor.getCursor().ch === 0);
+		const block = formatEmbeddedListBlock(linkText, editor.getCursor('from').ch === 0);
 		editor.replaceSelection(block);
 	}).open();
 }

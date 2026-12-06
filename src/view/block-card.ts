@@ -65,9 +65,9 @@ const openCardByDoc = new WeakMap<Document, ListBlock>();
 
 /** Registers card, popover, menu, picture and outside-click listeners for a top-level embedded list. */
 export function registerBlockCardEvents(block: ListBlock, rootEl: HTMLElement): void {
-	// Clear any stale swallow flag before menu/popover press handlers can set it for this press.
+	// Clear any stale swallow flag on containerEl before menu/popover press handlers can set it for this press.
 	block.registerDomEvent(
-		rootEl,
+		block.containerEl,
 		'pointerdown',
 		(evt) => {
 			if (!eventInNestedBlock(block.contentEl, evt)) block.swallowNextClick = false;
@@ -240,7 +240,7 @@ function onPointerDown(block: ListBlock, evt: PointerEvent): void {
 }
 
 function onDocPointerDown(block: ListBlock, evt: PointerEvent): void {
-	if (!evt.isPrimary || evt.button !== 0) return;
+	if (!evt.isPrimary || evt.button !== 0 || block.openModals > 0) return;
 	const target = evt.targetNode;
 	if (block.headingField && (!target || !block.headingField.el.contains(target))) {
 		if (!target || !block.contentEl.contains(target)) block.headingField.el.blur();
@@ -331,9 +331,10 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 		}
 		return;
 	}
-	if (!block.card || evt.isComposing || !target?.instanceOf(HTMLElement) || !block.card.el.contains(target)) return;
-	// Prevent Live Preview from intercepting keys while the user is interacting with an open card.
+	if (!block.card || !target?.instanceOf(HTMLElement) || !block.card.el.contains(target)) return;
+	// Prevent Live Preview from intercepting keys (including IME composition) while interacting with an open card.
 	evt.stopPropagation();
+	if (evt.isComposing) return;
 	const grid = block.datePopover?.controls.grid;
 	if (grid?.el.contains(target) && monthGridKeyDown(grid, evt)) return;
 	if (evt.key === 'Escape') {
