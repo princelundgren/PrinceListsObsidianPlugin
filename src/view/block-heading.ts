@@ -158,7 +158,7 @@ async function writeHeadingField(
 	if (name === null) {
 		const removed = await writePlanned(block, (text) => planHeadingRemoval(text, contentStartLine(text), field));
 		if (block.viewClosed || block.file !== file) return;
-		if (removed) block.render();
+		if (removed) block.drawIfChanged();
 		else showHeadingRow(block, field, null, false);
 		return;
 	}
@@ -174,14 +174,14 @@ async function writeHeadingField(
 
 function showHeadingRow(block: ListBlock, field: HeadingField, line: number | null, wrote: boolean): void {
 	if (wrote) {
-		block.render();
+		block.drawIfChanged();
 		return;
 	}
 	const at = line ?? field.heading.line;
 	if (!field.el.isConnected) return;
 	const lines = block.lines();
 	if (at === null || !block.parse().model.sections.some((section) => section.headingLine === at)) {
-		block.render();
+		block.drawIfChanged();
 		return;
 	}
 	const headingEl = buildHeading(block, block.sourcePath, { line: at, text: headingText(lines, at) }, block.blocks);

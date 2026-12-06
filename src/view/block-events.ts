@@ -161,6 +161,19 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 		return;
 	}
 	if (block.field && !target.closest(`.${BLOCK_FIELD_CLASS}`)) closeBlockField(block, true);
+	const compactHeaderLink = target.closest<HTMLAnchorElement>('.princelists-block-header > a.internal-link');
+	if (compactHeaderLink && block.file) {
+		evt.preventDefault();
+		evt.stopPropagation();
+		const file = block.file;
+		const newLeaf = Keymap.isModEvent(evt);
+		void block.enqueue(async () => {
+			if (!block.viewClosed && block.file === file) {
+				await block.app.workspace.openLinkText(file.path, notePath, newLeaf);
+			}
+		});
+		return;
+	}
 	if (handleLinkClick(block.app, block.file?.path ?? notePath, evt, target)) return;
 	if (target.closest(`.${NEW_ITEM_CLASS}`)) {
 		addBlockItem(block, 'first');

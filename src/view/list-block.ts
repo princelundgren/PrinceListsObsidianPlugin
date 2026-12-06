@@ -28,8 +28,9 @@ import { noticeLostField, type BlockField } from './block-fields';
 import { commitBlockHeadingField } from './block-heading';
 import { CARD_TITLE_CLASS, dismissCard, type Card } from './card';
 import type { CardHost } from './card-host';
+import { isInRepeatPopover } from './card-repeat';
 import type { TagSheet } from './card-tag-sheet';
-import type { DatePopover } from './date-selector';
+import { isInDateSelector, type DatePopover } from './date-selector';
 import type { RowDragHost } from './drag-host';
 import type { HeadingField } from './heading-field';
 import type { DraftBase } from './line-edit';
@@ -483,8 +484,15 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 			if (!this.field) this.drawIfRowsChanged();
 			return;
 		}
+		const hadCard = this.card !== null;
+		const activeBefore = this.contentEl.doc.activeElement;
+		const inPopoverBefore =
+			hadCard &&
+			activeBefore?.instanceOf(HTMLElement) === true &&
+			(isInRepeatPopover(this, activeBefore) || isInDateSelector(this, activeBefore));
 		outsideChange(this, text);
-		if (hadUnsaved && this.card?.lostAt == null) {
+		const cardNotified = this.card?.lostAt != null || (hadCard && this.card === null && inPopoverBefore);
+		if (hadUnsaved && !cardNotified) {
 			if (typed && missingTyping(text, typed.text, typed.field)) showLostTypingNotice(this.contentEl.win, typed.text);
 			else new Notice(CHANGED_ELSEWHERE_NOTICE);
 			const active = this.contentEl.doc.activeElement;
