@@ -11,7 +11,7 @@ import { contentStartLine } from '../obsidian/marker';
 import { editInMarkdown } from '../obsidian/switch';
 import { addBlockCardItem, closeBlockCard, openBlockCard } from './block-card';
 import { addBlockHeading, openBlockHeadingField, openBlockHeadingTags } from './block-heading';
-import { isNewEmptyItem } from './card';
+import { closeCard, isNewEmptyItem } from './card';
 import { openTagField } from './card-tags';
 import { revealCardTools } from './card-tools';
 import { showUndoNotice } from './delete';
@@ -330,7 +330,7 @@ export function openBlockItemInList(block: ListBlock, line: number): void {
 	const file = block.file;
 	if (!file) return;
 	const pending = block.editing.track(line);
-	closeBlockCard(block);
+	if (block.card) closeCard(block);
 	void block.enqueue(async () => {
 		try {
 			try {

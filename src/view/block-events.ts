@@ -209,7 +209,11 @@ function onFocusOut(block: ListBlock, evt: FocusEvent): void {
 // On desktop only: mobile uses the card's buttons or compact field buttons.
 function onContextMenu(block: ListBlock, notePath: string, evt: MouseEvent): void {
 	const target = targetOf(evt);
-	if (!target || eventInNestedBlock(block.contentEl, evt) || isInNestedBlock(block.contentEl, target)) return;
+	if (!target) return;
+	if (eventInNestedBlock(block.contentEl, evt) || isInNestedBlock(block.contentEl, target)) {
+		if (!block.compact) evt.stopPropagation();
+		return;
+	}
 	if (!block.compact) {
 		if (handleBlockCardContextMenu(block, evt, target)) return;
 		if (target.closest(`.${NEW_ITEM_CLASS}`)) {
