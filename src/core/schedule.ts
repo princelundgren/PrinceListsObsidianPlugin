@@ -77,14 +77,14 @@ export function scheduleGroup(day: string, today: string): ScheduleGroup {
 }
 
 // Within a day, the items whose reminder is on that day come first, by time; the rest follow in list order.
-const inScheduleOrder = (items: readonly ScheduledItem[], defaultTime: string) => {
+export function inScheduleOrder(items: readonly ScheduledItem[], defaultTime: string): ScheduledItem[] {
 	const timeOnDay = ({ reminder, day }: ScheduledItem) => (reminder?.day === day ? timeOf(reminder, defaultTime) : null);
 	return [...items].sort((a, b) => {
 		const [timeA, timeB] = [timeOnDay(a), timeOnDay(b)];
 		const byTime = timeA === null ? (timeB === null ? 0 : 1) : timeB === null ? -1 : timeA.localeCompare(timeB);
 		return a.day.localeCompare(b.day) || byTime || a.listName.localeCompare(b.listName) || a.order - b.order;
 	});
-};
+}
 
 /** `items` as the Schedule's groups, each in order; `defaultTime` places a date-only reminder. */
 export function groupSchedule(items: readonly ScheduledItem[], today: string, defaultTime: string): { group: ScheduleGroup; items: ScheduledItem[] }[] {
@@ -150,16 +150,21 @@ export function scheduleFindsNothing(items: readonly ScheduledItem[], groups: re
 	return isFiltered(filter) && items.length > 0 && groups.every((group) => group.items.length === 0);
 }
 
+/** `items` that pass `filter` (Find, "Show starred only", and lit tags). */
+export function filterScheduleItems(items: readonly ScheduledItem[], filter: ScheduleFilter): ScheduledItem[] {
+	const { find, starredOnly, lit } = filter;
+	return items.filter((item) => (!starredOnly || item.starred) && meetsLitTags(item.carried, lit) && (find === null || matchesSchedule(item, find)));
+}
+
 /**
  * The Schedule's groups as drawn: only the items `filter` matches, and a group only while one does. A
  * collapsed group has no items under it, unless a query, "Show starred only", a lit tag or No tag
  * filters the Schedule.
  */
 export function shownSchedule(items: readonly ScheduledItem[], today: string, filter: ScheduleFilter, collapsed: ReadonlySet<ScheduleGroup>, defaultTime: string): ShownGroup[] {
-	const { find, starredOnly, lit } = filter;
 	const filtering = isFiltered(filter);
 	return groupSchedule(
-		items.filter((item) => (!starredOnly || item.starred) && meetsLitTags(item.carried, lit) && (find === null || matchesSchedule(item, find))),
+		filterScheduleItems(items, filter),
 		today,
 		defaultTime,
 	).map(({ group, items: matches }) => {
