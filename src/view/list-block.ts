@@ -282,11 +282,14 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 			throw error;
 		}
 		if (mismatch) {
-			new Notice(CHANGED_ELSEWHERE_NOTICE);
 			if (!this.viewClosed && this.file === file) {
 				const disk = await this.app.vault.read(file);
-				if (!this.viewClosed && this.file === file) this.takeOutsideChange(disk);
+				if (!this.viewClosed && this.file === file) {
+					this.takeOutsideChange(disk);
+					return;
+				}
 			}
+			new Notice(CHANGED_ELSEWHERE_NOTICE);
 		}
 	}
 

@@ -36,8 +36,9 @@ function toggleRepeatPopover(view: CardHost): void {
 
 /**
  * Opens the repeat popover, and leaves it as it is when it's open, which a menu entry has no
- * reason to close. `kept` is the draft to show instead of the line's own. On mobile the form opens
- * in a modal instead, which the view's own state and handlers treat as the popover.
+ * reason to close. `kept` is the draft to show instead of the line's own. On mobile or when
+ * `useModalPopovers` is set the form opens in a modal instead, which the view's own state and
+ * handlers treat as the popover.
  */
 export function openRepeatPopover(view: CardHost, kept?: RepeatDraft | 'read-only'): void {
 	if (view.repeatPopover) return;
@@ -91,7 +92,7 @@ function openRepeatModal(view: CardHost, opened: DraftBase, draft: RepeatDraft |
 	repeatButtonOf(view)?.setAttr('aria-expanded', 'true');
 }
 
-/** Closes the repeat popover, or on mobile its modal. */
+/** Closes the repeat popover, or its modal when opened as one. */
 export function closeRepeatPopover(view: CardHost): void {
 	const open = view.repeatPopover;
 	if (!open) return;

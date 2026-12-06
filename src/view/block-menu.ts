@@ -24,7 +24,7 @@ import { openItemInListTab } from './open-item';
 import { isInNestedBlock } from './own-rows';
 import { showPictureMenu } from './picture-menu';
 import { lineOf } from './render-list';
-import { openNewText, TEXT_ICON } from './text-editor';
+import { closeTextEditor, openNewText, TEXT_ICON } from './text-editor';
 import { showTextMenu } from './text-menu';
 import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, SAVE_FAILED_NOTICE, writeAction, writePlanned } from './write';
 
@@ -335,7 +335,9 @@ export function openBlockItemInList(block: ListBlock, line: number): void {
 	const file = block.file;
 	if (!file) return;
 	const pending = block.editing.track(line);
+	commitBlockHeadingField(block);
 	if (block.card) closeCard(block);
+	closeTextEditor(block, null);
 	void block.enqueue(async () => {
 		try {
 			try {
@@ -380,6 +382,7 @@ function addCardTailMenuItems(block: ListBlock, anchor: ReturnType<typeof trackW
 function editBlockItemInMarkdown(block: ListBlock, line: number): void {
 	const file = block.file;
 	if (!file) return;
+	commitBlockHeadingField(block);
 	enqueueAt(block, line, async (pending) => {
 		try {
 			await block.save();
