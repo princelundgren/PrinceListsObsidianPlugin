@@ -1,12 +1,12 @@
 import { FuzzySuggestModal, type App, type TFile } from 'obsidian';
 import type { EditableText } from './editable-text';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 
 /**
  * Asks for a note or list, then links to it in `text` as the vault's link settings say. Selected text
  * on one line becomes the link's text; a selection over lines stays, with the link after it.
  */
-export function insertNoteLink(view: PrinceListView, text: EditableText): void {
+export function insertNoteLink(view: CardHost, text: EditableText): void {
 	if (text.isReadOnly) return;
 	const card = view.card;
 	// The search box takes focus, and a card title's field gets its saved title back when it loses it.

@@ -5,20 +5,20 @@ import type { OwnEdit } from '../core/follow';
 import { joinLines, type Line } from '../core/lines';
 import { itemAt } from '../core/parse';
 import { backDayMessage, dayOf } from '../core/when';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { lineOf, showDone } from './render-list';
 import { CHANGED_ELSEWHERE_NOTICE, tryEdit, writeAction } from './write';
 
 // A tap on an item's box. It waits on the view's write queue, and its line follows the view's own
 // edits meanwhile, even when a redraw replaced its row.
-export function queueTick(view: PrinceListView, row: HTMLElement): void {
+export function queueTick(view: CardHost, row: HTMLElement): void {
 	const line = lineOf(row);
 	if (line !== null) queueTickAt(view, line, row, null);
 }
 
 // Ticks the item at `line` when `done`, unticks it when not, and does nothing when it already is so;
 // null switches it whichever way it is. `row`, when it still stands for that item, shows the change.
-export function queueTickAt(view: PrinceListView, line: number, row: HTMLElement | null, done: boolean | null): void {
+export function queueTickAt(view: CardHost, line: number, row: HTMLElement | null, done: boolean | null): void {
 	const pending = view.editing.track(line);
 	const seen = view.outsideChanges;
 	const file = view.file;
@@ -35,7 +35,7 @@ export function queueTickAt(view: PrinceListView, line: number, row: HTMLElement
 
 // Parsed from the view's text, which the write's guard expects, not taken from the last render: an
 // earlier tick may have changed the text since, and an edit of the older lines would undo it.
-async function tick(view: PrinceListView, row: HTMLElement | null, pending: { line: number | null }, seen: number, done: boolean | null): Promise<void> {
+async function tick(view: CardHost, row: HTMLElement | null, pending: { line: number | null }, seen: number, done: boolean | null): Promise<void> {
 	for (let attempt = 0; attempt < 2; attempt++) {
 		// An outside change while this tap waited may have moved lines, and ticking the wrong item is
 		// worse than dropping the tap. A silent drop would look like a lost tick.

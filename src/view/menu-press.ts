@@ -1,9 +1,9 @@
 import type { Menu } from 'obsidian';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { onMenuHide } from './menu-anchor';
 
 /** Shows `menu` with `show`, and records it as the view's shown menu until it hides. */
-export function showViewMenu(view: PrinceListView, menu: Menu, show: () => void): void {
+export function showViewMenu(view: CardHost, menu: Menu, show: () => void): void {
 	view.shownMenu = menu;
 	onMenuHide(menu, () => {
 		// Showing another menu hides this one after the other is recorded.
@@ -18,7 +18,7 @@ export function showViewMenu(view: PrinceListView, menu: Menu, show: () => void)
  * and drags nothing, and its click is held back. Obsidian closes the menu on the press's mousedown, after
  * these run in the capture phase.
  */
-export function registerMenuPress(view: PrinceListView): void {
+export function registerMenuPress(view: CardHost): void {
 	view.registerDomEvent(view.containerEl, 'pointerdown', (evt) => {
 		if (!evt.isPrimary || !pressClosesMenu(view, evt)) return;
 		view.swallowNextClick = true;
@@ -33,6 +33,6 @@ export function registerMenuPress(view: PrinceListView): void {
 	}, { capture: true });
 }
 
-function pressClosesMenu(view: PrinceListView, evt: MouseEvent): boolean {
+function pressClosesMenu(view: CardHost, evt: MouseEvent): boolean {
 	return view.shownMenu !== null && evt.button === 0 && view.contentEl.contains(evt.targetNode);
 }

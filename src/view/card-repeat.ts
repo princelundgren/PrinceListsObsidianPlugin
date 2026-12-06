@@ -4,7 +4,7 @@ import { dayOf } from '../core/when';
 import { CARD_TOOLS_CLASS, placeCardPopover } from './card-tools';
 import { targetOf } from './dom';
 import { queueDraftEdit, type DraftBase } from './line-edit';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { buildRepeatForm, readRepeatForm, REMOVE_CLASS, SAVE_CLASS } from './repeat-form';
 import { RepeatModal } from './repeat-modal';
 
@@ -26,7 +26,7 @@ export function showRepeatButton(cardEl: HTMLElement, repeats: boolean): void {
 }
 
 /** Opens the repeat popover from the open card's buttons, with the draft its item's line gives; closes it if it's open. */
-function toggleRepeatPopover(view: PrinceListView): void {
+function toggleRepeatPopover(view: CardHost): void {
 	if (view.repeatPopover) {
 		escapeRepeatPopover(view);
 		return;
@@ -39,7 +39,7 @@ function toggleRepeatPopover(view: PrinceListView): void {
  * reason to close. `kept` is the draft to show instead of the line's own. On mobile the form opens
  * in a modal instead, which the view's own state and handlers treat as the popover.
  */
-export function openRepeatPopover(view: PrinceListView, kept?: RepeatDraft | 'read-only'): void {
+export function openRepeatPopover(view: CardHost, kept?: RepeatDraft | 'read-only'): void {
 	if (view.repeatPopover) return;
 	const line = view.selected;
 	const tools = view.card?.el.querySelector<HTMLElement>(`.${CARD_TOOLS_CLASS}`);
@@ -47,7 +47,7 @@ export function openRepeatPopover(view: PrinceListView, kept?: RepeatDraft | 're
 	if (!tools || text === undefined) return;
 	const draft = kept ?? draftOf(text);
 	const opened = { text, seen: view.outsideChanges };
-	if (Platform.isMobile) {
+	if (Platform.isMobile || view.useModalPopovers) {
 		openRepeatModal(view, opened, draft);
 		return;
 	}
@@ -63,7 +63,7 @@ export function openRepeatPopover(view: PrinceListView, kept?: RepeatDraft | 're
 
 // Its content is outside the view, so it takes the view's input, click and Enter handling itself. No
 // field takes focus as it opens, which would raise the keyboard over the form at once.
-function openRepeatModal(view: PrinceListView, opened: DraftBase, draft: RepeatDraft | 'read-only'): void {
+function openRepeatModal(view: CardHost, opened: DraftBase, draft: RepeatDraft | 'read-only'): void {
 	const modal = new RepeatModal(
 		view.app,
 		(contentEl) => {
@@ -92,7 +92,7 @@ function openRepeatModal(view: PrinceListView, opened: DraftBase, draft: RepeatD
 }
 
 /** Closes the repeat popover, or on mobile its modal. */
-export function closeRepeatPopover(view: PrinceListView): void {
+export function closeRepeatPopover(view: CardHost): void {
 	const open = view.repeatPopover;
 	if (!open) return;
 	// Cleared first, so the modal's own close, which runs onClose, finds nothing left to do.
@@ -103,20 +103,20 @@ export function closeRepeatPopover(view: PrinceListView): void {
 }
 
 /** Closes the repeat popover and focuses the card's repeat button. */
-export function escapeRepeatPopover(view: PrinceListView): void {
+export function escapeRepeatPopover(view: CardHost): void {
 	closeRepeatPopover(view);
 	repeatButtonOf(view)?.focus();
 }
 
 /** Whether `target` is in the open repeat popover. */
-export function isInRepeatPopover(view: PrinceListView, target: Node | null): boolean {
+export function isInRepeatPopover(view: CardHost, target: Node | null): boolean {
 	return view.repeatPopover?.el.contains(target) ?? false;
 }
 
 /**
  * Handles a click on the repeat button, Save or Clear. Returns whether `target` was on one.
  */
-export function repeatClick(view: PrinceListView, target: HTMLElement): boolean {
+export function repeatClick(view: CardHost, target: HTMLElement): boolean {
 	if (target.closest(`.${REPEAT_BUTTON_CLASS}`)) {
 		toggleRepeatPopover(view);
 		return true;
@@ -128,14 +128,14 @@ export function repeatClick(view: PrinceListView, target: HTMLElement): boolean 
 }
 
 /** Reads the draft again after typing or a change in one of the popover's controls, and redraws what depends on it. */
-export function repeatInput(view: PrinceListView, evt: Event): void {
+export function repeatInput(view: CardHost, evt: Event): void {
 	const open = view.repeatPopover;
 	if (!open || open.draft === 'read-only') return;
 	open.draft = readRepeatForm(open.el, evt, anchorOf(open.opened.text)) ?? open.draft;
 }
 
 /** Saves the draft, as the Save button does. */
-export function saveRepeat(view: PrinceListView): void {
+export function saveRepeat(view: CardHost): void {
 	const open = view.repeatPopover;
 	if (!open || open.draft === 'read-only' || !canWrite(open.draft)) return;
 	const { rule, end } = open.draft;
@@ -143,13 +143,13 @@ export function saveRepeat(view: PrinceListView): void {
 	writeToLine(view, (text) => ensureTickable(setRepeat(text, rule, end, dayOf(new Date()))));
 }
 
-function removeRepeatFromLine(view: PrinceListView): void {
+function removeRepeatFromLine(view: CardHost): void {
 	writeToLine(view, removeRepeat);
 }
 
 // One write from the draft's base. The popover closes first; if the write is refused, it opens again
 // with the draft while the line still reads as it did, else on the line as it reads now.
-function writeToLine(view: PrinceListView, change: (line: string) => string): void {
+function writeToLine(view: CardHost, change: (line: string) => string): void {
 	const open = view.repeatPopover;
 	const line = view.selected;
 	// An outside change takes the card's item and closes the popover with it (`cardLost`).
@@ -169,6 +169,6 @@ function writeToLine(view: PrinceListView, change: (line: string) => string): vo
 	});
 }
 
-function repeatButtonOf(view: PrinceListView): HTMLElement | null {
+function repeatButtonOf(view: CardHost): HTMLElement | null {
 	return view.card?.el.querySelector<HTMLElement>(`.${REPEAT_BUTTON_CLASS}`) ?? null;
 }

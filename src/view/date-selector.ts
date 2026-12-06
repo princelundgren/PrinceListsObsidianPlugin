@@ -7,7 +7,7 @@ import { CARD_TOOLS_CLASS, placeCardPopover } from './card-tools';
 import { WHEN_BUTTON_CLASS } from './card-when';
 import { targetOf } from './dom';
 import { queueLineEdit, queueRemoveWhen } from './line-edit';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { buildMonthGrid, focusMonthGrid, monthGridClick, monthGridKeyDown, showChosen, type MonthGrid } from './month-grid';
 import { ADD_TIME_CLASS, buildTimeRow, REMOVE_TIME_CLASS, showTime } from './time-row';
 
@@ -43,11 +43,11 @@ export interface DatePopover {
  * phone it opens in a modal instead, which the view's own state and handlers treat as the popover.
  * Only on desktop does the grid take focus as it opens.
  */
-export function openDateSelector(view: PrinceListView): void {
+export function openDateSelector(view: CardHost): void {
 	if (view.datePopover) return;
 	const tools = view.card?.el.querySelector<HTMLElement>(`.${CARD_TOOLS_CLASS}`);
 	if (!tools || view.selected === null) return;
-	if (Platform.isPhone) {
+	if (Platform.isPhone || view.useModalPopovers) {
 		openDateModal(view);
 		return;
 	}
@@ -64,7 +64,7 @@ export function openDateSelector(view: PrinceListView): void {
 
 // Its content is outside the view, so it takes its own clicks, changes and keys. Nothing takes focus
 // as it opens, so no keyboard rises.
-function openDateModal(view: PrinceListView): void {
+function openDateModal(view: CardHost): void {
 	const modal = new DateSelectorModal(
 		view.app,
 		(contentEl) => {
@@ -94,7 +94,7 @@ function openDateModal(view: PrinceListView): void {
 }
 
 /** Closes the date selector, or on a phone its modal. */
-export function closeDateSelector(view: PrinceListView): void {
+export function closeDateSelector(view: CardHost): void {
 	const open = view.datePopover;
 	if (!open) return;
 	// Cleared first, so the modal's own close, which runs onClose, finds nothing left to do.
@@ -105,7 +105,7 @@ export function closeDateSelector(view: PrinceListView): void {
 }
 
 /** Closes the date selector and focuses the card's When. */
-export function escapeDateSelector(view: PrinceListView): void {
+export function escapeDateSelector(view: CardHost): void {
 	closeDateSelector(view);
 	whenButtonOf(view)?.focus();
 }
@@ -114,14 +114,14 @@ export function escapeDateSelector(view: PrinceListView): void {
  * Closes the date selector for a press outside it, as Escape does, but first writes a time typed in
  * its field, as focus leaving the field would.
  */
-export function pressOutsideDateSelector(view: PrinceListView): void {
+export function pressOutsideDateSelector(view: CardHost): void {
 	const time = view.datePopover?.controls.time;
 	if (time && time.doc.activeElement === time) writeDateSelectorTime(view);
 	escapeDateSelector(view);
 }
 
 /** Whether `target` is in the open date selector. */
-export function isInDateSelector(view: PrinceListView, target: Node | null): boolean {
+export function isInDateSelector(view: CardHost, target: Node | null): boolean {
 	return view.datePopover?.el.contains(target) ?? false;
 }
 
@@ -131,7 +131,7 @@ export function isInDateSelector(view: PrinceListView, target: Node | null): boo
  * but not when the window loses focus, which leaves it as it leaves the repeat popover. The modal
  * closes on its own.
  */
-export function dateSelectorFocusOut(view: PrinceListView, target: HTMLElement, focusing: HTMLElement | null): void {
+export function dateSelectorFocusOut(view: CardHost, target: HTMLElement, focusing: HTMLElement | null): void {
 	const open = view.datePopover;
 	if (!open || !isInDateSelector(view, target) || !target.doc.hasFocus()) return;
 	const { time } = open.controls;
@@ -143,7 +143,7 @@ export function dateSelectorFocusOut(view: PrinceListView, target: HTMLElement, 
  * Handles a click on the card's When, or in the date selector on Today, Tomorrow, the grid, Add time,
  * Remove time or Clear. Returns whether `target` was on the When or in the selector.
  */
-export function dateSelectorClick(view: PrinceListView, target: HTMLElement): boolean {
+export function dateSelectorClick(view: CardHost, target: HTMLElement): boolean {
 	if (target.closest(`.${WHEN_BUTTON_CLASS}`)) {
 		if (view.datePopover) escapeDateSelector(view);
 		else openDateSelector(view);
@@ -163,12 +163,12 @@ export function dateSelectorClick(view: PrinceListView, target: HTMLElement): bo
 }
 
 /** Writes the date selector's time once its field changes (`writeDateSelectorTime`). */
-export function dateSelectorChange(view: PrinceListView, evt: Event): void {
+export function dateSelectorChange(view: CardHost, evt: Event): void {
 	if (isDateSelectorTime(view, evt.target)) writeDateSelectorTime(view);
 }
 
 /** Whether `target` is the open date selector's time field. */
-export function isDateSelectorTime(view: PrinceListView, target: EventTarget | null): boolean {
+export function isDateSelectorTime(view: CardHost, target: EventTarget | null): boolean {
 	return target !== null && target === view.datePopover?.controls.time;
 }
 
@@ -177,7 +177,7 @@ export function isDateSelectorTime(view: PrinceListView, target: EventTarget | n
  * time input's time. Text that names none puts the line's time back. An empty time input writes
  * nothing, since it is empty while a part of it is retyped.
  */
-export function writeDateSelectorTime(view: PrinceListView): void {
+export function writeDateSelectorTime(view: CardHost): void {
 	const field = view.datePopover?.controls.time;
 	if (!field) return;
 	const time = field.type === 'time' ? field.value || null : typedTime(field.value, getLanguage());
@@ -194,7 +194,7 @@ export function writeDateSelectorTime(view: PrinceListView): void {
  * `⏰`, its time and × while it has a date, and an empty row for a `⏰` with no date; and Clear,
  * disabled while it has no date. The time field keeps what it shows while it has focus.
  */
-export function refreshDateSelector(view: PrinceListView): void {
+export function refreshDateSelector(view: CardHost): void {
 	const open = view.datePopover;
 	const text = view.selected === null ? undefined : view.lines()[view.selected]?.text;
 	if (!open || text === undefined) return;
@@ -216,7 +216,7 @@ export function refreshDateSelector(view: PrinceListView): void {
 
 // Each control takes a finger-sized box on a phone or tablet, the modal's included, which sits outside
 // the view's content and its mobile class.
-function buildSelector(view: PrinceListView, el: HTMLElement): DateControls {
+function buildSelector(view: CardHost, el: HTMLElement): DateControls {
 	el.toggleClass('princelists-is-mobile', Platform.isMobile);
 	const { today, tomorrow } = buildDayChoices(el);
 	// refreshDateSelector then shows the line's date.
@@ -248,7 +248,7 @@ function iconButton(parent: HTMLElement, cls: string, icon: string, text: string
 	return button;
 }
 
-function showLineTime(view: PrinceListView, field: HTMLInputElement): void {
+function showLineTime(view: CardHost, field: HTMLInputElement): void {
 	const text = view.selected === null ? undefined : view.lines()[view.selected]?.text;
 	const reminder = text === undefined ? null : reminderOf(text);
 	if (reminder !== null) showTime(field, timeOf(reminder, view.overdueLook.style.defaultReminderTime));
@@ -256,7 +256,7 @@ function showLineTime(view: PrinceListView, field: HTMLInputElement): void {
 
 // One write on the card's line, after which the selector shows the line as it reads (refreshCard), and
 // `focusAfter` takes the focus the write's hiding a control took.
-function writeLine(view: PrinceListView, change: (line: string) => string, focusAfter?: HTMLElement): void {
+function writeLine(view: CardHost, change: (line: string) => string, focusAfter?: HTMLElement): void {
 	const open = view.datePopover;
 	if (!open || view.selected === null) return;
 	queueLineEdit(view, view.selected, change, () => {
@@ -266,14 +266,14 @@ function writeLine(view: PrinceListView, change: (line: string) => string, focus
 
 // Whether the popover is still open with focus on nothing, or on a control a write hid, rather than
 // somewhere the user has gone. A modal keeps its focus, so no keyboard rises.
-function focusLost(view: PrinceListView, open: DatePopover): boolean {
+function focusLost(view: CardHost, open: DatePopover): boolean {
 	const focused = open.el.doc.activeElement;
 	const hidden = focused?.instanceOf(HTMLElement) === true && open.el.contains(focused) && !focused.isShown();
 	const lost = focused === null || focused === open.el.doc.body || hidden;
 	return view.datePopover === open && !open.modal && lost;
 }
 
-function whenButtonOf(view: PrinceListView): HTMLElement | null {
+function whenButtonOf(view: CardHost): HTMLElement | null {
 	return view.card?.el.querySelector<HTMLElement>(`.${WHEN_BUTTON_CLASS}`) ?? null;
 }
 

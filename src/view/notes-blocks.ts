@@ -2,7 +2,7 @@ import { EditorSelection, Prec, StateEffect, StateField, type Range, type Text }
 import { Decoration, EditorView, keymap, WidgetType, type Command, type DecorationSet } from '@codemirror/view';
 import { drawnBlocks, spanCrossed, type DrawnBlock } from '../core/drawn-blocks';
 import { targetOf } from './dom';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { renderIntoWidget, unloadWidget } from './notes-widgets';
 import { LIST_BLOCK_CLASS, pathUnder } from './own-rows';
 import { ITEM_CLASS } from './render-list';
@@ -47,7 +47,7 @@ const focusChanged = StateEffect.define<boolean>();
  * renderer in a block widget, except the ones the selection touches while the editor has focus,
  * which show their Markdown. Links in them resolve as in `sourcePath`.
  */
-export function drawnBlocksField(view: PrinceListView, sourcePath: string): StateField<DrawnBlocks> {
+export function drawnBlocksField(view: CardHost, sourcePath: string): StateField<DrawnBlocks> {
 	const draw = (blocks: readonly PlacedBlock[], hasFocus: boolean, selection: EditorSelection): FieldValue => {
 		const drawn = blocks.filter((block) => !hasFocus || !selection.ranges.some((range) => range.from <= block.to && range.to >= block.from));
 		const ranges: Range<Decoration>[] = drawn.map((block) =>
@@ -104,7 +104,7 @@ class BlockWidget extends WidgetType {
 	constructor(
 		readonly markdown: string,
 		readonly kind: DrawnBlock['kind'],
-		private readonly view: PrinceListView,
+		private readonly view: CardHost,
 		private readonly sourcePath: string,
 	) {
 		super();
@@ -124,7 +124,7 @@ class BlockWidget extends WidgetType {
 
 	destroy(dom: HTMLElement): void {
 		unloadWidget(this.view, dom);
-		this.view.findPaint.forget(dom);
+		this.view.findPaint?.forget(dom);
 	}
 
 	// The editor's mousedown handler shows the block's Markdown, leaves a link or button in it be, keeps

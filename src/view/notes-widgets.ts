@@ -1,7 +1,7 @@
 import { WidgetType } from '@codemirror/view';
 import type { Component } from 'obsidian';
 import type { PictureLook } from '../core/drawn-links';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { NOTES_CHECKBOX_CLASS, NOTES_DRAWN_CHECKBOX_CLASS, renderNotes } from './notes';
 
 /** A list item's `-`, `*` or `+`, drawn as a bullet. */
@@ -101,7 +101,7 @@ export class PictureWidget extends WidgetType {
 export class WebPictureWidget extends WidgetType {
 	constructor(
 		readonly markdown: string,
-		private readonly view: PrinceListView,
+		private readonly view: CardHost,
 		private readonly sourcePath: string,
 	) {
 		super();
@@ -126,12 +126,12 @@ export class WebPictureWidget extends WidgetType {
 const rendered = new WeakMap<HTMLElement, Component>();
 
 /** Renders `markdown` into a widget's element `el` with a Component of its own, a child of `view`. */
-export function renderIntoWidget(view: PrinceListView, sourcePath: string, el: HTMLElement, markdown: string): void {
+export function renderIntoWidget(view: CardHost, sourcePath: string, el: HTMLElement, markdown: string): void {
 	rendered.set(el, renderNotes(view, sourcePath, el, markdown));
 }
 
 /** Unloads what `renderIntoWidget` rendered into `el`, embeds included, for the widget's `destroy`. */
-export function unloadWidget(view: PrinceListView, el: HTMLElement): void {
+export function unloadWidget(view: CardHost, el: HTMLElement): void {
 	const component = rendered.get(el);
 	if (component) view.removeChild(component);
 }

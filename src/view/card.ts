@@ -1,6 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import { Notice, setIcon, type TFile } from 'obsidian';
-import { isItemVisible, itemRow, type ItemRow } from '../core/display';
+import { itemRow, type ItemRow } from '../core/display';
 import { UnsafeEditError } from '../core/edit-check';
 import { isEmptyItem, planRemoval, type InsertedItem, type Removal } from '../core/empty-item';
 import type { TrackedLine } from '../core/editing';
@@ -9,7 +9,7 @@ import { missingTyping } from '../core/missing-typing';
 import { itemAt } from '../core/parse';
 import { contentStartLine } from '../obsidian/marker';
 import { isCalendarEnabled } from '../obsidian/calendar-store';
-import { syncNewItemButton } from './add-button';
+import type { CardHost } from './card-host';
 import { buildCardReminderNote, reminderStatusNote, showCardReminderNote } from './card-reminder-note';
 import { buildRepeatButton, closeRepeatPopover, isInRepeatPopover, showRepeatButton } from './card-repeat';
 import { closeTagSheet, drawTagSheet } from './card-tag-sheet';
@@ -21,14 +21,12 @@ import { closeDateSelector, isInDateSelector, refreshDateSelector } from './date
 import { addHiddenLabel, fitHeight, HIDDEN_LABEL_CLASS } from './dom';
 import { FIELD_CLASS, keepOneLine } from './fields';
 import { findOf } from './filter';
-import { syncRovingTabIndex } from './row-focus';
 import { handleTyped } from './list-follow';
-import type { PrinceListView } from './list-view';
 import { lockNotesEditor, showNotesEditor } from './notes-editor';
 import { showNotesFind } from './notes-find';
 import { cardNotesSource } from './notes-source';
 import { ownElement } from './own-rows';
-import { addTickZone, buildRow, CHECKBOX_CLASS, ITEM_CLASS, ITEM_TITLE_CLASS, LINE_ATTR, rowFilter, setLine, showDone } from './render-list';
+import { addTickZone, buildRow, CHECKBOX_CLASS, ITEM_CLASS, ITEM_TITLE_CLASS, LINE_ATTR, setLine, showDone } from './render-list';
 import { CHANGED_ELSEWHERE_NOTICE, showLostTypingNotice, UNSAFE_EDIT_NOTICE, writeAction } from './write';
 
 import { CARD_CLASS } from './row-classes';
@@ -55,7 +53,7 @@ export interface Card {
 // the end of the title only when `focusTitle` is set, so a tap on a row doesn't open the on-screen
 // keyboard; the card itself takes focus otherwise, so Escape reaches it. A card opened on an item its
 // own insert created passes `inserted`.
-export function openCard(view: PrinceListView, titleLine: number, focusTitle = false, inserted?: InsertedItem): void {
+export function openCard(view: CardHost, titleLine: number, focusTitle = false, inserted?: InsertedItem): void {
 	closeCard(view);
 	view.editing.open(titleLine);
 	const card: Card = { el: createCardElement(), editor: null, inserted: inserted ?? null, lostAt: null };
@@ -66,7 +64,7 @@ export function openCard(view: PrinceListView, titleLine: number, focusTitle = f
 		refreshCard(view, card);
 		view.dropBlock(row);
 		const rowTitle = ownElement(row, `.${ITEM_TITLE_CLASS}`);
-		if (rowTitle) view.findPaint.forget(rowTitle);
+		if (rowTitle) view.findPaint?.forget(rowTitle);
 		row.replaceWith(card.el);
 		if (card.editor) showNotesFind(card.editor, findOf(view.filter ?? ''));
 	} else {
@@ -81,13 +79,13 @@ export function openCard(view: PrinceListView, titleLine: number, focusTitle = f
 		title?.focus({ preventScroll: !inserted });
 		title?.setSelectionRange(title.value.length, title.value.length);
 	} else card.el.focus({ preventScroll: true });
-	syncNewItemButton(view);
+	view.onCardChange?.();
 }
 
 // The user closed the card in the view, in one of the ways the spec lists ("Selecting and adding"). An
 // empty item the card created goes again, through the view's write queue, so an action queued after
 // this one sees the list without it.
-export function closeCard(view: PrinceListView): void {
+export function closeCard(view: CardHost): void {
 	const card = view.card;
 	if (!card) return;
 	const line = view.editing.selected;
@@ -102,18 +100,18 @@ export function closeCard(view: PrinceListView): void {
 		putRowBack(view, card, line);
 	}
 	// After the card's element goes, so a field of its that had focus no longer counts.
-	syncNewItemButton(view);
+	view.onCardChange?.();
 }
 
 // Puts the card's item back as a row, or leaves it out where it no longer shows.
-function putRowBack(view: PrinceListView, card: Card, line: number | null): void {
+function putRowBack(view: CardHost, card: Card, line: number | null): void {
 	const row = rowAt(view, line);
-	if (row && isRowVisible(view, row)) {
+	if (row && view.isRowVisible(row)) {
 		const rowEl = buildRow(view, view.sourcePath, row, view.blocks);
 		card.el.replaceWith(rowEl);
 		const title = ownElement(rowEl, `.${ITEM_TITLE_CLASS}`);
-		if (title) view.findPaint.paint(title, findOf(view.filter ?? ''));
-		syncRovingTabIndex(view);
+		if (title) view.findPaint?.paint(title, findOf(view.filter ?? ''));
+		view.onRowPutBack?.();
 	} else {
 		card.el.remove();
 		// The item may have shown only while its card was open, in a collapsed section or past the
@@ -124,26 +122,26 @@ function putRowBack(view: PrinceListView, card: Card, line: number | null): void
 
 // Whether the open card is on `line` and holds an empty item its own insert added, which closing the
 // card removes.
-export function isNewEmptyItem(view: PrinceListView, line: number | null = view.selected): boolean {
+export function isNewEmptyItem(view: CardHost, line: number | null = view.selected): boolean {
 	return view.card?.inserted != null && line !== null && line === view.selected && isEmptyAt(view, line);
 }
 
-export function focusCardTitle(view: PrinceListView): void {
+export function focusCardTitle(view: CardHost): void {
 	view.card?.el.querySelector<HTMLTextAreaElement>(`.${CARD_TITLE_CLASS}`)?.focus();
 }
 
 // Closes it without removing anything: its item is gone, or the view is about to draw from scratch.
-export function dismissCard(view: PrinceListView): void {
+export function dismissCard(view: CardHost): void {
 	const card = view.card;
 	if (!card) return;
 	endCard(view, card);
 	card.el.remove();
-	syncNewItemButton(view);
+	view.onCardChange?.();
 }
 
 // Fills the card from the text, or, after a redraw, updates its line, its box and the
 // fields without focus, which update after blur (spec, "Saving and outside changes").
-export function refreshCard(view: PrinceListView, card: Card): void {
+export function refreshCard(view: CardHost, card: Card): void {
 	// A lost card has no item to read: it keeps what it shows until it closes.
 	if (card.lostAt !== null) return;
 	const row = rowAt(view, view.editing.selected);
@@ -177,14 +175,14 @@ export function refreshCard(view: PrinceListView, card: Card): void {
 	if (notes) card.editor = showNotesEditor(view, cardNotesSource(view, card), notes, notes);
 }
 
-export function cardTitleInput(view: PrinceListView, field: HTMLTextAreaElement): void {
+export function cardTitleInput(view: CardHost, field: HTMLTextAreaElement): void {
 	keepOneLine(field);
 	handleTyped(view, view.editing.typeTitle(field.value));
 }
 
 // Everything after the title stays hidden while it is edited (spec, "Editing"), so leaving the field
 // shows the title as the line now reads, and a tag typed at its end with the card's other tags.
-export function cardTitleBlur(view: PrinceListView, field: HTMLTextAreaElement): void {
+export function cardTitleBlur(view: CardHost, field: HTMLTextAreaElement): void {
 	view.editing.blurTitle();
 	const card = view.card;
 	if (!card || card.lostAt !== null) return;
@@ -197,7 +195,7 @@ export function cardTitleBlur(view: PrinceListView, field: HTMLTextAreaElement):
 // An outside change took the card's item. A card with focus stays until it loses it, so the field
 // isn't torn down mid-word, but its typing has nowhere to go any more: the notice says so, and its
 // fields take no more typing. Typing that the change dropped from the file can be copied.
-export function cardLost(view: PrinceListView, card: Card, line: number): void {
+export function cardLost(view: CardHost, card: Card, line: number): void {
 	const focused = card.el.doc.activeElement;
 	// The repeat popover and the date selector have nothing left to write to. Closing one with focus
 	// inside takes the focus with it, so no focusout would end the card: it closes with the popover.
@@ -230,12 +228,12 @@ function focusedText(card: Card, focused: Element | null): string {
 }
 
 // For a field whose lines an outside change took: its typing can be copied if the file lost it.
-function sayFieldLost(view: PrinceListView, typed: string, field: 'title' | 'notes'): void {
+function sayFieldLost(view: CardHost, typed: string, field: 'title' | 'notes'): void {
 	if (missingTyping(view.text, typed, field)) showLostTypingNotice(view.contentEl.win, typed);
 	else new Notice(CHANGED_ELSEWHERE_NOTICE);
 }
 
-function endCard(view: PrinceListView, card: Card): void {
+function endCard(view: CardHost, card: Card): void {
 	view.card = null;
 	stopCardTagLine(view);
 	closeTagField(view);
@@ -276,17 +274,12 @@ function showStar(cardEl: HTMLElement, starred: boolean): void {
 	star?.setAttribute('aria-label', starred ? 'Remove star' : 'Add star');
 }
 
-function rowAt(view: PrinceListView, line: number | null): ItemRow | null {
+function rowAt(view: CardHost, line: number | null): ItemRow | null {
 	const text = line === null ? undefined : view.lines()[line]?.text;
 	return line !== null && text !== undefined && parseItemLine(text) ? itemRow(text, line, new Date(), view.archiveDelay.ms) : null;
 }
 
-function isRowVisible(view: PrinceListView, row: ItemRow): boolean {
-	const { lines, model, inherited } = view.parse();
-	return isItemVisible(lines, model, new Date(), rowFilter(view, null), row.titleLine, inherited);
-}
-
-function isEmptyAt(view: PrinceListView, line: number): boolean {
+function isEmptyAt(view: CardHost, line: number): boolean {
 	const { lines, model } = view.parse();
 	const item = itemAt(model, line);
 	return item !== undefined && isEmptyItem(lines, item);
@@ -295,7 +288,7 @@ function isEmptyAt(view: PrinceListView, line: number): boolean {
 // Restores the text from before the insert, or, once the file changed, deletes the item from the
 // current text, with no notice for a write refused on the way (spec, "Selecting and adding"). A write
 // that failed has said so, and isn't tried again.
-async function removeEmptyItem(view: PrinceListView, file: TFile, pending: TrackedLine, inserted: InsertedItem): Promise<void> {
+async function removeEmptyItem(view: CardHost, file: TFile, pending: TrackedLine, inserted: InsertedItem): Promise<void> {
 	const plan = (restore: boolean): Removal | null => {
 		if (view.file !== file || pending.line === null) return null;
 		try {
@@ -325,7 +318,7 @@ async function removeEmptyItem(view: PrinceListView, file: TFile, pending: Track
 }
 
 /** Puts the caret at the end of the open card's notes; does nothing without a card. */
-export function focusCardNotesEnd(view: PrinceListView): void {
+export function focusCardNotesEnd(view: CardHost): void {
 	const editor = view.card?.editor;
 	if (!editor) return;
 	editor.focus();

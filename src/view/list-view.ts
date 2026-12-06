@@ -6,7 +6,7 @@ import { ListEditing, type TrackedLine } from '../core/editing';
 import { labelWithKey } from '../core/key-name';
 import { rememberLast } from '../core/last-result';
 import { splitLines, type Line } from '../core/lines';
-import { listInheritedTags } from '../core/display';
+import { isItemVisible, listInheritedTags, type ItemRow } from '../core/display';
 import type { InheritedTags } from '../core/inherited-tags';
 import type { OverdueStyle } from '../core/overdue';
 import { parseList, type ListModel } from '../core/parse';
@@ -20,9 +20,10 @@ import type { ArchiveDelay } from '../obsidian/archive-delay';
 import type { OverdueLook } from '../obsidian/overdue-look';
 import { contentStartLine, isListText, listTags } from '../obsidian/marker';
 import type { PrinceListsSettings } from '../obsidian/settings';
-import { buildNewItemButton } from './add-button';
+import { buildNewItemButton, syncNewItemButton } from './add-button';
 import type { AddMenu } from './add-menu';
 import type { Card } from './card';
+import type { CardHost } from './card-host';
 import { closeRepeatPopover } from './card-repeat';
 import { closeTagSheet, type TagSheet } from './card-tag-sheet';
 import { refloatCardPopover } from './card-float';
@@ -48,15 +49,19 @@ import { paintRendered } from './list-find';
 import { outsideChange } from './list-follow';
 import { addListPaneItems } from './list-pane-menu';
 import { redraw } from './redraw';
+import { listNoteSource, type NotesSource } from './notes-source';
+import { rowFilter } from './render-list';
+import { syncRovingTabIndex } from './row-focus';
 import { buildSelectionBar } from './selection-bar';
 import { closeSelectionDate } from './selection-date';
 import { buildTagsPopover, closeTagsPopover, placeTagsPopover } from './tags-popover';
 import { dropTextEditor, type TextEditor } from './text-editor';
 import type { TagSuggest } from './tag-suggest';
+import { redoKey, undoKey } from './undo';
 
 // canAcceptExtension stays at its default of false: true would open every note clicked from a
 // list pane in the list view.
-export class PrinceListView extends TextFileView implements FilterHost {
+export class PrinceListView extends TextFileView implements FilterHost, CardHost {
 	// The exact file text, apart from the inherited `data`, with every keystroke applied to it for
 	// getViewData and Obsidian's merge, and the line-based state that follows it.
 	readonly editing = new ListEditing(contentStartLine);
@@ -294,6 +299,39 @@ export class PrinceListView extends TextFileView implements FilterHost {
 		const block = this.blocks.get(el);
 		if (block) this.removeChild(block);
 		this.blocks.delete(el);
+	}
+
+	rereadText(text: string): void {
+		this.setViewData(text, false);
+	}
+
+	isRowVisible(row: ItemRow): boolean {
+		const { lines, model, inherited } = this.parse();
+		return isItemVisible(lines, model, new Date(), rowFilter(this, null), row.titleLine, inherited);
+	}
+
+	popoverBounds(): { top: number; right: number; bottom: number; left: number } {
+		return this.containerEl.getBoundingClientRect();
+	}
+
+	onCardChange(): void {
+		syncNewItemButton(this);
+	}
+
+	onRowPutBack(): void {
+		syncRovingTabIndex(this);
+	}
+
+	listNoteSource(): NotesSource {
+		return listNoteSource(this);
+	}
+
+	handleUndoKey(evt: KeyboardEvent): boolean {
+		return undoKey(this, evt);
+	}
+
+	handleRedoKey(evt: KeyboardEvent): boolean {
+		return redoKey(this, evt);
 	}
 
 	// Draws everything from the text, moving what didn't change into place (redraw.ts); a field holding

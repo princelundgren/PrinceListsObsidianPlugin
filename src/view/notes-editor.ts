@@ -13,7 +13,7 @@ import { notesBoxClick } from './checklist';
 import { targetOf } from './dom';
 import { buildFormatBar } from './format';
 import { handleTyped } from './list-follow';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { NOTES_DRAWN_CHECKBOX_SELECTOR } from './notes';
 import { drawnBlocksField, NOTES_BLOCK_CLASS } from './notes-blocks';
 import { notesDrawing } from './notes-drawing';
@@ -39,7 +39,7 @@ const resyncs = new WeakMap<EditorView, (source: NotesSource) => void>();
  * for the editor already there, syncs it to `source`. Each change the editor makes is saved through
  * `source`, and one the list's layout can't take never lands.
  */
-export function showNotesEditor(view: PrinceListView, source: NotesSource, area: HTMLElement, barAfter?: HTMLElement): EditorView {
+export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLElement, barAfter?: HTMLElement): EditorView {
 	const dom = area.querySelector<HTMLElement>(`.${NOTES_CODEMIRROR_CLASS}`);
 	const existing = dom ? EditorView.findFromDOM(dom) : null;
 	if (existing) {

@@ -1,8 +1,7 @@
 import { AbstractInputSuggest, setIcon } from 'obsidian';
 import { listStripTags } from '../core/display';
 import { tagChoices, type TagChoice } from '../core/tag-choices';
-import type { PrinceListView } from './list-view';
-import { redoKey, undoKey } from './undo';
+import type { CardHost } from './card-host';
 
 /** What a tag type-ahead serves: the tags it leaves out, and what choosing one does. */
 export interface TagTarget {
@@ -13,7 +12,7 @@ export interface TagTarget {
 }
 
 /** The list's tags as its strip shows them with nothing lit, the order the tag type-ahead and popovers follow. */
-export function stripTagOrder(view: PrinceListView): string[] {
+export function stripTagOrder(view: CardHost): string[] {
 	const { lines, model, inherited } = view.parse();
 	const shown = { showArchived: view.showArchived, archiveDelayMs: view.archiveDelay.ms };
 	return listStripTags(lines, model, new Date(), shown, [], inherited);
@@ -25,14 +24,14 @@ export function stripTagOrder(view: PrinceListView): string[] {
  */
 export class TagSuggest extends AbstractInputSuggest<TagChoice> {
 	constructor(
-		private readonly listView: PrinceListView,
+		private readonly listView: CardHost,
 		textInputEl: HTMLInputElement,
 		private readonly target: TagTarget,
 	) {
 		super(listView.app, textInputEl);
 		// While the suggestions show, their scope takes the keys, and its parent is the app's, not the view's.
-		this.scope.register(['Mod'], 'z', (evt) => undoKey(listView, evt));
-		this.scope.register(['Mod', 'Shift'], 'z', (evt) => redoKey(listView, evt));
+		if (listView.handleUndoKey) this.scope.register(['Mod'], 'z', (evt) => listView.handleUndoKey?.(evt) ?? true);
+		if (listView.handleRedoKey) this.scope.register(['Mod', 'Shift'], 'z', (evt) => listView.handleRedoKey?.(evt) ?? true);
 	}
 
 	protected override getSuggestions(query: string): TagChoice[] {
