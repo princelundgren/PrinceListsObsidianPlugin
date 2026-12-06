@@ -1,6 +1,6 @@
 /**
  * One-shot click guard for pointer gestures (holds and touch drags) that synthesize a trailing
- * `click` on release, with a 0 ms reset so an aborted gesture cannot swallow a later activation.
+ * `click` on release, with a delayed reset (`RELEASE_MS`) so an aborted gesture cannot swallow a later activation.
  */
 export interface ClickSwallower {
 	set(): void;

@@ -295,7 +295,7 @@ function enableTouch(
 	});
 	view.registerDomEvent(button, 'lostpointercapture', (evt) => {
 		if (press?.pointerId === evt.pointerId) {
-			if (heldPointerId !== evt.pointerId) swallow.releaseSoon();
+			swallow.releaseSoon();
 			endPress();
 		}
 	});

@@ -133,6 +133,40 @@ describe('floating + speed-dial pill drag-to-place', () => {
 		expect(row.hasClass('princelists-drop-below')).toBe(false);
 	});
 
+	test('desktop drag clears aim off rows and drops onto an empty list', () => {
+		const ctx = makeView('## Section\n- [ ] One\n');
+		cleanup = ctx.cleanup;
+		const row = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
+		row.getBoundingClientRect = () => ({ left: 0, right: 200, top: 0, bottom: 40, width: 200, height: 40, x: 0, y: 0, toJSON: () => ({}) });
+		const menuEl = ctx.view.containerEl.querySelector<HTMLElement>('.princelists-add-menu')!;
+
+		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		const headingPill = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item')).find((el) => el.textContent === 'New heading')!;
+		const { dragData, dragEvent } = makeDragEvents();
+
+		headingPill.dispatchEvent(dragEvent('dragstart'));
+		vi.runAllTimers();
+		row.dispatchEvent(dragEvent('dragover', 30));
+		expect(row.hasClass('princelists-drop-below')).toBe(true);
+
+		ctx.view.listScrollEl.dispatchEvent(dragEvent('dragover', 100));
+		expect(row.hasClass('princelists-drop-below')).toBe(false);
+		ctx.view.listScrollEl.dispatchEvent(dragEvent('drop', 100));
+		expect(state.addedHeadings).toEqual([]);
+
+		// Dropping onto an empty list (no shown rows) inserts at top.
+		row.remove();
+		dragData.clear();
+		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item'))
+			.find((el) => el.textContent === 'New heading')!
+			.dispatchEvent(dragEvent('dragstart'));
+		vi.runAllTimers();
+		ctx.view.listScrollEl.dispatchEvent(dragEvent('dragover', 10));
+		ctx.view.listScrollEl.dispatchEvent(dragEvent('drop', 10));
+		expect(state.addedHeadings).toEqual(['top']);
+	});
+
 	test('mobile touch drag swallows trailing click on cancel and re-aims on pointerup without double inserting', () => {
 		state.isMobile = true;
 		const ctx = makeView('## Section\n- [ ] One\n');

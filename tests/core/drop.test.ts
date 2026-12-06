@@ -288,6 +288,9 @@ describe('newHeadingDropAt', () => {
 		expect(newHeadingDropAt(shown, lower(7))).toEqual({ place: { afterSection: 7 }, line: 7, above: false });
 		expect(newHeadingDropAt([heading(0), heading(2)], lower(0))).toEqual({ place: { afterSection: 0 }, line: 0, above: false });
 	});
+	test('aims at top above a leading heading so hidden loose items stay outside it', () => {
+		expect(newHeadingDropAt([heading(2), item(3)], upper(2))).toEqual({ place: 'top', line: 2, above: true });
+	});
 	test('goes to top in a list that shows no rows, with no drop line', () => {
 		expect(newHeadingDropAt([], null)).toEqual({ place: 'top', line: null, above: true });
 	});

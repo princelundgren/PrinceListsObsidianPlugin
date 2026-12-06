@@ -75,7 +75,8 @@ export function newHeadingDropAt(shown: readonly ShownRow[], over: { line: numbe
 			return { place, line: row.line, above: false };
 		}
 	}
-	return { place: 'first', line: (shown[0] as ShownRow).line, above: true };
+	const first = shown[0] as ShownRow;
+	return { place: first.kind === 'heading' ? 'top' : 'first', line: first.line, above: true };
 }
 
 /** A dragged item's move: the title line it's on, and where it goes. */

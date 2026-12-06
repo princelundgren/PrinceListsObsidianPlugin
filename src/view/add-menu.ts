@@ -40,7 +40,7 @@ export interface AddMenu {
 
 /**
  * Builds the floating speed-dial menu stacked above the "+" button, and wires right-click,
- * desktop mouse hold, keyboard navigation and outside-click dismissal. Touch hold is routed
+ * mouse or pen hold, keyboard navigation and outside-click dismissal. Touch hold is routed
  * through `drag-new-item.ts` so moving past the touch tolerance still starts a drag immediately.
  */
 export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, edgeScroll: RowDragHost['edgeScroll']): AddMenu {
@@ -84,7 +84,6 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 
 	const close = (restoreFocus = false): void => {
 		cancelHold();
-		swallow.reset();
 		if (!openState) return;
 		openState = false;
 		actions.clear();
@@ -174,7 +173,8 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	view.registerDomEvent(button, 'contextmenu', (evt) => {
 		evt.preventDefault();
 		evt.stopPropagation();
-		if (lastPointerType === 'touch') return;
+		const pointerType = 'pointerType' in evt && evt.pointerType ? evt.pointerType : lastPointerType;
+		if (pointerType === 'touch' && Platform.isMobile) return;
 		if (openState) close(false);
 		else open();
 	});
@@ -206,6 +206,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	});
 	view.registerDomEvent(button, 'dragstart', () => {
 		cancelHold();
+		swallow.reset();
 		close(false);
 	});
 	for (const ending of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
@@ -216,6 +217,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 
 	// Keyboard users can open the speed dial from a focused "+" with ArrowUp or ArrowDown.
 	view.registerDomEvent(button, 'keydown', (evt) => {
+		lastPointerType = '';
 		if (openState || !isUnmodified(evt) || (evt.key !== 'ArrowUp' && evt.key !== 'ArrowDown')) return;
 		evt.preventDefault();
 		evt.stopPropagation();
@@ -316,7 +318,10 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	listen(el.win);
 	view.register(el.onWindowMigrated(listen));
 
-	view.register(() => close(false));
+	view.register(() => {
+		swallow.reset();
+		close(false);
+	});
 
 	return {
 		el,
