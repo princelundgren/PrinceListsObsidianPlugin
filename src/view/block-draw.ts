@@ -69,6 +69,10 @@ export function drawBlockContent(
 				placedText = true;
 				nextRows.append(textPlace.el);
 			}
+			if (!placedCard && openCard && cardLine !== null && section.heading.line >= cardLine) {
+				placedCard = true;
+				nextRows.createEl('ul', { cls: ITEMS_CLASS }).append(cardSlot ?? openCard.el);
+			}
 			if (headingField && headingFieldLine === section.heading.line) {
 				placedHeading = true;
 				nextRows.append(headingSlot ?? headingField.el);

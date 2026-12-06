@@ -14,6 +14,7 @@ import { showUndoNotice } from './delete';
 import { fitHeight } from './dom';
 import { FIELD_CLASS } from './fields';
 import type { ListBlock } from './list-block';
+import { showViewMenu } from './menu-press';
 import { ITEM_CLASS, LINE_ATTR, ROWS_DRAG, TITLE_AND_TAGS_CLASS } from './render-list';
 import { CHANGED_ELSEWHERE_NOTICE, showLostTypingNotice, tryEdit } from './write';
 
@@ -175,7 +176,7 @@ export function showBlockItemMenu(block: ListBlock, evt: MouseEvent, titleLine: 
 				else new Notice(CHANGED_ELSEWHERE_NOTICE);
 			}),
 	);
-	menu.showAtMouseEvent(evt);
+	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 }
 
 async function saveTitle(block: ListBlock, titleLine: number, typed: string): Promise<void> {

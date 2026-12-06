@@ -42,6 +42,7 @@ import {
 	writeDateSelectorTime,
 } from './date-selector';
 import { fitHeight, targetOf } from './dom';
+import { hasOpenViewMenu } from './menu-press';
 import { notesText } from './editable-text';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
 import { barActionAt, FORMAT_BAR_CLASS } from './format';
@@ -243,7 +244,7 @@ function onPointerDown(block: ListBlock, evt: PointerEvent): void {
 }
 
 function onDocPointerDown(block: ListBlock, evt: PointerEvent): void {
-	if (!evt.isPrimary || evt.button !== 0 || block.openModals > 0) return;
+	if (!evt.isPrimary || evt.button !== 0 || block.openModals > 0 || hasOpenViewMenu(block.contentEl.doc)) return;
 	const target = evt.targetNode;
 	if (block.headingField && (!target || !block.contentEl.contains(target))) {
 		block.headingField.el.blur();

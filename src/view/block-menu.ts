@@ -45,7 +45,10 @@ export function handleBlockCardContextMenu(block: ListBlock, evt: MouseEvent, ta
 		return true;
 	}
 	if (block.card && block.card.el.contains(target)) {
-		if (target.closest('input:not([type="checkbox"])')) return true;
+		if (target.closest('input:not([type="checkbox"])')) {
+			evt.stopPropagation();
+			return true;
+		}
 		const line = block.selected;
 		if (line === null) return true;
 		evt.preventDefault();

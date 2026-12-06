@@ -21,6 +21,7 @@ import {
 } from './block-fields';
 import { targetOf } from './dom';
 import type { ListBlock } from './list-block';
+import { showViewMenu } from './menu-press';
 import { handleLinkClick, handleLinkMenu, NOTES_CHECKBOX_SELECTOR } from './notes';
 import { eventInNestedBlock, isInNestedBlock } from './own-rows';
 import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS, TICK_SELECTOR } from './render-list';
@@ -239,7 +240,7 @@ function onContextMenu(block: ListBlock, notePath: string, evt: MouseEvent): voi
 		}
 		return;
 	}
-	if (handleLinkMenu(block.app, block.file?.path ?? notePath, evt, target)) return;
+	if (handleLinkMenu(block.app, block.file?.path ?? notePath, evt, target, (menu, show) => showViewMenu(block, menu, show))) return;
 	const line = rowLine(block, target);
 	if (line === null) return;
 	evt.preventDefault();
