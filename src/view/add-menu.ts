@@ -99,6 +99,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 		swallowClick = false;
 		if (!openState) return;
 		openState = false;
+		drag.cancel();
 		el.hidden = true;
 		el.removeClass(OPEN_CLASS);
 		button.removeClass(OPEN_CLASS);
@@ -144,7 +145,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 		return list;
 	};
 
-	const swallowsDragClick = enableAddMenuDrag(view, el, edgeScroll, () => close(false));
+	const drag = enableAddMenuDrag(view, el, edgeScroll, () => close(false));
 
 	const open = (): void => {
 		if (!isListText(view.text)) return;
@@ -169,7 +170,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	};
 
 	view.registerDomEvent(el, 'click', (evt) => {
-		if (swallowsDragClick()) return;
+		if (drag.swallowsClick()) return;
 		const target = targetOf(evt)?.closest<HTMLElement>(`.${ITEM_CLASS}`) ?? null;
 		const run = target ? actions.get(target) : undefined;
 		if (!run) return;
@@ -255,11 +256,11 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 					close(true);
 				} else if (evt.key === 'Tab') {
 					close(el.contains(el.doc.activeElement));
-				} else if ((evt.key === 'ArrowUp' || evt.key === 'ArrowDown') && !el.contains(el.doc.activeElement)) {
+				} else if ((evt.key === 'ArrowUp' || evt.key === 'ArrowDown' || evt.key === 'Home' || evt.key === 'End') && !el.contains(el.doc.activeElement)) {
 					evt.preventDefault();
 					evt.stopPropagation();
 					const items = menuItems();
-					if (items.length > 0) focusEntry(evt.key === 'ArrowUp' ? items.length - 1 : 0);
+					if (items.length > 0) focusEntry(evt.key === 'ArrowUp' || evt.key === 'End' ? items.length - 1 : 0);
 				}
 			},
 			{ capture: true },

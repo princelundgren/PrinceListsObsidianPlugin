@@ -31,20 +31,32 @@ interface Aim {
 	marked: HTMLElement | null;
 }
 
+/** Drag hooks returned to `buildAddMenu` so clicks after a drag are swallowed and `close()` cancels active drags. */
+export interface AddMenuDrag {
+	swallowsClick: () => boolean;
+	cancel: () => void;
+}
+
 /**
  * Lets speed-dial pills (New item, New text, New heading) be dragged onto the list to insert
  * where dropped, with HTML5 drag on desktop and immediate touch drag on mobile.
- * Returns a check the menu's click listener asks first: true once after a touch drag ends.
  */
 export function enableAddMenuDrag(
 	view: PrinceListView,
 	menuEl: HTMLElement,
 	edgeScroll: RowDragHost['edgeScroll'],
 	closeMenu: () => void,
-): () => boolean {
-	if (ROWS_DRAG) enableMouse(view, menuEl, closeMenu);
-	if (!Platform.isMobile) return () => false;
-	return enableTouch(view, menuEl, edgeScroll, closeMenu);
+): AddMenuDrag {
+	const cancelMouse = ROWS_DRAG ? enableMouse(view, menuEl, closeMenu) : () => undefined;
+	if (!Platform.isMobile) return { swallowsClick: () => false, cancel: cancelMouse };
+	const touch = enableTouch(view, menuEl, edgeScroll, closeMenu);
+	return {
+		swallowsClick: touch.swallowsClick,
+		cancel: () => {
+			cancelMouse();
+			touch.cancel();
+		},
+	};
 }
 
 function kindOf(el: HTMLElement | null): DraggableAddKind | null {
@@ -83,20 +95,24 @@ function applyDrop(view: PrinceListView, aimed: AddDrop): void {
 	}
 }
 
-function enableMouse(view: PrinceListView, menuEl: HTMLElement, closeMenu: () => void): void {
+function enableMouse(view: PrinceListView, menuEl: HTMLElement, closeMenu: () => void): () => void {
 	const rowsEl = view.listScrollEl;
 	let drag: (Aim & { kind: DraggableAddKind; type: string }) | null = null;
 	let hideTimer: number | null = null;
 	const ownDrag = (evt: DragEvent) => (drag && evt.dataTransfer?.types.includes(drag.type) ? drag : null);
 
-	const endDrag = (): void => {
+	const clearDrag = (): boolean => {
 		const wasDragging = drag !== null;
 		if (drag) showAim(rowsEl, drag, null);
 		if (hideTimer !== null) window.clearTimeout(hideTimer);
 		hideTimer = null;
 		menuEl.removeClass(MOUSE_DRAGGING_CLASS);
 		drag = null;
-		if (wasDragging) closeMenu();
+		return wasDragging;
+	};
+
+	const endDrag = (): void => {
+		if (clearDrag()) closeMenu();
 	};
 
 	const aim = (current: Aim & { kind: DraggableAddKind }, evt: DragEvent): void => {
@@ -149,7 +165,8 @@ function enableMouse(view: PrinceListView, menuEl: HTMLElement, closeMenu: () =>
 	});
 
 	view.registerDomEvent(menuEl, 'dragend', endDrag);
-	view.register(endDrag);
+	view.register(clearDrag);
+	return clearDrag;
 }
 
 interface TouchPress extends Aim {
@@ -170,7 +187,7 @@ function enableTouch(
 	menuEl: HTMLElement,
 	edgeScroll: RowDragHost['edgeScroll'],
 	closeMenu: () => void,
-): () => boolean {
+): AddMenuDrag {
 	const rowsEl = view.listScrollEl;
 	let press: TouchPress | null = null;
 	let swallowClick = false;
@@ -307,10 +324,17 @@ function enableTouch(
 		clearSwallowReset();
 		endPress();
 	});
-	return () => {
-		clearSwallowReset();
-		const swallowed = swallowClick;
-		swallowClick = false;
-		return swallowed;
+	return {
+		swallowsClick: () => {
+			clearSwallowReset();
+			const swallowed = swallowClick;
+			swallowClick = false;
+			return swallowed;
+		},
+		cancel: () => {
+			clearSwallowReset();
+			swallowClick = false;
+			endPress();
+		},
 	};
 }

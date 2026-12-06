@@ -68,7 +68,7 @@ vi.mock('../../src/view/write', () => ({
 	writePlanned: () => Promise.resolve(null),
 }));
 
-const { buildNewItemButton } = await import('../../src/view/add-button');
+const { buildNewItemButton, syncNewItemButton } = await import('../../src/view/add-button');
 const { ADD_HOLD_MS } = await import('../../src/view/add-menu');
 const { LINE_ATTR } = await import('../../src/view/render-list');
 
@@ -406,12 +406,60 @@ describe('floating + speed-dial menu', () => {
 		expect(row.hasClass('princelists-drop-below')).toBe(false);
 		expect(state.addedHeadings).toEqual([]);
 
-		// Completing a touch drag inserts at the aimed row and closes the menu.
+		// Completing a touch drag re-aims using pointerup's final coordinates and closes the menu.
+		const headingRow = ctx.view.listScrollEl.createDiv({ cls: 'princelists-heading', attr: { [LINE_ATTR]: '0' } });
+		headingRow.getBoundingClientRect = () => ({ left: 0, right: 300, top: 0, bottom: 40, width: 300, height: 40, x: 0, y: 0, toJSON: () => ({}) });
+		ctx.view.listScrollEl.insertBefore(headingRow, row);
+
 		headingPill.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'touch', pointerId: 3, clientX: 220, clientY: 120 }));
 		headingPill.dispatchEvent(pointerEvent('pointermove', { pointerType: 'touch', pointerId: 3, clientX: 100, clientY: 70 }));
-		headingPill.dispatchEvent(pointerEvent('pointerup', { pointerType: 'touch', pointerId: 3, clientX: 100, clientY: 70 }));
+		headingPill.dispatchEvent(pointerEvent('pointerup', { pointerType: 'touch', pointerId: 3, clientX: 100, clientY: 45 }));
 		expect(menuEl.hidden).toBe(true);
-		expect(state.addedHeadings).toEqual([{ afterItem: 1 }]);
+		expect(state.addedHeadings).toEqual([{ underHeading: 0 }]);
+	});
+
+	test('closing the menu during an active desktop drag cancels drag state, and syncNewItemButton closes it when selecting', () => {
+		const ctx = makeView('## Section\n- [ ] One\n');
+		cleanup = ctx.cleanup;
+		const row = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
+		row.getBoundingClientRect = () => ({ left: 0, right: 200, top: 0, bottom: 40, width: 200, height: 40, x: 0, y: 0, toJSON: () => ({}) });
+		const menuEl = ctx.view.containerEl.querySelector<HTMLElement>('.princelists-add-menu')!;
+
+		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		const headingPill = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item')).find((el) => el.textContent === 'New heading')!;
+		const dragData = new Map<string, string>();
+		const dataTransfer = {
+			get types() {
+				return Array.from(dragData.keys());
+			},
+			effectAllowed: '',
+			dropEffect: '',
+			setData: (k: string, v: string) => dragData.set(k, v),
+		};
+		const dragEvent = (type: string, clientY = 30) => {
+			const evt = new MouseEvent(type, { bubbles: true, cancelable: true, clientY });
+			Object.defineProperty(evt, 'dataTransfer', { value: dataTransfer });
+			return evt;
+		};
+
+		headingPill.dispatchEvent(dragEvent('dragstart'));
+		vi.runAllTimers();
+		row.dispatchEvent(dragEvent('dragover', 30));
+		expect(menuEl.hasClass('princelists-add-menu-mouse-dragging')).toBe(true);
+		expect(row.hasClass('princelists-drop-below')).toBe(true);
+
+		// Escape during drag cancels drag state and removes the dragging class and drop highlight.
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		expect(menuEl.hidden).toBe(true);
+		expect(menuEl.hasClass('princelists-add-menu-mouse-dragging')).toBe(false);
+		expect(row.hasClass('princelists-drop-below')).toBe(false);
+
+		// syncNewItemButton closes the menu when selecting starts.
+		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		expect(menuEl.hidden).toBe(false);
+		ctx.view.selecting = true;
+		syncNewItemButton(ctx.view as never);
+		expect(menuEl.hidden).toBe(true);
 	});
 
 	test('dismisses on Tab and outside focusin, skips a brand-new empty item, and recomputes placement on click', () => {
