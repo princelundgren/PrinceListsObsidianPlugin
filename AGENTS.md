@@ -31,7 +31,9 @@ this project.
     [Google Calendar sync](docs/superpowers/specs/2026-12-04-google-calendar-design.md) adds
     OAuth-backed Google Calendar support behind the same interface, and
     [Schedule calendar](docs/superpowers/specs/2026-12-06-schedule-calendar-design.md) adds a
-    toggleable month calendar above the Schedule list.
+    toggleable month calendar above the Schedule list, and
+    [Keyboard navigation](docs/superpowers/specs/2026-12-06-keyboard-navigation-design.md) adds
+    roving focus, arrow navigation and row shortcuts to the list view.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.

@@ -1570,7 +1570,8 @@ Each has a result from 1a's spikes and checks, and 1b's for the `✔` glyph on a
 ## Left to the builder
 
 - **Display:** how existing dates and tags show in step one.
-- **Editing:** keyboard details beyond Enter, Escape and undo.
+- **Editing:** keyboard navigation and row shortcuts in the list view are now governed by
+  [keyboard navigation](2026-12-06-keyboard-navigation-design.md).
 - **Parsing:** whether to keep commonmark.js if pre-masking `%%` and `$$` gets awkward.
 
 ## Verified facts
