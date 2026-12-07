@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-02
+verified: 2026-12-07
 governs: [src/**, styles.css]
 tracking: ["#79"]
 ---
@@ -39,8 +39,10 @@ only documented Obsidian APIs are used.
   **(owner)**.
 - **Tick, star, set a date and delete** act on every selected item at once **(owner)**, and each
   shows an Undo message **(owner)**.
-- **Only in the list view (owner).** Not in the Schedule, nor in a list inside another note. Tags
-  are their own designs ([filtering by tag](2026-11-07-tag-filter-design.md) and
+- **In the list view and top-level embedded lists (owner, 2026-12-07).** Not in the Schedule, nor
+  in a compact nested list inside another item's notes (see
+  [embedded list cards](2026-12-06-embedded-list-cards-design.md)). Tags are their own designs
+  ([filtering by tag](2026-11-07-tag-filter-design.md) and
   [tagging a selection](2026-11-12-select-tags-design.md)).
 
 ## What the selection is

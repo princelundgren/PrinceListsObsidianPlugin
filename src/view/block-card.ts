@@ -46,6 +46,7 @@ import { fitHeight, targetOf } from './dom';
 import { notesText } from './editable-text';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
 import { barActionAt, FORMAT_BAR_CLASS } from './format';
+import { enableMouseHold } from './hold-mouse';
 import type { ListBlock } from './list-block';
 import { hasOpenViewMenu, registerMenuPress } from './menu-press';
 import { monthGridKeyDown } from './month-grid';
@@ -57,6 +58,7 @@ import { eventInNestedBlock, isInNestedBlock } from './own-rows';
 import { registerPictureEvents } from './pictures';
 import { registerPopoverPress } from './popover-press';
 import { ITEM_CLASS, lineOf, TICK_SELECTOR } from './render-list';
+import { clearSelection, extendSelection, keepTextUnselected } from './select';
 import { closeTextEditor } from './text-editor';
 import { queueTick } from './tick';
 import { writePlanned } from './write';
@@ -92,6 +94,7 @@ export function registerBlockCardEvents(block: ListBlock, rootEl: HTMLElement): 
 	registerCardTagLine(block);
 	registerFileRedraws(block);
 	registerPictureEvents(block);
+	if (Platform.isDesktop) enableMouseHold(block);
 
 	block.registerDomEvent(rootEl, 'mousedown', (evt) => onMouseDown(block, evt));
 	block.registerDomEvent(rootEl, 'pointerdown', (evt) => onPointerDown(block, evt));
@@ -232,6 +235,7 @@ export function closeBlockCardPopovers(block: ListBlock): void {
 
 function onMouseDown(block: ListBlock, evt: MouseEvent): void {
 	if (eventInNestedBlock(block.contentEl, evt)) return;
+	keepTextUnselected(block, evt);
 	const target = targetOf(evt);
 	if (!target) return;
 	if (target.closest(`.${FORMAT_BAR_CLASS}`)) evt.preventDefault();
@@ -338,7 +342,28 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 		}
 		return;
 	}
-	if (!block.card || !target?.instanceOf(HTMLElement) || !block.card.el.contains(target)) return;
+	if (!block.card) {
+		if (!evt.isComposing && target?.instanceOf(HTMLElement) && !target.closest('input, textarea, [contenteditable]')) {
+			if (evt.key === 'Escape' && block.selecting) {
+				evt.preventDefault();
+				evt.stopPropagation();
+				clearSelection(block);
+				return;
+			}
+			if (
+				(evt.key === 'ArrowUp' || evt.key === 'ArrowDown') &&
+				evt.shiftKey &&
+				!evt.altKey &&
+				!Keymap.isModifier(evt, 'Mod') &&
+				extendSelection(block, evt.key === 'ArrowUp' ? -1 : 1)
+			) {
+				evt.preventDefault();
+				evt.stopPropagation();
+			}
+		}
+		return;
+	}
+	if (!target?.instanceOf(HTMLElement) || !block.card.el.contains(target)) return;
 	// Prevent Live Preview from intercepting keys (including IME composition) while interacting with an open card,
 	// except ArrowUp/ArrowDown/Enter in the desktop tag field where AbstractInputSuggest's keymap scope handles them.
 	const inTagField = target === block.tagField?.input;

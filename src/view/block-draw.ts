@@ -10,6 +10,7 @@ import { fitHeight, replaceKeeping } from './dom';
 import type { ListBlock } from './list-block';
 import { hideViewMenu } from './menu-press';
 import { buildHeading, buildRow, buildText, ITEMS_CLASS } from './render-list';
+import { clearSelection, drawSelection } from './select';
 import { dropTextEditor, placeTextEditor } from './text-editor';
 
 // Draws the block's title link, rows (keeping any open card mounted in place so focus and CodeMirror
@@ -25,6 +26,7 @@ export function drawBlockContent(
 		hideViewMenu(block);
 		for (const modal of Array.from(block.activeModals)) modal.close();
 		block.activeModals.clear();
+		if (!block.compact) clearSelection(block);
 		if (block.card) dismissCard(block);
 		dropTextEditor(block);
 		if (block.headingField) {
@@ -118,21 +120,20 @@ export function drawBlockContent(
 	}
 
 	const slot = keptCard ? cardSlot : textPlace?.keeps ? textPlace.el : headingSlot;
-	if (kept && slot && nextRows.contains(slot)) {
-		// Keep `rowsEl` and the focused card/text editor mounted by replacing children of `rowsEl` in place.
-		if (!rootEl.contains(block.rowsEl)) {
-			rootEl.empty();
-			rootEl.append(block.rowsEl);
-		}
+	if (!rootEl.contains(block.rowsEl)) {
+		rootEl.empty();
+		rootEl.append(header, block.rowsEl);
+		if (block.selectionBarEl) rootEl.append(block.selectionBarEl);
+	} else {
 		const existingHeader = rootEl.querySelector(':scope > .princelists-block-header');
 		if (existingHeader) existingHeader.replaceWith(header);
 		else rootEl.prepend(header);
+		if (block.selectionBarEl && !rootEl.contains(block.selectionBarEl)) rootEl.append(block.selectionBarEl);
+	}
+	if (kept && slot && nextRows.contains(slot)) {
 		replaceKeeping(block.rowsEl, nextRows, kept, slot);
 	} else {
-		rootEl.empty();
-		rootEl.append(header);
 		block.rowsEl.replaceChildren(...Array.from(nextRows.childNodes));
-		rootEl.append(block.rowsEl);
 	}
 
 	for (const el of Array.from(block.blocks.keys())) {
@@ -141,6 +142,7 @@ export function drawBlockContent(
 	if (openCard && keptCard === openCard.el) refreshCard(block, openCard);
 	for (const field of rootEl.querySelectorAll('textarea')) fitHeight(field);
 	followCardPopover(block);
+	if (!block.compact) drawSelection(block);
 }
 
 export function rowsKey(file: TFile, overdue: OverdueStyle, sections: SectionRows[]): string {

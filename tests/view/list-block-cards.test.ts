@@ -15,6 +15,7 @@ vi.mock('obsidian', () => ({
 	getLinkpath: (link: string) => link,
 	getLanguage: () => 'en',
 	setIcon: () => {},
+	setTooltip: () => {},
 	debounce: (fn: () => void) => Object.assign(fn, { cancel: () => {} }),
 	Keymap: { isModifier: () => false },
 	Notice: class {},
