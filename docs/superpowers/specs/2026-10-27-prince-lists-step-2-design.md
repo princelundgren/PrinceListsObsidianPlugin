@@ -216,6 +216,11 @@ this met on 2026-10-30 **(owner)**.
 
 ### A list inside another note (owner)
 
+*Updated by [full item cards in embedded lists](2026-12-06-embedded-list-cards-design.md): top-level
+embedded lists now open full item cards (with notes, tags, stars, dates, reminders and repeats),
+show the full desktop right-click menu, and can be inserted with the **Insert embedded list**
+command. Nested blocks inside another list's notes keep the compact inline title editor below.*
+
 - **Written as a code block** naming the list with a link:
 
   ````markdown

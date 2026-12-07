@@ -17,6 +17,7 @@ import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
 import { ownElements } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
 import { fallbackIndexForLine, focusRowOrFallback } from './row-focus';
+import { openRowTags } from './row-tags';
 import { addSelectEntry, editItemInMarkdown, headingMenu, listMenu } from './section-menus';
 import { SELECTED_CLASS } from './select';
 import { addGroupEntries, duplicateItems, duplicateText } from './selection-menu';
@@ -189,7 +190,7 @@ function menuAt(view: PrinceListView, target: HTMLElement): Menu | null {
 		// The open card has buttons and its own ways for the rest, so it gets what its ⋯ has.
 		if (!row.classList.contains(CARD_CLASS)) {
 			addSelectEntry(view, anchor, menu);
-			itemQuickMenu(view, item, row, anchor, menu);
+			itemQuickMenu(view, item, row, anchor, menu, (tagLine) => openRowTags(view, tagLine));
 			addInsertEntries(view, anchor, menu, AFTER_ITEM);
 		}
 		itemMenu(view, anchor, menu);

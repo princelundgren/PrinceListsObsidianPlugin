@@ -4,7 +4,7 @@ import { cardTagsToLeaveOut } from './card-tag-choices';
 import { CARD_TAG_LINE_CLASS } from './card-tag-line';
 import { openTagSheet } from './card-tag-sheet';
 import { queueLineEdit } from './line-edit';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { buildTagField } from './tag-field';
 import { TagSuggest, type TagTarget } from './tag-suggest';
 
@@ -68,7 +68,7 @@ function showsTags(box: HTMLElement, tags: readonly string[]): boolean {
  * Opens the tag field after the card's tags, in place of the tag button, with its type-ahead, and
  * focuses it; leaves it as it is when it's open. On mobile it opens the tag sheet instead.
  */
-export function openTagField(view: PrinceListView): void {
+export function openTagField(view: CardHost): void {
 	if (Platform.isMobile) {
 		openTagSheet(view, () => tagButtonOf(view)?.focus());
 		return;
@@ -86,7 +86,7 @@ export function openTagField(view: PrinceListView): void {
 }
 
 // The open card's item when asked, which may have moved since the field opened.
-function cardTagTarget(view: PrinceListView): TagTarget {
+function cardTagTarget(view: CardHost): TagTarget {
 	return {
 		tagsToLeaveOut: () => cardTagsToLeaveOut(view),
 		choose: (tag) => {
@@ -97,7 +97,7 @@ function cardTagTarget(view: PrinceListView): TagTarget {
 }
 
 /** Closes the tag field and its suggestions, whose own popover sits outside the view's element, and shows the tag button again. */
-export function closeTagField(view: PrinceListView): void {
+export function closeTagField(view: CardHost): void {
 	const open = view.tagField;
 	if (!open) return;
 	view.tagField = null;
@@ -109,7 +109,7 @@ export function closeTagField(view: PrinceListView): void {
 }
 
 /** Closes the tag field and focuses the tag button, so the card keeps focus. */
-export function escapeTagField(view: PrinceListView): void {
+export function escapeTagField(view: CardHost): void {
 	closeTagField(view);
 	tagButtonOf(view)?.focus();
 }
@@ -118,7 +118,7 @@ export function escapeTagField(view: PrinceListView): void {
  * Opens the tag field, or the tag sheet on mobile, for a click on the tag button, or takes a tag off
  * the open card's item for one on a chip's ×. Returns whether `target` was on either.
  */
-export function cardTagsClick(view: PrinceListView, target: HTMLElement): boolean {
+export function cardTagsClick(view: CardHost, target: HTMLElement): boolean {
 	if (target.closest(`.${TAG_BUTTON_CLASS}`)) {
 		openTagField(view);
 		return true;
@@ -132,6 +132,6 @@ export function cardTagsClick(view: PrinceListView, target: HTMLElement): boolea
 	return true;
 }
 
-function tagButtonOf(view: PrinceListView): HTMLElement | null {
+function tagButtonOf(view: CardHost): HTMLElement | null {
 	return view.card?.el.querySelector<HTMLElement>(`.${TAG_BUTTON_CLASS}`) ?? null;
 }

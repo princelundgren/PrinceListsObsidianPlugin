@@ -1,7 +1,7 @@
 import type { WidgetType } from '@codemirror/view';
 import { getLinkpath } from 'obsidian';
 import type { PictureLook } from '../core/drawn-links';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { PictureWidget, WebPictureWidget } from './notes-widgets';
 
 /** What the notes drawing needs from Obsidian, with links resolved as in one note. */
@@ -14,7 +14,7 @@ export interface NotesLinks {
 }
 
 /** The links of the note at `sourcePath`, whose drawn web pictures are children of `view`. */
-export function notesLinks(view: PrinceListView, sourcePath: string): NotesLinks {
+export function notesLinks(view: CardHost, sourcePath: string): NotesLinks {
 	const { metadataCache, vault } = view.app;
 	return {
 		picture: (linkpath, look, column) => {

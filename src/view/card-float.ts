@@ -1,4 +1,5 @@
 import { placePopover } from '../core/popover-place';
+import type { CardHost } from './card-host';
 import { toolsOf } from './card-tools';
 import type { PrinceListView } from './list-view';
 
@@ -18,13 +19,13 @@ interface Floating {
 	maxTop: number;
 }
 
-const floating = new WeakMap<PrinceListView, Floating>();
+const floating = new WeakMap<CardHost, Floating>();
 
 /**
  * Moves the floating popover with its buttons, as the list scrolls or redraws, on the side it opened
  * on. Where they leave the pane it stops at the pane's edge, and comes back with them.
  */
-export function followCardPopover(view: PrinceListView): void {
+export function followCardPopover(view: CardHost): void {
 	const open = openFloating(view);
 	if (!open) return;
 	const tools = toolsOf(view);
@@ -36,7 +37,7 @@ export function followCardPopover(view: PrinceListView): void {
 }
 
 /** Places the floating popover again, its side and size too, as after the pane or the popover resizes. */
-export function refloatCardPopover(view: PrinceListView): void {
+export function refloatCardPopover(view: CardHost): void {
 	const open = openFloating(view);
 	if (open) floatCardPopover(view, open.el);
 }
@@ -50,13 +51,17 @@ export function registerCardPopoverFollow(view: PrinceListView): void {
 	view.register(() => floating.get(view)?.resized.disconnect());
 }
 
+export function registerCardPopoverCleanup(view: CardHost): void {
+	view.register(() => floating.get(view)?.resized.disconnect());
+}
+
 /**
  * Floats `popover`, an element in the open card's buttons row, over the pane without scrolling the
  * list: `placePopover` places it against the row, inside the pane and clear of what covers the
  * list's bottom, no wider than the row. Then it follows the row, and is placed again whenever its
  * size changes, until it closes. Nothing happens once the popover or the card is gone.
  */
-export function floatCardPopover(view: PrinceListView, popover: HTMLElement): void {
+export function floatCardPopover(view: CardHost, popover: HTMLElement): void {
 	const tools = toolsOf(view);
 	if (!tools || !popover.isConnected) return;
 	popover.addClass(FLOATING_CLASS);
@@ -69,7 +74,7 @@ export function floatCardPopover(view: PrinceListView, popover: HTMLElement): vo
 	const marginTop = parseFloat(style.marginTop);
 	const marginBlock = marginTop + parseFloat(style.marginBottom);
 	const origin = { top: rect.top - marginTop - parseFloat(style.top), left: rect.left - parseFloat(style.left) };
-	const pane = view.containerEl.getBoundingClientRect();
+	const pane = view.popoverBounds?.() ?? view.containerEl.getBoundingClientRect();
 	// The buttons' own scroll margin is what covers the list's bottom: the status bar, mobile's
 	// navigation bar and the floating "+".
 	const toolsStyle = tools.win.getComputedStyle(tools);
@@ -94,7 +99,7 @@ export function floatCardPopover(view: PrinceListView, popover: HTMLElement): vo
 }
 
 // A popover placed again keeps its watcher; one opened anew replaces the last one's.
-function watchSize(view: PrinceListView, popover: HTMLElement): ResizeObserver {
+function watchSize(view: CardHost, popover: HTMLElement): ResizeObserver {
 	const last = floating.get(view);
 	if (last?.el === popover) return last.resized;
 	last?.resized.disconnect();
@@ -115,7 +120,7 @@ function frameHeight(style: CSSStyleDeclaration): number {
 	return [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth].reduce((sum, px) => sum + parseFloat(px), 0);
 }
 
-function openFloating(view: PrinceListView): Floating | null {
+function openFloating(view: CardHost): Floating | null {
 	const open = floating.get(view);
 	if (open?.el.isConnected) return open;
 	open?.resized.disconnect();

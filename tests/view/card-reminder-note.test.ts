@@ -57,7 +57,7 @@ describe('reminderStatusNote', () => {
 		})).toBeNull();
 	});
 
-	test('calendar-off note takes precedence over past-time when calendar is off', () => {
+	test('returns null when calendar sync is off, even for items with a reminder or outside the vault', () => {
 		const note = reminderStatusNote({
 			done: false,
 			when: '2026-12-04',
@@ -67,7 +67,7 @@ describe('reminderStatusNote', () => {
 			outsideVault: true,
 			now,
 		});
-		expect(note).toContain('Calendar sync');
+		expect(note).toBeNull();
 	});
 
 	test('past-time note shows for open items with a past ⏰ when calendar is on and in vault', () => {

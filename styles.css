@@ -196,7 +196,8 @@ textarea.princelists-heading-field {
 
 /* The open card's starts at its edge and is as tall as the title's first line with the padding
    around it, since the notes make the card tall. */
-.princelists-content .princelists-card > .princelists-tick-zone {
+.princelists-content .princelists-card > .princelists-tick-zone,
+.princelists-block .princelists-card > .princelists-tick-zone {
 	inset-inline-start: 0;
 	inset-block-end: auto;
 	width: calc(var(--size-4-2) + var(--checkbox-size) + var(--size-4-2));
@@ -1296,6 +1297,7 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 .princelists-is-mobile button.princelists-starred-toggle,
 .princelists-is-mobile button.princelists-group-button,
 .princelists-is-mobile button.princelists-find-button,
+.princelists-is-mobile button.princelists-block-open,
 .princelists-is-mobile button.princelists-block-trash {
 	justify-content: center;
 	min-width: var(--input-height);
@@ -1315,6 +1317,7 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 .princelists-is-mobile button.princelists-clear-tags,
 .princelists-is-mobile button.princelists-group-button,
 .princelists-is-mobile button.princelists-find-button,
+.princelists-is-mobile button.princelists-block-open,
 .princelists-is-mobile button.princelists-block-trash {
 	padding: var(--size-2-2);
 }
@@ -2290,15 +2293,19 @@ button.princelists-remove-time {
 }
 
 /* A heading's text lines up with the item titles, and its collapse arrow, drawn as Obsidian's own
-   fold icon, sits in the checkboxes' column. A list inside another note has no arrow, so its headings
+   fold icon, sits in the checkboxes' column. A compact nested block has no arrow, so its headings
    keep to the edge rather than leave the column empty. */
 .princelists-heading {
 	position: relative;
 	padding-inline-start: calc(var(--princelists-reach, 0px) + var(--checkbox-size) + var(--size-4-2));
 }
 
-.princelists-block .princelists-heading {
+.princelists-block-compact .princelists-heading {
 	padding-inline-start: 0;
+}
+
+.princelists-block .princelists-heading button.princelists-collapse {
+	inset-inline-start: var(--princelists-reach, 0px);
 }
 
 /* The arrow's target is as wide as a row's tick zone, the column and the gap after it, and runs from
@@ -2515,6 +2522,39 @@ button.princelists-schedule-list-label {
    a text cursor over the rows. Its title field keeps the text cursor. */
 .princelists-block {
 	cursor: default;
+	padding: var(--size-4-2) var(--size-4-3);
+}
+
+/* Keep the add button beside the title link on the left, clear of Obsidian's top-right </> code-block edit button. */
+.princelists-block-header {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-2);
+}
+
+.princelists-block-header > a.internal-link {
+	font-weight: var(--font-semibold);
+}
+
+/* Beat Obsidian's .markdown-rendered ul and li indents inside embedded blocks so rows align with headings. */
+.princelists-block ul.princelists-items {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.princelists-block ul.princelists-items > li.princelists-item {
+	margin-block: 0;
+	margin-inline: calc(-1 * var(--princelists-reach, 0px));
+	padding-block: var(--princelists-row-padding);
+	padding-inline: var(--princelists-reach, 0px);
+}
+
+/* The block's horizontal padding holds the card's negative side margin, keeping checkboxes pixel-aligned with closed rows and borders unclipped. */
+.princelists-block ul.princelists-items > li.princelists-item.princelists-card {
+	margin: calc(-1 * var(--border-width)) calc(-1 * (var(--size-4-2) + var(--border-width))) var(--size-4-2);
+	padding: var(--princelists-row-padding) var(--size-4-2) var(--size-4-2);
 }
 
 .princelists-block textarea {
@@ -2534,6 +2574,7 @@ button.princelists-schedule-list-label {
 	min-width: 0;
 }
 
+button.princelists-block-open,
 button.princelists-block-trash {
 	flex: none;
 	height: auto;
@@ -2544,10 +2585,31 @@ button.princelists-block-trash {
 }
 
 button.princelists-block-new-item {
-	display: flex;
+	flex: none;
+	display: inline-flex;
 	align-items: center;
-	gap: var(--size-4-1);
-	margin-top: var(--size-4-2);
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-s);
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--icon-color);
+	cursor: pointer;
+}
+
+@media (hover: hover) {
+	button.princelists-block-new-item:hover {
+		background-color: var(--background-modifier-hover);
+		color: var(--icon-color-hover);
+	}
+}
+
+.princelists-is-mobile button.princelists-block-new-item {
+	width: 40px;
+	height: 40px;
 }
 
 /* Web links without Obsidian's external-link icon, as Live Preview shows a bare URL. No CSS variable

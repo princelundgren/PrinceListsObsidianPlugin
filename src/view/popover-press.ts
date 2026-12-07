@@ -1,7 +1,7 @@
 import { escapeRepeatPopover, isInRepeatPopover } from './card-repeat';
 import { escapeTagField } from './card-tags';
 import { isInDateSelector, pressOutsideDateSelector } from './date-selector';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 
 /**
  * A primary press in the list outside the open card's tag field, repeat popover or date selector only
@@ -10,7 +10,7 @@ import type { PrinceListView } from './list-view';
  * open. Focus goes back to the button that opened it. Both run in the capture phase, before the view's
  * own listeners.
  */
-export function registerPopoverPress(view: PrinceListView): void {
+export function registerPopoverPress(view: CardHost): void {
 	let pressClosedIt = false;
 	view.registerDomEvent(view.containerEl, 'pointerdown', (evt) => {
 		pressClosedIt = evt.isPrimary && evt.button === 0 && closePopoverAt(view, evt.targetNode);
@@ -26,7 +26,7 @@ export function registerPopoverPress(view: PrinceListView): void {
 }
 
 // Closes what a press on `target` closes, and returns whether it closed anything.
-function closePopoverAt(view: PrinceListView, target: Node | null): boolean {
+function closePopoverAt(view: CardHost, target: Node | null): boolean {
 	// A press while a menu shows over the field or popover closes only the menu.
 	if (view.shownMenu !== null || !view.contentEl.contains(target)) return false;
 	if (view.tagField) {
