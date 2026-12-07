@@ -133,9 +133,10 @@ variables, no `:has()`, and never re-serializing frontmatter.
 - **Opening and closing a card (owner).**
   - Clicking a tile opens the existing `Card` inside a centered modal overlay (`role="dialog"`,
     `aria-modal="true"`) mounted inside `view.contentEl` (below `--layer-popover` so date, repeat,
-    tag, and context popovers appear cleanly above it). Note images are capped at
+    tag, and context popovers appear cleanly above it). Unsized note images are capped at
     `max-width: min(100%, 420px)` and `max-height: 280px` in both gallery dialogs and normal list
-    cards so notes and toolbar buttons stay on screen.
+    cards so notes and toolbar buttons stay on screen, while images with an explicit `|size` scale
+    up to the card's width (`max-width: 100%`) **(owner, 2026-12-07)**.
   - Clicking the backdrop, pressing the close button, or pressing `Escape` closes the dialog and
     triggers `view.render()` so any photo, title, tag, star, or date change updates the gallery
     tile immediately.
