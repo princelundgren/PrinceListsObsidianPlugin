@@ -70,8 +70,8 @@ export function registerBlockCardEvents(block: ListBlock, rootEl: HTMLElement): 
 	block.registerDomEvent(
 		block.containerEl,
 		'pointerdown',
-		(evt) => {
-			if (!eventInNestedBlock(block.contentEl, evt)) block.swallowNextClick = false;
+		() => {
+			block.swallowNextClick = false;
 		},
 		{ capture: true },
 	);
@@ -81,7 +81,7 @@ export function registerBlockCardEvents(block: ListBlock, rootEl: HTMLElement): 
 		rootEl,
 		'click',
 		(evt) => {
-			if (!block.swallowNextClick || eventInNestedBlock(block.contentEl, evt)) return;
+			if (!block.swallowNextClick) return;
 			block.swallowNextClick = false;
 			evt.preventDefault();
 			evt.stopPropagation();
