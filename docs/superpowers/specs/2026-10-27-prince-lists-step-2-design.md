@@ -722,7 +722,8 @@ The block fields this section described are gone.
     still separates the blocks around it; empty notes leave none under the title, and a block
     right under a title keeps the empty line that keeps it apart from the title; the list note
     keeps its empty line before an item or heading **(call)**. Cmd+Z puts it back.
-  - Remove and Delete show for every picture the notes' editor draws, which knows each one's link.
+  - Swap file…, Remove, Reset size and Delete show for every picture the notes' editor draws, which
+    knows each one's link.
     In a block Obsidian's renderer draws, such as a callout, they show only while its drawn
     pictures line up one to one with its picture links ([notes in one
     editor](2026-10-29-notes-in-one-editor-design.md), "Pictures"). Either shows only while the

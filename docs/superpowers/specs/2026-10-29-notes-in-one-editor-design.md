@@ -71,7 +71,9 @@ Compared with Obsidian's own editor side by side on desktop:
   pictures keep a hover and selection overlay with zoom and code buttons, a bottom-right resize
   handle that writes `|width` into the link, and two-click lightbox zoom (first click selects with
   a `zoom-in` cursor, second click opens a full-viewport modal; clicking outside deselects)
-  **(owner, 2026-12-07)**. While the selection touches a picture's link, its Markdown appears above
+  **(owner, 2026-12-07)**. On touch devices without hover, the first tap selects the picture to
+  reveal the enlarged overlay buttons and corner resize handle, and a second tap opens the lightbox
+  modal. While the selection touches a picture's link, its Markdown appears above
   the image. Links and
   pictures are drawn again once files stop being added, deleted or renamed, or Obsidian's links
   are resolved again after a change, so a picture whose file comes after its link shows, and one

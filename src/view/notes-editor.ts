@@ -19,7 +19,7 @@ import { drawnBlocksField, NOTES_BLOCK_CLASS } from './notes-blocks';
 import { notesDrawing } from './notes-drawing';
 import { notesFind } from './notes-find';
 import { notesKeymap } from './notes-keys';
-import { clearSelectedPictures, handlePictureClick, handlePictureMouseDown, handlePicturePointerDown } from './notes-picture-controls';
+import { clearSelectedPictures, handlePictureClick, handlePictureMouseDown, handlePicturePointerDown, pictureControlsLifecycle } from './notes-picture-controls';
 import type { NotesSource } from './notes-source';
 import { UNSAFE_EDIT_NOTICE } from './write';
 
@@ -79,6 +79,7 @@ export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLE
 				notesKeymap(),
 				blocks,
 				notesDrawing(view, view.sourcePath, blocks),
+				pictureControlsLifecycle(),
 				notesFind(),
 				placeholder(source.kind === 'text' ? 'Text' : 'Notes'),
 				EditorView.lineWrapping,

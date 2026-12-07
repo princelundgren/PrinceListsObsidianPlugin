@@ -138,7 +138,8 @@ export class PictureWidget extends WidgetType {
 		return true;
 	}
 
-	// Let the editor's delegated handlers manage click, selection, lightbox, code toggle, resize, and context menu.
+	// Let the editor's delegated handlers manage click, selection, lightbox, code reveal, and resize;
+	// contextmenu is ignored here so the view's picture-menu listener handles it.
 	ignoreEvent(event: Event): boolean {
 		return event.type !== 'mousedown' && event.type !== 'click' && event.type !== 'pointerdown';
 	}

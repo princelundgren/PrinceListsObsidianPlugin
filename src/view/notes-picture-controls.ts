@@ -1,4 +1,4 @@
-import type { EditorView } from '@codemirror/view';
+import { ViewPlugin, type EditorView } from '@codemirror/view';
 import { setPictureSize } from '../core/drawn-links';
 import { pictureLinks } from '../core/picture-links';
 import type { CardHost } from './card-host';
@@ -21,6 +21,21 @@ const DRAG_THRESHOLD = 3;
 
 const swallowEditors = new WeakSet<EditorView>();
 const outsideDeselectors = new WeakMap<EditorView, () => void>();
+const activeDrags = new WeakMap<EditorView, () => void>();
+
+/** CodeMirror extension that tears down picture document/window listeners when the editor is destroyed. */
+export function pictureControlsLifecycle(): ViewPlugin<{ destroy(): void }> {
+	return ViewPlugin.define((editor) => ({
+		destroy: () => cleanupPictureControls(editor),
+	}));
+}
+
+/** Cancels any active picture resize drag and removes any outside-deselect listener for `editor`. */
+export function cleanupPictureControls(editor: EditorView): void {
+	activeDrags.get(editor)?.();
+	activeDrags.delete(editor);
+	clearSelectedPictures(editor);
+}
 
 /** Removes the selected outline from every drawn picture in `editor`, optionally keeping `except`. */
 export function clearSelectedPictures(editor: EditorView, except?: HTMLElement): void {
@@ -83,19 +98,20 @@ export function handlePicturePointerDown(evt: PointerEvent, editor: EditorView):
 	const picture = target.closest<HTMLElement>(`.${NOTES_PICTURE_CLASS}`);
 	const img = picture?.querySelector<HTMLImageElement>(`.${NOTES_PICTURE_IMG_CLASS}`);
 	if (!picture || !img || !picture.isConnected || !editor.contentDOM.contains(picture)) return false;
+
+	const startWidth = img.getBoundingClientRect().width;
+	if (startWidth <= 0) return false;
 	evt.preventDefault();
 
 	const pointerId = evt.pointerId;
 	const startX = evt.clientX;
-	const startWidth = img.getBoundingClientRect().width;
 	const maxWidth = Math.max(MIN_PICTURE_WIDTH, editor.contentDOM.clientWidth - 4);
 	const origWidth = img.getAttr('width');
 	const origHeight = img.getAttr('height');
 	const hadSize = picture.hasClass(NOTES_PICTURE_SIZED_CLASS);
 
+	activeDrags.get(editor)?.();
 	selectPicture(editor, picture);
-	picture.addClass(NOTES_PICTURE_RESIZING_CLASS);
-	picture.addClass(NOTES_PICTURE_SIZED_CLASS);
 
 	let currentWidth = Math.round(startWidth);
 	let moved = false;
@@ -114,28 +130,34 @@ export function handlePicturePointerDown(evt: PointerEvent, editor: EditorView):
 		win.removeEventListener('pointerup', onUp);
 		win.removeEventListener('pointercancel', onCancel);
 		win.removeEventListener('blur', onBlur);
+		activeDrags.delete(editor);
 		picture.removeClass(NOTES_PICTURE_RESIZING_CLASS);
+	};
+
+	const cancel = (): void => {
+		stop();
+		restore();
 	};
 
 	const onCancel = (cancelEvt?: PointerEvent): void => {
 		if (cancelEvt && cancelEvt.pointerId !== pointerId) return;
-		stop();
-		restore();
+		cancel();
 	};
 
-	const onBlur = (): void => {
-		stop();
-		restore();
-	};
+	const onBlur = (): void => cancel();
 
 	const onMove = (moveEvt: PointerEvent): void => {
 		if (moveEvt.pointerId !== pointerId) return;
 		if (!picture.isConnected || !editor.contentDOM.contains(picture)) {
-			stop();
-			restore();
+			cancel();
 			return;
 		}
-		if (Math.abs(moveEvt.clientX - startX) >= DRAG_THRESHOLD) moved = true;
+		if (!moved) {
+			if (Math.abs(moveEvt.clientX - startX) < DRAG_THRESHOLD) return;
+			moved = true;
+			picture.addClass(NOTES_PICTURE_RESIZING_CLASS);
+			picture.addClass(NOTES_PICTURE_SIZED_CLASS);
+		}
 		currentWidth = Math.round(Math.max(MIN_PICTURE_WIDTH, Math.min(maxWidth, startWidth + (moveEvt.clientX - startX))));
 		img.setAttr('width', String(currentWidth));
 		img.removeAttribute('height');
@@ -160,6 +182,7 @@ export function handlePicturePointerDown(evt: PointerEvent, editor: EditorView):
 		restore();
 	};
 
+	activeDrags.set(editor, cancel);
 	win.addEventListener('pointermove', onMove);
 	win.addEventListener('pointerup', onUp);
 	win.addEventListener('pointercancel', onCancel);
@@ -172,14 +195,14 @@ function selectPicture(editor: EditorView, picture: HTMLElement): void {
 	picture.addClass(NOTES_PICTURE_SELECTED_CLASS);
 	if (outsideDeselectors.has(editor)) return;
 	const doc = editor.dom.doc;
-	const onOutside = (evt: MouseEvent): void => {
+	const onOutside = (evt: PointerEvent): void => {
 		const target = targetOf(evt);
 		if (!editor.contentDOM.isConnected || !target || !editor.contentDOM.contains(target)) {
 			clearSelectedPictures(editor);
 		}
 	};
-	doc.addEventListener('mousedown', onOutside, true);
-	outsideDeselectors.set(editor, () => doc.removeEventListener('mousedown', onOutside, true));
+	doc.addEventListener('pointerdown', onOutside, true);
+	outsideDeselectors.set(editor, () => doc.removeEventListener('pointerdown', onOutside, true));
 }
 
 function stopOutsideDeselect(editor: EditorView): void {

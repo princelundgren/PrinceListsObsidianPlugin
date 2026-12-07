@@ -23,15 +23,19 @@ const {
 	NOTES_PICTURE_CODE_CLASS,
 	NOTES_PICTURE_IMG_CLASS,
 	NOTES_PICTURE_RESIZE_CLASS,
+	NOTES_PICTURE_RESIZING_CLASS,
 	NOTES_PICTURE_SELECTED_CLASS,
+	NOTES_PICTURE_SIZED_CLASS,
 	NOTES_PICTURE_ZOOM_CLASS,
 	PictureWidget,
 } = await import('../../src/view/notes-widgets');
-const { handlePictureClick, handlePictureMouseDown, handlePicturePointerDown } = await import('../../src/view/notes-picture-controls');
+const { handlePictureClick, handlePictureMouseDown, handlePicturePointerDown, pictureControlsLifecycle } = await import(
+	'../../src/view/notes-picture-controls'
+);
 
 function makeEditor(doc: string) {
 	const parent = document.body.createDiv();
-	const editor = new EditorView({ state: EditorState.create({ doc }), parent });
+	const editor = new EditorView({ state: EditorState.create({ doc, extensions: [pictureControlsLifecycle()] }), parent });
 	const widget = new PictureWidget('app://vault/photo.png', { alt: 'photo.png', size: null }, 0, 'photo.png');
 	const el = widget.toDOM();
 	editor.contentDOM.append(el);
@@ -132,7 +136,7 @@ describe('notes-picture-controls', () => {
 		editor.destroy();
 	});
 
-	test('clicking outside the editor clears a selected picture', () => {
+	test('clicking or tapping outside the editor clears a selected picture, and destroy cleans up listeners', () => {
 		const { editor, el, view } = makeEditor('![[photo.png]]');
 		const img = el.querySelector<HTMLElement>(`.${NOTES_PICTURE_IMG_CLASS}`)!;
 		const click = new MouseEvent('click', { bubbles: true, cancelable: true });
@@ -141,10 +145,63 @@ describe('notes-picture-controls', () => {
 		expect(el.hasClass(NOTES_PICTURE_SELECTED_CLASS)).toBe(true);
 
 		const outside = document.body.createDiv();
-		outside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+		outside.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
 		expect(el.hasClass(NOTES_PICTURE_SELECTED_CLASS)).toBe(false);
 
+		const removeSpy = vi.spyOn(document, 'removeEventListener');
+		handlePictureClick(view, click, editor);
+		expect(el.hasClass(NOTES_PICTURE_SELECTED_CLASS)).toBe(true);
 		editor.destroy();
+		expect(removeSpy).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+		removeSpy.mockRestore();
+	});
+
+	test('resize ignores unloaded zero-width images and defers resizing classes until drag threshold', () => {
+		const { editor, el } = makeEditor('![[photo.png]]');
+		const img = el.querySelector<HTMLImageElement>(`.${NOTES_PICTURE_IMG_CLASS}`)!;
+		const handle = el.querySelector<HTMLElement>(`.${NOTES_PICTURE_RESIZE_CLASS}`)!;
+		Object.defineProperty(editor.contentDOM, 'clientWidth', { value: 600, configurable: true });
+		const rectSpy = vi.spyOn(img, 'getBoundingClientRect').mockReturnValue({
+			width: 0,
+			height: 0,
+			top: 0,
+			left: 0,
+			right: 0,
+			bottom: 0,
+			x: 0,
+			y: 0,
+			toJSON: () => ({}),
+		});
+
+		const down = new MouseEvent('pointerdown', { button: 0, clientX: 300, bubbles: true, cancelable: true }) as PointerEvent;
+		Object.defineProperty(down, 'target', { value: handle });
+		expect(handlePicturePointerDown(down, editor)).toBe(false);
+
+		rectSpy.mockReturnValue({
+			width: 300,
+			height: 200,
+			top: 0,
+			left: 0,
+			right: 300,
+			bottom: 200,
+			x: 0,
+			y: 0,
+			toJSON: () => ({}),
+		});
+		expect(handlePicturePointerDown(down, editor)).toBe(true);
+		expect(el.hasClass(NOTES_PICTURE_RESIZING_CLASS)).toBe(false);
+		expect(el.hasClass(NOTES_PICTURE_SIZED_CLASS)).toBe(false);
+
+		window.dispatchEvent(new MouseEvent('pointermove', { clientX: 299 }));
+		expect(el.hasClass(NOTES_PICTURE_RESIZING_CLASS)).toBe(false);
+		expect(el.hasClass(NOTES_PICTURE_SIZED_CLASS)).toBe(false);
+
+		window.dispatchEvent(new MouseEvent('pointermove', { clientX: 280 }));
+		expect(el.hasClass(NOTES_PICTURE_RESIZING_CLASS)).toBe(true);
+		expect(el.hasClass(NOTES_PICTURE_SIZED_CLASS)).toBe(true);
+
+		editor.destroy();
+		expect(el.hasClass(NOTES_PICTURE_RESIZING_CLASS)).toBe(false);
 	});
 
 	test('pointercancel, read-only editor, and detached DOM during resize do not corrupt the document or throw', () => {
