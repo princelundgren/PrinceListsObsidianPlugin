@@ -35,7 +35,15 @@ import { queueTick } from './tick';
 // document; all go away with the view.
 export function registerFieldEvents(view: PrinceListView): void {
 	const { contentEl } = view;
-	view.registerDomEvent(contentEl, 'click', (evt) => onClick(view, evt));
+	let backdropDown = false;
+	view.registerDomEvent(contentEl, 'pointerdown', (evt) => {
+		backdropDown = Boolean(targetOf(evt)?.hasClass(GALLERY_OVERLAY_CLASS));
+	});
+	view.registerDomEvent(contentEl, 'click', (evt) => {
+		const startedOnBackdrop = backdropDown;
+		backdropDown = false;
+		onClick(view, evt, startedOnBackdrop);
+	});
 	view.registerDomEvent(contentEl, 'mousedown', (evt) => onMouseDown(view, evt));
 	view.registerDomEvent(contentEl, 'beforeinput', (evt) => onBeforeInput(view, evt));
 	view.registerDomEvent(contentEl, 'input', (evt) => onInput(view, evt));
@@ -60,7 +68,7 @@ export function swallowClickAfterHold(view: PrinceListView, el: HTMLElement): vo
 	view.registerDomEvent(el, 'pointerdown', () => (view.swallowNextClick = false), { capture: true });
 }
 
-function onClick(view: PrinceListView, evt: MouseEvent): void {
+function onClick(view: PrinceListView, evt: MouseEvent, startedOnBackdrop = false): void {
 	const target = targetOf(evt);
 	if (!target) return;
 	// A list block in the notes acts on its own rows; to the view, a click there is one on the notes. The
@@ -69,8 +77,12 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 		if (view.card && !pathUnder(view.contentEl, evt).includes(view.card.el)) closeCard(view);
 		return;
 	}
-	if (target.closest(`.${GALLERY_OVERLAY_CLOSE_CLASS}`) || target.hasClass(GALLERY_OVERLAY_CLASS)) {
+	if (target.closest(`.${GALLERY_OVERLAY_CLOSE_CLASS}`)) {
 		closeCard(view);
+		return;
+	}
+	if (target.hasClass(GALLERY_OVERLAY_CLASS)) {
+		if (startedOnBackdrop) closeCard(view);
 		return;
 	}
 	const arrow = target.closest<HTMLElement>(`.${COLLAPSE_CLASS}`);

@@ -89,7 +89,7 @@ function formatKey(view: PrinceListView, evt: KeyboardEvent, format: Format): bo
 }
 
 function isInCard(view: PrinceListView, evt: KeyboardEvent): boolean {
-	return isInCardOverlay(view.card, targetOf(evt));
+	return Boolean(view.card?.overlay?.isConnected) || isInCardOverlay(view.card, targetOf(evt));
 }
 
 function isInField(evt: KeyboardEvent): boolean {

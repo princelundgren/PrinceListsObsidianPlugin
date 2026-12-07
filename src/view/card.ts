@@ -69,7 +69,7 @@ export function openCard(view: CardHost, titleLine: number, focusTitle = false, 
 			cls: GALLERY_OVERLAY_CLASS,
 			attr: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Edit item' },
 		});
-		const dialog = overlay.createDiv({ cls: GALLERY_DIALOG_CLASS });
+		const dialog = overlay.createDiv({ cls: GALLERY_DIALOG_CLASS, attr: { tabindex: '-1' } });
 		const closeBtn = dialog.createEl('button', {
 			cls: GALLERY_OVERLAY_CLOSE_CLASS,
 			attr: { type: 'button', 'aria-label': 'Close' },

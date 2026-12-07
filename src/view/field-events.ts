@@ -69,7 +69,7 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 		} else if (isInDateSelector(view, target)) {
 			evt.preventDefault();
 			escapeDateSelector(view);
-		} else if (isInCardOverlay(view.card, target)) {
+		} else if (isInCardOverlay(view.card, target) || view.card?.overlay?.isConnected) {
 			evt.preventDefault();
 			const line = view.selected;
 			const fallback = fallbackIndexForLine(view, line);

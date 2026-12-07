@@ -13,14 +13,17 @@ vi.mock('obsidian', () => ({
 	Notice: class {},
 	Platform: { isDesktop: true, isMobile: false },
 	getFrontMatterInfo: () => ({ exists: false }),
+	getLanguage: () => 'en',
 	setIcon: () => {},
 }));
 
+import { itemRow } from '../../src/core/display';
 import { splitLines } from '../../src/core/lines';
 import { parseList } from '../../src/core/parse';
 import type { Card } from '../../src/view/card';
 import { isInCardOverlay } from '../../src/view/card-host';
 import {
+	buildGalleryTile,
 	GALLERY_IMG_CLASS,
 	GALLERY_MEDIA_CLASS,
 	GALLERY_PLACEHOLDER_CLASS,
@@ -30,7 +33,7 @@ import {
 } from '../../src/view/gallery-tile';
 import type { PrinceListView } from '../../src/view/list-view';
 import { markDropLine } from '../../src/view/move';
-import { HEADING_CLASS, ITEM_CLASS, LINE_ATTR } from '../../src/view/render-list';
+import { HEADING_CLASS, ITEM_CLASS, LINE_ATTR, type RowHost } from '../../src/view/render-list';
 
 describe('resolveItemThumbnail', () => {
 	it('skips unresolved links and resolves the first existing vault picture', () => {
@@ -110,5 +113,34 @@ describe('markDropLine in gallery mode', () => {
 		expect(marked).toBe(tile);
 		expect(heading.classList.contains('princelists-drop-below')).toBe(false);
 		expect(tile.classList.contains('princelists-drop-above')).toBe(true);
+	});
+});
+
+describe('buildGalleryTile', () => {
+	const host = {
+		app: {} as App,
+		dragsRows: true,
+		overdueStyle: () => ({ mode: 'accent', defaultReminderTime: '09:00' }),
+	} as unknown as RowHost;
+
+	it('renders thumbnail with draggable="false", corner badges, title, and tail tags', () => {
+		const row = itemRow('- [ ] Salmon ⭐ ⏳ 2026-12-10 🔁 every week #fish #quick', 0, new Date(2026, 11, 7), 0);
+		const tile = buildGalleryTile(host, 'Recipes.md', row, 'app://local/salmon.jpg', new Map());
+		const img = tile.querySelector<HTMLImageElement>(`.${GALLERY_IMG_CLASS}`);
+		expect(img?.getAttr('src')).toBe('app://local/salmon.jpg');
+		expect(img?.getAttr('draggable')).toBe('false');
+		expect(tile.querySelector('.princelists-gallery-badge-check')).not.toBeNull();
+		expect(tile.querySelector('.princelists-gallery-badge-star')).not.toBeNull();
+		expect(tile.querySelector('.princelists-gallery-badge-date')).not.toBeNull();
+		expect(tile.querySelector('.princelists-gallery-tags')).not.toBeNull();
+	});
+
+	it('renders placeholder when thumbnailUrl is null and omits empty star/date badges', () => {
+		const row = itemRow('- [ ] Plain task', 0, new Date(2026, 11, 7), 0);
+		const tile = buildGalleryTile(host, 'Recipes.md', row, null, new Map());
+		expect(tile.querySelector(`.${GALLERY_IMG_CLASS}`)).toBeNull();
+		expect(tile.querySelector(`.${GALLERY_PLACEHOLDER_CLASS}`)).not.toBeNull();
+		expect(tile.querySelector('.princelists-gallery-badge-star')).toBeNull();
+		expect(tile.querySelector('.princelists-gallery-badge-date')).toBeNull();
 	});
 });

@@ -226,7 +226,7 @@ function deleteByKey(view: PrinceListView, rowEl: HTMLElement, evt: KeyboardEven
 
 function isBlockedTarget(view: PrinceListView, target: HTMLElement): boolean {
 	if (isTextField(target)) return true;
-	if (isInCardOverlay(view.card, target)) return true;
+	if (view.card?.overlay?.isConnected || isInCardOverlay(view.card, target)) return true;
 	if (view.textEditor?.el.contains(target)) return true;
 	if (view.headingField?.el.contains(target)) return true;
 	if (isInDateSelector(view, target) || isInRepeatPopover(view, target) || isInTagsPopover(view, target)) return true;
