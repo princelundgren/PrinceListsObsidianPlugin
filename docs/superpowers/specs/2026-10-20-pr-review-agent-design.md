@@ -1,7 +1,7 @@
 ---
 status: building
-verified: 2026-12-02
-governs: [.github/workflows/claude-code-review.yml, .github/workflows/gemini-code-review.yml]
+verified: 2026-12-07
+governs: [.github/workflows/gemini-code-review.yml]
 ---
 
 # PrinceLists: the pull request review agent
@@ -14,39 +14,16 @@ Decisions are marked **(owner)** and **(call)** as in the main design.
 
 ## What it does
 
-- **Automatic review (owner, 2026-10-20).** `claude-code-review.yml` runs when a pull request from a
-  branch in this repository is opened, pushed to, reopened or marked ready for review. Claude
-  posts an inline comment for each issue and one summary comment, whose first line names the
-  commit it reviewed: "## Claude review of" and the pull request's head commit, so whoever merges
-  can check that the review saw the commit being merged **(owner, 2026-11-18)**.
-  - **It calls the shared review (owner, 2026-11-18).** `claude-code-review.yml` is a caller of
-    [prince-claude-pr-review-workflow](https://github.com/princelundgren/prince-claude-pr-review-workflow)'s
-    `claude-review.yml` at its `v2` tag, granting `id-token: write` and passing only the
-    `CI_SECRETS_AWS_ACCOUNT` secret: `v2` reads the Claude token from the maintainer's AWS
-    Parameter Store over GitHub OIDC **(owner, 2026-11-25)**. The prompt, the
-    tools and the job's safeguards live there; its README's "What it does" and "What it guards"
-    describe them.
-  - It reads `AGENTS.md` first, so this repository's rules, keeping `docs/` true among them, apply
-    to every review.
-  - Findings are 🔴 Critical Issues, 🟡 Suggestions and 🔵 Nits, and the summary lists under ✅
-    Checked what the review found sound. Every push starts another review, so a 🔵 is fixed only
-    in a push that also fixes something else; otherwise it gets a reply saying why not, and its
-    thread is resolved.
-  - The shared workflow's job skips drafts, a fork's pull request, and anything a bot opened or
-    sent. The caller's `concurrency` lets a person's new push cancel a review that is still running.
-- **A Gemini second opinion on ready pull requests.** `gemini-code-review.yml` calls
+- **Automatic review on ready pull requests.** `gemini-code-review.yml` calls
   [prince-gemini-pr-review-workflow](https://github.com/princelundgren/prince-gemini-pr-review-workflow)
   at `v1` on every ready pull request push (`opened`, `synchronize`, `reopened`, `ready_for_review`),
   canceling an in-progress review on a new push. The called job runs only for the maintainer's
   account (id 4346800), skips a fork's, a draft and a bot's pull request, and never gates a merge.
-- **No `@claude` (owner, 2026-11-25).** The mention workflow, `claude.yml`, was removed: from
-  2026-10-21 nobody asked it anything, and replies that only named it started runs that spent
-  subscription usage.
+- **No Claude workflows.** `claude.yml` (`@claude` mentions) was removed **(owner, 2026-11-25)**, and
+  `claude-code-review.yml` was removed in `#618` **(owner, 2026-12-06)**, leaving `gemini-code-review.yml`
+  as the repository's pull request review workflow.
 - **Forks get no review (owner, 2026-10-20).** The maintainer reviews a fork's pull request.
-- **Claude reviews; it doesn't change code (call).** The review can't commit or push. Letting it
-  push would need the Claude GitHub App's token, which carries the app's full permissions.
-- **The actions.** The review calls the shared workflow at `v2`, a moving tag for releases with the
-  same caller contract.
+- **The review doesn't change code (call).** It only comments; it never commits or pushes.
 
 ## Why
 

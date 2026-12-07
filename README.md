@@ -94,7 +94,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 
 **Items**
 
-- **Add** with the floating **+**, or drag the **+** to where the item goes.
+- **Add** with the floating **+**, drag the **+** to where the item goes, or hold or right-click **+** for a menu to add an item, text, heading or new list.
 - **Drag** to reorder.
 - **Star** an item and give it a date. Once the date has passed, an item you haven't ticked shows it's late.
 - **A time on its date:** choose **Add time** from the date on an item's card, then set the time; rows and the Schedule show the time after the date, and the Schedule lists a day's items by time. **Remove time** in the right-click menus takes it off.
