@@ -21,7 +21,7 @@ import { queueTick } from './tick';
 
 /** Handles row-level keyboard navigation and actions when focus is on a shown row or the list container. */
 export function handleRowKeyDown(view: PrinceListView, evt: KeyboardEvent): boolean {
-	if (evt.isComposing || !isListText(view.text) || view.shownMenu) return false;
+	if (evt.isComposing || !isListText(view.text) || view.shownMenu || view.addMenu?.isOpen()) return false;
 	const target = targetOf(evt);
 	if (!target || isBlockedTarget(view, target)) return false;
 	const rowEl = ownClosest(view.listScrollEl, target, NAV_ROW_SELECTOR);
@@ -65,7 +65,7 @@ export function handleRowKeyDown(view: PrinceListView, evt: KeyboardEvent): bool
 
 /** Mod+A: selects all shown items and headings when focus is outside fields, cards and editors. */
 export function selectAllFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boolean {
-	if (!isListText(view.text) || view.shownMenu || evt.isComposing) return true;
+	if (!isListText(view.text) || view.shownMenu || view.addMenu?.isOpen() || evt.isComposing) return true;
 	const target = targetOf(evt);
 	if (target && (!view.contentEl.contains(target) || isBlockedTarget(view, target))) return true;
 	if (!selectAllShown(view, false)) return true;
@@ -77,7 +77,7 @@ export function selectAllFromKeyboard(view: PrinceListView, evt: KeyboardEvent):
 
 /** Mod+D: duplicates the focused item, text block or selection when focus is outside fields and editors. */
 export function duplicateFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boolean {
-	if (!isListText(view.text) || view.shownMenu || evt.isComposing) return true;
+	if (!isListText(view.text) || view.shownMenu || view.addMenu?.isOpen() || evt.isComposing) return true;
 	const target = targetOf(evt);
 	if (!target || !view.contentEl.contains(target) || isBlockedTarget(view, target)) return true;
 	if (view.selection.size > 0) {

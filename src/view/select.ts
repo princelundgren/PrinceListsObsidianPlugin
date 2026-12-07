@@ -6,7 +6,7 @@ import { CARD_CLASS, closeCard } from './card';
 import type { PrinceListView } from './list-view';
 import { shownRows } from './move';
 import { ownClosest, ownElements } from './own-rows';
-import { CHECKBOX_CLASS, END_CLASS, HEADING_CLASS, ITEM_CLASS, ITEMS_CLASS, LINE_ATTR, lineOf, TICK_SELECTOR } from './render-list';
+import { END_CLASS, HEADING_CLASS, ITEM_CLASS, ITEMS_CLASS, LINE_ATTR, lineOf, TICK_SELECTOR } from './render-list';
 import type { SelectionHost } from './selection-host';
 
 // The class on a selected row or heading.
@@ -18,8 +18,8 @@ const ROW_SELECTOR = `.${ITEM_CLASS}[${LINE_ATTR}], .${HEADING_CLASS}[${LINE_ATT
 
 let describers = 0;
 
-// Each view's live region, which says how many rows are selected, and the hidden "Selected" that a
-// selected row's checkbox and a selected heading are described by.
+// Each view's live region, which says how many rows are selected, and the hidden "Selected" that
+// selected rows and headings are described by.
 const announcers = new WeakMap<SelectionHost, { status: HTMLElement; describerId: string }>();
 
 /**
@@ -265,10 +265,8 @@ function markRow(rowEl: HTMLElement, isSelected: boolean, place: { first: boolea
 	rowEl.toggleClass(SELECTED_FIRST_CLASS, place.first);
 	rowEl.toggleClass(SELECTED_LAST_CLASS, place.last);
 	// aria-selected isn't valid on a list item or a heading; aria-describedby is valid on any element.
-	const described = rowEl.hasClass(HEADING_CLASS) ? rowEl : rowEl.querySelector(`.${CHECKBOX_CLASS}`);
-	if (!described) return;
-	if (isSelected) described.setAttr('aria-describedby', describerId);
-	else described.removeAttribute('aria-describedby');
+	if (isSelected) rowEl.setAttr('aria-describedby', describerId);
+	else rowEl.removeAttribute('aria-describedby');
 }
 
 function announcerOf(view: SelectionHost): { status: HTMLElement; describerId: string } {

@@ -84,6 +84,24 @@ describe('keyboardStepDrop', () => {
 		}
 	});
 
+	it('steps a non-heading selection past adjacent untouched rows', () => {
+		const withUntouched: ShownRow[] = [
+			{ line: 2, kind: 'item' },
+			{ line: 3, kind: 'untouched' },
+			{ line: 4, kind: 'item' },
+		];
+		const down = keyboardStepDrop(withUntouched, 2, [2], 1);
+		expect(down && 'group' in down).toBe(true);
+		if (down && 'group' in down) {
+			expect(down.group.place).toEqual({ after: 4 });
+		}
+		const up = keyboardStepDrop(withUntouched, 4, [4], -1);
+		expect(up && 'group' in up).toBe(true);
+		if (up && 'group' in up) {
+			expect(up.group.place).toBe('first');
+		}
+	});
+
 	it('returns null when the active line is not shown', () => {
 		expect(keyboardStepDrop(rows, 99, [], 1)).toBeNull();
 	});

@@ -56,6 +56,7 @@ function stepGroup(shown: readonly ShownRow[], selectedLines: readonly number[],
 	const below = direction === 1;
 	for (let i = start; i >= 0 && i < shown.length; i += direction) {
 		const target = shown[i] as ShownRow;
+		if (target.kind === 'untouched') continue;
 		if (hasHeading && target.kind !== 'heading') continue;
 		const group = groupDropAt(shown, selectedLines, { line: target.line, below });
 		if (!group) continue;

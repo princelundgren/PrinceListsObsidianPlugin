@@ -136,7 +136,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	const drag = enableAddMenuDrag(view, el, edgeScroll, () => close(false));
 
 	const open = (): void => {
-		if (!isListText(view.text)) return;
+		if (!isListText(view.text) || view.selecting || button.hidden) return;
 		cancelHold();
 		actions.clear();
 		el.empty();
@@ -261,7 +261,7 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 			win.document,
 			'keydown',
 			(evt) => {
-				if (!openState || el.win !== win) return;
+				if (!openState || el.win !== win || evt.isComposing) return;
 				if (evt.key === 'Escape') {
 					evt.preventDefault();
 					evt.stopPropagation();
