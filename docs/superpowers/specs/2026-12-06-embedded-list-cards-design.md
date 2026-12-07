@@ -109,7 +109,7 @@ variables, no `:has()`, and no reaching into Obsidian's own DOM.
   selected row to move the whole selection, and the selection right-click menu). While selecting,
   the selection action bar (**Done**, **Move to**, **Date**, **Delete**, **More**) sits sticky at
   the bottom of the block so it never covers rows in a short list and stays visible while scrolling
-  a long one **(call)**. **Date** and **Tag…** open in Obsidian's `DateModal` and `TagModal` so
+  a long one **(call)**. **Set date…** and **Tag…** open in modals (`DateModal` and `TagModal`) so
   they are never clipped by the block's container **(call)**. Nested compact blocks do not select
   rows.
 - **Card `...` menu (call):** shows **Open in list**, **Edit in Markdown**, and **Delete item**.

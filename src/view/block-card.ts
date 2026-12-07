@@ -345,7 +345,7 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 	if (
 		!evt.isComposing &&
 		target?.instanceOf(HTMLElement) &&
-		!target.closest('input, textarea, select, [contenteditable]') &&
+		!target.closest('input:not([type="checkbox"]), textarea, select, [contenteditable]') &&
 		!isInDateSelector(block, target) &&
 		!isInRepeatPopover(block, target) &&
 		!block.shownMenu &&
@@ -365,7 +365,7 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 		if (
 			!evt.isComposing &&
 			target?.instanceOf(HTMLElement) &&
-			!target.closest('input, textarea, [contenteditable]') &&
+			!target.closest('input:not([type="checkbox"]), textarea, select, [contenteditable]') &&
 			evt.key === 'Escape' &&
 			block.selecting &&
 			!block.shownMenu &&
