@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { pictureLinks, planPictureRemove, type PictureLinkAt } from '../../src/core/picture-links';
+import { pictureLinks, planPictureRemove, planPictureReplace, type PictureLinkAt } from '../../src/core/picture-links';
 import { splitLines } from '../../src/core/lines';
 import { contentStartOf } from './edit-helpers';
 
@@ -101,5 +101,25 @@ describe('planPictureRemove', () => {
 	test("nothing is removed from a line outside the item's notes", () => {
 		const text = `${FM}- [ ] a\n\n\t![[x.png]]\n- [ ] b ![[x.png]]\n`;
 		expect(remove(text, 3, 6)).toBeNull();
+	});
+});
+
+describe('planPictureReplace', () => {
+	test('replaces a picture link in item notes, keeping surrounding text and endings', () => {
+		const text = `${FM}- [ ] a\r\n\r\n\tsee ![[x.png|300]] here\r\n`;
+		const plan = planPictureReplace(text, contentStartOf(splitLines(text)), 3, linkAt(text, 5), '![[x.png]]');
+		expect(plan).toEqual({ next: `${FM}- [ ] a\r\n\r\n\tsee ![[x.png]] here\r\n`, edit: { start: 5, delta: 0, kind: 'change' } });
+	});
+
+	test('replaces a picture link in the list note', () => {
+		const text = `${FM}![[x.png|200]]\n\n- [ ] item\n`;
+		const plan = planPictureReplace(text, contentStartOf(splitLines(text)), 'listNote', linkAt(text, 3), '![[y.png]]');
+		expect(plan).toEqual({ next: `${FM}![[y.png]]\n\n- [ ] item\n`, edit: { start: 3, delta: 0, kind: 'change' } });
+	});
+
+	test('returns null when the line changed since the link was found', () => {
+		const text = `${FM}- [ ] a\n\n\t![[x.png|200]]\n`;
+		const at = { ...linkAt(text, 5), lineText: '\t![[other.png|200]]' };
+		expect(planPictureReplace(text, 3, 3, at, '![[x.png]]')).toBeNull();
 	});
 });

@@ -89,6 +89,29 @@ export function planPictureRemove(text: string, contentStart: number, notesOf: n
 	return { next: joinLines(edited), edit };
 }
 
+/**
+ * Replaces the picture link `at` in the notes of the item at `notesOf`, or of the list note, with
+ * `replacement`, keeping the rest of the line and its ending. Returns null when the line reads
+ * differently now or isn't in those notes; throws UnsafeEditError when the list would read differently.
+ */
+export function planPictureReplace(
+	text: string,
+	contentStart: number,
+	notesOf: number | 'listNote',
+	at: PictureLinkAt,
+	replacement: string,
+): PlannedLineEdit | null {
+	const lines = splitLines(text);
+	const model = parseList(lines, contentStart);
+	const notes = notesRange(lines, model, notesOf);
+	const line = lines[at.line];
+	if (!notes || !line || line.text !== at.lineText || at.line < notes.first || at.line >= notes.end) return null;
+	const nextLine = line.text.slice(0, at.from) + replacement + line.text.slice(at.to);
+	const run: Line[] = [{ text: nextLine, eol: line.eol }];
+	const edited = replaceRun(lines, model, at.line, at.line + 1, run, guardKeys(lines, model, notes, at.line, at.line + 1, run));
+	return { next: joinLines(edited), edit: { start: at.line, delta: 0, kind: 'change' } };
+}
+
 interface NotesRange {
 	// The line after the title, or the list note's first line.
 	top: number;
