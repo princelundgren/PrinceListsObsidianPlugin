@@ -237,10 +237,6 @@ test('stops propagation on handled link clicks, clears selection on +/text click
 		top.rowEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		expect(parentClick).not.toHaveBeenCalled();
 
-		top.newBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-		expect(clearSelection).toHaveBeenCalledWith(top.block);
-
-		clearSelection.mockClear();
 		top.textEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		expect(clearSelection).toHaveBeenCalledWith(top.block);
 
@@ -256,7 +252,9 @@ test('stops propagation on handled link clicks, clears selection on +/text click
 			el: input,
 			inserted: { before: '', expected: '', edit: { from: 0, to: 0, lines: [] } },
 		};
-		const openBtn = compact.rootEl.appendChild(document.createElement('button'));
+		const fieldEl = compact.rootEl.appendChild(document.createElement('div'));
+		fieldEl.classList.add('princelists-block-field');
+		const openBtn = fieldEl.appendChild(document.createElement('button'));
 		openBtn.classList.add('princelists-block-open');
 		openBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		expect(openBlockItemInList).toHaveBeenCalledWith(compact.block, 3, true);

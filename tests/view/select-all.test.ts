@@ -210,6 +210,11 @@ describe('extendSelectionAndSync', () => {
 		expect(dispatch({ isComposing: true })).toBe(true);
 		expect(view.selection.size).toBe(0);
 
+		view.shownMenu = {} as unknown as typeof view.shownMenu;
+		expect(dispatch()).toBe(true);
+		expect(view.selection.size).toBe(0);
+		view.shownMenu = null;
+
 		view.addMenu = { isOpen: () => true } as unknown as typeof view.addMenu;
 		expect(dispatch()).toBe(true);
 		expect(view.selection.size).toBe(0);

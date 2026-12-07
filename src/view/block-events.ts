@@ -133,7 +133,6 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 		}
 		if (target.closest(`.${NEW_ITEM_CLASS}`)) {
 			evt.stopPropagation();
-			clearSelection(block);
 			addBlockCardItem(block, 'first');
 			return;
 		}
