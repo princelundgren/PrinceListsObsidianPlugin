@@ -1,9 +1,10 @@
 ---
 princelists: true
+tags: [work, launch]
 ---
 The shop's website moves to the new design. What we decided is in [[Kickoff meeting]].
 
-## Design
+## Design #design
 - [x] collect examples of sites we like ✔ 2026-10-20 15:10
 - [x] agree on the colors ✔ 2026-10-22 11:30
 
@@ -19,7 +20,7 @@ The shop's website moves to the new design. What we decided is in [[Kickoff meet
 
 	One for headings, one for text. Both must have bold and italic.
 
-## Build
+## Build #dev
 - [x] set up the staging site ✔ 2026-10-23 16:45
 - [ ] move the pages over ⏳ 2026-11-04
 
@@ -33,9 +34,12 @@ The shop's website moves to the new design. What we decided is in [[Kickoff meet
 	Keep a list of every old address, so bookmarks and search results still work.
 - [ ] test the checkout on a phone
 
-## Launch
+## Launch #marketing
+
+Freeze copy and layouts 24 hours before going live.
+
 - [ ] write the announcement email ⏳ 2026-11-10
-- [ ] launch day ⭐ ⏳ 2026-11-16
+- [ ] launch day ⭐ ⏰ 2026-11-16 09:00 ⏳ 2026-11-16
 
 	> [!warning]
 	> No changes to the site the day before.

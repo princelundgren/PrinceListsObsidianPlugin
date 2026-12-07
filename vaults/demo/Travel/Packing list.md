@@ -1,11 +1,18 @@
 ---
 princelists: true
+tags: [travel]
 ---
 For a long weekend in a city. Untick everything before the next trip.
 
 ## Clothes
+
+Check the forecast the night before.
+
 - [ ] t-shirts ×3
 - [ ] jeans
+
+Outer layers
+
 - [ ] rain jacket ⭐
 
 	The forecast says showers on Saturday.
@@ -22,6 +29,9 @@ For a long weekend in a city. Untick everything before the next trip.
 	- [ ] plasters
 
 ## Tech
+
+Keep cables and adapters in the small pouch.
+
 - [ ] phone charger ⭐
 - [ ] power bank
 - [ ] travel adapter
