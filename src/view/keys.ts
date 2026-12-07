@@ -2,6 +2,7 @@ import { Platform, Scope, type Modifier } from 'obsidian';
 import type { Format } from '../core/format';
 import { modKeyName } from '../core/key-name';
 import { isListText } from '../obsidian/marker';
+import { isInRepeatPopover } from './card-repeat';
 import { isInDateSelector } from './date-selector';
 import { isTextField, targetOf } from './dom';
 import { openFilter } from './filter';
@@ -49,10 +50,10 @@ export function registerListKeys(view: PrinceListView): void {
 		newItemBelowSelection(view);
 		return false;
 	});
-	// Not in a field, where Shift+Up and Shift+Down keep selecting text, nor in the date selector, whose
-	// month grid moves a week.
-	register(['Shift'], 'ArrowUp', (evt) => isInField(evt) || isInDateSelector(view, targetOf(evt)) || !extendSelectionAndSync(view, -1));
-	register(['Shift'], 'ArrowDown', (evt) => isInField(evt) || isInDateSelector(view, targetOf(evt)) || !extendSelectionAndSync(view, 1));
+	// Not in a field, where Shift+Up and Shift+Down keep selecting text, nor in a popover, whose
+	// controls take arrow keys.
+	register(['Shift'], 'ArrowUp', (evt) => isInSelectBlock(view, evt) || !extendSelectionAndSync(view, -1));
+	register(['Shift'], 'ArrowDown', (evt) => isInSelectBlock(view, evt) || !extendSelectionAndSync(view, 1));
 	register(['Mod'], 'a', (evt) => selectAllFromKeyboard(view, evt));
 	register(['Mod'], 'd', (evt) => duplicateFromKeyboard(view, evt));
 	// In the scope, so the Escape that closes an open menu or modal, whose scope is on top, keeps the selection.
@@ -90,6 +91,19 @@ function isInCard(view: PrinceListView, evt: KeyboardEvent): boolean {
 
 function isInField(evt: KeyboardEvent): boolean {
 	return isTextField(targetOf(evt));
+}
+
+function isInSelectBlock(view: PrinceListView, evt: KeyboardEvent): boolean {
+	const target = targetOf(evt);
+	return (
+		evt.isComposing ||
+		Boolean(view.shownMenu) ||
+		Boolean(view.addMenu?.isOpen()) ||
+		isInField(evt) ||
+		isInDateSelector(view, target) ||
+		isInRepeatPopover(view, target) ||
+		isInTagsPopover(view, target)
+	);
 }
 
 export function extendSelectionAndSync(view: PrinceListView, step: 1 | -1): boolean {

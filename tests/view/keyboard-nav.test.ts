@@ -386,6 +386,23 @@ describe('roving focus and keyboard navigation', () => {
 		expect(document.activeElement).toBe(textRow);
 	});
 
+	test('row shortcuts do not fire while the floating + speed-dial menu is open', () => {
+		const { view, item1 } = makeView();
+		view.addMenu = { isOpen: () => true } as unknown as typeof view.addMenu;
+		syncRovingTabIndex(view, item1);
+		item1.focus();
+
+		expect(handleRowKeyDown(view, key(item1, 'Backspace'))).toBe(false);
+		expect(handleRowKeyDown(view, key(item1, ' '))).toBe(false);
+		expect(handleRowKeyDown(view, key(item1, 'Enter'))).toBe(false);
+		expect(selectAllFromKeyboard(view, key(item1, 'a', { metaKey: true }))).toBe(true);
+		expect(duplicateFromKeyboard(view, key(item1, 'd', { metaKey: true }))).toBe(true);
+		expect(mocks.deleteItemAt).not.toHaveBeenCalled();
+		expect(mocks.queueTick).not.toHaveBeenCalled();
+		expect(mocks.openCard).not.toHaveBeenCalled();
+		expect(mocks.duplicateItems).not.toHaveBeenCalled();
+	});
+
 	test('syncRovingTabIndex falls back to the nearest shown row when the tracked row is hidden', () => {
 		const { view, item1, heading, item2, textRow } = makeView();
 		syncRovingTabIndex(view, heading);

@@ -141,6 +141,7 @@ export function addBlockCardItem(block: ListBlock, place: ItemPlace): void {
 	const file = block.file;
 	const anchor = itemPlaceLine(place);
 	const pending = anchor === null ? null : block.editing.track(anchor);
+	clearSelection(block);
 	commitBlockHeadingField(block);
 	closeTextEditor(block, null);
 	closeBlockCard(block);

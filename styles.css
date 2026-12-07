@@ -789,19 +789,28 @@ textarea.princelists-heading-field {
 	outline: none;
 }
 
-.princelists-item[tabindex],
+.princelists-item[tabindex]:not(.princelists-card),
 .princelists-heading[tabindex],
 .princelists-text[tabindex] {
 	scroll-margin-bottom: calc(var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 }
 
-.princelists-item:focus:not(:focus-visible),
+.princelists-selecting .princelists-item[tabindex]:not(.princelists-card),
+.princelists-selecting .princelists-heading[tabindex],
+.princelists-selecting .princelists-text[tabindex] {
+	scroll-margin-bottom: calc(
+		var(--princelists-selection-bar-height) + var(--size-4-4) + var(--view-bottom-spacing, 0px) +
+			var(--princelists-status-bar-room, 0px)
+	);
+}
+
+.princelists-item:not(.princelists-card):focus:not(:focus-visible),
 .princelists-heading:focus:not(:focus-visible),
 .princelists-text:focus:not(:focus-visible) {
 	outline: none;
 }
 
-.princelists-item:focus-visible,
+.princelists-item:not(.princelists-card):focus-visible,
 .princelists-heading:focus-visible,
 .princelists-text:focus-visible {
 	outline: 2px solid var(--interactive-accent);
@@ -2534,7 +2543,7 @@ button.princelists-schedule-list-label {
 	position: sticky;
 	left: auto;
 	right: auto;
-	bottom: var(--size-4-2);
+	bottom: calc(var(--size-4-2) + var(--view-bottom-spacing, 0px));
 	margin-top: var(--size-4-2);
 	z-index: 1;
 }
@@ -2904,6 +2913,7 @@ button.princelists-schedule-clear-day {
 	font-size: var(--font-ui-smaller);
 }
 
+.princelists-month-grid.princelists-is-mobile button.princelists-month-grid-title,
 .princelists-month-grid.princelists-is-mobile button.princelists-month-grid-today,
 .princelists-is-mobile button.princelists-schedule-clear-day {
 	min-height: 44px;

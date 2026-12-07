@@ -249,6 +249,8 @@ describe('floating + speed-dial menu', () => {
 		ctx.view.selecting = true;
 		syncNewItemButton(ctx.view as never);
 		expect(menuEl.hidden).toBe(true);
+		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		expect(menuEl.hidden).toBe(true);
 		ctx.view.selecting = false;
 
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));

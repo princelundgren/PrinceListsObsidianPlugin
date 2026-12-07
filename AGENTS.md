@@ -271,7 +271,7 @@ Only the maintainer releases.
    know" already discloses stays.
 
 Agents never push to `main`, push tags or publish releases. An agent merges a pull request only
-when the maintainer asks it to, once its checks pass and the Claude review is read.
+when the maintainer asks it to, once its checks pass and the automated review is read.
 
 ### Release notes
 

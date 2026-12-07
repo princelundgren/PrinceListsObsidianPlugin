@@ -169,7 +169,16 @@ async function deletePicture(view: CardHost, removable: RemovableLink, file: TFi
 		new Notice(CHANGED_ELSEWHERE_NOTICE);
 		return;
 	}
-	if (await view.app.fileManager.promptForDeletion(file)) removeLink(view, removable);
+	if (view.openModals !== undefined) view.openModals++;
+	let deleted = false;
+	try {
+		deleted = await view.app.fileManager.promptForDeletion(file);
+	} catch (error) {
+		console.error(error);
+	} finally {
+		if (view.openModals !== undefined) view.openModals = Math.max(0, view.openModals - 1);
+	}
+	if (deleted) removeLink(view, removable);
 }
 
 // The clipboard takes pictures as PNG only, so any other format is drawn into one first.

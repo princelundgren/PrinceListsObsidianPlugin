@@ -27,7 +27,7 @@ import { showViewMenu } from './menu-press';
 import { handleLinkClick, handleLinkMenu, NOTES_CHECKBOX_SELECTOR } from './notes';
 import { eventInNestedBlock, isInNestedBlock } from './own-rows';
 import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS, TICK_SELECTOR } from './render-list';
-import { onSelectClick } from './select';
+import { clearSelection, onSelectClick } from './select';
 import { closeTextEditor, openTextEditor } from './text-editor';
 import { queueTick as queueCardTick } from './tick';
 import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE, tryEdit } from './write';
@@ -104,7 +104,10 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 			});
 			return;
 		}
-		if (handleLinkClick(block.app, block.file?.path ?? notePath, evt, target)) return;
+		if (handleLinkClick(block.app, block.file?.path ?? notePath, evt, target)) {
+			evt.stopPropagation();
+			return;
+		}
 		const wasSelecting = block.selecting;
 		if (onSelectClick(block, evt, target)) {
 			evt.stopPropagation();
@@ -141,6 +144,7 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 		const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
 		if (textEl && block.rowsMatchText()) {
 			evt.stopPropagation();
+			clearSelection(block);
 			commitBlockHeadingField(block);
 			openTextEditor(block, textEl);
 			return;
@@ -182,7 +186,10 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 		});
 		return;
 	}
-	if (handleLinkClick(block.app, block.file?.path ?? notePath, evt, target)) return;
+	if (handleLinkClick(block.app, block.file?.path ?? notePath, evt, target)) {
+		evt.stopPropagation();
+		return;
+	}
 	if (target.closest(`.${NEW_ITEM_CLASS}`)) {
 		addBlockItem(block, 'first');
 		return;
@@ -191,8 +198,9 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 	const fieldLine = block.field?.line.line;
 	if (target.closest(`.${BLOCK_OPEN_CLASS}`)) {
 		if (fieldLine !== null && fieldLine !== undefined) {
+			const closingEmptySelf = Boolean(block.field?.inserted && block.field.el.value.trim() === '');
 			closeBlockField(block, true);
-			openBlockItemInList(block, fieldLine);
+			openBlockItemInList(block, fieldLine, closingEmptySelf);
 		}
 		return;
 	}

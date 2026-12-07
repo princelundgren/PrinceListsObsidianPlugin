@@ -24,7 +24,7 @@ import { openItemInListTab } from './open-item';
 import { isInNestedBlock } from './own-rows';
 import { showPictureMenu } from './picture-menu';
 import { lineOf } from './render-list';
-import { selectRow } from './select';
+import { clearSelection, selectRow } from './select';
 import { addGroupEntries } from './selection-menu';
 import { closeTextEditor, openNewText, TEXT_ICON } from './text-editor';
 import { showTextMenu } from './text-menu';
@@ -322,6 +322,7 @@ function showBlockSelectionMenu(block: ListBlock, evt: MouseEvent): void {
 }
 
 export function openBlockNewText(block: ListBlock, place: Parameters<typeof openNewText>[1]): void {
+	clearSelection(block);
 	commitBlockHeadingField(block);
 	openNewText(block, place);
 }
@@ -365,10 +366,10 @@ export function showBlockCardActionsMenu(block: ListBlock, button: HTMLElement):
 	showViewMenu(block, menu, () => menu.showAtPosition({ x: left, y: bottom, width, overlap: true, left: true }, button.doc));
 }
 
-export function openBlockItemInList(block: ListBlock, line: number): void {
+export function openBlockItemInList(block: ListBlock, line: number, closingEmpty = false): void {
 	const file = block.file;
 	if (!file) return;
-	const closingEmptySelf = isNewEmptyItem(block, line);
+	const closingEmptySelf = closingEmpty || isNewEmptyItem(block, line);
 	const pending = block.editing.track(line);
 	commitBlockHeadingField(block);
 	if (block.card) closeCard(block);

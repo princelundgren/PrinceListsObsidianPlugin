@@ -187,9 +187,10 @@ export function monthGridKeyDown(grid: MonthGrid, evt: KeyboardEvent): boolean {
 	return true;
 }
 
-/** Focuses the grid's focus day, with `options` as for `HTMLElement.focus`. */
+/** Focuses the grid's focus day, or its title while the month picker is open. */
 export function focusMonthGrid(grid: MonthGrid, options?: FocusOptions): void {
-	focusCell(grid)?.focus(options);
+	const target = grid.picking ? grid.el.querySelector<HTMLElement>(`.${TITLE_CLASS}`) : focusCell(grid);
+	target?.focus(options);
 }
 
 function choose(grid: MonthGrid, day: string): void {

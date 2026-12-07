@@ -34,6 +34,7 @@ vi.mock('obsidian', () => ({
 const {
 	buildSelectedDayHeader,
 	CLEAR_DAY_BUTTON_CLASS,
+	clearSelectedDayOnEscape,
 	EMPTY_DAY_HINT,
 	handleScheduleCalendarClick,
 	handleScheduleCalendarKeyDown,
@@ -190,25 +191,44 @@ test('handleScheduleCalendarKeyDown delegates grid keys and guards Escape in inp
 
 	const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
 	handled.preventDefault();
-	handleScheduleCalendarKeyDown(view, handled);
+	expect(clearSelectedDayOnEscape(view, handled)).toBe(true);
+	expect(view.selectedDay).toBe('2026-12-06');
+
+	const composing = new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, cancelable: true });
+	expect(clearSelectedDayOnEscape(view, composing)).toBe(true);
+	expect(view.selectedDay).toBe('2026-12-06');
+
+	const inInput = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
+	input.dispatchEvent(inInput);
+	expect(clearSelectedDayOnEscape(view, inInput)).toBe(true);
 	expect(view.selectedDay).toBe('2026-12-06');
 
 	view.filter = 'milk';
 	const whileFinding = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
-	handleScheduleCalendarKeyDown(view, whileFinding);
+	expect(clearSelectedDayOnEscape(view, whileFinding)).toBe(true);
 	expect(view.selectedDay).toBe('2026-12-06');
-	expect(whileFinding.defaultPrevented).toBe(false);
 
 	view.filter = null;
 	outsideButton.focus();
 	draw.mockImplementationOnce(() => outsideButton.remove());
 	const whenClosed = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
 	outsideButton.dispatchEvent(whenClosed);
-	handleScheduleCalendarKeyDown(view, whenClosed);
+	expect(clearSelectedDayOnEscape(view, whenClosed)).toBe(false);
 	expect(view.selectedDay).toBeNull();
-	expect(whenClosed.defaultPrevented).toBe(true);
 	expect(draw).toHaveBeenCalledTimes(1);
 	expect(document.activeElement).toBe(grid.el.querySelector('[data-day="2026-12-07"]'));
+
+	// When the month picker is open, clearing the selected day restores focus to the month title, not a hidden cell.
+	view.selectedDay = '2026-12-06';
+	grid.picking = true;
+	const anotherButton = document.body.createEl('button');
+	anotherButton.focus();
+	draw.mockImplementationOnce(() => anotherButton.remove());
+	const whilePicking = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
+	anotherButton.dispatchEvent(whilePicking);
+	expect(clearSelectedDayOnEscape(view, whilePicking)).toBe(false);
+	expect(view.selectedDay).toBeNull();
+	expect(document.activeElement).toBe(grid.el.querySelector('.princelists-month-grid-title'));
 });
 
 test('ScheduleView.draw shows calendar by default with Overdue, Today and Upcoming, and filters by selected day', () => {

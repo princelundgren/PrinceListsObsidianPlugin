@@ -37,12 +37,15 @@ test('calendarDayMarkers groups items by day and picks Appearance date colors', 
 	const items = [
 		item({ day: '2026-12-04', title: 'Overdue one' }),
 		item({ day: '2026-12-04', title: 'Overdue done', done: true }),
+		item({ day: '2026-12-05', title: 'Done before open', done: true }),
+		item({ day: '2026-12-05', title: 'Open after done' }),
 		item({ day: '2026-12-06', title: 'Today one' }),
 		item({ day: '2026-12-10', title: 'Upcoming one' }),
 		item({ day: '2026-12-12', title: 'Done only', done: true }),
 	];
 	const markers = calendarDayMarkers(items, '2026-12-06', COLORS);
 	expect(markers.get('2026-12-04')).toEqual({ count: 2, hasOpen: true, color: 'red' });
+	expect(markers.get('2026-12-05')).toEqual({ count: 2, hasOpen: true, color: 'red' });
 	expect(markers.get('2026-12-06')).toEqual({ count: 1, hasOpen: true, color: 'blue' });
 	expect(markers.get('2026-12-10')).toEqual({ count: 1, hasOpen: true, color: 'purple' });
 	expect(markers.get('2026-12-12')).toEqual({ count: 1, hasOpen: false, color: 'none' });

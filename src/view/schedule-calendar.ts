@@ -83,15 +83,25 @@ export function handleScheduleCalendarClick(view: ScheduleView, target: HTMLElem
 	return view.calendarGrid !== null && monthGridClick(view.calendarGrid, target);
 }
 
-/** Handles month-grid keyboard navigation and Escape to clear a selected day when Find is closed. */
+/** Handles month-grid keyboard navigation inside the Schedule calendar. */
 export function handleScheduleCalendarKeyDown(view: ScheduleView, evt: KeyboardEvent): void {
 	const target = targetOf(evt);
-	if (view.calendarGrid && target && view.calendarGrid.el.contains(target) && monthGridKeyDown(view.calendarGrid, evt)) return;
-	if (evt.key === 'Escape' && !evt.defaultPrevented && view.filter === null && view.selectedDay !== null && !target?.closest('input, textarea')) {
-		const active = view.calendarGrid?.el.ownerDocument.activeElement;
-		evt.preventDefault();
-		view.selectedDay = null;
-		view.draw();
-		if (active && !active.isConnected && view.calendarGrid) focusMonthGrid(view.calendarGrid);
+	if (view.calendarGrid && target && view.calendarGrid.el.contains(target)) {
+		monthGridKeyDown(view.calendarGrid, evt);
 	}
+}
+
+/**
+ * Scope handler for Escape: clears the selected calendar day when Find is closed and focus is not
+ * in a text field. Returns `false` when handled, `true` to let Obsidian's scope stack continue.
+ */
+export function clearSelectedDayOnEscape(view: ScheduleView, evt: KeyboardEvent): boolean {
+	const target = targetOf(evt);
+	if (evt.isComposing || evt.defaultPrevented || view.filter !== null || view.selectedDay === null) return true;
+	if (target?.closest('input, textarea')) return true;
+	const active = view.calendarGrid?.el.ownerDocument.activeElement;
+	view.selectedDay = null;
+	view.draw();
+	if (active && !active.isConnected && view.calendarGrid) focusMonthGrid(view.calendarGrid);
+	return false;
 }
