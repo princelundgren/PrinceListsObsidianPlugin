@@ -10,6 +10,7 @@ import { followPlace } from './add-button';
 import { expandLanded, landingHeadingFor } from './collapse';
 import { queueGroupAction } from './group-write';
 import type { PrinceListView } from './list-view';
+import type { SelectionHost } from './selection-host';
 import { ownElement, ownElements } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf, TEXT_CLASS } from './render-list';
 import { CHANGED_ELSEWHERE_NOTICE, writePlanned } from './write';
@@ -194,7 +195,7 @@ export function queueSectionMove(view: PrinceListView, headingLine: number, befo
  * a collapsed section the loose items land in opens. After the move it offers `message` with an Undo
  * button.
  */
-export function queueGroupMove(view: PrinceListView, rows: readonly number[], place: GroupPlace, message: string): void {
+export function queueGroupMove(view: SelectionHost, rows: readonly number[], place: GroupPlace, message: string): void {
 	const landing = landingHeading(view.text, contentStartLine(view.text), rows, place);
 	const at = placeLine(place);
 	queueGroupAction(
