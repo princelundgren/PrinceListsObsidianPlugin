@@ -21,7 +21,7 @@ import type { MonthGrid } from './month-grid';
 import type { MarkdownHost } from './notes';
 import { HEADING_CLASS, ITEM_TITLE_CLASS, ITEMS_CLASS } from './render-list';
 import { showStarColor, showTagColor } from './row-marks';
-import { drawSelectedDay, handleScheduleCalendarKeyDown, syncScheduleCalendar } from './schedule-calendar';
+import { clearSelectedDayOnEscape, drawSelectedDay, handleScheduleCalendarKeyDown, syncScheduleCalendar } from './schedule-calendar';
 import { GROUP_BUTTON_CLASS, onScheduleClick } from './schedule-click';
 import { isList, listChanged, listDeleted, listRenamed, readList, type ReadList } from './schedule-lists';
 import { buildListHeading, buildScheduleRow, LIST_NAME_CLASS, ROW_LIST_CLASS } from './schedule-row';
@@ -124,6 +124,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 			openFilter(this);
 			return false;
 		});
+		this.scope.register([], 'Escape', (evt) => clearSelectedDayOnEscape(this, evt));
 	}
 
 	getViewType(): string {
