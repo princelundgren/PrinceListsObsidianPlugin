@@ -2,6 +2,7 @@ import { Platform } from 'obsidian';
 import { registerCardPopoverFollow } from './card-float';
 import { registerCardTagLine } from './card-tag-line';
 import { registerFieldEvents } from './events';
+import { registerGalleryErrorHandler } from './gallery-tile';
 import type { PrinceListView } from './list-view';
 import { registerMenuPress } from './menu-press';
 import { registerFileRedraws } from './notes-drawing';
@@ -31,6 +32,7 @@ export function registerListEvents(view: PrinceListView): void {
 	registerCardTagLine(view);
 	focusListWhenActive(view);
 	registerFileRedraws(view);
+	registerGalleryErrorHandler(view);
 	view.contentEl.toggleClass('princelists-is-phone', Platform.isPhone);
 	// The collapse arrows always show where there's no hover.
 	view.contentEl.toggleClass('princelists-is-mobile', Platform.isMobile);

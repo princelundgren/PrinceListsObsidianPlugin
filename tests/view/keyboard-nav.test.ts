@@ -417,4 +417,53 @@ describe('roving focus and keyboard navigation', () => {
 		syncRovingTabIndex(view);
 		expect(item2.getAttr('tabindex')).toBe('0');
 	});
+
+	test('gallery ArrowDown/ArrowUp move across rows by horizontal center, clamp on shorter rows, and step to headings', () => {
+		const { view } = makeView();
+		view.isGallery = () => true;
+		view.listScrollEl.replaceChildren();
+		const heading = view.listScrollEl.createEl('div', { cls: 'princelists-heading', attr: { 'data-princelists-line': '1' } });
+		const ul = view.listScrollEl.createEl('ul', { cls: 'princelists-items' });
+		const makeTile = (line: number, left: number, top: number) => {
+			const el = ul.createEl('li', { cls: 'princelists-item princelists-gallery-tile', attr: { 'data-princelists-line': String(line) } });
+			el.getBoundingClientRect = () => ({ left, top, right: left + 100, bottom: top + 100, width: 100, height: 100, x: left, y: top, toJSON: () => ({}) });
+			return el;
+		};
+		heading.getBoundingClientRect = () => ({ left: 0, top: 0, right: 320, bottom: 30, width: 320, height: 30, x: 0, y: 0, toJSON: () => ({}) });
+		const t1 = makeTile(2, 0, 40);
+		const t2 = makeTile(3, 110, 40);
+		const t3 = makeTile(4, 220, 40);
+		const t4 = makeTile(5, 0, 150);
+
+		syncRovingTabIndex(view, t3);
+		t3.focus();
+		// Moving down from column 3 onto a 1-item bottom row clamps to t4.
+		expect(handleRowKeyDown(view, key(t3, 'ArrowDown'))).toBe(true);
+		expect(document.activeElement).toBe(t4);
+		// Moving up from t4 picks column 1 (t1) by closest horizontal center.
+		expect(handleRowKeyDown(view, key(t4, 'ArrowUp'))).toBe(true);
+		expect(document.activeElement).toBe(t1);
+		// Moving up from top row steps onto the preceding heading.
+		expect(handleRowKeyDown(view, key(t1, 'ArrowUp'))).toBe(true);
+		expect(document.activeElement).toBe(heading);
+		// Moving right from t1 focuses t2.
+		t1.focus();
+		expect(handleRowKeyDown(view, key(t1, 'ArrowRight'))).toBe(true);
+		expect(document.activeElement).toBe(t2);
+	});
+
+	test('background tile shortcuts are blocked while a gallery modal overlay is connected', () => {
+		const { view, item1 } = makeView();
+		const overlay = document.body.createDiv({ cls: 'princelists-gallery-overlay' });
+		const cardEl = overlay.createEl('li', { cls: 'princelists-item princelists-card' });
+		view.card = { el: cardEl, overlay, editor: null, inserted: null, lostAt: null };
+		syncRovingTabIndex(view, item1);
+		item1.focus();
+
+		expect(handleRowKeyDown(view, key(item1, 'Backspace'))).toBe(false);
+		expect(handleRowKeyDown(view, key(item1, ' '))).toBe(false);
+		expect(selectAllFromKeyboard(view, key(item1, 'a', { metaKey: true }))).toBe(true);
+		expect(mocks.deleteItemAt).not.toHaveBeenCalled();
+		expect(mocks.queueTick).not.toHaveBeenCalled();
+	});
 });

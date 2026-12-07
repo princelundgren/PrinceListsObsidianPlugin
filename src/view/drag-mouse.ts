@@ -2,6 +2,7 @@ import type { ShownRow } from '../core/drop';
 import type { TrackedLine } from '../core/editing';
 import { targetOf } from './dom';
 import { carry, COUNT_ATTR, liftInPlace, type RowDragHost } from './drag-host';
+import { GALLERY_TILE_CLASS } from './gallery-tile';
 import { aimCarried, markDrop, shownRows, type RowDrop } from './move';
 import { isInNestedBlock, ownClosest } from './own-rows';
 import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf, ROWS_DRAG, TEXT_CLASS } from './render-list';
@@ -136,8 +137,9 @@ function aim(drag: MouseDrag, evt: DragEvent): void {
 	const over = target && ownClosest(drag.host.rowsEl, target, `[${LINE_ATTR}]`);
 	const line = over ? lineOf(over) : null;
 	if (dragged === null || !over || line === null) return;
-	const { top, height } = over.getBoundingClientRect();
-	const at = { line, below: evt.clientY > top + height / 2 };
+	const rect = over.getBoundingClientRect();
+	const below = over.hasClass(GALLERY_TILE_CLASS) ? evt.clientX > rect.left + rect.width / 2 : evt.clientY > rect.top + rect.height / 2;
+	const at = { line, below };
 	showDrop(drag, aimCarried(shownRows(drag.host.rowsEl), { line: dragged, kind: drag.kind }, drag.others, at));
 }
 

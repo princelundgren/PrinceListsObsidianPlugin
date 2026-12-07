@@ -22,6 +22,14 @@ export interface RowBox {
 	bottom: number;
 }
 
+/** A shown element's 2D box in scroller content coordinates, for gallery grid touch dragging. */
+export interface GridBox extends RowBox {
+	left: number;
+	right: number;
+	/** True for gallery tiles (aimed left/right), false for full-width headings/texts (aimed above/below). */
+	horizontal: boolean;
+}
+
 // The first box ending below `y`, and whether `y` is past its middle. Past every box, below the last
 // one. The result is what `dropAt` takes as `over`.
 export function overRow(boxes: readonly RowBox[], y: number): { line: number; below: boolean } | null {
@@ -30,6 +38,41 @@ export function overRow(boxes: readonly RowBox[], y: number): { line: number; be
 	const box = boxes.find((candidate) => candidate.bottom > y);
 	if (!box) return { line: last.line, below: true };
 	return { line: box.line, below: y > (box.top + box.bottom) / 2 };
+}
+
+/**
+ * 2D hit-test for gallery touch dragging: aims left/right on tiles and above/below on full-width
+ * headings/texts, falling back to the nearest tile in the visual row when over a gap or partial row.
+ */
+export function overGrid(boxes: readonly GridBox[], x: number, y: number): { line: number; below: boolean } | null {
+	const last = boxes[boxes.length - 1];
+	if (!last) return null;
+	const exact = boxes.find((b) => y >= b.top && y <= b.bottom && x >= b.left && x <= b.right);
+	if (exact) return aimBox(exact, x, y);
+	const rowStart = boxes.find((b) => b.bottom > y);
+	if (!rowStart) return { line: last.line, below: true };
+	const rowBoxes = boxes.filter((b) => b.top < rowStart.bottom && b.bottom > rowStart.top);
+	let best = rowStart;
+	let bestDist = horizontalDistance(rowStart, x);
+	for (const candidate of rowBoxes) {
+		const dist = horizontalDistance(candidate, x);
+		if (dist < bestDist) {
+			best = candidate;
+			bestDist = dist;
+		}
+	}
+	return aimBox(best, x, y);
+}
+
+function horizontalDistance(box: GridBox, x: number): number {
+	if (x < box.left) return box.left - x;
+	if (x > box.right) return x - box.right;
+	return 0;
+}
+
+function aimBox(box: GridBox, x: number, y: number): { line: number; below: boolean } {
+	const below = box.horizontal ? x > (box.left + box.right) / 2 : y > (box.top + box.bottom) / 2;
+	return { line: box.line, below };
 }
 
 // How far to scroll this frame for a finger at viewport `y`: negative in the top zone, positive in the

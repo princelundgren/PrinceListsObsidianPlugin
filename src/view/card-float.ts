@@ -48,6 +48,16 @@ export function refloatCardPopover(view: CardHost): void {
  */
 export function registerCardPopoverFollow(view: PrinceListView): void {
 	view.registerDomEvent(view.listScrollEl, 'scroll', () => followCardPopover(view));
+	if (view.contentEl) {
+		view.registerDomEvent(
+			view.contentEl,
+			'scroll',
+			(evt) => {
+				if (evt.target !== view.listScrollEl) followCardPopover(view);
+			},
+			{ capture: true },
+		);
+	}
 	view.register(() => floating.get(view)?.resized.disconnect());
 }
 

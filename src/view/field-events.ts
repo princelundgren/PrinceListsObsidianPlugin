@@ -1,6 +1,7 @@
 import { Keymap } from 'obsidian';
 import { addItem, addItemBelowCard, hasNoItems } from './add-button';
 import { CARD_TITLE_CLASS, cardTitleBlur, cardTitleInput, closeCard, dismissCard } from './card';
+import { isInCardOverlay } from './card-host';
 import { escapeRepeatPopover, closeRepeatPopover, isInRepeatPopover, repeatInput, saveRepeat } from './card-repeat';
 import { closeTagField, escapeTagField } from './card-tags';
 import { dateSelectorChange, dateSelectorFocusOut, escapeDateSelector, isDateSelectorTime, isInDateSelector, writeDateSelectorTime } from './date-selector';
@@ -68,7 +69,7 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 		} else if (isInDateSelector(view, target)) {
 			evt.preventDefault();
 			escapeDateSelector(view);
-		} else if (view.card?.el.contains(target)) {
+		} else if (isInCardOverlay(view.card, target) || view.card?.overlay?.isConnected) {
 			evt.preventDefault();
 			const line = view.selected;
 			const fallback = fallbackIndexForLine(view, line);

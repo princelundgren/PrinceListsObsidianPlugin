@@ -8,6 +8,7 @@ import { dayOf } from '../core/when';
 import { addCollapseArrow } from './collapse';
 import { addHiddenLabel } from './dom';
 import { findOf } from './filter';
+import { buildGalleryTile, resolveItemThumbnail } from './gallery-tile';
 import type { PrinceListView } from './list-view';
 import { renderInline, renderNotes, type MarkdownHost } from './notes';
 import { addReminder, addRepeat, addStar, addTags, addWhen } from './row-marks';
@@ -129,6 +130,7 @@ export function renderList(
 	};
 	const sourcePath = view.sourcePath;
 	const today = dayOf(new Date());
+	const gallery = Boolean(view.isGallery?.());
 	// The open card's item shows whatever the filters say, as its card does. The open text's editor shows
 	// anyway; keeping its line counts it as shown, so "No match" doesn't show beside it.
 	const filter = rowFilter(view, view.selected ?? view.editing.textRange()?.start ?? null);
@@ -169,7 +171,8 @@ export function renderList(
 				continue;
 			}
 			if (placeCard(row.titleLine, true)) continue;
-			items().append(takeRow(view, sourcePath, row, blocks, drawn, today));
+			const thumbnailUrl = gallery ? resolveItemThumbnail(view.app, sourcePath, lines, model, row.titleLine) : null;
+			items().append(takeRow(view, sourcePath, row, blocks, drawn, today, gallery, thumbnailUrl));
 		}
 	}
 	if (!placed && card) items().append(card.el);
@@ -253,17 +256,26 @@ function takeText(view: PrinceListView, sourcePath: string, row: TextRow, blocks
 }
 
 // A tick in place leaves a row showing other than its key says, so a moved row shows its row's box again.
-function takeRow(view: PrinceListView, sourcePath: string, row: ItemRow, blocks: Map<HTMLElement, Component>, drawn: DrawnRows, today: string): HTMLLIElement {
+function takeRow(
+	view: PrinceListView,
+	sourcePath: string,
+	row: ItemRow,
+	blocks: Map<HTMLElement, Component>,
+	drawn: DrawnRows,
+	today: string,
+	gallery: boolean,
+	thumbnailUrl: string | null,
+): HTMLLIElement {
 	const { titleLine, ...shown } = row;
 	// Today and the overdue settings only change how a When or a reminder reads.
-	const key = JSON.stringify(['item', sourcePath, shown.when === null && shown.reminder === null ? null : [today, view.overdueStyle()], shown]);
+	const key = JSON.stringify(['item', sourcePath, gallery, thumbnailUrl, shown.when === null && shown.reminder === null ? null : [today, view.overdueStyle()], shown]);
 	const moved = drawn.get(key)?.shift();
 	if (moved?.instanceOf(HTMLLIElement)) {
 		setLine(moved, titleLine);
 		showDone(moved, row);
 		return moved;
 	}
-	const rowEl = buildRow(view, sourcePath, row, blocks);
+	const rowEl = gallery ? buildGalleryTile(view, sourcePath, row, thumbnailUrl, blocks) : buildRow(view, sourcePath, row, blocks);
 	drawnAs.set(rowEl, key);
 	return rowEl;
 }

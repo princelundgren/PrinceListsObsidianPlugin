@@ -33,10 +33,12 @@ this project.
     [Schedule calendar](docs/superpowers/specs/2026-12-06-schedule-calendar-design.md) adds a
     month calendar above the Schedule list and groups it into Overdue, Today and Upcoming,
     [Keyboard navigation](docs/superpowers/specs/2026-12-06-keyboard-navigation-design.md) adds
-    roving focus, arrow navigation and row shortcuts to the list view, and
+    roving focus, arrow navigation and row shortcuts to the list view,
     [Embedded list cards](docs/superpowers/specs/2026-12-06-embedded-list-cards-design.md) brings
     full item cards, the desktop right-click menu and the Insert embedded list command to
-    `princelists` code blocks.
+    `princelists` code blocks, and
+    [Gallery view](docs/superpowers/specs/2026-12-07-gallery-view-design.md) adds a
+    frontmatter-persisted picture gallery toggle to lists.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.

@@ -380,7 +380,7 @@ textarea.princelists-heading-field {
 	outline: var(--border-width) solid var(--interactive-accent);
 	background-color: var(--background-primary);
 	box-shadow: var(--shadow-l);
-	transform: translateY(var(--princelists-lift, 0px));
+	transform: translate(var(--princelists-lift-x, 0px), var(--princelists-lift, 0px));
 }
 
 /* A lifted selected row keeps its highlight over its opaque background. */
@@ -677,8 +677,13 @@ textarea.princelists-heading-field {
 	pointer-events: none;
 }
 
+/* Cap note pictures in both dimensions so tall or wide images stay practical while editing
+   in normal lists and gallery dialogs, while still respecting smaller explicit sizes. */
 .princelists-notes-picture {
-	max-width: 100%;
+	max-width: min(100%, 420px);
+	max-height: 280px;
+	border-radius: var(--radius-s);
+	object-fit: contain;
 	vertical-align: bottom;
 }
 
@@ -688,7 +693,10 @@ textarea.princelists-heading-field {
 }
 
 .princelists-notes-web-picture img {
-	max-width: 100%;
+	max-width: min(100%, 420px);
+	max-height: 280px;
+	border-radius: var(--radius-s);
+	object-fit: contain;
 	vertical-align: bottom;
 }
 
@@ -3014,4 +3022,368 @@ button.princelists-calendar-clear[hidden] {
 	margin-top: var(--size-4-1);
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
+}
+
+/* Gallery view (#68) */
+.princelists-sizer.princelists-gallery {
+	max-width: min(100%, 1120px);
+}
+
+.princelists-gallery .princelists-items {
+	--princelists-gallery-gap: var(--size-4-3);
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	gap: var(--princelists-gallery-gap);
+	align-items: stretch;
+}
+
+.princelists-is-phone .princelists-gallery .princelists-items {
+	--princelists-gallery-gap: var(--size-4-2);
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+@container princelists-view (max-width: 480px) {
+	.princelists-gallery .princelists-items {
+		--princelists-gallery-gap: var(--size-4-2);
+		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	}
+}
+
+.princelists-gallery .princelists-card {
+	grid-column: 1 / -1;
+	margin: 0;
+}
+
+.princelists-gallery .princelists-gallery-tile {
+	--princelists-reach: 0px;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0;
+	padding: 0;
+	margin: 0;
+	height: 100%;
+	min-height: 0;
+	border: var(--border-width) solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background-color: var(--background-secondary);
+	transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.princelists-gallery .princelists-gallery-tile:hover {
+	border-color: var(--background-modifier-border-hover);
+	box-shadow: var(--shadow-s);
+}
+
+.princelists-gallery .princelists-gallery-tile.princelists-selected,
+.princelists-gallery .princelists-gallery-tile.princelists-selected-first,
+.princelists-gallery .princelists-gallery-tile.princelists-selected-last {
+	border-radius: var(--radius-m);
+	border-color: var(--interactive-accent);
+	background-image: linear-gradient(var(--princelists-selection), var(--princelists-selection));
+}
+
+.princelists-gallery .princelists-gallery-tile.princelists-menu-target:not(.princelists-selected),
+.princelists-gallery .princelists-gallery-tile.princelists-pressed:not(.princelists-selected) {
+	background-image: linear-gradient(var(--background-modifier-hover), var(--background-modifier-hover));
+}
+
+.princelists-gallery-media {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	border-radius: calc(var(--radius-m) - var(--border-width)) calc(var(--radius-m) - var(--border-width)) 0 0;
+	background-color: var(--background-secondary-alt);
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+}
+
+.princelists-gallery-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.princelists-gallery-placeholder {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--text-faint);
+	opacity: 0.7;
+}
+
+.princelists-gallery-placeholder svg {
+	width: var(--icon-xl);
+	height: var(--icon-xl);
+}
+
+.princelists-gallery-body {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	padding: var(--size-4-3);
+	min-width: 0;
+	min-height: 4.8em;
+}
+
+.princelists-gallery-tile .princelists-item-title {
+	width: 100%;
+	min-width: 0;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	font-size: 0.95em;
+	font-weight: var(--font-medium);
+	line-height: 1.35;
+}
+
+.princelists-gallery-tags {
+	margin-top: auto;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.princelists-gallery-tags .princelists-tags {
+	display: contents;
+}
+
+.princelists-gallery-tags .princelists-tag {
+	margin-block: 0;
+}
+
+.princelists-gallery-badge {
+	position: absolute;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	background-color: var(--background-primary);
+	border: var(--border-width) solid var(--background-modifier-border);
+	box-shadow: var(--shadow-s);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.2;
+}
+
+@supports (background-color: color-mix(in srgb, white 80%, transparent)) {
+	.princelists-gallery-badge {
+		/* Avoid backdrop-filter here: Chromium's drag-image snapshot bleeds blur rects across the photo. */
+		background-color: color-mix(in srgb, var(--background-primary) 88%, transparent);
+	}
+}
+
+.princelists-gallery-badge-check {
+	top: var(--size-4-2);
+	left: var(--size-4-2);
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	justify-content: center;
+	border-radius: var(--radius-s);
+}
+
+.princelists-gallery-badge-check .princelists-checkbox {
+	top: 0;
+	margin: 0;
+	align-self: center;
+}
+
+.princelists-gallery .princelists-gallery-badge-check .princelists-tick-zone {
+	inset: -6px;
+	width: auto;
+}
+
+.princelists-is-mobile .princelists-gallery .princelists-gallery-badge-check .princelists-tick-zone {
+	top: -8px;
+	left: -8px;
+	right: auto;
+	bottom: auto;
+	width: 44px;
+	height: 44px;
+}
+
+.princelists-gallery-badge-date {
+	bottom: var(--size-4-2);
+	left: var(--size-4-2);
+	min-height: 24px;
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	max-width: calc(100% - var(--size-4-4));
+	flex-wrap: wrap;
+	overflow: hidden;
+}
+
+.princelists-gallery-badge-star {
+	top: var(--size-4-2);
+	right: var(--size-4-2);
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	justify-content: center;
+	border-radius: 999px;
+}
+
+.princelists-gallery-badge-star .princelists-star {
+	width: auto;
+	height: auto;
+	align-items: center;
+	justify-content: center;
+}
+
+.princelists-gallery-badge svg {
+	display: block;
+	top: 0;
+}
+
+.princelists-gallery-badge-star .princelists-star svg {
+	--icon-size: 13px;
+	transform: translateY(-0.5px);
+}
+
+.princelists-gallery-badge .princelists-star,
+.princelists-gallery-badge .princelists-when,
+.princelists-gallery-badge .princelists-repeat,
+.princelists-gallery-badge .princelists-reminder {
+	align-self: center;
+	font-size: var(--font-ui-smaller);
+}
+
+.princelists-gallery .princelists-gallery-tile.is-done .princelists-gallery-media {
+	opacity: 0.55;
+}
+
+.princelists-gallery .princelists-gallery-tile.princelists-drop-above,
+.princelists-gallery .princelists-gallery-tile.princelists-drop-below {
+	box-shadow: none;
+}
+
+.princelists-gallery .princelists-gallery-tile.princelists-drop-above::before,
+.princelists-gallery .princelists-gallery-tile.princelists-drop-below::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 3px;
+	border-radius: 2px;
+	background-color: var(--interactive-accent);
+	pointer-events: none;
+	z-index: 2;
+}
+
+.princelists-gallery .princelists-gallery-tile.princelists-drop-above::before {
+	left: calc(-1 * var(--princelists-gallery-gap) / 2 - 2px);
+}
+
+.princelists-gallery .princelists-gallery-tile.princelists-drop-below::before {
+	right: calc(-1 * var(--princelists-gallery-gap) / 2 - 2px);
+}
+
+/* Centered modal dialog for editing an item from gallery view */
+.princelists-gallery-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: calc(var(--layer-popover) - 1);
+	background-color: var(--background-modifier-cover);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--size-4-6);
+}
+
+.princelists-is-phone .princelists-gallery-overlay {
+	padding: var(--size-4-3);
+}
+
+.princelists-gallery-dialog {
+	position: relative;
+	width: min(100%, 580px);
+	max-height: min(100%, 85vh, 760px);
+	overflow-y: auto;
+	background-color: var(--background-primary);
+	border: var(--border-width) solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	box-shadow: var(--shadow-l);
+	padding: var(--size-4-5);
+}
+
+.princelists-gallery-dialog:focus {
+	outline: none;
+}
+
+.princelists-is-phone .princelists-gallery-dialog {
+	padding: var(--size-4-4);
+}
+
+button.princelists-gallery-overlay-close {
+	position: absolute;
+	top: var(--size-4-4);
+	right: var(--size-4-4);
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: none;
+	border-radius: var(--clickable-icon-radius);
+	background-color: transparent;
+	color: var(--icon-color);
+	cursor: var(--cursor);
+}
+
+button.princelists-gallery-overlay-close:not(:focus-visible) {
+	box-shadow: none;
+}
+
+@media (hover: hover) {
+	button.princelists-gallery-overlay-close:hover {
+		background-color: var(--background-modifier-hover);
+		color: var(--icon-color-hover);
+	}
+}
+
+.princelists-is-mobile button.princelists-gallery-overlay-close {
+	top: var(--size-4-2);
+	right: var(--size-4-2);
+	width: 44px;
+	height: 44px;
+}
+
+.princelists-gallery-dialog-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.princelists-gallery-dialog .princelists-item.princelists-card,
+.theme-dark .princelists-gallery-dialog .princelists-item.princelists-card {
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+	background-color: transparent;
+}
+
+.princelists-gallery-dialog .princelists-card-body {
+	gap: var(--size-4-3);
+}
+
+.princelists-gallery-dialog .princelists-card-title {
+	font-size: 1.15em;
+	font-weight: var(--font-semibold);
+	padding-inline-end: var(--size-4-9);
+}
+
+.princelists-is-mobile .princelists-gallery-dialog .princelists-card-title {
+	padding-inline-end: 44px;
 }

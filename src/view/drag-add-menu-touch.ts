@@ -1,7 +1,8 @@
-import { edgeStep, MOVE_TOLERANCE_PX, overRow } from '../core/touch-drag';
+import { edgeStep, MOVE_TOLERANCE_PX, overGrid, overRow } from '../core/touch-drag';
 import { targetOf } from './dom';
 import type { RowDragHost } from './drag-host';
 import { ADD_KIND_ATTR, aimFor, applyDrop, kindOf, showAim, type AddDrop, type AddMenuDrag, type DraggableAddKind } from './drag-add-menu';
+import { GALLERY_TILE_CLASS } from './gallery-tile';
 import type { PrinceListView } from './list-view';
 import { shownRows } from './move';
 import { ownElements } from './own-rows';
@@ -55,10 +56,11 @@ export function enableTouchDragMenu(
 		const bottom = edgeScroll ? edgeScroll.visibleBottomEl.getBoundingClientRect().top : list.bottom;
 		const inList = current.x >= list.left && current.x <= list.right && current.y >= list.top && current.y <= bottom;
 		const boxes = ownElements(rowsEl, `[${LINE_ATTR}]`).map((el) => {
-			const { top, bottom: end } = el.getBoundingClientRect();
-			return { line: lineOf(el) as number, top, bottom: end };
+			const { top, bottom: end, left, right } = el.getBoundingClientRect();
+			return { line: lineOf(el) as number, top, bottom: end, left, right, horizontal: el.hasClass(GALLERY_TILE_CLASS) };
 		});
-		showAim(rowsEl, current, inList ? aimFor(current.kind, shownRows(rowsEl), overRow(boxes, current.y)) : null);
+		const over = boxes.some((b) => b.horizontal) ? overGrid(boxes, current.x, current.y) : overRow(boxes, current.y);
+		showAim(rowsEl, current, inList ? aimFor(current.kind, shownRows(rowsEl), over) : null);
 	};
 
 	const step = (current: TouchPress): number =>

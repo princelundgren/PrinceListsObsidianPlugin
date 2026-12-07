@@ -35,6 +35,10 @@ export const CARD_TITLE_CLASS = 'princelists-card-title';
 export const CARD_NOTES_CLASS = 'princelists-card-notes';
 export const CARD_ACTIONS_CLASS = 'princelists-card-actions';
 export const CARD_STAR_CLASS = 'princelists-card-star';
+export const GALLERY_OVERLAY_CLASS = 'princelists-gallery-overlay';
+export const GALLERY_OVERLAY_CLOSE_CLASS = 'princelists-gallery-overlay-close';
+const GALLERY_DIALOG_CLASS = 'princelists-gallery-dialog';
+const GALLERY_DIALOG_LIST_CLASS = 'princelists-gallery-dialog-list';
 
 export interface Card {
 	el: HTMLElement;
@@ -47,6 +51,8 @@ export interface Card {
 	 * It closes on blur.
 	 */
 	lostAt: number | null;
+	/** Centered modal backdrop when opened from gallery view, or null/undefined for inline cards. */
+	overlay?: HTMLElement | null;
 }
 
 // Opens the item at `titleLine` in place of its row, closing any open card first. The cursor goes at
@@ -56,19 +62,37 @@ export interface Card {
 export function openCard(view: CardHost, titleLine: number, focusTitle = false, inserted?: InsertedItem): void {
 	closeCard(view);
 	view.editing.open(titleLine);
-	const card: Card = { el: createCardElement(), editor: null, inserted: inserted ?? null, lostAt: null };
+	const card: Card = { el: createCardElement(), editor: null, inserted: inserted ?? null, lostAt: null, overlay: null };
 	view.card = card;
-	// A new item has no row yet, nor does one that is hidden, so the view draws the card in its place.
-	const row = ownElement(view.contentEl, `.${ITEM_CLASS}:not(.${CARD_CLASS})[${LINE_ATTR}="${titleLine}"]`);
-	if (row) {
+	if (view.isGallery?.()) {
+		const overlay = view.contentEl.createDiv({
+			cls: GALLERY_OVERLAY_CLASS,
+			attr: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Edit item' },
+		});
+		const dialog = overlay.createDiv({ cls: GALLERY_DIALOG_CLASS, attr: { tabindex: '-1' } });
+		const closeBtn = dialog.createEl('button', {
+			cls: GALLERY_OVERLAY_CLOSE_CLASS,
+			attr: { type: 'button', 'aria-label': 'Close' },
+		});
+		setIcon(closeBtn, 'x');
+		const list = dialog.createEl('ul', { cls: `princelists-items ${GALLERY_DIALOG_LIST_CLASS}` });
+		list.append(card.el);
+		card.overlay = overlay;
 		refreshCard(view, card);
-		view.dropBlock(row);
-		const rowTitle = ownElement(row, `.${ITEM_TITLE_CLASS}`);
-		if (rowTitle) view.findPaint?.forget(rowTitle);
-		row.replaceWith(card.el);
 		if (card.editor) showNotesFind(card.editor, findOf(view.filter ?? ''));
 	} else {
-		view.render();
+		// A new item has no row yet, nor does one that is hidden, so the view draws the card in its place.
+		const row = ownElement(view.contentEl, `.${ITEM_CLASS}:not(.${CARD_CLASS})[${LINE_ATTR}="${titleLine}"]`);
+		if (row) {
+			refreshCard(view, card);
+			view.dropBlock(row);
+			const rowTitle = ownElement(row, `.${ITEM_TITLE_CLASS}`);
+			if (rowTitle) view.findPaint?.forget(rowTitle);
+			row.replaceWith(card.el);
+			if (card.editor) showNotesFind(card.editor, findOf(view.filter ?? ''));
+		} else {
+			view.render();
+		}
 	}
 	const tools = toolsOf(view);
 	if (tools) watchCardTagLine(view, tools);
@@ -92,6 +116,7 @@ export function closeCard(view: CardHost): void {
 	endCard(view, card);
 	const file = view.file;
 	if (card.inserted && line !== null && file && isEmptyAt(view, line)) {
+		card.overlay?.remove();
 		card.el.remove();
 		const pending = view.editing.track(line);
 		const inserted = card.inserted;
@@ -105,6 +130,12 @@ export function closeCard(view: CardHost): void {
 
 // Puts the card's item back as a row, or leaves it out where it no longer shows.
 function putRowBack(view: CardHost, card: Card, line: number | null): void {
+	if (card.overlay || view.isGallery?.()) {
+		card.overlay?.remove();
+		card.el.remove();
+		view.render();
+		return;
+	}
 	const row = rowAt(view, line);
 	if (row && view.isRowVisible(row)) {
 		const rowEl = buildRow(view, view.sourcePath, row, view.blocks);
@@ -136,6 +167,7 @@ export function dismissCard(view: CardHost): void {
 	const card = view.card;
 	if (!card) return;
 	endCard(view, card);
+	card.overlay?.remove();
 	card.el.remove();
 	view.onCardChange?.();
 }

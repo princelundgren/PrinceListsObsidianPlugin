@@ -43,6 +43,7 @@ import { openAsList, openAsMarkdown, registerAutoSwitch } from './obsidian/switc
 import { canTurnIntoList, turnIntoList } from './obsidian/turn-into-list';
 import { canTurnIntoNote, turnIntoNote } from './obsidian/turn-into-note';
 import { openFilter } from './view/filter';
+import { toggleGalleryView } from './view/gallery-toggle';
 import { ListBlock } from './view/list-block';
 import { syncAddButtons, syncButtons } from './view/list-buttons';
 import { PrinceListView } from './view/list-view';
@@ -168,6 +169,16 @@ export default class PrinceListsPlugin extends Plugin {
 			id: 'open-schedule',
 			name: 'Open schedule',
 			callback: () => void openSchedule(this.app.workspace),
+		});
+		this.addCommand({
+			id: 'toggle-gallery-view',
+			name: 'Toggle gallery view',
+			checkCallback: (checking) => {
+				const view = this.app.workspace.getActiveViewOfType(PrinceListView);
+				if (!view || !isListText(view.text)) return false;
+				if (!checking) toggleGalleryView(view);
+				return true;
+			},
 		});
 		this.addRibbonIcon(SCHEDULE_ICON, 'Open schedule', () => void openSchedule(this.app.workspace));
 		this.registerEvent(

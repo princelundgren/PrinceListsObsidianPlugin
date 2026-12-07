@@ -1,10 +1,11 @@
 import { Platform } from 'obsidian';
 import { newItemDropAt, type NewItemDrop } from '../core/drop';
 import type { ItemPlace } from '../core/list-actions';
-import { edgeStep, MOVE_TOLERANCE_PX, overRow } from '../core/touch-drag';
+import { edgeStep, MOVE_TOLERANCE_PX, overGrid, overRow } from '../core/touch-drag';
 import { closeCard } from './card';
 import { targetOf } from './dom';
 import type { RowDragHost } from './drag-host';
+import { GALLERY_TILE_CLASS } from './gallery-tile';
 import type { PrinceListView } from './list-view';
 import { markDrop, shownRows } from './move';
 import { ownClosest, ownElements } from './own-rows';
@@ -121,7 +122,12 @@ function enableMouse(view: PrinceListView, button: HTMLElement, addAt: AddAt): v
 		const shown = shownRows(rowsEl);
 		if (shown.length > 0 && (!over || line === null)) return;
 		const box = over?.getBoundingClientRect();
-		showAim(rowsEl, current, newItemDropAt(shown, box && line !== null ? { line, below: evt.clientY > box.top + box.height / 2 } : null));
+		const below = box
+			? over?.hasClass(GALLERY_TILE_CLASS)
+				? evt.clientX > box.left + box.width / 2
+				: evt.clientY > box.top + box.height / 2
+			: false;
+		showAim(rowsEl, current, newItemDropAt(shown, box && line !== null ? { line, below } : null));
 	};
 	view.registerDomEvent(rowsEl, 'dragover', (evt) => {
 		const current = ownDrag(evt);
@@ -199,10 +205,11 @@ function enableTouch(
 		const bottom = edgeScroll ? edgeScroll.visibleBottomEl.getBoundingClientRect().top : list.bottom;
 		const inList = current.x >= list.left && current.x <= list.right && current.y >= list.top && current.y <= bottom;
 		const boxes = ownElements(rowsEl, `[${LINE_ATTR}]`).map((el) => {
-			const { top, bottom: end } = el.getBoundingClientRect();
-			return { line: lineOf(el) as number, top, bottom: end };
+			const { top, bottom: end, left, right } = el.getBoundingClientRect();
+			return { line: lineOf(el) as number, top, bottom: end, left, right, horizontal: el.hasClass(GALLERY_TILE_CLASS) };
 		});
-		showAim(rowsEl, current, inList ? newItemDropAt(shownRows(rowsEl), overRow(boxes, current.y)) : null);
+		const over = boxes.some((b) => b.horizontal) ? overGrid(boxes, current.x, current.y) : overRow(boxes, current.y);
+		showAim(rowsEl, current, inList ? newItemDropAt(shownRows(rowsEl), over) : null);
 	};
 
 	const step = (current: Press): number =>
