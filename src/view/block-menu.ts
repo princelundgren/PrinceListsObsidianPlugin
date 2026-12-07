@@ -24,7 +24,7 @@ import { openItemInListTab } from './open-item';
 import { isInNestedBlock } from './own-rows';
 import { showPictureMenu } from './picture-menu';
 import { lineOf } from './render-list';
-import { selectRow } from './select';
+import { clearSelection, selectRow } from './select';
 import { addGroupEntries } from './selection-menu';
 import { closeTextEditor, openNewText, TEXT_ICON } from './text-editor';
 import { showTextMenu } from './text-menu';
@@ -293,7 +293,10 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 		entry
 			.setTitle('New item')
 			.setIcon(NEW_ITEM_ICON)
-			.onClick(() => addBlockCardItem(block, 'first')),
+			.onClick(() => {
+				clearSelection(block);
+				addBlockCardItem(block, 'first');
+			}),
 	);
 	if (places.text) {
 		menu.addItem((entry) =>
@@ -302,7 +305,10 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 				.setIcon(TEXT_ICON)
 				.onClick(() => {
 					const { text } = currentPlaces();
-					if (text) openBlockNewText(block, text);
+					if (text) {
+						clearSelection(block);
+						openBlockNewText(block, text);
+					}
 				}),
 		);
 	}
@@ -310,7 +316,10 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 		entry
 			.setTitle('New heading')
 			.setIcon('heading')
-			.onClick(() => addBlockHeading(block, currentPlaces().heading)),
+			.onClick(() => {
+				clearSelection(block);
+				addBlockHeading(block, currentPlaces().heading);
+			}),
 	);
 	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 }
@@ -365,10 +374,10 @@ export function showBlockCardActionsMenu(block: ListBlock, button: HTMLElement):
 	showViewMenu(block, menu, () => menu.showAtPosition({ x: left, y: bottom, width, overlap: true, left: true }, button.doc));
 }
 
-export function openBlockItemInList(block: ListBlock, line: number): void {
+export function openBlockItemInList(block: ListBlock, line: number, closingEmpty = false): void {
 	const file = block.file;
 	if (!file) return;
-	const closingEmptySelf = isNewEmptyItem(block, line);
+	const closingEmptySelf = closingEmpty || isNewEmptyItem(block, line);
 	const pending = block.editing.track(line);
 	commitBlockHeadingField(block);
 	if (block.card) closeCard(block);

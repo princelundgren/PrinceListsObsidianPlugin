@@ -81,7 +81,16 @@ function openDateModal(view: CardHost): void {
 				const target = targetOf(evt);
 				if (target) dateSelectorClick(view, target);
 			});
-			el.addEventListener('keydown', (evt) => monthGridKeyDown(controls.grid, evt));
+			el.addEventListener('keydown', (evt) => {
+				// A text input's change comes only on blur, so Enter writes too.
+				if (evt.target === controls.time && evt.key === 'Enter' && controls.time.type !== 'time') {
+					evt.preventDefault();
+					writeDateSelectorTime(view);
+				} else {
+					monthGridKeyDown(controls.grid, evt);
+				}
+			});
+			if (Platform.isDesktop) focusMonthGrid(controls.grid);
 		},
 		() => {
 			if (view.datePopover?.modal !== modal) return;
@@ -288,6 +297,7 @@ class DateSelectorModal extends Modal {
 	}
 
 	override onOpen(): void {
+		if (!Platform.isPhone) this.modalEl.addClass('princelists-date-modal');
 		this.fill(this.contentEl);
 	}
 
