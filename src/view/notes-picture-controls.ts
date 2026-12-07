@@ -99,6 +99,8 @@ export function handlePicturePointerDown(evt: PointerEvent, editor: EditorView):
 	const img = picture?.querySelector<HTMLImageElement>(`.${NOTES_PICTURE_IMG_CLASS}`);
 	if (!picture || !img || !picture.isConnected || !editor.contentDOM.contains(picture)) return false;
 
+	activeDrags.get(editor)?.();
+
 	const startWidth = img.getBoundingClientRect().width;
 	if (startWidth <= 0) return false;
 	evt.preventDefault();
@@ -110,7 +112,6 @@ export function handlePicturePointerDown(evt: PointerEvent, editor: EditorView):
 	const origHeight = img.getAttr('height');
 	const hadSize = picture.hasClass(NOTES_PICTURE_SIZED_CLASS);
 
-	activeDrags.get(editor)?.();
 	selectPicture(editor, picture);
 
 	let currentWidth = Math.round(startWidth);

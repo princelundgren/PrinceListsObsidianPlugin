@@ -729,6 +729,7 @@ textarea.princelists-heading-field {
 	border-radius: var(--radius-m);
 	background-color: var(--background-primary);
 	background-color: color-mix(in srgb, var(--background-primary) 68%, transparent);
+	-webkit-backdrop-filter: blur(6px);
 	backdrop-filter: blur(6px);
 	border: var(--border-width) solid var(--background-modifier-border);
 	border-color: color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
@@ -739,8 +740,17 @@ textarea.princelists-heading-field {
 	z-index: 2;
 }
 
-.princelists-notes-picture:hover .princelists-notes-picture-tools,
-.princelists-notes-picture.is-selected .princelists-notes-picture-tools {
+@media (hover: hover) {
+	.princelists-notes-picture:hover .princelists-notes-picture-tools,
+	.princelists-notes-picture:hover .princelists-notes-picture-resize {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+
+.princelists-notes-picture.is-selected .princelists-notes-picture-tools,
+.princelists-notes-picture.is-selected .princelists-notes-picture-resize,
+.princelists-notes-picture.is-resizing .princelists-notes-picture-resize {
 	opacity: 1;
 	pointer-events: auto;
 }
@@ -811,13 +821,6 @@ button.princelists-notes-picture-btn svg {
 	border-bottom: 2.5px solid var(--text-on-accent);
 	border-bottom-right-radius: 3px;
 	filter: drop-shadow(0 1px 2px var(--background-modifier-box-shadow));
-}
-
-.princelists-notes-picture:hover .princelists-notes-picture-resize,
-.princelists-notes-picture.is-selected .princelists-notes-picture-resize,
-.princelists-notes-picture.is-resizing .princelists-notes-picture-resize {
-	opacity: 1;
-	pointer-events: auto;
 }
 
 /* Full-viewport lightbox modal for viewing a note picture at full size */

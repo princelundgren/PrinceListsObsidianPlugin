@@ -726,8 +726,8 @@ The block fields this section described are gone.
     knows each one's link.
     In a block Obsidian's renderer draws, such as a callout, they show only while its drawn
     pictures line up one to one with its picture links ([notes in one
-    editor](2026-10-29-notes-in-one-editor-design.md), "Pictures"). Either shows only while the
-    removal is safe; a picture in an embedded note belongs to that note and gets no picture menu
+    editor](2026-10-29-notes-in-one-editor-design.md), "Pictures"). They show only while the
+    edit is safe; a picture in an embedded note belongs to that note and gets no picture menu
     **(call)**.
   - Delete image checks the removal before Obsidian's prompt, so it doesn't trash a file whose
     link can't go. Either refuses once the list changed elsewhere after the menu opened, so a change
