@@ -103,7 +103,9 @@ function drawLineLinks(drawing: Drawing, from: number, to: number, links: NotesL
 		for (const picture of pictureLinks([line.text])) {
 			if (isCode(picture.from)) continue;
 			const look = pictureLook(line.text.slice(picture.from, picture.to));
-			drawPicture(drawing, line.from + picture.from, line.from + picture.to, links.picture(picture.linkpath, look, picture.from));
+			const picFrom = line.from + picture.from;
+			const picTo = line.from + picture.to;
+			drawPicture(drawing, picFrom, picTo, links.picture(picture.linkpath, look, picture.from, drawing.touches(picFrom, picTo)));
 		}
 		for (const wiki of wikis) {
 			spans.push({ from: line.from + wiki.from, to: line.from + wiki.to });

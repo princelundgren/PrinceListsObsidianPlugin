@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { isWebAddress, linkTarget, pictureLook } from '../../src/core/drawn-links';
+import { isWebAddress, linkTarget, pictureLook, setPictureSize } from '../../src/core/drawn-links';
 
 describe('linkTarget', () => {
 	test('reads an address with a scheme as a web link', () => {
@@ -51,6 +51,41 @@ describe('pictureLook', () => {
 	test('gives a Markdown picture without alt text none', () => {
 		expect(pictureLook('![](p.png)')).toEqual({ alt: null, size: null });
 		expect(pictureLook('![|60x30](p.png)')).toEqual({ alt: null, size: '60x30' });
+	});
+});
+
+describe('setPictureSize', () => {
+	test('sets and updates width on wiki embeds, preserving any caption', () => {
+		expect(setPictureSize('![[p.png]]', 300)).toBe('![[p.png|300]]');
+		expect(setPictureSize('![[p.png|150]]', 300)).toBe('![[p.png|300]]');
+		expect(setPictureSize('![[p.png|150x100]]', 300)).toBe('![[p.png|300]]');
+		expect(setPictureSize('![[p.png|my caption]]', 300)).toBe('![[p.png|my caption|300]]');
+		expect(setPictureSize('![[p.png|my caption|150]]', 300)).toBe('![[p.png|my caption|300]]');
+	});
+
+	test('resets size on wiki embeds, preserving any caption', () => {
+		expect(setPictureSize('![[p.png|300]]', null)).toBe('![[p.png]]');
+		expect(setPictureSize('![[p.png|300x200]]', null)).toBe('![[p.png]]');
+		expect(setPictureSize('![[p.png|my caption|300]]', null)).toBe('![[p.png|my caption]]');
+		expect(setPictureSize('![[p.png|my caption]]', null)).toBe('![[p.png|my caption]]');
+		expect(setPictureSize('![[p.png]]', null)).toBe('![[p.png]]');
+	});
+
+	test('sets, updates, and resets width on Markdown pictures, preserving alt text and URL', () => {
+		expect(setPictureSize('![](p.png)', 240)).toBe('![240](p.png)');
+		expect(setPictureSize('![my alt](p.png)', 240)).toBe('![my alt|240](p.png)');
+		expect(setPictureSize('![my alt|120](p.png)', 240)).toBe('![my alt|240](p.png)');
+		expect(setPictureSize('![|60x30](p.png)', 240)).toBe('![240](p.png)');
+		expect(setPictureSize('![240](p.png)', null)).toBe('![](p.png)');
+		expect(setPictureSize('![|60x30](p.png)', null)).toBe('![](p.png)');
+		expect(setPictureSize('![my alt|240](<a b.png> "t")', null)).toBe('![my alt](<a b.png> "t")');
+	});
+
+	test('leaves non-picture strings and non-finite widths unchanged', () => {
+		expect(setPictureSize('![foo]', 300)).toBe('![foo]');
+		expect(setPictureSize('plain text', 300)).toBe('plain text');
+		expect(setPictureSize('![[p.png]]', Number.NaN)).toBe('![[p.png]]');
+		expect(setPictureSize('![[p.png]]', Number.POSITIVE_INFINITY)).toBe('![[p.png]]');
 	});
 });
 

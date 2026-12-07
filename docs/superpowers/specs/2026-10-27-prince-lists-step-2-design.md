@@ -712,9 +712,9 @@ The block fields this section described are gone.
   - Mobile has no background menu: the plugin opens no menu on a long-press (step one, "Touch on
     mobile").
 - **Right-clicking a picture on desktop** in a card's notes or the list note opens the picture's
-  menu, laid out as Obsidian's own image menu: Copy image and Remove image, then Obsidian's link
-  menu, then Delete image at the bottom. Swap file and Reset size are left out
-  **(owner, 2026-10-28)**.
+  menu, laid out as Obsidian's own image menu: Copy image, Swap file…, Remove image, Reset size
+  (when the link sets a size), then Obsidian's link menu, then Delete image at the bottom
+  **(owner, 2026-12-07)**.
   - Remove image takes out the link only, and Delete image takes out the link and moves the file to
     the trash after Obsidian's own prompt **(owner, 2026-10-28)**. A cancel leaves both.
   - The link goes with one space beside it: the one before it after text, else the one after it,
@@ -722,11 +722,12 @@ The block fields this section described are gone.
     still separates the blocks around it; empty notes leave none under the title, and a block
     right under a title keeps the empty line that keeps it apart from the title; the list note
     keeps its empty line before an item or heading **(call)**. Cmd+Z puts it back.
-  - Remove and Delete show for every picture the notes' editor draws, which knows each one's link.
+  - Swap file…, Remove, Reset size and Delete show for every picture the notes' editor draws, which
+    knows each one's link.
     In a block Obsidian's renderer draws, such as a callout, they show only while its drawn
     pictures line up one to one with its picture links ([notes in one
-    editor](2026-10-29-notes-in-one-editor-design.md), "Pictures"). Either shows only while the
-    removal is safe; a picture in an embedded note belongs to that note and gets no picture menu
+    editor](2026-10-29-notes-in-one-editor-design.md), "Pictures"). They show only while the
+    edit is safe; a picture in an embedded note belongs to that note and gets no picture menu
     **(call)**.
   - Delete image checks the removal before Obsidian's prompt, so it doesn't trash a file whose
     link can't go. Either refuses once the list changed elsewhere after the menu opened, so a change
