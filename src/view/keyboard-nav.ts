@@ -2,10 +2,12 @@ import { groupState } from '../core/group-edits';
 import { keyboardStepDrop } from '../core/keyboard-move';
 import { contentStartLine, isListText } from '../obsidian/marker';
 import { openCard } from './card';
+import { isInCardOverlay } from './card-host';
 import { isInRepeatPopover } from './card-repeat';
 import { isInDateSelector } from './date-selector';
 import { deleteHeadingAt, deleteItemAt, deleteTextAt } from './delete';
 import { isTextField, targetOf } from './dom';
+import { GALLERY_TILE_CLASS } from './gallery-tile';
 import { openHeadingField } from './heading-field';
 import type { PrinceListView } from './list-view';
 import { openRowMenuAt } from './menus';
@@ -39,15 +41,17 @@ export function handleRowKeyDown(view: PrinceListView, evt: KeyboardEvent): bool
 		evt.preventDefault();
 		return openRowMenuAt(view, actionRow);
 	}
-	if (isAltMoveKey(evt)) {
+	if (isAltMoveKey(evt, Boolean(view.isGallery?.()))) {
 		if (!actionRow) return false;
-		const direction: -1 | 1 = evt.key === 'ArrowUp' ? -1 : 1;
+		const direction: -1 | 1 = evt.key === 'ArrowUp' || evt.key === 'ArrowLeft' ? -1 : 1;
 		return moveRowByKey(view, actionRow, evt, direction);
 	}
 	if (!isUnmodified(evt)) return false;
 
 	if (evt.key === 'ArrowDown' || evt.key === 'ArrowUp') {
-		return moveFocusStep(view, rowEl, evt, evt.key === 'ArrowDown' ? 1 : -1);
+		const step: -1 | 1 = evt.key === 'ArrowDown' ? 1 : -1;
+		if (rowEl?.hasClass(GALLERY_TILE_CLASS)) return moveGalleryVertical(view, rowEl, evt, step);
+		return moveFocusStep(view, rowEl, evt, step);
 	}
 	if (evt.key === 'Home' || evt.key === 'End') {
 		return moveFocusEdge(view, evt, evt.key === 'Home' ? 'first' : 'last');
@@ -57,6 +61,7 @@ export function handleRowKeyDown(view: PrinceListView, evt: KeyboardEvent): bool
 	if (!rowEl) return false;
 
 	if (evt.key === 'ArrowLeft' || evt.key === 'ArrowRight') {
+		if (rowEl.hasClass(GALLERY_TILE_CLASS)) return moveFocusStep(view, rowEl, evt, evt.key === 'ArrowRight' ? 1 : -1);
 		return toggleHeadingCollapseByArrow(view, rowEl, evt, evt.key === 'ArrowRight');
 	}
 	if (evt.key === 'Enter') return activateRow(view, rowEl, target, evt);
@@ -221,7 +226,7 @@ function deleteByKey(view: PrinceListView, rowEl: HTMLElement, evt: KeyboardEven
 
 function isBlockedTarget(view: PrinceListView, target: HTMLElement): boolean {
 	if (isTextField(target)) return true;
-	if (view.card?.el.contains(target)) return true;
+	if (isInCardOverlay(view.card, target)) return true;
 	if (view.textEditor?.el.contains(target)) return true;
 	if (view.headingField?.el.contains(target)) return true;
 	if (isInDateSelector(view, target) || isInRepeatPopover(view, target) || isInTagsPopover(view, target)) return true;
@@ -232,8 +237,50 @@ function isUnmodified(evt: KeyboardEvent): boolean {
 	return !evt.ctrlKey && !evt.metaKey && !evt.altKey && !evt.shiftKey;
 }
 
-function isAltMoveKey(evt: KeyboardEvent): boolean {
-	return evt.altKey && !evt.ctrlKey && !evt.metaKey && !evt.shiftKey && (evt.key === 'ArrowUp' || evt.key === 'ArrowDown');
+function moveGalleryVertical(view: PrinceListView, current: HTMLElement, evt: KeyboardEvent, step: -1 | 1): boolean {
+	const rows = shownNavRows(view);
+	const idx = rows.indexOf(current);
+	if (idx === -1) return false;
+	evt.preventDefault();
+	const currentRect = current.getBoundingClientRect();
+	const currentCenter = currentRect.left + currentRect.width / 2;
+	const grid = current.parentElement;
+	const sameGridTiles = rows.filter((el) => el.parentElement === grid && el.hasClass(GALLERY_TILE_CLASS));
+	const candidates = sameGridTiles.filter((el) => {
+		const rect = el.getBoundingClientRect();
+		return step === 1 ? rect.top > currentRect.top + 4 : rect.top < currentRect.top - 4;
+	});
+	if (candidates.length === 0) {
+		const firstInGrid = rows.indexOf(sameGridTiles[0] as HTMLElement);
+		const lastInGrid = rows.indexOf(sameGridTiles[sameGridTiles.length - 1] as HTMLElement);
+		const targetIdx = step === 1 ? lastInGrid + 1 : firstInGrid - 1;
+		focusMovedRow(view, targetIdx >= 0 && targetIdx < rows.length ? (rows[targetIdx] as HTMLElement) : current);
+		return true;
+	}
+	const firstCandidate = candidates[0] as HTMLElement;
+	const targetRowTop = candidates.reduce((best, el) => {
+		const top = el.getBoundingClientRect().top;
+		return step === 1 ? Math.min(best, top) : Math.max(best, top);
+	}, firstCandidate.getBoundingClientRect().top);
+	const targetRow = candidates.filter((el) => Math.abs(el.getBoundingClientRect().top - targetRowTop) <= 4);
+	let best = targetRow[0] as HTMLElement;
+	let bestDist = Infinity;
+	for (const el of targetRow) {
+		const rect = el.getBoundingClientRect();
+		const dist = Math.abs(rect.left + rect.width / 2 - currentCenter);
+		if (dist < bestDist) {
+			best = el;
+			bestDist = dist;
+		}
+	}
+	focusMovedRow(view, best);
+	return true;
+}
+
+function isAltMoveKey(evt: KeyboardEvent, gallery: boolean): boolean {
+	if (!evt.altKey || evt.ctrlKey || evt.metaKey || evt.shiftKey) return false;
+	if (evt.key === 'ArrowUp' || evt.key === 'ArrowDown') return true;
+	return gallery && (evt.key === 'ArrowLeft' || evt.key === 'ArrowRight');
 }
 
 function isContextMenuKey(evt: KeyboardEvent): boolean {

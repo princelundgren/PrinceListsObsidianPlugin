@@ -2,6 +2,7 @@ import { Platform, Scope, type Modifier } from 'obsidian';
 import type { Format } from '../core/format';
 import { modKeyName } from '../core/key-name';
 import { isListText } from '../obsidian/marker';
+import { isInCardOverlay } from './card-host';
 import { isInRepeatPopover } from './card-repeat';
 import { isInDateSelector } from './date-selector';
 import { isTextField, targetOf } from './dom';
@@ -54,6 +55,8 @@ export function registerListKeys(view: PrinceListView): void {
 	// controls take arrow keys.
 	register(['Shift'], 'ArrowUp', (evt) => isInSelectBlock(view, evt) || !extendSelectionAndSync(view, -1));
 	register(['Shift'], 'ArrowDown', (evt) => isInSelectBlock(view, evt) || !extendSelectionAndSync(view, 1));
+	register(['Shift'], 'ArrowLeft', (evt) => !view.isGallery?.() || isInSelectBlock(view, evt) || !extendSelectionAndSync(view, -1));
+	register(['Shift'], 'ArrowRight', (evt) => !view.isGallery?.() || isInSelectBlock(view, evt) || !extendSelectionAndSync(view, 1));
 	register(['Mod'], 'a', (evt) => selectAllFromKeyboard(view, evt));
 	register(['Mod'], 'd', (evt) => duplicateFromKeyboard(view, evt));
 	// In the scope, so the Escape that closes an open menu or modal, whose scope is on top, keeps the selection.
@@ -86,7 +89,7 @@ function formatKey(view: PrinceListView, evt: KeyboardEvent, format: Format): bo
 }
 
 function isInCard(view: PrinceListView, evt: KeyboardEvent): boolean {
-	return view.card?.el.contains(targetOf(evt)) ?? false;
+	return isInCardOverlay(view.card, targetOf(evt));
 }
 
 function isInField(evt: KeyboardEvent): boolean {

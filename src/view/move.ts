@@ -8,6 +8,7 @@ import { placeAnchor, placeOn, planTextMove, type TextPlace } from '../core/text
 import { contentStartLine } from '../obsidian/marker';
 import { followPlace } from './add-button';
 import { expandLanded, landingHeadingFor } from './collapse';
+import { GALLERY_TILE_CLASS } from './gallery-tile';
 import { queueGroupAction } from './group-write';
 import type { PrinceListView } from './list-view';
 import type { SelectionHost } from './selection-host';
@@ -85,8 +86,18 @@ export function markDropLine(
 ): HTMLElement | null {
 	marked?.removeClass(DROP_ABOVE, DROP_BELOW);
 	if (!target) return null;
-	const next = ownElement(listEl, `[${LINE_ATTR}="${target.line}"]`);
-	next?.addClass(target.above ? DROP_ABOVE : DROP_BELOW);
+	let next = ownElement(listEl, `[${LINE_ATTR}="${target.line}"]`);
+	let above = target.above;
+	// In gallery mode, "below a heading/text" directly before a grid's first tile reads as "before that first tile".
+	if (next && !above && !next.hasClass(GALLERY_TILE_CLASS)) {
+		const all = ownElements(listEl, `[${LINE_ATTR}]`);
+		const after = all[all.indexOf(next) + 1];
+		if (after?.hasClass(GALLERY_TILE_CLASS)) {
+			next = after;
+			above = true;
+		}
+	}
+	next?.addClass(above ? DROP_ABOVE : DROP_BELOW);
 	return next;
 }
 

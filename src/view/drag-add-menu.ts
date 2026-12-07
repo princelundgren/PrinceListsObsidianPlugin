@@ -6,6 +6,7 @@ import { closeCard } from './card';
 import { targetOf } from './dom';
 import { enableTouchDragMenu } from './drag-add-menu-touch';
 import type { RowDragHost } from './drag-host';
+import { GALLERY_TILE_CLASS } from './gallery-tile';
 import { addHeading } from './heading-field';
 import type { PrinceListView } from './list-view';
 import { markDropLine, shownRows } from './move';
@@ -123,7 +124,12 @@ function enableMouse(view: PrinceListView, menuEl: HTMLElement, closeMenu: () =>
 			return;
 		}
 		const box = over?.getBoundingClientRect();
-		const at = box && line !== null ? { line, below: evt.clientY > box.top + box.height / 2 } : null;
+		const below = box
+			? over?.hasClass(GALLERY_TILE_CLASS)
+				? evt.clientX > box.left + box.width / 2
+				: evt.clientY > box.top + box.height / 2
+			: false;
+		const at = box && line !== null ? { line, below } : null;
 		showAim(rowsEl, current, aimFor(current.kind, shown, at));
 	};
 
