@@ -8,6 +8,9 @@ import type { PrinceListView } from '../../src/view/list-view';
 const mocks = vi.hoisted(() => ({
 	closeCard: vi.fn(),
 	syncButtons: vi.fn(),
+	inRepeatPopover: false,
+	inTagsPopover: false,
+	scopeHandlers: new Map<string, (evt: KeyboardEvent) => boolean>(),
 }));
 
 vi.mock('obsidian', () => ({
@@ -15,23 +18,28 @@ vi.mock('obsidian', () => ({
 	Keymap: { isModifier: () => false },
 	Modal: class {},
 	Platform: { isDesktop: true, isMobile: false, isMacOS: true },
-	Scope: class {},
+	Scope: class {
+		register(mods: string[], key: string, fn: (evt: KeyboardEvent) => boolean): void {
+			mocks.scopeHandlers.set(`${mods.join('+')}+${key}`, fn);
+		}
+	},
 }));
 
 vi.mock('../../src/obsidian/marker', () => ({ isListText: () => true }));
 vi.mock('../../src/view/add-button', () => ({ addItem: vi.fn(), newItem: vi.fn() }));
 vi.mock('../../src/view/card', () => ({ CARD_CLASS: 'princelists-card', closeCard: mocks.closeCard }));
+vi.mock('../../src/view/card-repeat', () => ({ isInRepeatPopover: () => mocks.inRepeatPopover }));
 vi.mock('../../src/view/date-selector', () => ({ isInDateSelector: () => false }));
 vi.mock('../../src/view/filter', () => ({ openFilter: vi.fn() }));
 vi.mock('../../src/view/format', () => ({ applyFormat: vi.fn() }));
 vi.mock('../../src/view/keyboard-nav', () => ({ duplicateFromKeyboard: vi.fn(), selectAllFromKeyboard: vi.fn() }));
 vi.mock('../../src/view/list-buttons', () => ({ syncButtons: mocks.syncButtons }));
 vi.mock('../../src/view/notes-blocks', () => ({ eventInDrawnListBlock: () => false }));
-vi.mock('../../src/view/tags-popover', () => ({ isInTagsPopover: () => false }));
+vi.mock('../../src/view/tags-popover', () => ({ isInTagsPopover: () => mocks.inTagsPopover }));
 vi.mock('../../src/view/undo', () => ({ redoKey: vi.fn(), undoKey: vi.fn() }));
 
 const { clearSelection, selectAllShown } = await import('../../src/view/select');
-const { extendSelectionAndSync } = await import('../../src/view/keys');
+const { extendSelectionAndSync, registerListKeys } = await import('../../src/view/keys');
 
 function makeView() {
 	const containerEl = document.body.createDiv({ cls: 'princelists-view' });
@@ -166,5 +174,58 @@ describe('extendSelectionAndSync', () => {
 		expect(extendSelectionAndSync(view, -1)).toBe(true);
 		expect(view.selection.lines()).toEqual([3, 4]);
 		expect(document.activeElement).toBe(item1);
+	});
+
+	test('sets aria-describedby on selected item rows rather than their checkboxes, and removes it on clear', () => {
+		const { view, ul } = makeView();
+		const item1 = ul.createEl('li', { cls: 'princelists-item', attr: { 'data-princelists-line': 3, tabindex: 0 } });
+		const checkbox = item1.createEl('input', { cls: 'princelists-checkbox', attr: { type: 'checkbox', tabindex: -1 } });
+
+		selectAllShown(view, false);
+		const describerId = item1.getAttribute('aria-describedby');
+		expect(describerId).toBeTruthy();
+		expect(document.getElementById(describerId!)?.textContent).toBe('Selected');
+		expect(checkbox.getAttribute('aria-describedby')).toBeNull();
+
+		clearSelection(view);
+		expect(item1.getAttribute('aria-describedby')).toBeNull();
+	});
+
+	test('Shift+ArrowUp/Down scope handlers pass through during IME composition, popovers, or open speed-dial menu', () => {
+		const { view, ul } = makeView();
+		const item1 = ul.createEl('li', { cls: 'princelists-item', attr: { 'data-princelists-line': 3, tabindex: 0 } });
+		ul.createEl('li', { cls: 'princelists-item', attr: { 'data-princelists-line': 4, tabindex: -1 } });
+		(view as unknown as { app: { scope: unknown } }).app = { scope: {} };
+		mocks.scopeHandlers.clear();
+		registerListKeys(view);
+		const shiftDown = mocks.scopeHandlers.get('Shift+ArrowDown')!;
+		item1.focus();
+
+		const dispatch = (init: KeyboardEventInit = {}) => {
+			const evt = new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, ...init });
+			Object.defineProperty(evt, 'target', { value: item1 });
+			return shiftDown(evt);
+		};
+
+		expect(dispatch({ isComposing: true })).toBe(true);
+		expect(view.selection.size).toBe(0);
+
+		view.addMenu = { isOpen: () => true } as unknown as typeof view.addMenu;
+		expect(dispatch()).toBe(true);
+		expect(view.selection.size).toBe(0);
+		view.addMenu = null;
+
+		mocks.inRepeatPopover = true;
+		expect(dispatch()).toBe(true);
+		expect(view.selection.size).toBe(0);
+		mocks.inRepeatPopover = false;
+
+		mocks.inTagsPopover = true;
+		expect(dispatch()).toBe(true);
+		expect(view.selection.size).toBe(0);
+		mocks.inTagsPopover = false;
+
+		expect(dispatch()).toBe(false);
+		expect(view.selection.lines()).toEqual([3, 4]);
 	});
 });

@@ -20,6 +20,8 @@ const {
 	showBlockItemMenu,
 	openBlockItemInList,
 	queueCardTick,
+	handleLinkClick,
+	clearSelection,
 } = vi.hoisted(() => ({
 	openBlockCard: vi.fn(),
 	closeBlockCard: vi.fn(),
@@ -37,6 +39,8 @@ const {
 	showBlockItemMenu: vi.fn(),
 	openBlockItemInList: vi.fn(),
 	queueCardTick: vi.fn(),
+	handleLinkClick: vi.fn(() => false),
+	clearSelection: vi.fn(() => false),
 }));
 
 vi.mock('obsidian', () => ({
@@ -89,9 +93,13 @@ vi.mock('../../src/view/block-fields', () => ({
 	showBlockItemMenu,
 }));
 vi.mock('../../src/view/notes', () => ({
-	handleLinkClick: () => false,
+	handleLinkClick,
 	handleLinkMenu: () => false,
 	NOTES_CHECKBOX_SELECTOR: '.princelists-card-notes input[type="checkbox"]',
+}));
+vi.mock('../../src/view/select', () => ({
+	clearSelection,
+	onSelectClick: () => false,
 }));
 vi.mock('../../src/view/tick', () => ({
 	queueTick: queueCardTick,
@@ -103,6 +111,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	handleBlockCardClick.mockReturnValue(false);
 	handleBlockCardContextMenu.mockReturnValue(false);
+	handleLinkClick.mockReturnValue(false);
 	document.body.replaceChildren();
 });
 
@@ -217,4 +226,41 @@ test('nested compact block keeps inline title field and compact menu', () => {
 
 	rowEl.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
 	expect(showBlockItemMenu).toHaveBeenCalledWith(block, expect.any(MouseEvent), 3);
+});
+
+test('stops propagation on handled link clicks, clears selection on +/text clicks, and flags empty compact Open in list', () => {
+	const top = setUp(false);
+	const parentClick = vi.fn();
+	document.body.addEventListener('click', parentClick);
+	try {
+		handleLinkClick.mockReturnValueOnce(true);
+		top.rowEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		expect(parentClick).not.toHaveBeenCalled();
+
+		top.newBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		expect(clearSelection).toHaveBeenCalledWith(top.block);
+
+		clearSelection.mockClear();
+		top.textEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		expect(clearSelection).toHaveBeenCalledWith(top.block);
+
+		const compact = setUp(true);
+		handleLinkClick.mockReturnValueOnce(true);
+		compact.rowEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		expect(parentClick).not.toHaveBeenCalled();
+
+		const input = document.createElement('input');
+		input.value = '   ';
+		(compact.block as unknown as { field: unknown }).field = {
+			line: { line: 3 },
+			el: input,
+			inserted: { before: '', expected: '', edit: { from: 0, to: 0, lines: [] } },
+		};
+		const openBtn = compact.rootEl.appendChild(document.createElement('button'));
+		openBtn.classList.add('princelists-block-open');
+		openBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		expect(openBlockItemInList).toHaveBeenCalledWith(compact.block, 3, true);
+	} finally {
+		document.body.removeEventListener('click', parentClick);
+	}
 });
