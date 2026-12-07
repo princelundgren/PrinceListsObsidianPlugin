@@ -61,6 +61,9 @@ Object.assign(element, {
 	setText(this: Element, text: string) {
 		this.textContent = text;
 	},
+	appendText(this: Element, text: string) {
+		this.appendChild(document.createTextNode(text));
+	},
 	setCssProps(this: HTMLElement, props: Record<string, string>) {
 		for (const [name, value] of Object.entries(props)) this.style.setProperty(name, value);
 	},
