@@ -117,6 +117,7 @@ function putRowBack(view: CardHost, card: Card, line: number | null): void {
 		// The item may have shown only while its card was open, in a collapsed section or past the
 		// filter, and its heading with it.
 		if (row) view.render();
+		else view.onRowPutBack?.();
 	}
 }
 

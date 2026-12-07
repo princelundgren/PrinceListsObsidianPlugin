@@ -338,6 +338,7 @@ export function showBlockCardActionsMenu(block: ListBlock, button: HTMLElement):
 export function openBlockItemInList(block: ListBlock, line: number): void {
 	const file = block.file;
 	if (!file) return;
+	const closingEmptySelf = isNewEmptyItem(block, line);
 	const pending = block.editing.track(line);
 	commitBlockHeadingField(block);
 	if (block.card) closeCard(block);
@@ -351,9 +352,18 @@ export function openBlockItemInList(block: ListBlock, line: number): void {
 				new Notice(SAVE_FAILED_NOTICE);
 				return;
 			}
+			if (block.viewClosed) return;
+			if (block.file !== file) {
+				new Notice(CHANGED_ELSEWHERE_NOTICE);
+				return;
+			}
 			const targetLine = pending.line;
 			const lineText = targetLine === null ? undefined : block.lines()[targetLine]?.text;
-			if (block.viewClosed || block.file !== file || targetLine === null || lineText === undefined) return;
+			if (targetLine === null || lineText === undefined) {
+				if (closingEmptySelf) await block.app.workspace.openLinkText(file.path, block.sourcePath, false);
+				else new Notice(CHANGED_ELSEWHERE_NOTICE);
+				return;
+			}
 			await openItemInListTab(block.app, file, targetLine, lineText);
 		} finally {
 			block.editing.untrack(pending);
