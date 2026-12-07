@@ -1,9 +1,10 @@
 import type { EditorView } from '@codemirror/view';
 import { getLinkpath, Menu, Notice, type TFile } from 'obsidian';
 import { drawnBlocks } from '../core/drawn-blocks';
+import { pictureLook, setPictureSize } from '../core/drawn-links';
 import { UnsafeEditError } from '../core/edit-check';
 import type { PlannedLineEdit } from '../core/list-actions';
-import { pictureLinks, planPictureRemove, type PictureLink, type PictureLinkAt } from '../core/picture-links';
+import { pictureLinks, planPictureRemove, planPictureReplace, type PictureLink, type PictureLinkAt } from '../core/picture-links';
 import { contentStartLine } from '../obsidian/marker';
 import type { Card } from './card';
 import type { CardHost } from './card-host';
@@ -11,6 +12,7 @@ import { showViewMenu } from './menu-press';
 import { NOTES_BLOCK_CLASS } from './notes-blocks';
 import { cardNotesSource, type NotesSource } from './notes-source';
 import { drawnPictureColumn, NOTES_PICTURE_CLASS } from './notes-widgets';
+import { openPictureSwapModal } from './picture-swap-modal';
 import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, writePlanned } from './write';
 
 // Obsidian draws `![[…]]` and `![…](…)` pictures from the vault alike, with the link in `src`.
@@ -20,8 +22,9 @@ const EMBEDDED_NOTE = '.markdown-embed';
 /**
  * For the view's contextmenu listener, on desktop only. True when the right-click was on a picture
  * drawn in the open card's notes or the list note, which then shows the picture's menu, as Obsidian's
- * own image menu does (step two's spec, "Right-click menus"): Copy image and Remove image, Obsidian's
- * link menu, then Delete image. Remove and Delete show only while the picture's link is found.
+ * own image menu does (step two's spec, "Right-click menus"): Copy image, Swap file…, Remove image,
+ * Reset size (when sized), Obsidian's link menu, then Delete image. Swap, Remove, Reset and Delete
+ * show only while the picture's link is found.
  */
 export function showPictureMenu(view: CardHost, evt: MouseEvent, target: HTMLElement): boolean {
 	const found = cardPicture(view, target) ?? listNotePicture(view, target);
@@ -30,8 +33,22 @@ export function showPictureMenu(view: CardHost, evt: MouseEvent, target: HTMLEle
 	evt.preventDefault();
 	const file = view.app.metadataCache.getFirstLinkpathDest(getLinkpath(linktext), view.sourcePath);
 	const menu = new Menu();
+	const rawLink = removable ? removable.link.lineText.slice(removable.link.from, removable.link.to) : null;
+	const hasSize = rawLink !== null && pictureLook(rawLink).size !== null;
 	if (file) menu.addItem((item) => item.setTitle('Copy image').setIcon('copy').setSection('image').onClick(() => copyPicture(view, file)));
-	if (removable) menu.addItem((item) => item.setTitle('Remove image').setIcon('image-minus').setSection('image').onClick(() => removeLink(view, removable)));
+	if (removable) {
+		menu.addItem((item) => item.setTitle('Swap file…').setIcon('arrow-left-right').setSection('image').onClick(() => swapPicture(view, removable)));
+		menu.addItem((item) => item.setTitle('Remove image').setIcon('image-minus').setSection('image').onClick(() => removeLink(view, removable)));
+	}
+	if (removable && rawLink !== null && hasSize) {
+		menu.addItem((item) =>
+			item
+				.setTitle('Reset size')
+				.setIcon('rotate-ccw')
+				.setSection('image')
+				.onClick(() => replaceLink(view, removable, setPictureSize(rawLink, null))),
+		);
+	}
 	// It returns a boolean whose meaning isn't documented, so it isn't used.
 	view.app.workspace.handleLinkContextMenu(menu, linktext, view.sourcePath);
 	if (file && removable) {
@@ -159,6 +176,36 @@ function removeLink(view: CardHost, removable: RemovableLink): void {
 		});
 		if (!planned) new Notice(CHANGED_ELSEWHERE_NOTICE);
 		else if (written) view.render();
+	});
+}
+
+function planReplace(view: CardHost, removable: RemovableLink, text: string, titleLine: number | null, replacement: string): PlannedLineEdit | null {
+	const { link, isListNote, card, seen } = removable;
+	if (view.outsideChanges !== seen) return null;
+	if (isListNote) return planPictureReplace(text, contentStartLine(text), 'listNote', link, replacement);
+	if (view.card !== card || titleLine === null || removable.titleLine === null) return null;
+	const at = { ...link, line: link.line + titleLine - removable.titleLine };
+	return planPictureReplace(text, contentStartLine(text), titleLine, at, replacement);
+}
+
+function replaceLink(view: CardHost, removable: RemovableLink, replacement: string): void {
+	const titleLine = removable.isListNote ? null : view.selected;
+	enqueueAt(view, titleLine, async (pending) => {
+		let planned = true;
+		const written = await writePlanned(view, (text) => {
+			const plan = planReplace(view, removable, text, pending?.line ?? null, replacement);
+			planned = plan !== null;
+			return plan;
+		});
+		if (!planned) new Notice(CHANGED_ELSEWHERE_NOTICE);
+		else if (written) view.render();
+	});
+}
+
+function swapPicture(view: CardHost, removable: RemovableLink): void {
+	openPictureSwapModal(view, (chosen) => {
+		const link = '!' + view.app.fileManager.generateMarkdownLink(chosen, view.sourcePath);
+		replaceLink(view, removable, link);
 	});
 }
 

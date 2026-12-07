@@ -712,9 +712,9 @@ The block fields this section described are gone.
   - Mobile has no background menu: the plugin opens no menu on a long-press (step one, "Touch on
     mobile").
 - **Right-clicking a picture on desktop** in a card's notes or the list note opens the picture's
-  menu, laid out as Obsidian's own image menu: Copy image and Remove image, then Obsidian's link
-  menu, then Delete image at the bottom. Swap file and Reset size are left out
-  **(owner, 2026-10-28)**.
+  menu, laid out as Obsidian's own image menu: Copy image, Swap file…, Remove image, Reset size
+  (when the link sets a size), then Obsidian's link menu, then Delete image at the bottom
+  **(owner, 2026-12-07)**.
   - Remove image takes out the link only, and Delete image takes out the link and moves the file to
     the trash after Obsidian's own prompt **(owner, 2026-10-28)**. A cancel leaves both.
   - The link goes with one space beside it: the one before it after text, else the one after it,
