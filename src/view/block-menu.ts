@@ -293,10 +293,7 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 		entry
 			.setTitle('New item')
 			.setIcon(NEW_ITEM_ICON)
-			.onClick(() => {
-				clearSelection(block);
-				addBlockCardItem(block, 'first');
-			}),
+			.onClick(() => addBlockCardItem(block, 'first')),
 	);
 	if (places.text) {
 		menu.addItem((entry) =>
@@ -305,10 +302,7 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 				.setIcon(TEXT_ICON)
 				.onClick(() => {
 					const { text } = currentPlaces();
-					if (text) {
-						clearSelection(block);
-						openBlockNewText(block, text);
-					}
+					if (text) openBlockNewText(block, text);
 				}),
 		);
 	}
@@ -316,10 +310,7 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 		entry
 			.setTitle('New heading')
 			.setIcon('heading')
-			.onClick(() => {
-				clearSelection(block);
-				addBlockHeading(block, currentPlaces().heading);
-			}),
+			.onClick(() => addBlockHeading(block, currentPlaces().heading)),
 	);
 	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 }
@@ -331,6 +322,7 @@ function showBlockSelectionMenu(block: ListBlock, evt: MouseEvent): void {
 }
 
 export function openBlockNewText(block: ListBlock, place: Parameters<typeof openNewText>[1]): void {
+	clearSelection(block);
 	commitBlockHeadingField(block);
 	openNewText(block, place);
 }

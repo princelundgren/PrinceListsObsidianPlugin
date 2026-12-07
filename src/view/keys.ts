@@ -97,6 +97,7 @@ function isInSelectBlock(view: PrinceListView, evt: KeyboardEvent): boolean {
 	const target = targetOf(evt);
 	return (
 		evt.isComposing ||
+		Boolean(view.addMenu?.isOpen()) ||
 		isInField(evt) ||
 		isInDateSelector(view, target) ||
 		isInRepeatPopover(view, target) ||

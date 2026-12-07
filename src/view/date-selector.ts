@@ -41,7 +41,7 @@ export interface DatePopover {
 /**
  * Opens the date selector from the open card's When, and leaves it as it is when it's open. On a
  * phone or when `useModalPopovers` is set it opens in a modal instead, which the view's own state
- * and handlers treat as the popover. Only the desktop popover focuses the grid as it opens.
+ * and handlers treat as the popover. Only on desktop does the date selector focus the grid as it opens.
  */
 export function openDateSelector(view: CardHost): void {
 	if (view.datePopover) return;
@@ -62,8 +62,8 @@ export function openDateSelector(view: CardHost): void {
 	placeCardPopover(view, el);
 }
 
-// Its content is outside the view, so it takes its own clicks, changes and keys. Nothing takes focus
-// as it opens, so no keyboard rises.
+// Its content is outside the view, so it takes its own clicks, changes and keys. On mobile nothing
+// takes focus as it opens, so no keyboard rises.
 function openDateModal(view: CardHost): void {
 	const modal = new DateSelectorModal(
 		view.app,
@@ -83,7 +83,7 @@ function openDateModal(view: CardHost): void {
 			});
 			el.addEventListener('keydown', (evt) => {
 				// A text input's change comes only on blur, so Enter writes too.
-				if (evt.target === controls.time && evt.key === 'Enter' && controls.time.type !== 'time') {
+				if (evt.target === controls.time && evt.key === 'Enter' && !evt.isComposing && controls.time.type !== 'time') {
 					evt.preventDefault();
 					writeDateSelectorTime(view);
 				} else {

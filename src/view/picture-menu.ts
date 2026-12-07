@@ -173,6 +173,8 @@ async function deletePicture(view: CardHost, removable: RemovableLink, file: TFi
 	let deleted = false;
 	try {
 		deleted = await view.app.fileManager.promptForDeletion(file);
+	} catch (error) {
+		console.error(error);
 	} finally {
 		if (view.openModals !== undefined) view.openModals = Math.max(0, view.openModals - 1);
 	}

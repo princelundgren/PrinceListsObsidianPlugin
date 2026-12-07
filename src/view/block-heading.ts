@@ -17,6 +17,7 @@ import type { ListBlock } from './list-block';
 import { ownElement } from './own-rows';
 import { buildHeading, HEADING_CLASS, LINE_ATTR } from './render-list';
 import { showTagColor } from './row-marks';
+import { clearSelection } from './select';
 import { buildTagField } from './tag-field';
 import { TagModal } from './tag-modal';
 import { stripTagOrder } from './tag-suggest';
@@ -32,6 +33,7 @@ const tagOf = new WeakMap<HTMLElement, string>();
 
 /** Inserts an empty heading at `place` and opens the inline heading field on it. */
 export function addBlockHeading(block: ListBlock, place: HeadingPlace): void {
+	clearSelection(block);
 	commitBlockHeadingField(block);
 	closeTextEditor(block, null);
 	closeBlockCard(block);
