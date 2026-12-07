@@ -1,5 +1,6 @@
 ---
 princelists: true
+tags: [home, garden]
 ---
 Turning the back yard into a vegetable garden, step by step. The same work as a board is in [[Garden board]].
 
@@ -15,6 +16,9 @@ Turning the back yard into a vegetable garden, step by step. The same work as a 
 
 	Under the downpipe by the shed, if the ground is level.
 ## Build
+
+Keep receipts for timber and soil in the shed folder.
+
 - [ ] buy timber for two raised beds ⏳ 2026-11-02
 
 	Untreated **larch**, cut to size at [the timber yard](https://example.com/timber).
