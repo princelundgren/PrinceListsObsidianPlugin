@@ -135,6 +135,11 @@ test('styles.css keeps a reminder time 4 px after its day on rows and Schedule l
 	expect(rule).toContain('margin-inline-start: calc(var(--size-4-1) - var(--size-4-2));');
 });
 
+test('styles.css resets the reminder negative margin inside 4 px gallery badges', () => {
+	const rule = styles.match(/\.princelists-gallery-badge \.princelists-when \+ \.princelists-reminder \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('margin-inline-start: 0;');
+});
+
 // A text-only date button in the card's footer must match the icon buttons' height instead of
 // shrinking to its line height.
 test('styles.css gives every card footer button the icon buttons\' min-height', () => {
