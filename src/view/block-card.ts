@@ -342,24 +342,35 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 		}
 		return;
 	}
+	if (
+		!evt.isComposing &&
+		target?.instanceOf(HTMLElement) &&
+		!target.closest('input, textarea, [contenteditable]') &&
+		!isInDateSelector(block, target) &&
+		(evt.key === 'ArrowUp' || evt.key === 'ArrowDown') &&
+		evt.shiftKey &&
+		!evt.altKey &&
+		!Keymap.isModifier(evt, 'Mod') &&
+		extendSelection(block, evt.key === 'ArrowUp' ? -1 : 1)
+	) {
+		evt.preventDefault();
+		evt.stopPropagation();
+		return;
+	}
 	if (!block.card) {
-		if (!evt.isComposing && target?.instanceOf(HTMLElement) && !target.closest('input, textarea, [contenteditable]')) {
-			if (evt.key === 'Escape' && block.selecting) {
-				evt.preventDefault();
-				evt.stopPropagation();
-				clearSelection(block);
-				return;
-			}
-			if (
-				(evt.key === 'ArrowUp' || evt.key === 'ArrowDown') &&
-				evt.shiftKey &&
-				!evt.altKey &&
-				!Keymap.isModifier(evt, 'Mod') &&
-				extendSelection(block, evt.key === 'ArrowUp' ? -1 : 1)
-			) {
-				evt.preventDefault();
-				evt.stopPropagation();
-			}
+		if (
+			!evt.isComposing &&
+			target?.instanceOf(HTMLElement) &&
+			!target.closest('input, textarea, [contenteditable]') &&
+			evt.key === 'Escape' &&
+			block.selecting &&
+			!block.shownMenu &&
+			!hasOpenViewMenu(block.contentEl.doc) &&
+			block.openModals === 0
+		) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			clearSelection(block);
 		}
 		return;
 	}

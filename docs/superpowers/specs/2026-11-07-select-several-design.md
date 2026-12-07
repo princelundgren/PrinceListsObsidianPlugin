@@ -310,7 +310,7 @@ only documented Obsidian APIs are used.
 
 Left out on purpose, each for its reason:
 
-- **The Schedule and lists inside other notes:** sorting happens in the list itself **(owner)**.
+- **The Schedule and compact nested lists:** sorting happens in the list itself or in a top-level embedded list **(owner)**.
 - **Tags:** their own design, [tagging a selection](2026-11-12-select-tags-design.md).
 - **Moving between rows with the arrow keys alone, and Cmd+A:** covered by
   [keyboard navigation](2026-12-06-keyboard-navigation-design.md).

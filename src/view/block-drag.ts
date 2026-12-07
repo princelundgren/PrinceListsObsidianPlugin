@@ -35,6 +35,7 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 		if (cardItem) block.editing.untrack(cardItem);
 		cardItem = null;
 	};
+	block.register(forgetCardItem);
 	return {
 		component: block,
 		rowsEl: block.rowsEl,
@@ -76,6 +77,7 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 		untrack: () => {
 			trackCount = Math.max(0, trackCount - 1);
 			if (trackCount > 0) return;
+			forgetCardItem();
 			for (const row of drag?.now ?? []) block.editing.untrack(row);
 			block.dragging = false;
 			block.drawIfChanged();

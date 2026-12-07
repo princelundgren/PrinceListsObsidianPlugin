@@ -29,6 +29,7 @@ export function registerPopoverPress(view: CardHost): void {
 function closePopoverAt(view: CardHost, target: Node | null): boolean {
 	// A press while a menu shows over the field or popover closes only the menu.
 	if (view.shownMenu !== null || !view.contentEl.contains(target)) return false;
+	if (target?.instanceOf(HTMLElement) && target.closest('.princelists-selection-bar')) return false;
 	if (view.tagField) {
 		if (view.tagField.el.contains(target)) return false;
 		escapeTagField(view);

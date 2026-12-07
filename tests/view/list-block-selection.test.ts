@@ -292,4 +292,52 @@ describe('ListBlock multi-row selection and action bar', () => {
 		expect(openedModals[0]!.closed).toBe(true);
 		expect(block.activeModals.size).toBe(0);
 	});
+
+	test('Escape yields while a selection bar menu is open, and clicking another bar button opens its menu', async () => {
+		const { block } = await mountBlock();
+		const rows = Array.from(block.rowsEl.querySelectorAll<HTMLElement>('.princelists-item'));
+		rows[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+		expect(block.selecting).toBe(true);
+
+		const dateBtn = block.selectionBarEl!.querySelector<HTMLButtonElement>('.princelists-selection-date')!;
+		const moreBtn = block.selectionBarEl!.querySelector<HTMLButtonElement>('.princelists-selection-more')!;
+
+		dateBtn.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+		dateBtn.click();
+		expect(openedMenus).toHaveLength(1);
+		expect(block.shownMenu).not.toBeNull();
+
+		// Escape while a bar menu is open must not clear selection or swallow Escape from Obsidian's Menu scope
+		const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+		block.contentEl.dispatchEvent(esc);
+		expect(block.selecting).toBe(true);
+		expect(esc.defaultPrevented).toBe(false);
+
+		// Clicking another bar button while Date's menu is open must not be swallowed by registerMenuPress
+		moreBtn.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+		moreBtn.click();
+		expect(openedMenus).toHaveLength(2);
+	});
+
+	test('dragging a selected row moves the whole selection in one write with Undo', async () => {
+		const { block, disk } = await mountBlock();
+		const rows = Array.from(block.rowsEl.querySelectorAll<HTMLElement>('.princelists-item'));
+		rows[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+		rows[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+		expect(block.selection.lines()).toEqual([3, 4]);
+
+		const host = block.dragHost();
+		expect(host.dragged(3)).toEqual([3, 4]);
+		const t1 = host.track(3);
+		const t2 = host.track(4);
+		host.untrack(t1);
+		host.untrack(t2);
+		host.drop(3, { group: { place: { endOf: 5 }, line: 6, above: false }, rows: [3, 4] });
+		await block.enqueue(async () => {});
+
+		expect(disk.value.indexOf('## Later')).toBeLessThan(disk.value.indexOf('Buy milk'));
+		expect(disk.value.indexOf('## Later')).toBeLessThan(disk.value.indexOf('Walk dog'));
+		expect(undoNotices).toHaveLength(1);
+		expect(undoNotices[0]!.message).toBe('2 items moved.');
+	});
 });
