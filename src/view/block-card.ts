@@ -345,8 +345,12 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 	if (
 		!evt.isComposing &&
 		target?.instanceOf(HTMLElement) &&
-		!target.closest('input, textarea, [contenteditable]') &&
+		!target.closest('input, textarea, select, [contenteditable]') &&
 		!isInDateSelector(block, target) &&
+		!isInRepeatPopover(block, target) &&
+		!block.shownMenu &&
+		!hasOpenViewMenu(block.contentEl.doc) &&
+		block.openModals === 0 &&
 		(evt.key === 'ArrowUp' || evt.key === 'ArrowDown') &&
 		evt.shiftKey &&
 		!evt.altKey &&

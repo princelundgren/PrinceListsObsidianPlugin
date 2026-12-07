@@ -60,6 +60,7 @@ export function registerMenuPress(view: CardHost): void {
 
 function pressClosesMenu(view: CardHost, evt: MouseEvent): boolean {
 	const target = evt.targetNode;
-	if (target?.instanceOf(HTMLElement) && target.closest('.princelists-selection-bar')) return false;
+	const el = target?.instanceOf(Element) ? target : target?.parentElement ?? null;
+	if (el?.closest('.princelists-selection-bar')) return false;
 	return view.shownMenu !== null && evt.button === 0 && view.contentEl.contains(target);
 }

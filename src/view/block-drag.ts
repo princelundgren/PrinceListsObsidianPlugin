@@ -10,7 +10,7 @@ import { contentStartLine } from '../obsidian/marker';
 import { closeBlockCard } from './block-card';
 import { closeBlockField } from './block-fields';
 import { commitBlockHeadingField } from './block-heading';
-import { CARD_CLASS } from './card';
+import { CARD_CLASS, isNewEmptyItem } from './card';
 import { targetOf } from './dom';
 import type { RowDragHost } from './drag-host';
 import { enableMouseDrag } from './drag-mouse';
@@ -52,7 +52,7 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 			if (block.compact) closeBlockField(block, true);
 			else {
 				forgetCardItem();
-				const line = Platform.isMobile && block.card ? block.selected : null;
+				const line = Platform.isMobile && block.card && !isNewEmptyItem(block, block.selected) ? block.selected : null;
 				cardItem = line === null ? null : block.editing.track(line);
 				commitBlockHeadingField(block);
 				closeTextEditor(block, null);

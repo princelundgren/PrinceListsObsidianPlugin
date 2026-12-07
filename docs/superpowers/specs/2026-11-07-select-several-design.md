@@ -47,7 +47,7 @@ only documented Obsidian APIs are used.
 
 ## What the selection is
 
-- **Rows and headings,** in the list view. The open card's item counts as selected, as it does
+- **Rows and headings,** in the list view and top-level embedded lists. The open card's item counts as selected, as it does
   today ("Selecting and adding" in step one): it is where a range starts.
 - **One selected row is enough (owner, 2026-11-11).** Selecting is one mode on desktop and mobile,
   so the bar, the selection's menu and the Undo message act on whatever is selected, one row

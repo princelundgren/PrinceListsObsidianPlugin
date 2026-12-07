@@ -313,13 +313,15 @@ describe('ListBlock multi-row selection and action bar', () => {
 		expect(block.selecting).toBe(true);
 		expect(esc.defaultPrevented).toBe(false);
 
-		// Clicking another bar button while Date's menu is open must not be swallowed by registerMenuPress
-		moreBtn.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-		moreBtn.click();
+		// Clicking another bar button's SVG icon while Date's menu is open must not be swallowed by registerMenuPress
+		const svgIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		moreBtn.appendChild(svgIcon);
+		svgIcon.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+		svgIcon.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
 		expect(openedMenus).toHaveLength(2);
 	});
 
-	test('dragging a selected row moves the whole selection in one write with Undo', async () => {
+	test('dragging a selected row maps drawn lines once even after a line shift between track and drop', async () => {
 		const { block, disk } = await mountBlock();
 		const rows = Array.from(block.rowsEl.querySelectorAll<HTMLElement>('.princelists-item'));
 		rows[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
@@ -330,6 +332,14 @@ describe('ListBlock multi-row selection and action bar', () => {
 		expect(host.dragged(3)).toEqual([3, 4]);
 		const t1 = host.track(3);
 		const t2 = host.track(4);
+		// Shift every line down by +1 before drop (simulating an edit landing while dragging)
+		const shifted = disk.value.replace('- [ ] Buy milk', '- [ ] Inserted\n- [ ] Buy milk');
+		disk.value = shifted;
+		block.onOwnWrite(shifted);
+		block.editing.applyOwn(shifted, { start: 3, delta: 1, kind: 'insert' });
+		// Tracked handles still report drawn lines [3, 4] for aimCarried, and drop maps them once to [4, 5]
+		expect(t1.line).toBe(3);
+		expect(t2.line).toBe(4);
 		host.untrack(t1);
 		host.untrack(t2);
 		host.drop(3, { group: { place: { endOf: 5 }, line: 6, above: false }, rows: [3, 4] });
@@ -337,6 +347,7 @@ describe('ListBlock multi-row selection and action bar', () => {
 
 		expect(disk.value.indexOf('## Later')).toBeLessThan(disk.value.indexOf('Buy milk'));
 		expect(disk.value.indexOf('## Later')).toBeLessThan(disk.value.indexOf('Walk dog'));
+		expect(disk.value.indexOf('Inserted')).toBeLessThan(disk.value.indexOf('## Later'));
 		expect(undoNotices).toHaveLength(1);
 		expect(undoNotices[0]!.message).toBe('2 items moved.');
 	});
