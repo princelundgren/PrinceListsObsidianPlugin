@@ -3465,6 +3465,11 @@ button.princelists-calendar-clear[hidden] {
 	font-size: var(--font-ui-smaller);
 }
 
+/* Gallery badges already use a 4 px flex gap, so cancel the negative margin meant for 8 px rows. */
+.princelists-gallery-badge .princelists-when + .princelists-reminder {
+	margin-inline-start: 0;
+}
+
 .princelists-gallery .princelists-gallery-tile.is-done .princelists-gallery-media {
 	opacity: 0.55;
 }
