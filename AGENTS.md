@@ -36,7 +36,9 @@ this project.
     roving focus, arrow navigation and row shortcuts to the list view, and
     [Embedded list cards](docs/superpowers/specs/2026-12-06-embedded-list-cards-design.md) brings
     full item cards, the desktop right-click menu and the Insert embedded list command to
-    `princelists` code blocks.
+    `princelists` code blocks, and
+    [Gallery view](docs/superpowers/specs/2026-12-07-gallery-view-design.md) adds a
+    frontmatter-persisted picture gallery toggle to lists.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.
