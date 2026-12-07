@@ -2,7 +2,7 @@
 // refreshes PrinceListsDemo/ and PrinceListsTests/ inside an existing vault. Usage is in AGENTS.md,
 // under Commands.
 import { cpSync, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -15,7 +15,7 @@ const TESTS_SOURCE = fileURLToPath(new URL('../../vaults/tests/', import.meta.ur
 export const THEMES = { dark: 'obsidian', light: 'moonstone' };
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
-const USAGE = 'Usage: node scripts/pictures/demo-vault.mjs <folder> [--theme dark|light] [--today YYYY-MM-DD] [--into-vault]';
+const USAGE = 'Usage: node scripts/pictures/demo-vault.mjs <folder> [--theme dark|light] [--today YYYY-MM-DD]\n       node scripts/pictures/demo-vault.mjs <vault> --into-vault [--today YYYY-MM-DD]';
 
 const utcOf = (day) => Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
 const isDay = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(utcOf(text)).toISOString().slice(0, 10) === text;
@@ -76,7 +76,7 @@ export function syncIntoVault(folder, { today }) {
 	const testsTarget = join(folder, 'PrinceListsTests');
 	rmSync(demoTarget, { recursive: true, force: true });
 	rmSync(testsTarget, { recursive: true, force: true });
-	cpSync(SOURCE, demoTarget, { recursive: true, filter: (src) => !src.split(sep).includes(CONFIG) });
+	cpSync(SOURCE, demoTarget, { recursive: true, filter: (src) => relative(SOURCE, src).split(sep)[0] !== CONFIG });
 	cpSync(TESTS_SOURCE, testsTarget, { recursive: true });
 	for (const path of [...markdownFiles(demoTarget), ...markdownFiles(testsTarget)]) {
 		writeFileSync(path, shiftDates(readFileSync(path, 'utf8'), days));
@@ -121,7 +121,7 @@ function main() {
 		const { values, positionals } = parseArgs({
 			allowPositionals: true,
 			options: {
-				theme: { type: 'string', default: 'dark' },
+				theme: { type: 'string' },
 				today: { type: 'string', default: localDay() },
 				'into-vault': { type: 'boolean', default: false },
 			},
@@ -129,10 +129,11 @@ function main() {
 		if (positionals.length !== 1) throw new Error(USAGE);
 		const [folder] = positionals;
 		if (values['into-vault']) {
+			if (values.theme !== undefined) throw new Error('--theme cannot be used with --into-vault.');
 			syncIntoVault(folder, { today: values.today });
 			console.log(`Updated PrinceListsDemo and PrinceListsTests in ${folder}, their dates moved to ${values.today}.`);
 		} else {
-			copyDemoVault(folder, { theme: values.theme, today: values.today });
+			copyDemoVault(folder, { theme: values.theme ?? 'dark', today: values.today });
 			console.log(`Copied the demo vault to ${folder}, its dates moved to ${values.today}. Close the vault in Obsidian before copying again.`);
 		}
 	} catch (error) {

@@ -2,7 +2,7 @@
 princelists: true
 tags: [test, inherited-list]
 ---
-Test list-level frontmatter tags, heading-level tags, inline tags, nested tags, and **No tag** filtering.
+Test list-level frontmatter tags, heading-level tags, inline tags, and nested tags. While frontmatter `tags:` are set, **No tag** matches nothing (remove list tags or check [[Multi-select and drag test]] for untagged items).
 
 ## Section A #section-a
 - [ ] Inherits list and section-a only
@@ -18,4 +18,4 @@ Test list-level frontmatter tags, heading-level tags, inline tags, nested tags, 
 A text block with its own tag #text-only-tag (does not pass to items below).
 
 - [ ] Inherits only list tags
-- [ ] Inline tag only #alpha
+- [ ] Inherits list tags and has inline tag #alpha

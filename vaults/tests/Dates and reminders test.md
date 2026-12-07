@@ -9,10 +9,10 @@ Test overdue labels/colors, today's timed sorting in the Schedule, upcoming date
 - [ ] Overdue yesterday with time ⏰ 2026-10-27 09:00 ⏳ 2026-10-27
 
 ## Today
+- [ ] Today all-day (no time) ⏳ 2026-10-28
+- [ ] Evening reminder (18:00) ⏰ 2026-10-28 18:00 ⏳ 2026-10-28
 - [ ] Morning reminder (08:00) ⏰ 2026-10-28 08:00 ⏳ 2026-10-28
 - [ ] Midday reminder (12:30) ⭐ ⏰ 2026-10-28 12:30 ⏳ 2026-10-28
-- [ ] Evening reminder (18:00) ⏰ 2026-10-28 18:00 ⏳ 2026-10-28
-- [ ] Today all-day (no time) ⏳ 2026-10-28
 
 ## Upcoming
 - [ ] Tomorrow ⏳ 2026-10-29

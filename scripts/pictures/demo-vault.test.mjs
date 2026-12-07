@@ -1,9 +1,11 @@
 // Runs with `node --test "scripts/pictures/*.test.mjs"`.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { checkTarget, copyDemoVault, shiftDates, syncIntoVault } from './demo-vault.mjs';
 
 function tempFolder(t) {
@@ -135,4 +137,13 @@ test('syncIntoVault rejects a missing folder or bad day', (t) => {
 	const missing = join(tempFolder(t), 'nope');
 	assert.throws(() => syncIntoVault(missing, { today: '2026-12-07' }), /isn't an existing folder/);
 	assert.throws(() => syncIntoVault(tempFolder(t), { today: '2026-02-30' }), /2026-02-30/);
+});
+
+test('CLI rejects --theme combined with --into-vault', (t) => {
+	const folder = tempFolder(t);
+	const script = fileURLToPath(new URL('./demo-vault.mjs', import.meta.url));
+	assert.throws(
+		() => execFileSync(process.execPath, [script, folder, '--into-vault', '--theme', 'light'], { stdio: 'pipe' }),
+		/--theme cannot be used with --into-vault/,
+	);
 });
