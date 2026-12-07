@@ -41,7 +41,7 @@ export interface DatePopover {
 /**
  * Opens the date selector from the open card's When, and leaves it as it is when it's open. On a
  * phone or when `useModalPopovers` is set it opens in a modal instead, which the view's own state
- * and handlers treat as the popover. Only on desktop does the grid take focus as it opens.
+ * and handlers treat as the popover. Only the desktop popover focuses the grid as it opens.
  */
 export function openDateSelector(view: CardHost): void {
 	if (view.datePopover) return;
