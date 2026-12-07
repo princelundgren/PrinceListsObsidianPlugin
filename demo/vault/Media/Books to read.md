@@ -1,22 +1,23 @@
 ---
 princelists: true
+tags: [reading]
 ---
 What to read next, and a line on each one read.
 
 ## Reading now
-- [ ] The Left Hand of Darkness ⭐
+- [ ] The Left Hand of Darkness ⭐ #scifi
 
 	Ursula K. Le Guin, 1969. Borrowed from the library, due back **in two weeks**.
 
 ## Up next
-- [ ] Piranesi
+- [ ] Piranesi #fantasy
 
 	Short, about 250 pages. Good for a weekend.
-- [ ] The Overstory
+- [ ] The Overstory #fiction
 
 	Recommended at the book club.
-- [ ] A Wizard of Earthsea
-- [ ] Project Hail Mary ⭐
+- [ ] A Wizard of Earthsea #fantasy
+- [ ] Project Hail Mary ⭐ #scifi
 
 	Read it before seeing the film.
 

@@ -1,5 +1,6 @@
 ---
 princelists: true
+tags: [travel, lisbon]
 ---
 Four days in Lisbon. Take the [[Packing list]], and comfortable shoes: the city is all hills.
 
@@ -19,7 +20,7 @@ Four days in Lisbon. Take the [[Packing list]], and comfortable shoes: the city 
 - [ ] land, and take the metro into town ⏳ 2026-11-19
 
 	The red line runs from the airport. About 20 minutes to the center.
-- [ ] dinner in the old town ⭐ ⏳ 2026-11-19
+- [ ] dinner in the old town ⭐ ⏰ 2026-11-19 19:30 ⏳ 2026-11-19
 
 ## Day 2
 - [ ] the old tram up the hill ⏳ 2026-11-20
@@ -37,4 +38,4 @@ Four days in Lisbon. Take the [[Packing list]], and comfortable shoes: the city 
 
 ## Day 4
 - [ ] flea market in the morning ⏳ 2026-11-22
-- [ ] back to the airport by 2 pm ⏳ 2026-11-22
+- [ ] back to the airport by 2 pm ⏰ 2026-11-22 14:00 ⏳ 2026-11-22

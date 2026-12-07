@@ -1,5 +1,6 @@
 ---
 princelists: true
+tags: [health, running]
 ---
 Getting ready for a 10 km race. Three runs a week, each week a little longer.
 
@@ -13,7 +14,7 @@ Getting ready for a 10 km race. Three runs a week, each week a little longer.
 
 ## Week 2
 - [x] easy run, 5 km ✔ 2026-10-26 18:05 ⏳ 2026-10-26
-- [ ] intervals: 5 × 800 m ⏳ 2026-10-28
+- [ ] intervals: 5 × 800 m ⏰ 2026-10-28 07:30 ⏳ 2026-10-28
 
 	| round | pace |
 	| --- | --- |
@@ -22,6 +23,9 @@ Getting ready for a 10 km race. Three runs a week, each week a little longer.
 
 	Two minutes of walking between rounds.
 - [ ] long run, 8 km ⏳ 2026-10-31
+- [ ] stretch and foam roll 🔚 2026-11-15 🔁 every 2 days ⏳ 2026-10-28
+
+	Ten minutes after each run: calves, hamstrings and hips.
 
 ## Week 3
 - [ ] easy run, 5 km ⏳ 2026-11-02
@@ -31,8 +35,11 @@ Getting ready for a 10 km race. Three runs a week, each week a little longer.
 - [ ] long run, 10 km ⭐ ⏳ 2026-11-07
 
 ## Race
+
+Taper week — keep legs fresh and sleep well.
+
 - [ ] pick up the race number ⏳ 2026-11-13
-- [ ] race day ⭐ ⏳ 2026-11-15
+- [ ] race day ⭐ ⏰ 2026-11-15 09:00 ⏳ 2026-11-15
 
 	- [ ] pin the number on the night before
 	- [ ] breakfast three hours before the start

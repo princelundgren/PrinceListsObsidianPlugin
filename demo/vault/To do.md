@@ -5,7 +5,7 @@ Things to get done, with a day where one matters.
 
 - [ ] renew the car insurance ⭐ ⏳ 2026-10-24
 - [x] pay the electricity bill ✔ 2026-10-26 20:05
-- [ ] call the plumber about the kitchen tap ⏳ 2026-10-27
+- [ ] call the plumber about the kitchen tap ⏰ 2026-10-27 09:00 ⏳ 2026-10-27
 
 	It drips from the base, not the spout. Mornings work best.
 - [ ] return the library books ⏳ 2026-10-28
@@ -15,7 +15,7 @@ Things to get done, with a day where one matters.
 	Ask for a morning slot, and about the six-month check.
 
 ## Work
-- [ ] send the quarterly report ⭐ ⏳ 2026-10-30
+- [ ] send the quarterly report ⭐ ⏰ 2026-10-30 14:00 ⏳ 2026-10-30
 
 	Draft is in the shared folder. Ask for numbers by Wednesday.
 - [ ] prepare slides for Monday ⏳ 2026-11-02

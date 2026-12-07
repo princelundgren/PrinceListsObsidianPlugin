@@ -1,5 +1,6 @@
 ---
 princelists: true
+tags: [work]
 ---
 For the new designer starting this week. Their buddy goes through it with them.
 
@@ -17,7 +18,7 @@ For the new designer starting this week. Their buddy goes through it with them.
 
 	The short version: small changes, reviewed by one other person, shipped the same day.
 - [ ] pair on a small fix
-- [ ] first one-on-one ⏳ 2026-11-02
+- [ ] first one-on-one ⏰ 2026-11-02 10:30 ⏳ 2026-11-02
 
 	Bring questions. Nothing is too small to ask in the first month.
 
