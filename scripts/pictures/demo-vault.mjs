@@ -1,5 +1,6 @@
-// Copies the demo vault in demo/vault/ to a folder, moving its dates to today. Usage is in
-// AGENTS.md, under Commands.
+// Copies the demo vault in vaults/demo/ to a folder, moving its dates to today. With --into-vault,
+// refreshes PrinceListsDemo/ and PrinceListsTests/ inside an existing vault. Usage is in AGENTS.md,
+// under Commands.
 import { cpSync, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,11 +10,12 @@ import { parseArgs } from 'node:util';
 export const ANCHOR_DAY = '2026-10-28';
 export const MARKER = '.princelists-demo';
 const CONFIG = '.obsidian';
-const SOURCE = fileURLToPath(new URL('../../demo/vault/', import.meta.url));
+const SOURCE = fileURLToPath(new URL('../../vaults/demo/', import.meta.url));
+const TESTS_SOURCE = fileURLToPath(new URL('../../vaults/tests/', import.meta.url));
 export const THEMES = { dark: 'obsidian', light: 'moonstone' };
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
-const USAGE = 'Usage: node scripts/pictures/demo-vault.mjs <folder> [--theme dark|light] [--today YYYY-MM-DD]';
+const USAGE = 'Usage: node scripts/pictures/demo-vault.mjs <folder> [--theme dark|light] [--today YYYY-MM-DD] [--into-vault]';
 
 const utcOf = (day) => Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
 const isDay = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(utcOf(text)).toISOString().slice(0, 10) === text;
@@ -59,6 +61,28 @@ export function copyDemoVault(folder, { theme, today }) {
 	}
 }
 
+/**
+ * Refreshes `PrinceListsDemo/` (from `vaults/demo/`, without `.obsidian/`) and `PrinceListsTests/`
+ * (from `vaults/tests/`) inside `folder`, moving dates from ANCHOR_DAY to `today` (`YYYY-MM-DD`).
+ * Leaves every other file and folder in `folder` untouched.
+ */
+export function syncIntoVault(folder, { today }) {
+	if (!isDay(today)) throw new Error(`${today} isn't a day in the form YYYY-MM-DD.`);
+	if (!existsSync(folder) || !statSync(folder).isDirectory()) {
+		throw new Error(`${folder} isn't an existing folder. Give a vault folder to update.`);
+	}
+	const days = Math.round((utcOf(today) - utcOf(ANCHOR_DAY)) / DAY_MS);
+	const demoTarget = join(folder, 'PrinceListsDemo');
+	const testsTarget = join(folder, 'PrinceListsTests');
+	rmSync(demoTarget, { recursive: true, force: true });
+	rmSync(testsTarget, { recursive: true, force: true });
+	cpSync(SOURCE, demoTarget, { recursive: true, filter: (src) => !src.split(sep).includes(CONFIG) });
+	cpSync(TESTS_SOURCE, testsTarget, { recursive: true });
+	for (const path of [...markdownFiles(demoTarget), ...markdownFiles(testsTarget)]) {
+		writeFileSync(path, shiftDates(readFileSync(path, 'utf8'), days));
+	}
+}
+
 function writeCopy(folder, { theme, today }) {
 	const days = Math.round((utcOf(today) - utcOf(ANCHOR_DAY)) / DAY_MS);
 	cpSync(SOURCE, folder, { recursive: true });
@@ -96,12 +120,21 @@ function main() {
 	try {
 		const { values, positionals } = parseArgs({
 			allowPositionals: true,
-			options: { theme: { type: 'string', default: 'dark' }, today: { type: 'string', default: localDay() } },
+			options: {
+				theme: { type: 'string', default: 'dark' },
+				today: { type: 'string', default: localDay() },
+				'into-vault': { type: 'boolean', default: false },
+			},
 		});
 		if (positionals.length !== 1) throw new Error(USAGE);
 		const [folder] = positionals;
-		copyDemoVault(folder, { theme: values.theme, today: values.today });
-		console.log(`Copied the demo vault to ${folder}, its dates moved to ${values.today}. Close the vault in Obsidian before copying again.`);
+		if (values['into-vault']) {
+			syncIntoVault(folder, { today: values.today });
+			console.log(`Updated PrinceListsDemo and PrinceListsTests in ${folder}, their dates moved to ${values.today}.`);
+		} else {
+			copyDemoVault(folder, { theme: values.theme, today: values.today });
+			console.log(`Copied the demo vault to ${folder}, its dates moved to ${values.today}. Close the vault in Obsidian before copying again.`);
+		}
 	} catch (error) {
 		console.error(error.message);
 		process.exit(1);
