@@ -42,6 +42,7 @@ export function registerFileRedraws(view: CardHost): void {
 	const redraw = debounce(
 		() => {
 			for (const editor of [view.listNoteEditor, view.card?.editor, view.textEditor?.editor]) editor?.dispatch({ effects: filesChanged.of(null) });
+			if (view.isGallery?.()) view.render();
 		},
 		100,
 		true,

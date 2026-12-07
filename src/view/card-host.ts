@@ -19,6 +19,12 @@ import type { RowHost } from './render-list';
 import type { TagSuggest } from './tag-suggest';
 import type { TextEditor } from './text-editor';
 
+/** Whether `target` is inside the open card or its gallery modal overlay. */
+export function isInCardOverlay(card: { el: HTMLElement; overlay?: HTMLElement | null } | null, target: Node | null): boolean {
+	if (!card || !target) return false;
+	return card.el.contains(target) || Boolean(card.overlay?.contains(target));
+}
+
 /**
  * A view or embedded list block that can host an open item card, its notes editor, popovers,
  * tag sheet, and item quick actions. Both `PrinceListView` and `ListBlock` implement this.
@@ -63,6 +69,7 @@ export interface CardHost extends Component, RowHost {
 	dropBlock(el: HTMLElement): void;
 	rereadText(text: string): void;
 	isRowVisible(row: ItemRow): boolean;
+	isGallery?(): boolean;
 	popoverBounds?(): { top: number; right: number; bottom: number; left: number };
 	onCardChange?(): void;
 	onRowPutBack?(): void;

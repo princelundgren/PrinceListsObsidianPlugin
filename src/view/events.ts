@@ -1,7 +1,7 @@
 import type { EditorView } from '@codemirror/view';
 import { Platform } from 'obsidian';
 import { openAsMarkdown } from '../obsidian/switch';
-import { CARD_ACTIONS_CLASS, CARD_STAR_CLASS, closeCard, focusCardNotesEnd, openCard } from './card';
+import { CARD_ACTIONS_CLASS, CARD_STAR_CLASS, closeCard, focusCardNotesEnd, GALLERY_OVERLAY_CLASS, GALLERY_OVERLAY_CLOSE_CLASS, openCard } from './card';
 import { repeatClick } from './card-repeat';
 import { cardTagsClick } from './card-tags';
 import { toggleCardStar } from './card-star';
@@ -67,6 +67,10 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 	// block's listener has run first and may have redrawn the target, so the path decides.
 	if (eventInNestedBlock(view.contentEl, evt)) {
 		if (view.card && !pathUnder(view.contentEl, evt).includes(view.card.el)) closeCard(view);
+		return;
+	}
+	if (target.closest(`.${GALLERY_OVERLAY_CLOSE_CLASS}`) || target.hasClass(GALLERY_OVERLAY_CLASS)) {
+		closeCard(view);
 		return;
 	}
 	const arrow = target.closest<HTMLElement>(`.${COLLAPSE_CLASS}`);
@@ -148,6 +152,7 @@ function onClick(view: PrinceListView, evt: MouseEvent): void {
 		if (actions) showCardMenu(view, actions);
 		return;
 	}
+	if (view.card?.overlay?.contains(target)) return;
 	// A link in it followed above; anywhere else it opens its editor, closing an open card.
 	const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
 	if (textEl) {

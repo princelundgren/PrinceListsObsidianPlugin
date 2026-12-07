@@ -20,7 +20,7 @@ import { NO_LIT_TAGS, type LitTags } from '../core/tags';
 import { dayOf } from '../core/when';
 import type { ArchiveDelay } from '../obsidian/archive-delay';
 import type { OverdueLook } from '../obsidian/overdue-look';
-import { contentStartLine, isListText, listTags } from '../obsidian/marker';
+import { contentStartLine, isGalleryList, isListText, listTags } from '../obsidian/marker';
 import type { PrinceListsSettings } from '../obsidian/settings';
 import { addItem, buildNewItemButton, syncNewItemButton } from './add-button';
 import type { AddMenu } from './add-menu';
@@ -348,6 +348,10 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 
 	onCardChange(): void {
 		syncNewItemButton(this);
+	}
+
+	isGallery(): boolean {
+		return isListText(this.text) && isGalleryList(this.text);
 	}
 
 	onRowPutBack(): void {
