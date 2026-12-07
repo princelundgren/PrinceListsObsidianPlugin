@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-06
+verified: 2026-12-07
 governs: [src/**, styles.css]
 ---
 
@@ -103,6 +103,15 @@ variables, no `:has()`, and no reaching into Obsidian's own DOM.
   and right-click text blocks between items just like the list view (**New item below**, **New text
   below**, **New heading below**, **Duplicate**, **Edit in Markdown**, and **Delete text** with
   Undo).
+- **Selecting several rows and the action bar (owner, 2026-12-07):** top-level embedded lists
+  support the same multi-row selection as the list view (Cmd+click, Shift+click, mouse or touch
+  hold, **Select** in a row or heading menu, Shift+Up / Shift+Down while focused, dragging a
+  selected row to move the whole selection, and the selection right-click menu). While selecting,
+  the selection action bar (**Done**, **Move to**, **Date**, **Delete**, **More**) sits sticky at
+  the bottom of the block so it never covers rows in a short list and stays visible while scrolling
+  a long one **(call)**. **Set date…** and **Tag…** open in modals (`DateModal` and `TagModal`) so
+  they are never clipped by the block's container **(call)**. Nested compact blocks do not select
+  rows.
 - **Card `...` menu (call):** shows **Open in list**, **Edit in Markdown**, and **Delete item**.
 - **Open in list (call):** reuses the Schedule view's `openItem` flow (`src/view/open-item.ts` and
   `showList`): opens the list in an existing tab or a new tab and opens that item's card there.

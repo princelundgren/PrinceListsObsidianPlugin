@@ -6,31 +6,37 @@ import { planComeBacks } from '../core/come-back';
 import { isItemVisible, listInheritedTags, visibleSections, type ItemRow, type SectionRows } from '../core/display';
 import { ListEditing } from '../core/editing';
 import { NO_LINES_MOVED, type OwnEdit } from '../core/follow';
+import { inverse } from '../core/history';
 import type { InheritedTags } from '../core/inherited-tags';
 import { rememberLast } from '../core/last-result';
 import { splitLines, type Line } from '../core/lines';
+import type { HeadingPlace, ItemPlace } from '../core/list-actions';
 import { missingTyping } from '../core/missing-typing';
 import type { OverdueStyle } from '../core/overdue';
 import { parseList, type ListModel } from '../core/parse';
 import { serialQueue } from '../core/queue';
 import type { RepeatDraft } from '../core/repeat-line';
+import { RowSelection } from '../core/selection';
 import { NO_LIT_TAGS } from '../core/tags';
+import type { TextPlace } from '../core/text-actions';
 import { dayOf } from '../core/when';
 import { WriteEchoes } from '../core/write-echoes';
 import type { ArchiveDelay } from '../obsidian/archive-delay';
 import { contentStartLine, isListText, listTags } from '../obsidian/marker';
 import type { OverdueLook } from '../obsidian/overdue-look';
-import { clearOpenBlockCard, closeBlockCardPopovers, registerBlockCardEvents, syncOpenBlockCard } from './block-card';
+import { addBlockCardItem, clearOpenBlockCard, closeBlockCardPopovers, registerBlockCardEvents, syncOpenBlockCard } from './block-card';
 import { blockDragHost, enableBlockDrag } from './block-drag';
 import { drawBlockContent, rowsKey } from './block-draw';
 import { registerBlockEvents } from './block-events';
 import { noticeLostField, type BlockField } from './block-fields';
-import { commitBlockHeadingField } from './block-heading';
+import { addBlockHeading, commitBlockHeadingField } from './block-heading';
+import { openBlockNewText, undoBlockWrite } from './block-menu';
 import { CARD_TITLE_CLASS, dismissCard, type Card } from './card';
 import type { CardHost } from './card-host';
 import { isInRepeatPopover } from './card-repeat';
 import type { TagSheet } from './card-tag-sheet';
 import { isInDateSelector, type DatePopover } from './date-selector';
+import { showUndoNotice } from './delete';
 import type { RowDragHost } from './drag-host';
 import type { HeadingField } from './heading-field';
 import type { DraftBase } from './line-edit';
@@ -38,6 +44,10 @@ import { outsideChange } from './list-follow';
 import { hideViewMenu } from './menu-press';
 import { LIST_BLOCK_CLASS } from './own-rows';
 import { showStarColor, showTagColor } from './row-marks';
+import { clearSelection } from './select';
+import { buildSelectionBar, syncSelectionBar } from './selection-bar';
+import { closeSelectionDate } from './selection-date';
+import type { SelectionHost } from './selection-host';
 import { onTabFocus } from './tab-focus';
 import type { TagSuggest } from './tag-suggest';
 import { closeTextEditor, dropTextEditor, type TextEditor } from './text-editor';
@@ -49,10 +59,13 @@ const SAVE_DELAY_MS = 2000;
 // A list drawn inside another note by a `princelists` code block (spec, "A list inside another note"
 // and "Full item cards in embedded lists"). Top-level blocks open full item cards; nested blocks
 // inside another list's notes run in compact mode with an inline title field.
-export class ListBlock extends MarkdownRenderChild implements CardHost {
+export class ListBlock extends MarkdownRenderChild implements CardHost, SelectionHost {
 	readonly dragsRows = true;
 	readonly editing = new ListEditing(contentStartLine);
 	readonly collapsed = new CollapsedHeadings(this.editing);
+	readonly selection = new RowSelection(this.editing);
+	selecting = false;
+	selectionBarEl: HTMLElement | null = null;
 	readonly enqueue = serialQueue((error) => console.error(error));
 	readonly blocks = new Map<HTMLElement, Component>();
 	readonly rowsEl: HTMLElement;
@@ -130,9 +143,43 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		return !this.compact;
 	}
 
+	get selectionRowsEl(): HTMLElement {
+		return this.rowsEl;
+	}
+
+	get selectionFocusEl(): HTMLElement {
+		return this.rootEl;
+	}
+
+	onSelectionChange(): void {
+		syncSelectionBar(this);
+	}
+
+	offerGroupUndo(message: string, before: string, after: string, edit: OwnEdit): void {
+		const file = this.file;
+		const undo = { next: before, expected: after, edit: inverse(edit, after, before) };
+		showUndoNotice(message, () => void this.enqueue(() => undoBlockWrite(this, file, undo)));
+	}
+
+	addItemAt(place: ItemPlace): void {
+		addBlockCardItem(this, place);
+	}
+
+	addHeadingAt(place: HeadingPlace): void {
+		addBlockHeading(this, place);
+	}
+
+	openNewTextAt(place: TextPlace): void {
+		openBlockNewText(this, place);
+	}
+
 	onload(): void {
 		this.compact = this.containerEl.closest('.princelists-content, .princelists-block') !== null;
 		this.rootEl.toggleClass('princelists-block-compact', this.compact);
+		if (!this.compact) {
+			this.rootEl.setAttr('tabindex', '-1');
+			this.selectionBarEl = buildSelectionBar(this, this.rootEl);
+		}
 		const { metadataCache, vault } = this.app;
 		this.registerEvent(metadataCache.on('changed', (file, data) => this.fileChanged(file, data)));
 		onTabFocus(this, this.app, this.rootEl, () => this.returned());
@@ -159,8 +206,11 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		this.requestSave.cancel();
 		this.flushSave();
 		hideViewMenu(this);
+		closeSelectionDate(this);
 		for (const modal of Array.from(this.activeModals)) modal.close();
 		this.activeModals.clear();
+		this.selection.clear();
+		this.selecting = false;
 		if (this.headingField) {
 			this.editing.untrack(this.headingField.heading);
 			this.headingField = null;
@@ -435,8 +485,10 @@ export class ListBlock extends MarkdownRenderChild implements CardHost {
 		if (this.field) noticeLostField(this.field);
 		this.field = null;
 		hideViewMenu(this);
+		closeSelectionDate(this);
 		for (const modal of Array.from(this.activeModals)) modal.close();
 		this.activeModals.clear();
+		if (!this.compact) clearSelection(this);
 		if (this.headingField) {
 			this.editing.untrack(this.headingField.heading);
 			this.headingField = null;

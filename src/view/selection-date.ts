@@ -5,15 +5,15 @@ import { dayOf, whenOf } from '../core/when';
 import { contentStartLine } from '../obsidian/marker';
 import { DateModal } from './date-modal';
 import { queueGroupAction } from './group-write';
-import type { PrinceListView } from './list-view';
+import type { SelectionHost } from './selection-host';
 
-const openModals = new WeakMap<PrinceListView, DateModal>();
+const openModals = new WeakMap<SelectionHost, DateModal>();
 
 /**
  * Opens the selection's "Set date", which sets a date or a time on every selected item, each in one
  * write that Undo takes back, and stays open.
  */
-export function openSelectionDate(view: PrinceListView): void {
+export function openSelectionDate(view: SelectionHost): void {
 	const defaultTime = () => view.overdueLook.style.defaultReminderTime;
 	const read = <T>(each: (text: string, contentStart: number, rows: readonly number[]) => T): T =>
 		each(view.text, contentStartLine(view.text), view.selection.lines());
@@ -29,14 +29,18 @@ export function openSelectionDate(view: PrinceListView): void {
 		},
 		() => {
 			if (openModals.get(view) === modal) openModals.delete(view);
+			view.activeModals?.delete(modal);
+			if (view.openModals !== undefined) view.openModals = Math.max(0, view.openModals - 1);
 		},
 	);
 	openModals.set(view, modal);
+	view.activeModals?.add(modal);
+	if (view.openModals !== undefined) view.openModals++;
 	modal.open();
 }
 
 /** Shows the selected items as they now read in an open "Set date", which closes once nothing is selected. */
-export function refreshSelectionDate(view: PrinceListView): void {
+export function refreshSelectionDate(view: SelectionHost): void {
 	const modal = openModals.get(view);
 	if (!modal) return;
 	if (view.selecting) modal.refresh();
@@ -44,7 +48,7 @@ export function refreshSelectionDate(view: PrinceListView): void {
 }
 
 /** Closes an open "Set date", as the view closes. */
-export function closeSelectionDate(view: PrinceListView): void {
+export function closeSelectionDate(view: SelectionHost): void {
 	openModals.get(view)?.close();
 }
 
@@ -53,7 +57,7 @@ function dated(line: string): string {
 	return whenOf(line) === null ? moveWhen(line, dayOf(new Date())) : line;
 }
 
-function writeSelection(view: PrinceListView, change: GroupChange, edit: (line: string) => string): void {
+function writeSelection(view: SelectionHost, change: GroupChange, edit: (line: string) => string): void {
 	const rows = view.selection.lines();
 	if (rows.length === 0) return;
 	queueGroupAction(

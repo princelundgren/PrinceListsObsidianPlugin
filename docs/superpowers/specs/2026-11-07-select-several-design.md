@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-02
+verified: 2026-12-07
 governs: [src/**, styles.css]
 tracking: ["#79"]
 ---
@@ -39,13 +39,15 @@ only documented Obsidian APIs are used.
   **(owner)**.
 - **Tick, star, set a date and delete** act on every selected item at once **(owner)**, and each
   shows an Undo message **(owner)**.
-- **Only in the list view (owner).** Not in the Schedule, nor in a list inside another note. Tags
-  are their own designs ([filtering by tag](2026-11-07-tag-filter-design.md) and
+- **In the list view and top-level embedded lists (owner, 2026-12-07).** Not in the Schedule, nor
+  in a compact nested list inside another item's notes (see
+  [embedded list cards](2026-12-06-embedded-list-cards-design.md)). Tags are their own designs
+  ([filtering by tag](2026-11-07-tag-filter-design.md) and
   [tagging a selection](2026-11-12-select-tags-design.md)).
 
 ## What the selection is
 
-- **Rows and headings,** in the list view. The open card's item counts as selected, as it does
+- **Rows and headings,** in the list view and top-level embedded lists. The open card's item counts as selected, as it does
   today ("Selecting and adding" in step one): it is where a range starts.
 - **One selected row is enough (owner, 2026-11-11).** Selecting is one mode on desktop and mobile,
   so the bar, the selection's menu and the Undo message act on whatever is selected, one row
@@ -308,7 +310,7 @@ only documented Obsidian APIs are used.
 
 Left out on purpose, each for its reason:
 
-- **The Schedule and lists inside other notes:** sorting happens in the list itself **(owner)**.
+- **The Schedule and compact nested lists:** sorting happens in the list itself or in a top-level embedded list **(owner)**.
 - **Tags:** their own design, [tagging a selection](2026-11-12-select-tags-design.md).
 - **Moving between rows with the arrow keys alone, and Cmd+A:** covered by
   [keyboard navigation](2026-12-06-keyboard-navigation-design.md).

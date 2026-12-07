@@ -27,6 +27,7 @@ import { showViewMenu } from './menu-press';
 import { handleLinkClick, handleLinkMenu, NOTES_CHECKBOX_SELECTOR } from './notes';
 import { eventInNestedBlock, isInNestedBlock } from './own-rows';
 import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS, TICK_SELECTOR } from './render-list';
+import { onSelectClick } from './select';
 import { closeTextEditor, openTextEditor } from './text-editor';
 import { queueTick as queueCardTick } from './tick';
 import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE, tryEdit } from './write';
@@ -104,6 +105,11 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 			return;
 		}
 		if (handleLinkClick(block.app, block.file?.path ?? notePath, evt, target)) return;
+		const wasSelecting = block.selecting;
+		if (onSelectClick(block, evt, target)) {
+			evt.stopPropagation();
+			return;
+		}
 		if (handleBlockCardClick(block, evt, target)) return;
 		if (target.closest(NOTES_CHECKBOX_SELECTOR)) {
 			evt.preventDefault();
@@ -156,8 +162,10 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 			if (heading && block.rowsMatchText()) {
 				evt.stopPropagation();
 				showBlockHeadingMenu(block, evt, heading);
+				return;
 			}
 		}
+		if (wasSelecting && !block.selecting) evt.stopPropagation();
 		return;
 	}
 	if (block.field && !target.closest(`.${BLOCK_FIELD_CLASS}`)) closeBlockField(block, true);

@@ -3,11 +3,11 @@ import { placesBelow } from '../core/group-menu';
 import { isListText } from '../obsidian/marker';
 import { addItem, newItem } from './add-button';
 import { CARD_CLASS, closeCard } from './card';
-import { syncButtons } from './list-buttons';
 import type { PrinceListView } from './list-view';
 import { shownRows } from './move';
 import { ownClosest, ownElements } from './own-rows';
 import { CHECKBOX_CLASS, END_CLASS, HEADING_CLASS, ITEM_CLASS, ITEMS_CLASS, LINE_ATTR, lineOf, TICK_SELECTOR } from './render-list';
+import type { SelectionHost } from './selection-host';
 
 // The class on a selected row or heading.
 export const SELECTED_CLASS = 'princelists-selected';
@@ -20,7 +20,7 @@ let describers = 0;
 
 // Each view's live region, which says how many rows are selected, and the hidden "Selected" that a
 // selected row's checkbox and a selected heading are described by.
-const announcers = new WeakMap<PrinceListView, { status: HTMLElement; describerId: string }>();
+const announcers = new WeakMap<SelectionHost, { status: HTMLElement; describerId: string }>();
 
 /**
  * Handles a click on a row, a heading, a checkbox or the zone beside one with Cmd or Shift held, or a
@@ -32,7 +32,7 @@ const announcers = new WeakMap<PrinceListView, { status: HTMLElement; describerI
  * anchor before selecting, and ends selecting while no card is open. All return false, so the click
  * goes on as it would with nothing selected.
  */
-export function onSelectClick(view: PrinceListView, evt: MouseEvent, target: HTMLElement): boolean {
+export function onSelectClick(view: SelectionHost, evt: MouseEvent, target: HTMLElement): boolean {
 	if (isEmptySpace(view, target)) {
 		// While a card is open, the click only closes the card.
 		if (!view.selecting || !view.card) clearSelection(view);
@@ -78,7 +78,7 @@ export function onSelectClick(view: PrinceListView, evt: MouseEvent, target: HTM
 }
 
 /** Keeps a Shift+click on a row from starting a text selection in the browser. */
-export function keepTextUnselected(view: PrinceListView, evt: MouseEvent): void {
+export function keepTextUnselected(view: SelectionHost, evt: MouseEvent): void {
 	const target = evt.targetNode;
 	if (!Keymap.isModifier(evt, 'Shift') || !target?.instanceOf(HTMLElement)) return;
 	if (selectableRowAt(view, target)) evt.preventDefault();
@@ -89,7 +89,7 @@ export function keepTextUnselected(view: PrinceListView, evt: MouseEvent): void 
  * is open, which closes, and starts selecting. Returns whether it moved: false when the anchor isn't a
  * shown row, such as an empty new item that closing its card removed.
  */
-export function extendSelection(view: PrinceListView, step: 1 | -1, focusContainer = true): boolean {
+export function extendSelection(view: SelectionHost, step: 1 | -1, focusContainer = true): boolean {
 	const cardLine = closeCardForSelection(view);
 	if (cardLine !== null) view.selection.setAnchor(cardLine);
 	const shown = selectableLines(view);
@@ -101,7 +101,7 @@ export function extendSelection(view: PrinceListView, step: 1 | -1, focusContain
 		drawSelection(view);
 		const far = view.selection.farEndLine;
 		if (far !== null) {
-			const farEl = ownElements(view.listScrollEl, `[${LINE_ATTR}="${far}"]`)[0];
+			const farEl = ownElements(view.selectionRowsEl, `[${LINE_ATTR}="${far}"]`)[0];
 			if (farEl && typeof farEl.scrollIntoView === 'function') farEl.scrollIntoView({ block: 'nearest' });
 		}
 	}
@@ -111,7 +111,7 @@ export function extendSelection(view: PrinceListView, step: 1 | -1, focusContain
 }
 
 /** Selects every shown item and heading in the list. Returns whether any row was selected. */
-export function selectAllShown(view: PrinceListView, focusContainer = true): boolean {
+export function selectAllShown(view: SelectionHost, focusContainer = true): boolean {
 	const cardLine = closeCardForSelection(view);
 	const shown = selectableLines(view);
 	if (shown.length === 0) {
@@ -132,7 +132,7 @@ export function selectAllShown(view: PrinceListView, focusContainer = true): boo
  * Shift+click does; a row already selected changes nothing, since the hold may be the start of
  * dragging the selection.
  */
-export function selectOnHold(view: PrinceListView, line: number, cardLine: number | null): void {
+export function selectOnHold(view: SelectionHost, line: number, cardLine: number | null): void {
 	if (view.selecting) {
 		if (cardLine !== null) view.selection.setAnchor(cardLine);
 		if (!view.selection.has(line)) view.selection.addRangeTo(line, selectableLines(view));
@@ -145,7 +145,7 @@ export function selectOnHold(view: PrinceListView, line: number, cardLine: numbe
  * Select in a row's or a heading's menu: selects the row on `line`, with the open card's item, which
  * closes the card. Starts selecting, or adds the rows while selecting.
  */
-export function selectRow(view: PrinceListView, line: number): void {
+export function selectRow(view: SelectionHost, line: number): void {
 	const cardLine = closeCardForSelection(view);
 	if (view.selecting) {
 		if (cardLine !== null && !view.selection.has(cardLine)) view.selection.toggle(cardLine);
@@ -159,7 +159,7 @@ export function selectRow(view: PrinceListView, line: number): void {
 }
 
 /** Ends the selection, and with it selecting. Returns whether any row was selected. */
-export function clearSelection(view: PrinceListView): boolean {
+export function clearSelection(view: SelectionHost): boolean {
 	const hadRows = view.selection.size > 0;
 	view.selection.clear();
 	if (hadRows) drawSelection(view);
@@ -171,11 +171,11 @@ export function clearSelection(view: PrinceListView): boolean {
  * Selecting ends once none is left. The bar follows only while selecting, so a way into selecting sets
  * `view.selecting` before calling this. Runs after every redraw.
  */
-export function drawSelection(view: PrinceListView): void {
+export function drawSelection(view: SelectionHost): void {
 	view.selection.keepOnly(new Set(selectableLines(view)));
 	const selected = new Set(view.selection.lines());
 	const { status, describerId } = announcerOf(view);
-	const rowEls = ownElements(view.listScrollEl, ROW_SELECTOR);
+	const rowEls = ownElements(view.selectionRowsEl, ROW_SELECTOR);
 	const isSelected = rowEls.map((rowEl) => {
 		const line = lineOf(rowEl);
 		return line !== null && selected.has(line) && !rowEl.hasClass(CARD_CLASS);
@@ -189,7 +189,7 @@ export function drawSelection(view: PrinceListView): void {
 	if (status.getText() !== count) status.setText(count);
 	const wasSelecting = view.selecting;
 	if (selected.size === 0) view.selecting = false;
-	if (wasSelecting) syncButtons(view);
+	if (wasSelecting) view.onSelectionChange();
 }
 
 /**
@@ -222,7 +222,7 @@ export function focusListWhenActive(view: PrinceListView): void {
  * Closes the open card and returns its item's line, so a way into selecting can select it too;
  * null with no card open.
  */
-export function closeCardForSelection(view: PrinceListView): number | null {
+export function closeCardForSelection(view: SelectionHost): number | null {
 	if (!view.card) return null;
 	const line = view.selected;
 	closeCard(view);
@@ -230,28 +230,34 @@ export function closeCardForSelection(view: PrinceListView): number | null {
 }
 
 // The shown items and headings, in the order they show; the open card counts as its item.
-function selectableLines(view: PrinceListView): number[] {
-	return shownRows(view.listScrollEl)
+function selectableLines(view: SelectionHost): number[] {
+	return shownRows(view.selectionRowsEl)
 		.filter((row) => row.kind === 'item' || row.kind === 'heading')
 		.map((row) => row.line);
 }
 
 // The row or heading `target` is on, outside the open card.
-function selectableRowAt(view: PrinceListView, target: HTMLElement): HTMLElement | null {
+function selectableRowAt(view: SelectionHost, target: HTMLElement): HTMLElement | null {
 	if (view.card?.el.contains(target)) return null;
-	return ownClosest(view.contentEl, target, ROW_SELECTOR);
+	return ownClosest(view.selectionRowsEl, target, ROW_SELECTOR);
 }
 
-function isEmptySpace(view: PrinceListView, target: HTMLElement): boolean {
-	return target === view.listScrollEl || target === view.listSizerEl || target.hasClass(ITEMS_CLASS) || target.hasClass(END_CLASS);
+function isEmptySpace(view: SelectionHost, target: HTMLElement): boolean {
+	return (
+		target === view.selectionRowsEl ||
+		target === view.selectionFocusEl ||
+		(view.listSizerEl !== undefined && target === view.listSizerEl) ||
+		target.hasClass(ITEMS_CLASS) ||
+		target.hasClass(END_CLASS)
+	);
 }
 
 /**
  * Focuses the list container without scrolling it, so the view's keys and Escape keep reaching the
  * view when no specific row should take focus (for example, an empty list or after pointer selection).
  */
-export function focusList(view: PrinceListView): void {
-	view.listScrollEl.focus({ preventScroll: true });
+export function focusList(view: SelectionHost): void {
+	view.selectionFocusEl.focus({ preventScroll: true });
 }
 
 function markRow(rowEl: HTMLElement, isSelected: boolean, place: { first: boolean; last: boolean }, describerId: string): void {
@@ -265,12 +271,12 @@ function markRow(rowEl: HTMLElement, isSelected: boolean, place: { first: boolea
 	else described.removeAttribute('aria-describedby');
 }
 
-function announcerOf(view: PrinceListView): { status: HTMLElement; describerId: string } {
+function announcerOf(view: SelectionHost): { status: HTMLElement; describerId: string } {
 	const found = announcers.get(view);
 	if (found) return found;
 	const describerId = `princelists-selected-${++describers}`;
-	view.contentEl.createSpan({ text: 'Selected', attr: { id: describerId, hidden: '' } });
-	const status = view.contentEl.createDiv({ cls: STATUS_CLASS, attr: { role: 'status' } });
+	view.containerEl.createSpan({ text: 'Selected', attr: { id: describerId, hidden: '' } });
+	const status = view.containerEl.createDiv({ cls: STATUS_CLASS, attr: { role: 'status' } });
 	const made = { status, describerId };
 	announcers.set(view, made);
 	return made;

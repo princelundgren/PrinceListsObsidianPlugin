@@ -9,16 +9,14 @@ import { setStar } from '../core/star';
 import { moveWhen, setReminder } from '../core/reminder';
 import { dayAfter, dayOf } from '../core/when';
 import { contentStartLine } from '../obsidian/marker';
-import { addItem } from './add-button';
 import { queueGroupAction } from './group-write';
-import { addHeading } from './heading-field';
-import type { PrinceListView } from './list-view';
 import { onMenuHide } from './menu-anchor';
 import { queueGroupMove, shownRows } from './move';
 import { clearSelection } from './select';
 import { openSelectionDate } from './selection-date';
 import { openMoveMenu, openSelectionTags } from './selection-bar';
-import { openNewText, TEXT_ICON } from './text-editor';
+import type { SelectionHost } from './selection-host';
+import { TEXT_ICON } from './text-editor';
 
 type GroupPlan = (text: string, contentStart: number, rows: readonly number[]) => PlannedGroupChange | null;
 
@@ -27,7 +25,7 @@ type GroupPlan = (text: string, contentStart: number, rows: readonly number[]) =
  * design's "The actions"), or only `only`'s group of them. Each entry acts on the rows selected when
  * it is chosen.
  */
-export function addGroupEntries(view: PrinceListView, menu: Menu, only?: EntryGroup): void {
+export function addGroupEntries(view: SelectionHost, menu: Menu, only?: EntryGroup): void {
 	const text = view.text;
 	const contentStart = contentStartLine(text);
 	const state = groupState(text, contentStart, view.selection.lines());
@@ -58,12 +56,12 @@ export function addGroupEntries(view: PrinceListView, menu: Menu, only?: EntryGr
 }
 
 /** Whether the view's list has a heading, which Move to heading… needs. */
-export function listHasHeadings(view: PrinceListView): boolean {
+export function listHasHeadings(view: SelectionHost): boolean {
 	return view.parse().model.sections.some((section) => section.headingLine !== null);
 }
 
 /** Moves the selected rows to the end of the section under `headingLine`, or of the part before the first heading for null. */
-export function moveSelectionTo(view: PrinceListView, headingLine: number | null): void {
+export function moveSelectionTo(view: SelectionHost, headingLine: number | null): void {
 	const rows = view.selection.lines();
 	if (rows.length === 0) return;
 	const { items, headings } = groupCount(view.text, contentStartLine(view.text), rows);
@@ -71,17 +69,17 @@ export function moveSelectionTo(view: PrinceListView, headingLine: number | null
 }
 
 /** Copies the items on `rows`, each right below its own, in one write, with an Undo message. */
-export function duplicateItems(view: PrinceListView, rows: readonly number[]): void {
+export function duplicateItems(view: SelectionHost, rows: readonly number[]): void {
 	if (rows.length > 0) queueGroupAction(view, rows, planGroupDuplicate, (written) => `${countPhrase(written.copied, 0)} duplicated.`);
 }
 
 /** Copies the text that starts on `start` right below itself, with an Undo message. */
-export function duplicateText(view: PrinceListView, start: number): void {
+export function duplicateText(view: SelectionHost, start: number): void {
 	queueGroupAction(view, [start], (text, contentStart, [at]) => (at === undefined ? null : planTextDuplicate(text, contentStart, at)), () => 'Text duplicated.');
 }
 
 /** Ticks all selected items if any is unticked, otherwise unticks all. */
-export function toggleSelectionTick(view: PrinceListView): void {
+export function toggleSelectionTick(view: SelectionHost): void {
 	const rows = view.selection.lines();
 	if (rows.length === 0) return;
 	const state = groupState(view.text, contentStartLine(view.text), rows);
@@ -90,7 +88,7 @@ export function toggleSelectionTick(view: PrinceListView): void {
 }
 
 /** Deletes the selected items and headings in one write, with an Undo message, and ends the selection. */
-export function deleteSelection(view: PrinceListView): void {
+export function deleteSelection(view: SelectionHost): void {
 	const rows = view.selection.lines();
 	if (rows.length === 0) return;
 	const { items, headings } = groupState(view.text, contentStartLine(view.text), rows);
@@ -137,7 +135,7 @@ const ENTRY_LOOKS: Record<Exclude<GroupEntry, 'delete'>, { title: string; icon: 
 	duplicate: { title: 'Duplicate', icon: 'copy' },
 };
 
-function act(view: PrinceListView, entry: Exclude<GroupEntry, 'delete' | 'tag' | 'move'>): void {
+function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 'move'>): void {
 	switch (entry) {
 		case 'tick':
 			return changeSelection(view, 'tick', (text, start, rows) => planGroupTick(text, start, rows, true, new Date()));
@@ -158,19 +156,19 @@ function act(view: PrinceListView, entry: Exclude<GroupEntry, 'delete' | 'tag' |
 		case 'removeTime':
 			return changeSelection(view, 'removeTime', lineEdit((line) => setReminder(line, null)));
 		case 'newItem':
-			return addBelowSelection(view, (places) => addItem(view, places.item));
+			return addBelowSelection(view, (places) => view.addItemAt(places.item));
 		case 'newText':
-			return addBelowSelection(view, (places) => openNewText(view, places.text));
+			return addBelowSelection(view, (places) => view.openNewTextAt(places.text));
 		case 'newHeading':
-			return addBelowSelection(view, (places) => addHeading(view, places.heading));
+			return addBelowSelection(view, (places) => view.addHeadingAt(places.heading));
 		case 'duplicate':
 			return duplicateItems(view, view.selection.lines());
 	}
 }
 
 // Ends the selection, then adds under its last row in list order (core's placesBelow).
-function addBelowSelection(view: PrinceListView, add: (places: PlacesBelow) => void): void {
-	const places = placesBelow(shownRows(view.listScrollEl), view.selection.lines());
+function addBelowSelection(view: SelectionHost, add: (places: PlacesBelow) => void): void {
+	const places = placesBelow(shownRows(view.selectionRowsEl), view.selection.lines());
 	clearSelection(view);
 	if (places) add(places);
 }
@@ -179,7 +177,7 @@ function lineEdit(change: (line: string) => string): GroupPlan {
 	return (text, start, rows) => planGroupLineEdit(text, start, rows, change);
 }
 
-function changeSelection(view: PrinceListView, change: GroupChange, plan: GroupPlan): void {
+function changeSelection(view: SelectionHost, change: GroupChange, plan: GroupPlan): void {
 	const rows = view.selection.lines();
 	if (rows.length > 0) queueGroupAction(view, rows, plan, (written) => changeMessage(change, written));
 }

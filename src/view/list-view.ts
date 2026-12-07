@@ -3,6 +3,8 @@ import { type Component, debounce, type Menu, type Modal, Platform, TextFileView
 import { VIEW_TYPE_LIST, VIEW_TYPE_MARKDOWN } from '../constants';
 import { CollapsedHeadings } from '../core/collapsed';
 import { ListEditing, type TrackedLine } from '../core/editing';
+import type { HeadingPlace, ItemPlace } from '../core/list-actions';
+import type { TextPlace } from '../core/text-actions';
 import { labelWithKey } from '../core/key-name';
 import { rememberLast } from '../core/last-result';
 import { splitLines, type Line } from '../core/lines';
@@ -20,7 +22,7 @@ import type { ArchiveDelay } from '../obsidian/archive-delay';
 import type { OverdueLook } from '../obsidian/overdue-look';
 import { contentStartLine, isListText, listTags } from '../obsidian/marker';
 import type { PrinceListsSettings } from '../obsidian/settings';
-import { buildNewItemButton, syncNewItemButton } from './add-button';
+import { addItem, buildNewItemButton, syncNewItemButton } from './add-button';
 import type { AddMenu } from './add-menu';
 import type { Card } from './card';
 import type { CardHost } from './card-host';
@@ -37,9 +39,10 @@ import { enableTouchDrag } from './drag-touch';
 import { swallowClickAfterHold } from './events';
 import { FindPaint } from './find-highlight';
 import { FILTER_PAUSE_MS, type FilterField, type FilterHost } from './filter';
+import { offerGroupUndo } from './group-write';
 import { ADD_KEY_NAME, registerListKeys } from './keys';
 import type { ListNoteSession, ListTitleSession } from './fields';
-import type { HeadingField } from './heading-field';
+import { addHeading, type HeadingField } from './heading-field';
 import type { DraftBase } from './line-edit';
 import { enableMouseHold } from './hold-mouse';
 import { addHeaderActions, syncButtons } from './list-buttons';
@@ -54,14 +57,15 @@ import { rowFilter } from './render-list';
 import { syncRovingTabIndex } from './row-focus';
 import { buildSelectionBar } from './selection-bar';
 import { closeSelectionDate } from './selection-date';
+import type { SelectionHost } from './selection-host';
 import { buildTagsPopover, closeTagsPopover, placeTagsPopover } from './tags-popover';
-import { dropTextEditor, type TextEditor } from './text-editor';
+import { dropTextEditor, openNewText, type TextEditor } from './text-editor';
 import type { TagSuggest } from './tag-suggest';
 import { redoKey, undoKey } from './undo';
 
 // canAcceptExtension stays at its default of false: true would open every note clicked from a
 // list pane in the list view.
-export class PrinceListView extends TextFileView implements FilterHost, CardHost {
+export class PrinceListView extends TextFileView implements FilterHost, CardHost, SelectionHost {
 	// The exact file text, apart from the inherited `data`, with every keystroke applied to it for
 	// getViewData and Obsidian's merge, and the line-based state that follows it.
 	readonly editing = new ListEditing(contentStartLine);
@@ -177,6 +181,34 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 	/** The titleLine of the item whose card is open, or null. */
 	get selected(): number | null {
 		return this.editing.selected;
+	}
+
+	get selectionRowsEl(): HTMLElement {
+		return this.listScrollEl;
+	}
+
+	get selectionFocusEl(): HTMLElement {
+		return this.listScrollEl;
+	}
+
+	onSelectionChange(): void {
+		syncButtons(this);
+	}
+
+	offerGroupUndo(message: string, before: string, after: string): void {
+		offerGroupUndo(this, message, before, after);
+	}
+
+	addItemAt(place: ItemPlace): void {
+		addItem(this, place);
+	}
+
+	addHeadingAt(place: HeadingPlace): void {
+		addHeading(this, place);
+	}
+
+	openNewTextAt(place: TextPlace): void {
+		openNewText(this, place);
 	}
 
 	getViewType(): string {

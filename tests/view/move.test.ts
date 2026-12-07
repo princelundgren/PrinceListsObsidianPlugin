@@ -48,6 +48,7 @@ function viewWith(collapsed: number | null, text = TEXT, queued: Promise<void> =
 		collapsed: new CollapsedHeadings(editing),
 		parse: () => ({ model: parseList(splitLines(editing.text), contentStartLine(editing.text)) }),
 		render: () => {},
+		offerGroupUndo: () => {},
 		enqueue: (task: () => Promise<void>) => {
 			const run = queued.then(task);
 			tasks.push(run);

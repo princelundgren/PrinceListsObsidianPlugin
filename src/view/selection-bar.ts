@@ -10,7 +10,8 @@ import { clearSelection, focusList } from './select';
 import { addMoveChoices } from './move-menu';
 import { addGroupEntries, deleteSelection, listHasHeadings, moveSelectionTo } from './selection-menu';
 import { refreshSelectionDate } from './selection-date';
-import { openSelectionTagPopover } from './selection-tag-popover';
+import type { SelectionHost } from './selection-host';
+import { openSelectionTagPopover, syncSelectionTagModal } from './selection-tag-popover';
 import { closeTagsPopover, isInTagsPopover, syncTagsPopover } from './tags-popover';
 
 /** The class on the view's content while selecting. */
@@ -26,7 +27,7 @@ interface SelectionBar {
 	closing: HTMLElement | null;
 }
 
-const bars = new WeakMap<PrinceListView, SelectionBar>();
+const bars = new WeakMap<SelectionHost, SelectionBar>();
 
 const BUTTONS: readonly { button: BarButton; label: string; icon: string }[] = [
 	{ button: 'move', label: 'Move to', icon: 'list-end' },
@@ -37,11 +38,11 @@ const BUTTONS: readonly { button: BarButton; label: string; icon: string }[] = [
 
 /**
  * Builds the bar for acting on the selection (selecting several rows, "The bar"): Done, then Move
- * to, Date and Delete, and More apart past a divider. It goes on the view's container where the
- * floating "+" goes, hidden until syncSelectionBar shows it.
+ * to, Date and Delete, and More apart past a divider. It goes on `parentEl` (by default the view's
+ * container where the floating "+" goes), hidden until syncSelectionBar shows it.
  */
-export function buildSelectionBar(view: PrinceListView): HTMLElement {
-	const el = view.containerEl.createDiv({ cls: 'princelists-selection-bar', attr: { role: 'toolbar', 'aria-label': 'Selection' } });
+export function buildSelectionBar(view: SelectionHost, parentEl: HTMLElement = view.containerEl): HTMLElement {
+	const el = parentEl.createDiv({ cls: 'princelists-selection-bar', attr: { role: 'toolbar', 'aria-label': 'Selection' } });
 	el.hide();
 	const done = el.createEl('button', { cls: 'princelists-selection-done', attr: { 'aria-label': 'Done' } });
 	setTooltip(done, 'Done');
@@ -64,6 +65,7 @@ export function buildSelectionBar(view: PrinceListView): HTMLElement {
 	}
 	const bar: SelectionBar = { el, buttons, shown: null, closing: null };
 	view.registerDomEvent(el, 'pointerdown', (evt) => {
+		if (view.useModalPopovers) evt.stopPropagation();
 		const buttonEl = targetOf(evt)?.closest('button') ?? null;
 		bar.closing = evt.button === 0 && buttonEl !== null && buttonEl === bar.shown?.button ? buttonEl : null;
 	});
@@ -71,6 +73,7 @@ export function buildSelectionBar(view: PrinceListView): HTMLElement {
 		bar.closing = null;
 	});
 	view.registerDomEvent(el, 'click', (evt) => {
+		if (view.useModalPopovers) evt.stopPropagation();
 		const buttonEl = targetOf(evt)?.closest('button');
 		const closing = bar.closing;
 		bar.closing = null;
@@ -89,7 +92,7 @@ export function buildSelectionBar(view: PrinceListView): HTMLElement {
 }
 
 /** The bar while the view is selecting, which covers the list's bottom; null otherwise. */
-export function shownSelectionBar(view: PrinceListView): HTMLElement | null {
+export function shownSelectionBar(view: SelectionHost): HTMLElement | null {
 	return view.selecting ? (bars.get(view)?.el ?? null) : null;
 }
 
@@ -99,7 +102,7 @@ export function shownSelectionBar(view: PrinceListView): HTMLElement | null {
  * both otherwise, first moving focus to the list if the bar holds it. Closes the tag popover once
  * the selection it opened for changes.
  */
-export function syncSelectionBar(view: PrinceListView): void {
+export function syncSelectionBar(view: SelectionHost): void {
 	view.contentEl.toggleClass(SELECTING_CLASS, view.selecting);
 	const bar = bars.get(view);
 	if (!bar) return;
@@ -109,7 +112,8 @@ export function syncSelectionBar(view: PrinceListView): void {
 		const enabled = barButtons(groupState(view.text, contentStartLine(view.text), rows), listHasHeadings(view));
 		for (const [button, buttonEl] of bar.buttons) buttonEl.disabled = !enabled[button];
 	}
-	syncTagsPopover(view);
+	if (view.useModalPopovers) syncSelectionTagModal(view);
+	else syncTagsPopover(view as PrinceListView);
 	refreshSelectionDate(view);
 	if (!view.selecting && bar.el.contains(bar.el.doc.activeElement)) focusList(view);
 	bar.el.toggle(view.selecting);
@@ -119,7 +123,7 @@ export function syncSelectionBar(view: PrinceListView): void {
  * Opens the selection's tag popover over the bar, for a menu's Tag…; nothing while the bar's More
  * button is missing or disabled.
  */
-export function openSelectionTags(view: PrinceListView): void {
+export function openSelectionTags(view: SelectionHost): void {
 	const bar = bars.get(view);
 	const button = bar?.buttons.get('more');
 	if (bar && button && !button.disabled) openSelectionTagPopover(view, bar.el, button);
@@ -129,14 +133,14 @@ export function openSelectionTags(view: PrinceListView): void {
  * Opens the menu of the list's headings over the bar's Move to button, for a menu's Move to heading…;
  * nothing while the button is missing or disabled.
  */
-export function openMoveMenu(view: PrinceListView): void {
+export function openMoveMenu(view: SelectionHost): void {
 	const button = bars.get(view)?.buttons.get('move');
 	if (button && !button.disabled) showMoveMenu(view, button);
 }
 
 // Move to opens a menu of the list's headings over the button, and Date and More one of their
 // group's entries; Delete acts as the selection menu's entry does.
-function act(view: PrinceListView, button: BarButton, buttonEl: HTMLElement): void {
+function act(view: SelectionHost, button: BarButton, buttonEl: HTMLElement): void {
 	if (button === 'move') showMoveMenu(view, buttonEl);
 	else if (button === 'delete') deleteSelection(view);
 	else showMenu(view, buttonEl, (menu) => addGroupEntries(view, menu, button));
@@ -147,17 +151,19 @@ function popupAttrs(button: BarButton): Record<string, string> {
 }
 
 // Safari doesn't focus a clicked button, so the popover's field can keep focus while another button acts.
-function leaveTagPopover(view: PrinceListView, buttonEl: HTMLElement): void {
-	if (isInTagsPopover(view, buttonEl.doc.activeElement)) buttonEl.focus();
-	closeTagsPopover(view);
+function leaveTagPopover(view: SelectionHost, buttonEl: HTMLElement): void {
+	if (view.useModalPopovers) return;
+	const listView = view as PrinceListView;
+	if (isInTagsPopover(listView, buttonEl.doc.activeElement)) buttonEl.focus();
+	closeTagsPopover(listView);
 }
 
-function showMoveMenu(view: PrinceListView, buttonEl: HTMLElement): void {
+function showMoveMenu(view: SelectionHost, buttonEl: HTMLElement): void {
 	showMenu(view, buttonEl, (menu) => addMoveChoices(view, menu, (headingLine) => moveSelectionTo(view, headingLine)));
 }
 
 // A press on the button while its menu shows closes the menu instead of opening it again.
-function showMenu(view: PrinceListView, buttonEl: HTMLElement, fill: (menu: Menu) => void): void {
+function showMenu(view: SelectionHost, buttonEl: HTMLElement, fill: (menu: Menu) => void): void {
 	const menu = new Menu();
 	fill(menu);
 	const bar = bars.get(view);

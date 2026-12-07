@@ -3,7 +3,7 @@ import './obsidian-dom';
 import { expect, test, vi } from 'vitest';
 import type { PrinceListView } from '../../src/view/list-view';
 
-vi.mock('obsidian', () => ({ setIcon: () => {}, Notice: class {} }));
+vi.mock('obsidian', () => ({ setIcon: () => {}, Notice: class {}, Modal: class {} }));
 vi.mock('../../src/obsidian/marker', () => ({ contentStartLine: () => 0 }));
 vi.mock('../../src/view/group-write', () => ({ queueGroupAction: () => {} }));
 vi.mock('../../src/view/heading-field', () => ({ NAME_REFUSED_NOTICE: '' }));

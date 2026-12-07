@@ -24,6 +24,8 @@ import { openItemInListTab } from './open-item';
 import { isInNestedBlock } from './own-rows';
 import { showPictureMenu } from './picture-menu';
 import { lineOf } from './render-list';
+import { selectRow } from './select';
+import { addGroupEntries } from './selection-menu';
 import { closeTextEditor, openNewText, TEXT_ICON } from './text-editor';
 import { showTextMenu } from './text-menu';
 import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, SAVE_FAILED_NOTICE, writeAction, writePlanned } from './write';
@@ -67,11 +69,22 @@ export function handleBlockCardContextMenu(block: ListBlock, evt: MouseEvent, ta
 }
 
 export function showBlockRowMenu(block: ListBlock, evt: MouseEvent, rowEl: HTMLElement, titleLine: number): void {
+	if (block.selection.has(titleLine)) {
+		showBlockSelectionMenu(block, evt);
+		return;
+	}
 	const { model } = block.parse();
 	const item = itemAt(model, titleLine);
 	if (!item) return;
 	const menu = new Menu();
 	const anchor = trackWhileShown(block, titleLine, menu);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Select')
+			.setIcon('list-checks')
+			.onClick(atLine(anchor, (line) => selectRow(block, line))),
+	);
+	menu.addSeparator();
 	itemQuickMenu(block, item, rowEl, anchor, menu, (line) => {
 		openBlockCard(block, line);
 		revealCardTools(block, () => openTagField(block));
@@ -110,10 +123,21 @@ export function showBlockRowMenu(block: ListBlock, evt: MouseEvent, rowEl: HTMLE
 export function showBlockHeadingMenu(block: ListBlock, evt: MouseEvent, headingEl: HTMLElement): void {
 	const headingLine = lineOf(headingEl);
 	if (headingLine === null) return;
+	if (block.selection.has(headingLine)) {
+		showBlockSelectionMenu(block, evt);
+		return;
+	}
 	const { model } = block.parse();
 	if (!model.sections.some((section) => section.headingLine === headingLine)) return;
 	const menu = new Menu();
 	const anchor = trackWhileShown(block, headingLine, menu);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Select')
+			.setIcon('list-checks')
+			.onClick(atLine(anchor, (line) => selectRow(block, line))),
+	);
+	menu.addSeparator();
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New item')
@@ -205,7 +229,7 @@ function deleteBlockHeading(block: ListBlock, headingLine: number): void {
 		);
 		if (!deleted || block.viewClosed || block.file !== file) return;
 		block.render();
-		showUndoNotice('Heading deleted.', () => void block.enqueue(() => undoWrite(block, file, deleted.undo)));
+		showUndoNotice('Heading deleted.', () => void block.enqueue(() => undoBlockWrite(block, file, deleted.undo)));
 	});
 }
 
@@ -291,7 +315,13 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 }
 
-function openBlockNewText(block: ListBlock, place: Parameters<typeof openNewText>[1]): void {
+function showBlockSelectionMenu(block: ListBlock, evt: MouseEvent): void {
+	const menu = new Menu();
+	addGroupEntries(block, menu);
+	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
+}
+
+export function openBlockNewText(block: ListBlock, place: Parameters<typeof openNewText>[1]): void {
 	commitBlockHeadingField(block);
 	openNewText(block, place);
 }
@@ -308,7 +338,7 @@ function duplicateBlockText(block: ListBlock, start: number): void {
 		if (!written || block.viewClosed || block.file !== file) return;
 		block.render();
 		const undo = { next: before, expected: written.next, edit: inverse(written.edit, written.next, before) };
-		showUndoNotice('Text duplicated.', () => void block.enqueue(() => undoWrite(block, file, undo)));
+		showUndoNotice('Text duplicated.', () => void block.enqueue(() => undoBlockWrite(block, file, undo)));
 	});
 }
 
@@ -321,7 +351,7 @@ function deleteBlockText(block: ListBlock, start: number): void {
 		);
 		if (!deleted || block.viewClosed || block.file !== file) return;
 		block.render();
-		showUndoNotice('Text deleted.', () => void block.enqueue(() => undoWrite(block, file, deleted.undo)));
+		showUndoNotice('Text deleted.', () => void block.enqueue(() => undoBlockWrite(block, file, deleted.undo)));
 	});
 }
 
@@ -426,7 +456,7 @@ function duplicateBlockItem(block: ListBlock, titleLine: number): void {
 		if (!written || block.viewClosed || block.file !== file) return;
 		block.render();
 		const undo = { next: before, expected: written.next, edit: inverse(written.edit, written.next, before) };
-		showUndoNotice('1 item duplicated.', () => void block.enqueue(() => undoWrite(block, file, undo)));
+		showUndoNotice('1 item duplicated.', () => void block.enqueue(() => undoBlockWrite(block, file, undo)));
 	});
 }
 
@@ -443,11 +473,11 @@ function deleteBlockCardItem(block: ListBlock, titleLine: number): void {
 		);
 		if (!deleted || block.viewClosed || block.file !== file) return;
 		block.render();
-		showUndoNotice('Item deleted.', () => void block.enqueue(() => undoWrite(block, file, deleted.undo)));
+		showUndoNotice('Item deleted.', () => void block.enqueue(() => undoBlockWrite(block, file, deleted.undo)));
 	});
 }
 
-async function undoWrite(block: ListBlock, file: ListBlock['file'], undo: PlannedDelete['undo']): Promise<void> {
+export async function undoBlockWrite(block: ListBlock, file: ListBlock['file'], undo: PlannedDelete['undo']): Promise<void> {
 	if (block.viewClosed || block.file !== file || block.text !== undo.expected) {
 		new Notice("This list changed since that action, so it can't be undone.");
 		return;

@@ -2525,6 +2525,35 @@ button.princelists-schedule-list-label {
 	padding: var(--size-4-2) var(--size-4-3);
 }
 
+.princelists-block:focus {
+	outline: none;
+}
+
+/* Sticky inside the block so the bar never covers rows in a short embedded list and stays in view while scrolling a long one. */
+.princelists-block .princelists-selection-bar {
+	position: sticky;
+	left: auto;
+	right: auto;
+	bottom: var(--size-4-2);
+	margin-top: var(--size-4-2);
+	z-index: 1;
+}
+
+@container (max-width: 339px) {
+	.princelists-block .princelists-selection-actions {
+		grid-template-columns: repeat(3, minmax(0, 1fr)) auto minmax(0, 1fr);
+		gap: var(--size-4-1);
+	}
+
+	.princelists-block .princelists-selection-bar button.princelists-selection-action {
+		min-width: 0;
+	}
+
+	.princelists-block .princelists-selection-label {
+		display: none;
+	}
+}
+
 /* Keep the add button beside the title link on the left, clear of Obsidian's top-right </> code-block edit button. */
 .princelists-block-header {
 	display: flex;

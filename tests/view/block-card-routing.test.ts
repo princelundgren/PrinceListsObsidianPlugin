@@ -41,6 +41,7 @@ const {
 
 vi.mock('obsidian', () => ({
 	Platform: { isDesktop: true, isMobile: false },
+	Keymap: { isModifier: () => false },
 	getLanguage: () => 'en',
 	Notice: class {},
 	Menu: class {},
@@ -125,13 +126,19 @@ function setUp(compact: boolean) {
 	const block = {
 		app: {},
 		file: { path: 'Groceries.md' },
+		containerEl: rootEl,
 		contentEl: rootEl,
+		selectionRowsEl: rootEl,
+		selectionFocusEl: rootEl,
 		compact,
 		card: null,
 		field: null,
 		headingField: null,
 		textEditor: null,
 		collapsed: { toggle },
+		selection: { clear: vi.fn(), setAnchor: vi.fn(), lines: () => [], keepOnly: vi.fn(), size: 0 },
+		selecting: false,
+		onSelectionChange: vi.fn(),
 		render,
 		swallowNextClick: false,
 		rowsMatchText: () => true,

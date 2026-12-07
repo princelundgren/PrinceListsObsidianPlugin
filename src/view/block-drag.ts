@@ -2,22 +2,25 @@ import { Notice, Platform } from 'obsidian';
 import { sectionHeadingOf } from '../core/collapsed';
 import { moveFromDrawn, type ShownRow } from '../core/drop';
 import type { TrackedLine } from '../core/editing';
-import { itemPlaceLine, planItemMove, planSectionMove, type ItemPlace } from '../core/list-actions';
+import { groupCount, type GroupPlace } from '../core/group-actions';
+import { countPhrase } from '../core/group-edits';
+import { itemPlaceAt, itemPlaceLine, planItemMove, planSectionMove, type ItemPlace } from '../core/list-actions';
 import { placeAnchor, placeOn, planTextMove, type TextPlace } from '../core/text-actions';
 import { contentStartLine } from '../obsidian/marker';
 import { closeBlockCard } from './block-card';
 import { closeBlockField } from './block-fields';
 import { commitBlockHeadingField } from './block-heading';
-import { CARD_CLASS } from './card';
+import { CARD_CLASS, isNewEmptyItem } from './card';
 import { targetOf } from './dom';
 import type { RowDragHost } from './drag-host';
 import { enableMouseDrag } from './drag-mouse';
 import { enableTouchDrag } from './drag-touch';
 import type { ListBlock } from './list-block';
-import { shownRows } from './move';
+import { queueGroupMove, shownRows } from './move';
 import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
 import { eventInNestedBlock, pathUnder } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, TEXT_CLASS } from './render-list';
+import { clearSelection, selectOnHold } from './select';
 import { closeTextEditor } from './text-editor';
 import { CHANGED_ELSEWHERE_NOTICE, tryEdit } from './write';
 
@@ -26,6 +29,13 @@ import { CHANGED_ELSEWHERE_NOTICE, tryEdit } from './write';
 export function blockDragHost(block: ListBlock): RowDragHost {
 	// The latest drag's rows, kept past its untrack, which comes before its drop.
 	let drag: DrawnRows | null = null;
+	let trackCount = 0;
+	let cardItem: TrackedLine | null = null;
+	const forgetCardItem = (): void => {
+		if (cardItem) block.editing.untrack(cardItem);
+		cardItem = null;
+	};
+	block.register(forgetCardItem);
 	return {
 		component: block,
 		rowsEl: block.rowsEl,
@@ -41,6 +51,9 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 		beforeLift: () => {
 			if (block.compact) closeBlockField(block, true);
 			else {
+				forgetCardItem();
+				const line = Platform.isMobile && block.card && !isNewEmptyItem(block, block.selected) ? block.selected : null;
+				cardItem = line === null ? null : block.editing.track(line);
 				commitBlockHeadingField(block);
 				closeTextEditor(block, null);
 				closeBlockCard(block);
@@ -49,8 +62,11 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 		// drawIfChanged waits while a drag holds the rows, so the field closed at the lift can't end it;
 		// any other draw ends it with no drop. It aims with drawn lines; the move maps them to current ones.
 		track: (line) => {
-			block.dragging = true;
-			drag = block.rowsMatchText() ? trackDrawn(block) : null;
+			if (trackCount === 0) {
+				block.dragging = true;
+				drag = block.rowsMatchText() ? trackDrawn(block) : null;
+			}
+			trackCount++;
 			const row = drag?.now[drag.drawn.findIndex((shown) => shown.line === line)];
 			return {
 				get line() {
@@ -59,19 +75,31 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 			};
 		},
 		untrack: () => {
+			trackCount = Math.max(0, trackCount - 1);
+			if (trackCount > 0) return;
+			forgetCardItem();
 			for (const row of drag?.now ?? []) block.editing.untrack(row);
 			block.dragging = false;
 			block.drawIfChanged();
 		},
-		dragged: () => null,
-		endSelection: () => undefined,
+		dragged: (line) => (block.compact ? null : block.selection.linesWith(line)),
+		endSelection: () => {
+			if (!block.compact) clearSelection(block);
+		},
 		drop: (line, drop) => {
-			if ('item' in drop && drag) queueBlockMove(block, drag, line, drop.item.place);
+			forgetCardItem();
+			if ('group' in drop && drag) queueBlockGroupMove(block, drag, drop.rows, drop.group.place);
+			else if ('item' in drop && drag) queueBlockMove(block, drag, line, drop.item.place);
 			else if ('section' in drop && drag) queueBlockSectionMove(block, drag, line, drop.section.before);
 			else if ('text' in drop && drag) queueBlockTextMove(block, drag, line, drop.text.place);
 		},
-		selectsOnHold: false,
-		selectHold: () => undefined,
+		selectsOnHold: !block.compact,
+		selectHold: (line) => {
+			if (block.compact) return;
+			const card = cardItem?.line ?? null;
+			forgetCardItem();
+			selectOnHold(block, line, card);
+		},
 	};
 }
 
@@ -195,6 +223,48 @@ function queueBlockSectionMove(block: ListBlock, drag: DrawnRows, headingLine: n
 			for (const row of now) block.editing.untrack(row);
 		}
 	});
+}
+
+function drawnToNow(drag: DrawnRows, line: number): number | null {
+	const idx = drag.drawn.findIndex((shown) => shown.line === line);
+	return idx >= 0 ? (drag.now[idx]?.line ?? null) : null;
+}
+
+function mapGroupPlace(drag: DrawnRows, place: GroupPlace): GroupPlace | null {
+	if (place === 'first') return place;
+	if ('beforeSection' in place) {
+		if (place.beforeSection === null) return place;
+		const mapped = drawnToNow(drag, place.beforeSection);
+		return mapped === null ? null : { beforeSection: mapped };
+	}
+	if ('endOf' in place) {
+		if (place.endOf === null) return place;
+		const mapped = drawnToNow(drag, place.endOf);
+		return mapped === null ? null : { endOf: mapped };
+	}
+	const anchor = itemPlaceLine(place);
+	if (anchor === null) return place;
+	const mapped = drawnToNow(drag, anchor);
+	return mapped === null ? null : itemPlaceAt(place, mapped);
+}
+
+function queueBlockGroupMove(block: ListBlock, drag: DrawnRows, rows: readonly number[], place: GroupPlace): void {
+	const mappedRows: number[] = [];
+	for (const row of rows) {
+		const now = drawnToNow(drag, row);
+		if (now === null) {
+			new Notice(CHANGED_ELSEWHERE_NOTICE);
+			return;
+		}
+		mappedRows.push(now);
+	}
+	const mappedPlace = mapGroupPlace(drag, place);
+	if (!mappedPlace) {
+		new Notice(CHANGED_ELSEWHERE_NOTICE);
+		return;
+	}
+	const { items, headings } = groupCount(block.text, contentStartLine(block.text), mappedRows);
+	queueGroupMove(block, mappedRows, mappedPlace, `${countPhrase(items, headings)} moved.`);
 }
 
 function queueBlockTextMove(block: ListBlock, drag: DrawnRows, start: number, place: TextPlace): void {
