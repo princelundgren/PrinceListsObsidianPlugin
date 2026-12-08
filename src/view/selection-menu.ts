@@ -2,9 +2,8 @@ import type { Menu } from 'obsidian';
 import { NEW_ITEM_ICON } from '../constants';
 import { groupCount } from '../core/group-actions';
 import { planGroupDuplicate, planTextDuplicate } from '../core/duplicate';
-import { countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupTick, type PlannedGroupChange } from '../core/group-edits';
+import { countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupRemoveDate, planGroupTick, type PlannedGroupChange } from '../core/group-edits';
 import { changeMessage, groupEntries, placesBelow, type EntryGroup, type GroupChange, type GroupEntry, type PlacesBelow } from '../core/group-menu';
-import { removeWhen } from '../core/repeat-line';
 import { setStar } from '../core/star';
 import { moveWhen, setReminder } from '../core/reminder';
 import { dayAfter, dayOf } from '../core/when';
@@ -152,7 +151,7 @@ function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 
 		case 'pickDate':
 			return openSelectionDate(view);
 		case 'removeDate':
-			return changeSelection(view, 'removeDate', lineEdit((line) => removeWhen(line).line));
+			return changeSelection(view, 'removeDate', planGroupRemoveDate);
 		case 'removeTime':
 			return changeSelection(view, 'removeTime', lineEdit((line) => setReminder(line, null)));
 		case 'newItem':

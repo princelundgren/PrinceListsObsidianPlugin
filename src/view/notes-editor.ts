@@ -2,7 +2,7 @@ import { history } from '@codemirror/commands';
 import { markdownLanguage } from '@codemirror/lang-markdown';
 import { indentUnit } from '@codemirror/language';
 import { Annotation, Compartment, EditorState, Transaction, type ChangeSpec, type Text } from '@codemirror/state';
-import { EditorView, placeholder } from '@codemirror/view';
+import { EditorView, placeholder, ViewPlugin } from '@codemirror/view';
 import { htmlToMarkdown, Notice } from 'obsidian';
 import { checklistStatusAt } from '../core/checklist';
 import { pastedData, pasteSource } from '../core/clipboard';
@@ -32,6 +32,29 @@ const unitSlot = new Compartment();
 
 // Each editor's sync, for the next redraw's source.
 const resyncs = new WeakMap<EditorView, (source: NotesSource) => void>();
+// Open editors per host, so a tab moving between windows updates every editor's CodeMirror root.
+const openEditors = new WeakMap<CardHost, Set<EditorView>>();
+
+function trackEditorRoot(view: CardHost, editor: EditorView): void {
+	let editors = openEditors.get(view);
+	if (!editors) {
+		const tracked = new Set<EditorView>();
+		editors = tracked;
+		openEditors.set(view, tracked);
+		view.register(
+			view.contentEl.onWindowMigrated((win) => {
+				for (const open of tracked) {
+					if (open.root !== win.document) open.setRoot(win.document);
+				}
+			}),
+		);
+		view.register(() => {
+			tracked.clear();
+			openEditors.delete(view);
+		});
+	}
+	editors.add(editor);
+}
 
 /**
  * Creates the notes editor in `area`, showing the notes as parsed, with the format bar under it, or under
@@ -43,6 +66,7 @@ export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLE
 	const dom = area.querySelector<HTMLElement>(`.${NOTES_CODEMIRROR_CLASS}`);
 	const existing = dom ? EditorView.findFromDOM(dom) : null;
 	if (existing) {
+		if (existing.root !== view.contentEl.doc) existing.setRoot(view.contentEl.doc);
 		resyncs.get(existing)?.(source);
 		return existing;
 	}
@@ -69,9 +93,15 @@ export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLE
 	const blocks = drawnBlocksField(view, view.sourcePath);
 	const editor = new EditorView({
 		parent: area,
+		root: view.contentEl.doc,
 		state: EditorState.create({
 			doc: current.read()?.markdown ?? '',
 			extensions: [
+				ViewPlugin.define((viewRef) => ({
+					destroy: () => {
+						openEditors.get(view)?.delete(viewRef);
+					},
+				})),
 				historySlot.of(history()),
 				lockSlot.of([]),
 				markdownLanguage,
@@ -192,6 +222,7 @@ export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLE
 			sync(editor);
 		},
 	});
+	trackEditorRoot(view, editor);
 	resyncs.set(editor, (next) => {
 		current = next;
 		sync(editor);

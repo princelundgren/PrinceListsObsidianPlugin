@@ -261,3 +261,24 @@ test('× hands its focus to Add time, on desktop', () => {
 
 	expect(document.activeElement).toBe(find('.princelists-add-time'));
 });
+
+test('Enter while composing in the time field writes nothing and is not prevented (#654)', () => {
+	const { lines, timeField } = openOn(['- [ ] a ⏳ 2026-12-04 ⏰ 2026-12-04 09:00']);
+	const field = timeField();
+	field.focus();
+	field.value = '18';
+
+	const composing = new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true });
+	field.dispatchEvent(composing);
+
+	expect(composing.defaultPrevented).toBe(false);
+	expect(field.value).toBe('18');
+	expect(lines()).toEqual(['- [ ] a ⏳ 2026-12-04 ⏰ 2026-12-04 09:00']);
+
+	// A non-composing Enter still writes the time.
+	const plain = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+	field.dispatchEvent(plain);
+
+	expect(plain.defaultPrevented).toBe(true);
+	expect(lines()).toEqual(['- [ ] a ⏳ 2026-12-04 ⏰ 2026-12-04 18:00']);
+});

@@ -69,7 +69,7 @@ export function buildMonthGrid(parent: HTMLElement, options: MonthGridOptions): 
 		for (let column = 0; column < COLUMNS; column++) weekRow.createEl('td');
 	}
 	const months = pages.createDiv({ cls: MONTHS_CLASS });
-	const shortMonth = new Intl.DateTimeFormat(language, { month: 'short', timeZone: 'UTC' });
+	const shortMonth = new Intl.DateTimeFormat(language, { month: 'short', calendar: 'gregory', timeZone: 'UTC' });
 	for (let monthIndex = 0; monthIndex < MONTHS; monthIndex++) {
 		months.createEl('button', {
 			cls: 'princelists-month-grid-month',
@@ -79,9 +79,9 @@ export function buildMonthGrid(parent: HTMLElement, options: MonthGridOptions): 
 	}
 
 	const formats = {
-		day: new Intl.DateTimeFormat(language, { dateStyle: 'full', timeZone: 'UTC' }),
-		month: new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
-		year: new Intl.DateTimeFormat(language, { year: 'numeric', timeZone: 'UTC' }),
+		day: new Intl.DateTimeFormat(language, { dateStyle: 'full', calendar: 'gregory', timeZone: 'UTC' }),
+		month: new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', calendar: 'gregory', timeZone: 'UTC' }),
+		year: new Intl.DateTimeFormat(language, { year: 'numeric', calendar: 'gregory', timeZone: 'UTC' }),
 	};
 	const grid: MonthGrid = { el, options: { ...options }, shown: monthOf(focusDay), focusDay, picking: false, formats };
 	draw(grid);

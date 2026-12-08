@@ -7,6 +7,7 @@ import { joinLines, splitLines } from './lines';
 import { planHeadingDelete, planItemDelete } from './list-actions';
 import { itemAt, parseList, type ListModel } from './parse';
 import { reminderOf, timeOf } from './reminder';
+import { removeWhen } from './repeat-line';
 import { isStarred } from './star';
 import { whenOf } from './when';
 
@@ -15,6 +16,8 @@ export interface PlannedGroupChange extends PlannedGroupEdit {
 	changed: number;
 	/** The items a tick left as they were because they can't repeat. */
 	skipped: number;
+	/** The repeats removed alongside their last date by Remove date. */
+	repeatsRemoved?: number;
 }
 
 /** What a selection holds, for a menu to offer only the actions that change something. */
@@ -136,6 +139,20 @@ export function planGroupLineEdit(
 	}
 	if (changed === 0) return null;
 	return { next: joinLines(next), edit: { start: first, delta: 0, kind: 'change' }, changed, skipped: 0 };
+}
+
+/**
+ * Removes each selected item's When (and its repeat when that leaves no date on the line) in one
+ * write, counting how many repeats were removed with their date.
+ */
+export function planGroupRemoveDate(text: string, contentStart: number, rows: readonly number[]): PlannedGroupChange | null {
+	let repeatsRemoved = 0;
+	const planned = planGroupLineEdit(text, contentStart, rows, (line) => {
+		const removed = removeWhen(line);
+		if (removed.repeatRemoved && removed.line !== line) repeatsRemoved++;
+		return removed.line;
+	});
+	return planned ? { ...planned, repeatsRemoved } : null;
 }
 
 /**

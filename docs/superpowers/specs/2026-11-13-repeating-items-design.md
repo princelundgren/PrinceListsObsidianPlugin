@@ -274,7 +274,8 @@ Tasks' own way, a done copy plus a new open line, is the anti-goal above.
     gets no `⏳` it didn't ask for.
   - **Clearing the card's date** removes the repeat and its end only when it leaves the line with
     no date, with a notice. A Tasks line repeating on `📅` keeps its repeat. The row menu's Remove
-    date and the selection's date entries follow the same rule for each item.
+    date and the selection's date entries follow the same rule for each item; the selection's
+    Remove date says in its Undo message how many repeats were removed with it.
   - **Removing the repeat removes the end too.**
 
 ## Showing a repeat

@@ -351,4 +351,23 @@ describe('ListBlock multi-row selection and action bar', () => {
 		expect(undoNotices).toHaveLength(1);
 		expect(undoNotices[0]!.message).toBe('2 items moved.');
 	});
+
+	test('Remove date on a selection reports removed repeats in the Undo notice (#664)', async () => {
+		const content = '---\nprincelists: true\n---\n- [ ] a 🔁 every week ⏳ 2026-12-01\n- [ ] b ⏳ 2026-12-02\n';
+		const { block, disk } = await mountBlock(content);
+		const rows = Array.from(block.rowsEl.querySelectorAll<HTMLElement>('.princelists-item'));
+		rows[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+		rows[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+
+		const dateBtn = block.selectionBarEl!.querySelector<HTMLButtonElement>('.princelists-selection-date')!;
+		dateBtn.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+		dateBtn.click();
+		expect(openedMenus).toHaveLength(1);
+		openedMenus[0]!.handlers.get('Remove date')!();
+		await block.enqueue(async () => {});
+
+		expect(disk.value).toBe('---\nprincelists: true\n---\n- [ ] a\n- [ ] b\n');
+		expect(undoNotices).toHaveLength(1);
+		expect(undoNotices[0]!.message).toBe('Date removed from 2 items. 1 repeat removed with it.');
+	});
 });

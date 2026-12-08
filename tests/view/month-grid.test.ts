@@ -412,3 +412,31 @@ test('Today shows while picking a month and exits picking mode, and updateMonthG
 	expect(dayCell(grid, '2026-12-01').querySelector('.princelists-month-grid-dot')).toBeNull();
 	expect(dayCell(grid, '2026-12-01').getAttribute('aria-label')).toBe('Tuesday, December 1, 2026');
 });
+
+test('formats Gregorian months and days in Persian instead of mixing Persian month names over Gregorian days (#653)', () => {
+	const grid = buildMonthGrid(document.body, { chosen: null, today: '2026-12-25', language: 'fa', firstDay: 6, onChoose: () => undefined });
+	const expectedTitle = new Intl.DateTimeFormat('fa', { month: 'long', year: 'numeric', calendar: 'gregory', timeZone: 'UTC' }).format(
+		new Date(Date.UTC(2026, 11, 1)),
+	);
+	const expectedDay = new Intl.DateTimeFormat('fa', { dateStyle: 'full', calendar: 'gregory', timeZone: 'UTC' }).format(
+		new Date(Date.UTC(2026, 11, 25)),
+	);
+	const expectedShortDec = new Intl.DateTimeFormat('fa', { month: 'short', calendar: 'gregory', timeZone: 'UTC' }).format(
+		new Date(Date.UTC(2024, 11, 1)),
+	);
+	const expectedYear = new Intl.DateTimeFormat('fa', { year: 'numeric', calendar: 'gregory', timeZone: 'UTC' }).format(
+		new Date(Date.UTC(2026, 0, 1)),
+	);
+
+	expect(title(grid).textContent).toBe(expectedTitle);
+	expect(dayCell(grid, '2026-12-25').getAttribute('aria-label')).toBe(expectedDay);
+	expect(monthButton(grid, 11).textContent).toBe(expectedShortDec);
+
+	monthGridClick(grid, title(grid));
+	const decYearTitle = title(grid).textContent;
+	expect(decYearTitle).toBe(expectedYear);
+
+	const janGrid = buildMonthGrid(document.body, { chosen: null, today: '2026-01-15', language: 'fa', firstDay: 6, onChoose: () => undefined });
+	monthGridClick(janGrid, title(janGrid));
+	expect(title(janGrid).textContent).toBe(decYearTitle);
+});
