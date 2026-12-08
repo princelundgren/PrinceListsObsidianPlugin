@@ -138,11 +138,18 @@ export function enableAddMenuDrag(
 		current.shuffle?.update(aimed && aimed.drop.line !== null ? { line: aimed.drop.line, above: aimed.drop.above } : null);
 	};
 
-	const step = (current: PillPress): number =>
+	const rawStep = (current: PillPress): number =>
 		edgeScroll ? edgeStep(current.y, edgeScroll.scrollEl.getBoundingClientRect().top, edgeScroll.visibleBottomEl.getBoundingClientRect().top) : 0;
 
+	const step = (current: PillPress): number => {
+		if (!edgeScroll || current.cancelZone?.hit(current.x, current.y)) return 0;
+		const list = rowsEl.getBoundingClientRect();
+		if (current.x < list.left || current.x > list.right) return 0;
+		return rawStep(current);
+	};
+
 	const keepScrolling = (current: PillPress): void => {
-		if (step(current) === 0) current.leftEdge = true;
+		if (rawStep(current) === 0) current.leftEdge = true;
 		if (!edgeScroll || !current.armed || !current.leftEdge || current.frame !== null || step(current) === 0) return;
 		current.frame = menuEl.win.requestAnimationFrame(() => {
 			current.frame = null;

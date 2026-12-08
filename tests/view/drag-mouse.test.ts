@@ -322,6 +322,23 @@ test('resets swallowNextClick when an armed desktop drag is canceled by Escape o
 		window.dispatchEvent(new Event('blur'));
 		vi.advanceTimersByTime(10);
 		expect(host.swallowNextClick).toBe(false);
+
+		// Cancel via Escape followed by window blur (no pointerup).
+		item0.dispatchEvent(makeMousePointer('pointerdown', 20, 10));
+		window.dispatchEvent(makeMousePointer('pointermove', 35, 70));
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		window.dispatchEvent(new Event('blur'));
+		vi.advanceTimersByTime(10);
+		expect(host.swallowNextClick).toBe(false);
+
+		// Cancel via mid-drag row detach followed by pointerup.
+		item0.dispatchEvent(makeMousePointer('pointerdown', 20, 10));
+		window.dispatchEvent(makeMousePointer('pointermove', 35, 70));
+		item0.remove();
+		window.dispatchEvent(makeMousePointer('pointermove', 40, 80));
+		window.dispatchEvent(makeMousePointer('pointerup', 40, 80));
+		vi.advanceTimersByTime(10);
+		expect(host.swallowNextClick).toBe(false);
 	} finally {
 		vi.useRealTimers();
 	}

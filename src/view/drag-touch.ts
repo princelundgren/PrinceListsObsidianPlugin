@@ -213,7 +213,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		if (press.lift) {
 			if (!press.lift.armed && Math.hypot(press.x - press.lift.fromX, press.y - press.lift.fromY) > MOVE_TOLERANCE_PX) arm(press, press.lift);
 			update(press);
-			keepScrolling(press);
+			if (press?.lift) keepScrolling(press);
 		} else if (press.timer !== null && Math.hypot(evt.clientX - press.startX, evt.clientY - press.startY) > MOVE_TOLERANCE_PX) {
 			// The touch is a scroll. The press stays open until the finger lifts.
 			window.clearTimeout(press.timer);

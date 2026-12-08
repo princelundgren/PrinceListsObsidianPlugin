@@ -107,10 +107,19 @@ export function enableMouseDrag(host: RowDragHost): void {
 		press = null;
 	};
 
+	const isOutside = (current: MousePress): boolean => {
+		const bounds = rowsEl.getBoundingClientRect();
+		return (
+			bounds.width > 0 &&
+			(current.x < bounds.left - OFF_LIST_MARGIN_PX || current.x > bounds.right + OFF_LIST_MARGIN_PX)
+		);
+	};
+
 	const update = (current: MousePress): void => {
 		const lift = current.lift;
 		if (!lift) return;
 		if (!current.row.isConnected) {
+			cancelledPointerId = current.pointerId;
 			endPress();
 			return;
 		}
@@ -121,10 +130,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 			[LIFT_OFFSET_X]: `${current.x - current.startX + scrolledX}px`,
 		});
 		const line = lift.row.line;
-		const bounds = rowsEl.getBoundingClientRect();
-		const outside =
-			bounds.width > 0 &&
-			(current.x < bounds.left - OFF_LIST_MARGIN_PX || current.x > bounds.right + OFF_LIST_MARGIN_PX);
+		const outside = isOutside(current);
 		const y = current.y - lift.shift - originTop() + scrollTop();
 		const over =
 			line === null || outside
@@ -135,7 +141,9 @@ export function enableMouseDrag(host: RowDragHost): void {
 	};
 
 	const step = (current: MousePress, scroll: NonNullable<RowDragHost['edgeScroll']>): number =>
-		edgeStep(current.y, scroll.scrollEl.getBoundingClientRect().top, scroll.visibleBottomEl.getBoundingClientRect().top);
+		isOutside(current)
+			? 0
+			: edgeStep(current.y, scroll.scrollEl.getBoundingClientRect().top, scroll.visibleBottomEl.getBoundingClientRect().top);
 
 	const keepScrolling = (current: MousePress): void => {
 		const lift = current.lift;
@@ -244,7 +252,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 			}
 			if (press?.lift) {
 				update(press);
-				keepScrolling(press);
+				if (press?.lift) keepScrolling(press);
 			}
 		});
 		component.registerDomEvent(win, 'pointerup', (evt) => {
@@ -303,16 +311,16 @@ export function enableMouseDrag(host: RowDragHost): void {
 			cancelledPointerId = press.pointerId;
 			endPress();
 		});
-		component.registerDomEvent(win, 'blur', () => {
+		const cancelOnWindowEvent = (): void => {
 			if (rowsEl.win !== win) return;
-			if (press?.lift) releaseClickSwallow();
+			if (press?.lift || cancelledPointerId !== null) {
+				cancelledPointerId = null;
+				releaseClickSwallow();
+			}
 			endPress();
-		});
-		component.registerDomEvent(win, 'resize', () => {
-			if (rowsEl.win !== win) return;
-			if (press?.lift) releaseClickSwallow();
-			endPress();
-		});
+		};
+		component.registerDomEvent(win, 'blur', cancelOnWindowEvent);
+		component.registerDomEvent(win, 'resize', cancelOnWindowEvent);
 		if (!scrollEl) {
 			component.registerDomEvent(
 				win.document,

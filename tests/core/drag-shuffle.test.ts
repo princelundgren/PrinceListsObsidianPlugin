@@ -282,6 +282,23 @@ describe('computeShuffle in 2D gallery grids', () => {
 		const hit = hitBoxesFor(boxes, 3, [0, 1, 3]);
 		expect(hit.map((box) => box.line)).toEqual([2]);
 	});
+
+	test('compacts partial gallery grid bands and shifts following sections in hitBoxesFor', () => {
+		const boxes = [
+			row(0, 'heading', 0, 30),
+			tile(1, 0, 0, 34),
+			tile(2, 0, 110, 34),
+			tile(3, 0, 0, 144),
+			row(4, 'heading', 260, 290),
+		];
+		// Carrying heading 0 and tile 1 leaves [tile 2, tile 3] in 1 compacted row, shifting heading 4 up by 110px.
+		const hit = hitBoxesFor(boxes, 0, [0, 1]);
+		expect(hit.map(({ line, left, top, bottom }) => ({ line, left, top, bottom }))).toEqual([
+			{ line: 2, left: 0, top: 34, bottom: 134 },
+			{ line: 3, left: 110, top: 34, bottom: 134 },
+			{ line: 4, left: 0, top: 150, bottom: 180 },
+		]);
+	});
 });
 
 describe('hitBoxesFor', () => {

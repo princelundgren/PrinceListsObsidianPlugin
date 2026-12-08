@@ -453,6 +453,11 @@ function hitGalleryBands<T extends ShuffleBox>(
 		});
 	}
 	if (bands.length === 0) return [];
+	const sampleTile = boxes.find((box) => box.grid !== null);
+	const metrics = sampleTile ? inferGalleryMetrics(boxes, sampleTile) : null;
+	const fullWidthBox =
+		boxes.find((box) => box.kind === 'heading' && carried.has(box.line)) ??
+		boxes.find((box) => box.line === draggedLine);
 	const marginTop = bands.map((band, idx) => (idx === 0 ? 0 : Math.max(0, band.top - (bands[idx - 1] as TypedBand).bottom)));
 	let cursorY = (bands[0] as TypedBand).top;
 	let placedAny = false;
@@ -462,12 +467,38 @@ function hitGalleryBands<T extends ShuffleBox>(
 		if (band.carried && !band.isDragged) continue;
 		const spacing = placedAny ? (marginTop[i] ?? 0) : 0;
 		const newTop = cursorY + spacing;
+		if (band.carried) {
+			const slotHeight =
+				band.boxes[0]?.grid !== null && fullWidthBox
+					? fullWidthBox.bottom - fullWidthBox.top
+					: band.bottom - band.top;
+			cursorY = newTop + slotHeight;
+			placedAny = true;
+			continue;
+		}
+		if (band.boxes[0]?.grid !== null && band.boxes.some((tile) => carried.has(tile.line)) && metrics) {
+			const remaining = band.boxes.filter((tile) => !carried.has(tile.line));
+			const cols = Math.max(1, metrics.colLefts.length);
+			for (let k = 0; k < remaining.length; k++) {
+				const tile = remaining[k] as T;
+				const pos = gridPosition(metrics.colLefts, newTop, metrics.rowStep, k);
+				result.push({
+					...tile,
+					left: pos.left,
+					right: pos.left + metrics.tileW,
+					top: pos.top,
+					bottom: pos.top + metrics.tileH,
+				});
+			}
+			const rows = Math.max(1, Math.ceil(remaining.length / cols));
+			cursorY = newTop + (rows - 1) * metrics.rowStep + metrics.tileH;
+			placedAny = true;
+			continue;
+		}
 		const dy = newTop - band.top;
-		if (!band.carried) {
-			for (const box of band.boxes) {
-				if (!carried.has(box.line)) {
-					result.push(dy === 0 ? box : { ...box, top: box.top + dy, bottom: box.bottom + dy });
-				}
+		for (const box of band.boxes) {
+			if (!carried.has(box.line)) {
+				result.push(dy === 0 ? box : { ...box, top: box.top + dy, bottom: box.bottom + dy });
 			}
 		}
 		cursorY = newTop + (band.bottom - band.top);

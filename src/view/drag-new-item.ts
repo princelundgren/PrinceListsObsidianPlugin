@@ -104,11 +104,18 @@ export function enableNewItemDrag(
 		current.shuffle?.update(aimed && aimed.line !== null ? { line: aimed.line, above: aimed.above } : null);
 	};
 
-	const step = (current: Press): number =>
+	const rawStep = (current: Press): number =>
 		edgeScroll ? edgeStep(current.y, edgeScroll.scrollEl.getBoundingClientRect().top, edgeScroll.visibleBottomEl.getBoundingClientRect().top) : 0;
 
+	const step = (current: Press): number => {
+		if (!edgeScroll || current.cancelZone?.hit(current.x, current.y)) return 0;
+		const list = rowsEl.getBoundingClientRect();
+		if (current.x < list.left || current.x > list.right) return 0;
+		return rawStep(current);
+	};
+
 	const keepScrolling = (current: Press): void => {
-		if (step(current) === 0) current.leftEdge = true;
+		if (rawStep(current) === 0) current.leftEdge = true;
 		if (!edgeScroll || !current.armed || !current.leftEdge || current.frame !== null || step(current) === 0) return;
 		current.frame = button.win.requestAnimationFrame(() => {
 			current.frame = null;
@@ -244,18 +251,16 @@ export function enableNewItemDrag(
 			heldPointerId = press.pointerId;
 			endPress();
 		});
-		view.registerDomEvent(win, 'blur', () => {
-			if (button.win === win && press) {
-				if (press.armed) swallow.releaseSoon();
-				endPress();
+		const cancelOnWindowEvent = (): void => {
+			if (button.win !== win) return;
+			if (press?.armed || heldPointerId !== null) {
+				heldPointerId = null;
+				swallow.releaseSoon();
 			}
-		});
-		view.registerDomEvent(win, 'resize', () => {
-			if (button.win === win && press) {
-				if (press.armed) swallow.releaseSoon();
-				endPress();
-			}
-		});
+			endPress();
+		};
+		view.registerDomEvent(win, 'blur', cancelOnWindowEvent);
+		view.registerDomEvent(win, 'resize', cancelOnWindowEvent);
 	});
 
 	if (scrollEl) {
