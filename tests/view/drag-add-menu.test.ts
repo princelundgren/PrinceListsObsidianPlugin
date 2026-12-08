@@ -242,4 +242,27 @@ describe('floating + speed-dial pill drag-to-place', () => {
 		expect(ctx.view.containerEl.querySelector('.princelists-drag-cancel')).toBeNull();
 		expect(state.addedItems).toEqual([]);
 	});
+
+	test('desktop hold on "+" opens the speed-dial menu and moving the mouse afterward does not start a "+" drag', () => {
+		const ctx = makeView('## Section\n- [ ] One\n');
+		cleanup = ctx.cleanup;
+		ctx.view.listScrollEl.getBoundingClientRect = () => rect(0, 200, 300);
+		const row = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
+		row.getBoundingClientRect = () => rect(0, 40, 300);
+
+		ctx.button.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', pointerId: 1, clientX: 260, clientY: 170 }));
+		vi.advanceTimersByTime(ADD_HOLD_MS);
+
+		const menuEl = ctx.view.containerEl.querySelector<HTMLElement>('.princelists-add-menu')!;
+		expect(menuEl.hidden).toBe(false);
+
+		// Sliding the pointer up toward a speed-dial pill before releasing must not lift "+" or open a cancel zone.
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 260, clientY: 120 }));
+		expect(ctx.button.hasClass('princelists-new-item-lifted')).toBe(false);
+		expect(ctx.view.containerEl.querySelector('.princelists-drag-cancel')).toBeNull();
+		expect(ctx.view.listScrollEl.querySelector('.princelists-drop-slot')).toBeNull();
+
+		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'mouse', pointerId: 1, clientX: 260, clientY: 120 }));
+		expect(state.addedItems).toEqual([]);
+	});
 });

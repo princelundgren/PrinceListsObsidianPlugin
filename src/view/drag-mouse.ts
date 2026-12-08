@@ -57,6 +57,14 @@ export function enableMouseDrag(host: RowDragHost): void {
 	const originLeft = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().left;
 	let press: MousePress | null = null;
 	let flushSettle: (() => void) | null = null;
+	let cancelledPointerId: number | null = null;
+
+	const releaseClickSwallow = (): void => {
+		// Swallow only the click synthesized right after this pointer gesture, not later keyboard or programmatic clicks.
+		rowsEl.win.setTimeout(() => {
+			host.swallowNextClick = false;
+		}, 0);
+	};
 
 	const clearPendingSettle = (): void => {
 		const run = flushSettle;
@@ -240,7 +248,12 @@ export function enableMouseDrag(host: RowDragHost): void {
 			}
 		});
 		component.registerDomEvent(win, 'pointerup', (evt) => {
-			if (rowsEl.win !== win || !press || press.pointerId !== evt.pointerId) return;
+			if (rowsEl.win !== win) return;
+			if (evt.pointerId === cancelledPointerId) {
+				cancelledPointerId = null;
+				releaseClickSwallow();
+			}
+			if (!press || press.pointerId !== evt.pointerId) return;
 			const ending = press;
 			const lift = ending.lift;
 			if (!lift) {
@@ -253,10 +266,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 			press = null;
 			ending.lift = null;
 			releasePointer(ending, lift);
-			// Swallow only the click synthesized right after this pointerup, not later keyboard or programmatic clicks.
-			win.setTimeout(() => {
-				host.swallowNextClick = false;
-			}, 0);
+			releaseClickSwallow();
 			const onDrop =
 				line !== null && line !== undefined && drop && stillThere
 					? () => {
@@ -278,19 +288,30 @@ export function enableMouseDrag(host: RowDragHost): void {
 			if (!cleaned) flushSettle = flush;
 		});
 		component.registerDomEvent(win, 'pointercancel', (evt) => {
-			if (rowsEl.win !== win || !press || press.pointerId !== evt.pointerId) return;
+			if (rowsEl.win !== win) return;
+			if (evt.pointerId === cancelledPointerId) {
+				cancelledPointerId = null;
+				releaseClickSwallow();
+			}
+			if (!press || press.pointerId !== evt.pointerId) return;
+			if (press.lift) releaseClickSwallow();
 			endPress();
 		});
 		component.registerDomEvent(win, 'keydown', (evt) => {
 			if (rowsEl.win !== win || !press?.lift || evt.key !== 'Escape') return;
 			evt.preventDefault();
+			cancelledPointerId = press.pointerId;
 			endPress();
 		});
 		component.registerDomEvent(win, 'blur', () => {
-			if (rowsEl.win === win) endPress();
+			if (rowsEl.win !== win) return;
+			if (press?.lift) releaseClickSwallow();
+			endPress();
 		});
 		component.registerDomEvent(win, 'resize', () => {
-			if (rowsEl.win === win) endPress();
+			if (rowsEl.win !== win) return;
+			if (press?.lift) releaseClickSwallow();
+			endPress();
 		});
 		if (!scrollEl) {
 			component.registerDomEvent(
@@ -316,7 +337,10 @@ export function enableMouseDrag(host: RowDragHost): void {
 	}
 
 	component.registerDomEvent(rowsEl, 'lostpointercapture', (evt) => {
-		if (press?.lift && press.pointerId === evt.pointerId) endPress();
+		if (press?.lift && press.pointerId === evt.pointerId) {
+			releaseClickSwallow();
+			endPress();
+		}
 	});
 
 	component.register(endPress);

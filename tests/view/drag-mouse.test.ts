@@ -300,3 +300,29 @@ test('aborts the delayed drop if the dragged row detaches during the settle glid
 		vi.useRealTimers();
 	}
 });
+
+test('resets swallowNextClick when an armed desktop drag is canceled by Escape or blur', () => {
+	vi.useFakeTimers();
+	try {
+		const { host, item0 } = setUp();
+
+		// Cancel via Escape + pointerup.
+		item0.dispatchEvent(makeMousePointer('pointerdown', 20, 10));
+		window.dispatchEvent(makeMousePointer('pointermove', 35, 70));
+		expect(host.swallowNextClick).toBe(true);
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		window.dispatchEvent(makeMousePointer('pointerup', 35, 70));
+		vi.advanceTimersByTime(10);
+		expect(host.swallowNextClick).toBe(false);
+
+		// Cancel via window blur.
+		item0.dispatchEvent(makeMousePointer('pointerdown', 20, 10));
+		window.dispatchEvent(makeMousePointer('pointermove', 35, 70));
+		expect(host.swallowNextClick).toBe(true);
+		window.dispatchEvent(new Event('blur'));
+		vi.advanceTimersByTime(10);
+		expect(host.swallowNextClick).toBe(false);
+	} finally {
+		vi.useRealTimers();
+	}
+});

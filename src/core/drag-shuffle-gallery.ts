@@ -125,10 +125,23 @@ function computeGalleryBandShuffle(
 		});
 	}
 
+	const splitBandIdx = bands.findIndex(
+		(band) => !band.carried && band.boxes[0]?.grid !== null && band.startIdx < gap && gap <= band.endIdx,
+	);
 	const bandGap = bands.findIndex((band) => gap <= band.startIdx);
-	const targetBandIdx = bandGap === -1 ? bands.length : bandGap;
+	const targetBandIdx = splitBandIdx !== -1 ? -1 : bandGap === -1 ? bands.length : bandGap;
 	const marginTop = bands.map((band, idx) => (idx === 0 ? 0 : Math.max(0, band.top - (bands[idx - 1] as VerticalBand).bottom)));
-	const liftedHeight = dragged.bottom - dragged.top;
+	const fullWidthBox =
+		dragged.grid !== null
+			? (boxes.find((box) => box.kind === 'heading' && carried.has(box.line)) ??
+				boxes.find((box) => box.grid === null) ??
+				null)
+			: dragged;
+	const minLeft = Math.min(...boxes.map((box) => box.left));
+	const maxRight = Math.max(...boxes.map((box) => box.right));
+	const slotLeft = fullWidthBox ? fullWidthBox.left : minLeft;
+	const slotWidth = fullWidthBox ? fullWidthBox.right - fullWidthBox.left : maxRight - minLeft;
+	const liftedHeight = fullWidthBox ? fullWidthBox.bottom - fullWidthBox.top : dragged.bottom - dragged.top;
 	const draggedBandIdx = bands.findIndex((band) => band.boxes.includes(dragged));
 	const liftedSpacing = draggedBandIdx > 0 ? (marginTop[draggedBandIdx] ?? 0) : EMPTY_SECTION_GAP_PX;
 
@@ -137,11 +150,25 @@ function computeGalleryBandShuffle(
 	let landingTop = dragged.top;
 	const shifts: RowShift[] = [];
 
-	const placeLanding = (): void => {
-		const spacing = placedAny ? liftedSpacing : 0;
+	const placeLanding = (spacingOverride?: number): void => {
+		const spacing = placedAny ? (spacingOverride ?? liftedSpacing) : 0;
 		landingTop = cursorY + spacing;
 		cursorY = landingTop + liftedHeight;
 		placedAny = true;
+	};
+
+	const reflowTiles = (tiles: readonly ShuffleBox[], top: number, sample: ShuffleBox): number => {
+		const { colLefts, rowStep, tileH } = inferGalleryMetrics(boxes, sample);
+		const cols = Math.max(1, colLefts.length);
+		for (let k = 0; k < tiles.length; k++) {
+			const tile = tiles[k] as ShuffleBox;
+			const pos = gridPosition(colLefts, top, rowStep, k);
+			const dx = pos.left - tile.left;
+			const dy = pos.top - tile.top;
+			if (dx !== 0 || dy !== 0) shifts.push({ line: tile.line, dx, dy });
+		}
+		const rows = Math.max(1, Math.ceil(tiles.length / cols));
+		return top + (rows - 1) * rowStep + tileH;
 	};
 
 	for (let i = 0; i <= bands.length; i++) {
@@ -151,6 +178,34 @@ function computeGalleryBandShuffle(
 		if (band.carried) continue;
 		const spacing = placedAny ? (marginTop[i] ?? 0) : 0;
 		const newTop = cursorY + spacing;
+		if (i === splitBandIdx) {
+			const leading: ShuffleBox[] = [];
+			const trailing: ShuffleBox[] = [];
+			for (let j = 0; j < band.boxes.length; j++) {
+				const tile = band.boxes[j] as ShuffleBox;
+				if (carried.has(tile.line)) continue;
+				if (band.startIdx + j < gap) leading.push(tile);
+				else trailing.push(tile);
+			}
+			const sample = band.boxes[0] as ShuffleBox;
+			if (leading.length > 0) {
+				cursorY = reflowTiles(leading, newTop, sample);
+				placedAny = true;
+			}
+			placeLanding(EMPTY_SECTION_GAP_PX);
+			if (trailing.length > 0) {
+				cursorY = reflowTiles(trailing, cursorY + EMPTY_SECTION_GAP_PX, sample);
+				placedAny = true;
+			}
+			continue;
+		}
+		const isPartialGrid = band.boxes[0]?.grid !== null && band.boxes.some((tile) => carried.has(tile.line));
+		if (isPartialGrid) {
+			const remaining = band.boxes.filter((tile) => !carried.has(tile.line));
+			cursorY = reflowTiles(remaining, newTop, band.boxes[0] as ShuffleBox);
+			placedAny = true;
+			continue;
+		}
 		const dy = newTop - band.top;
 		if (dy !== 0) {
 			for (const box of band.boxes) {
@@ -163,12 +218,12 @@ function computeGalleryBandShuffle(
 
 	return {
 		shifts,
-		landing: { dx: 0, dy: landingTop - dragged.top },
+		landing: { dx: slotLeft - dragged.left, dy: landingTop - dragged.top },
 		showLine: false,
 		slot: {
-			left: dragged.left,
+			left: slotLeft,
 			top: landingTop,
-			width: dragged.right - dragged.left,
+			width: slotWidth,
 			height: liftedHeight,
 			tile: false,
 		},
@@ -394,7 +449,7 @@ function hitGalleryBands<T extends ShuffleBox>(
 			top: minTop,
 			bottom: maxBottom,
 			carried: group.every((tile) => carried.has(tile.line)),
-			isDragged: false,
+			isDragged: group.some((tile) => tile.line === draggedLine),
 		});
 	}
 	if (bands.length === 0) return [];

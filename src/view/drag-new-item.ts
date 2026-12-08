@@ -197,8 +197,14 @@ export function enableNewItemDrag(
 			if (button.win !== win || !press || press.pointerId !== evt.pointerId) return;
 			press.x = evt.clientX;
 			press.y = evt.clientY;
-			if (!press.armed && Math.hypot(press.x - press.startX, press.y - press.startY) > MOVE_TOLERANCE_PX) {
-				arm(press);
+			if (!press.armed) {
+				if (touchHold?.isMenuOpen()) {
+					endPress();
+					return;
+				}
+				if (Math.hypot(press.x - press.startX, press.y - press.startY) > MOVE_TOLERANCE_PX) {
+					arm(press);
+				}
 			}
 			if (press.armed || press.isTouch) {
 				update(press);

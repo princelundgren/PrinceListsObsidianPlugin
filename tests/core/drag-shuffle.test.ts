@@ -250,6 +250,38 @@ describe('computeShuffle in 2D gallery grids', () => {
 		]);
 		expect(plan.slot).toEqual({ left: 0, top: 142, width: 300, height: 30, tile: false });
 	});
+
+	test('splits a gallery grid when dragging an existing text row into the middle of the grid', () => {
+		const boxes = [
+			row(0, 'heading', 0, 30),
+			tile(1, 0, 0, 34),
+			tile(2, 0, 110, 34),
+			tile(3, 0, 220, 34),
+			row(4, 'text', 150, 180),
+		];
+		const plan = computeShuffle(boxes, 4, [4], { line: 1, above: false });
+		expect(plan.slot).toEqual({ left: 0, top: 142, width: 300, height: 30, tile: false });
+		expect(plan.shifts).toEqual([
+			{ line: 2, dx: -110, dy: 146 },
+			{ line: 3, dx: -110, dy: 146 },
+		]);
+	});
+
+	test('uses a full-width band slot and keeps origin hit slot for mixed heading and tile multi-select', () => {
+		const boxes = [
+			row(0, 'heading', 0, 30),
+			tile(1, 0, 0, 34),
+			row(2, 'heading', 150, 180),
+			tile(3, 1, 110, 184),
+		];
+		// Dragging tile 3 with heading 0 carried: tile 3 is sole tile in grid 1.
+		const plan = computeShuffle(boxes, 3, [0, 1, 3], { line: 2, above: true });
+		expect(plan.slot).toEqual({ left: 0, top: 0, width: 300, height: 30, tile: false });
+		expect(plan.landing).toEqual({ dx: -110, dy: -184 });
+
+		const hit = hitBoxesFor(boxes, 3, [0, 1, 3]);
+		expect(hit.map((box) => box.line)).toEqual([2]);
+	});
 });
 
 describe('hitBoxesFor', () => {

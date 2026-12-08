@@ -455,7 +455,8 @@ textarea.princelists-heading-field {
 	.princelists-shifted,
 	.princelists-lifted.princelists-settling,
 	.princelists-drop-slot,
-	.princelists-drop-slot.is-moving {
+	.princelists-drop-slot.is-moving,
+	.princelists-drag-cancel {
 		transition: none;
 	}
 }
