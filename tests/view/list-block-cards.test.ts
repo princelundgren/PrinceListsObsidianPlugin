@@ -104,6 +104,7 @@ vi.stubGlobal(
 const { ListBlock } = await import('../../src/view/list-block');
 const { drawBlockContent } = await import('../../src/view/block-draw');
 const { addBlockCardItem, closeBlockCard, handleBlockCardClick, openBlockCard, syncOpenBlockCard } = await import('../../src/view/block-card');
+const { openBlockHeadingField } = await import('../../src/view/block-heading');
 const { closeCardForSelection, extendSelection, selectRow } = await import('../../src/view/select');
 
 const LIST_TEXT = '---\nprincelists: true\n---\n- [ ] Buy milk\n- [ ] Walk dog\n';
@@ -383,6 +384,31 @@ describe('block card title editing', () => {
 		Object.defineProperty(ownEvt, 'inputType', { value: 'historyUndo' });
 		otherInput.dispatchEvent(ownEvt);
 		expect(ownEvt.defaultPrevented).toBe(false);
+	});
+});
+
+describe('block heading editing', () => {
+	test('pasting a heading name with a line break flattens to one line and saves on Enter (#662)', async () => {
+		const disk = { value: `${LIST_TEXT}\n## Later\n- [ ] Call mom\n` };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		const app = makeApp(disk, file);
+		const container = document.body.appendChild(document.createElement('div'));
+		const block = makeBlock(container, app);
+		await flushAsync();
+
+		openBlockHeadingField(block, 6);
+		const field = block.headingField?.el;
+		expect(field).toBeDefined();
+
+		field!.value = 'Later\n- [ ] sneaked in';
+		field!.dispatchEvent(new Event('input', { bubbles: true }));
+		expect(field!.value).toBe('Later - [ ] sneaked in');
+
+		field!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+		await flushAsync();
+
+		expect(block.headingField).toBeNull();
+		expect(disk.value).toContain('## Later - [ ] sneaked in');
 	});
 });
 

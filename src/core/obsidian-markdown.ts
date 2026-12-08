@@ -1,4 +1,4 @@
-import { GFM, parser, type BlockContext, type BlockParser, type DelimiterType, type InlineContext, type InlineParser, type Line, type MarkdownConfig } from '@lezer/markdown';
+import { Autolink, GFM, Strikethrough, parser, type BlockContext, type BlockParser, type DelimiterType, type InlineContext, type InlineParser, type Line, type MarkdownConfig } from '@lezer/markdown';
 import { tagBodyAt } from './tags';
 
 const EQUALS = 61;
@@ -119,11 +119,31 @@ function staysInContainers(cx: BlockContext, opening: Line): (line: Line) => boo
 	return (line) => line.markers.length >= quotes && line.baseIndent >= indent;
 }
 
-const OBSIDIAN: MarkdownConfig = {
-	defineNodes: ['Highlight', 'HighlightMark', 'WikiLink', 'Tag', 'InlineMath', 'InlineComment', 'MathBlock', 'CommentBlock'],
+const OBSIDIAN_INLINE: MarkdownConfig = {
+	defineNodes: ['Highlight', 'HighlightMark', 'WikiLink', 'Tag', 'InlineMath', 'InlineComment'],
 	parseInline: [highlight, wikiLink, tag, inlineMath, inlineComment],
+};
+
+const OBSIDIAN_BLOCKS: MarkdownConfig = {
+	defineNodes: ['MathBlock', 'CommentBlock'],
 	parseBlock: [delimitedBlock('MathBlock', '$$'), delimitedBlock('CommentBlock', '%%')],
 };
 
 /** CommonMark and GFM, as @lezer/markdown reads them, with the inline and block syntax Obsidian adds. */
-export const obsidianMarkdown = parser.configure([GFM, OBSIDIAN]);
+export const obsidianMarkdown = parser.configure([GFM, OBSIDIAN_INLINE, OBSIDIAN_BLOCKS]);
+
+const BLOCK_PARSERS = [
+	'LinkReference',
+	'IndentedCode',
+	'FencedCode',
+	'Blockquote',
+	'HorizontalRule',
+	'BulletList',
+	'OrderedList',
+	'ATXHeading',
+	'HTMLBlock',
+	'SetextHeading',
+];
+
+/** The same parser with every block parser removed, for inline-only text such as titles and headings. */
+export const obsidianInline = parser.configure([Strikethrough, Autolink, OBSIDIAN_INLINE, { remove: BLOCK_PARSERS }]);

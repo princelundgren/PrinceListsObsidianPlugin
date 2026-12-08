@@ -42,8 +42,9 @@ import {
 	isInDateSelector,
 	writeDateSelectorTime,
 } from './date-selector';
-import { fitHeight, targetOf } from './dom';
+import { targetOf } from './dom';
 import { notesText } from './editable-text';
+import { keepOneLine } from './fields';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
 import { barActionAt, FORMAT_BAR_CLASS } from './format';
 import { enableMouseHold } from './hold-mouse';
@@ -316,7 +317,7 @@ function onBeforeInput(block: ListBlock, evt: InputEvent): void {
 function onInput(block: ListBlock, evt: Event): void {
 	if (eventInNestedBlock(block.contentEl, evt)) return;
 	if (block.headingField && evt.target === block.headingField.el) {
-		fitHeight(block.headingField.el);
+		keepOneLine(block.headingField.el);
 		return;
 	}
 	if (!block.card) return;

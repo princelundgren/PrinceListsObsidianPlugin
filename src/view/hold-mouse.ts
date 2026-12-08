@@ -6,6 +6,7 @@ import { ownClosest } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, lineOf, TICK_SELECTOR } from './render-list';
 import { closeCardForSelection, drawSelection, focusList, selectOnHold } from './select';
 import type { SelectionHost } from './selection-host';
+import { onElementWindow } from './window-return';
 
 // What a hold doesn't count on: the checkbox and the zone beside it, the collapse arrow, a link and a field.
 const NOT_A_HOLD_ZONE = `${TICK_SELECTOR}, .${COLLAPSE_CLASS}, a, textarea, input`;
@@ -56,10 +57,16 @@ export function enableMouseHold(view: SelectionHost): void {
 	view.registerDomEvent(rowsEl, 'pointermove', (evt) => {
 		if (press && !isInPlace(press, { x: evt.clientX, y: evt.clientY })) forgetPress();
 	});
-	// On the window, since the button can come up outside the list once the press is forgotten.
-	view.registerDomEvent(rowsEl.win, 'pointerup', () => {
-		forgetPress();
-		closeHeldCard();
+	// On the window, since the button can come up outside the list once the press is forgotten,
+	// and switching away mid-hold loses the pointerup, so the blur ends the press.
+	onElementWindow(view, rowsEl, (win) => {
+		const endPress = (): void => {
+			if (rowsEl.win !== win) return;
+			forgetPress();
+			closeHeldCard();
+		};
+		view.registerDomEvent(win, 'pointerup', endPress);
+		view.registerDomEvent(win, 'blur', endPress);
 	});
 	// The drag closes the card itself.
 	view.registerDomEvent(rowsEl, 'dragstart', () => {
@@ -69,11 +76,6 @@ export function enableMouseHold(view: SelectionHost): void {
 	});
 	view.registerDomEvent(rowsEl, 'pointercancel', forgetPress);
 	view.registerDomEvent(rowsEl, 'pointerleave', forgetPress);
-	// Switching away mid-hold loses the pointerup, so the blur ends the press.
-	view.registerDomEvent(rowsEl.win, 'blur', () => {
-		forgetPress();
-		closeHeldCard();
-	});
 }
 
 // Selects the held row with the open card's item, unless that item is new and empty, which closing the
