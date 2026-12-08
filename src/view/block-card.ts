@@ -333,6 +333,7 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 		evt.stopPropagation();
 		return;
 	}
+	if (block.openModals > 0) return;
 	if (blockHeadingKeyDown(block, evt)) return;
 	const target = evt.targetNode;
 	if (block.textEditor && target?.instanceOf(HTMLElement) && block.textEditor.el.contains(target)) {

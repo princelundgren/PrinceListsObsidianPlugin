@@ -57,6 +57,12 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 	if (evt.isComposing || !target?.instanceOf(HTMLElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
 	const grid = view.datePopover?.controls.grid;
 	if (grid?.el.contains(target) && monthGridKeyDown(grid, evt)) return;
+	if (evt.key === 'Tab' && !evt.defaultPrevented && view.card?.overlay?.isConnected) {
+		if (trapOverlayTab(view.card.overlay, target, evt.shiftKey)) {
+			evt.preventDefault();
+			return;
+		}
+	}
 	if (evt.key === 'Escape') {
 		if (target === view.filterField?.inputEl) {
 			filterKeyDown(view, evt);
@@ -168,4 +174,45 @@ export function onFocusOut(view: PrinceListView, evt: FocusEvent): void {
 	dateSelectorFocusOut(view, target, focusing);
 	// A card whose item an outside change took closes once focus leaves it.
 	if (card && inCard && card.lostAt !== null && !card.el.contains(focusing)) dismissCard(view);
+}
+
+const OVERLAY_FOCUSABLE_SELECTOR = [
+	'a[href]',
+	'button:not([disabled])',
+	'input:not([disabled]):not([type="hidden"])',
+	'select:not([disabled])',
+	'textarea:not([disabled])',
+	'[contenteditable="true"]',
+	'[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+// Keeps Tab / Shift+Tab cycling within the open gallery modal dialog.
+function trapOverlayTab(overlay: HTMLElement, target: HTMLElement, shift: boolean): boolean {
+	const win = overlay.win;
+	const focusable = Array.from(overlay.querySelectorAll<HTMLElement>(OVERLAY_FOCUSABLE_SELECTOR)).filter((el) =>
+		isVisibleInOverlay(el, overlay, win),
+	);
+	if (focusable.length === 0) return false;
+	const first = focusable[0]!;
+	const last = focusable[focusable.length - 1]!;
+	const inside = overlay.contains(target);
+	if (shift) {
+		if (!inside || target === first || !focusable.includes(target)) {
+			last.focus();
+			return true;
+		}
+	} else if (!inside || target === last) {
+		first.focus();
+		return true;
+	}
+	return false;
+}
+
+function isVisibleInOverlay(el: HTMLElement, overlay: HTMLElement, win: Window): boolean {
+	if (el.tabIndex < 0 || el.closest('[hidden], [inert]')) return false;
+	if (win.getComputedStyle(el).visibility === 'hidden') return false;
+	for (let cur: HTMLElement | null = el; cur && cur !== overlay; cur = cur.parentElement) {
+		if (win.getComputedStyle(cur).display === 'none') return false;
+	}
+	return true;
 }
