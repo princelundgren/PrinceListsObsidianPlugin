@@ -150,7 +150,10 @@ this met on 2026-10-30 **(owner)**.
   show-archived toggle, which the icon replaced in the header (step one, "Done and archived").
 - **The field is Obsidian's own search field (owner, 2026-11-07),** whose clear button shows once
   it holds text and empties it as deleting the text does, keeping focus in it. Like Obsidian's own,
-  it shows a magnifying glass and reads "Search..." (owner, 2026-11-07).
+  it shows a magnifying glass and reads "Search..." (owner, 2026-11-07). On wide panes the field caps
+  at 320 px and sits beside labeled outline pill toggles ("Starred" and "Archived") matching the tag
+  strip; on narrow panes (480 px and below) the field fills the row and the toggles collapse to
+  icon-only pills (owner, 2026-12-08).
 - **As you type, items the text doesn't find hide.** The match is by words, with Obsidian's
   `prepareSimpleSearch` (owner, 2026-11-27): each word typed appears as written, in any order, so
   "oat mi" and "milk oat" find "Oat milk", and "mlk" finds nothing. Letters in order with gaps, as
@@ -447,11 +450,12 @@ command. Nested blocks inside another list's notes keep the compact inline title
     get one each **(call)**. Within one, items go by day, then by reminder time as above, then by
     their order in the list. A list with no item shown gets no subheading, as empty groups hide
     while filtering.
-  - **A subheading shows (owner, 2026-11-15)** the plugin's `list-checks` icon in the checkboxes'
-    column, so it doesn't read as an item, the list's name in the text's color, and its folder path
-    smaller and gray after it. A list at the vault's root has no folder to show. The folder always
-    shows, so two lists of one name read apart. A name or folder that wraps stays beside the icon,
-    and on hover the name takes the accent color, since a click opens the list **(call)**.
+  - **A subheading shows (owner, 2026-12-08)** the plugin's `list-checks` icon in the checkboxes'
+    column, so it doesn't read as an item, and the list's name smaller and muted so tasks stand out
+    first. A list in a folder keeps its path in a top-placed tooltip on the list name and shows the
+    folder inline only when two lists share the same name. A name or folder that wraps stays beside
+    the icon; group headings, list subheadings and Schedule rows all share a pointer cursor and a
+    subtle hover highlight **(owner, 2026-12-08)**.
   - **A row under a subheading drops the list's name and folder,** since the subheading says them.
   - **A click on a subheading opens its list (owner),** in the tab a click on a row would use, with
     no card open: a card already open there closes, as Escape closes it **(owner, 2026-11-15)**. A
@@ -459,15 +463,14 @@ command. Nested blocks inside another list's notes keep the compact inline title
     and folder are a button, so Tab reaches it, with Obsidian's focus ring, and Enter opens the
     list too **(owner, 2026-11-15)**; the button is styled as the subheading's text.
 - **Each row shows** a checkbox, the title, the star, the list's name in gray unless grouped by
-  list, the day and its reminder, if it has one. The list's name is smaller, so it doesn't read as
-  part of the title **(owner, 2026-10-28)**, and at the row's right edge, since at the title's start
-  it read as part of the item **(owner, 2026-11-15)**. In a pane wider than 480 px it ends the
-  title's line, and takes a line of its own at the right when that line is full; in a narrower one
-  it goes under the day, which already ends the line there **(owner, 2026-11-15)**. It shows the
-  name only, and the list's path in a tooltip on hover, for a list in a folder **(owner,
+  list, the day and its reminder, if it has one. In a pane wider than 480 px, the list's name sits
+  as a quiet left-aligned subtitle directly under the title so the first line matches a normal list
+  row; in a narrower one it folds into the secondary metadata line **(owner, 2026-12-08)**. It shows
+  the name only, and the list's path in a tooltip on hover, for a list in a folder **(owner,
   2026-11-15)**: the folder on every row made the Schedule busy. The star and the day stay right
-  after the title, however long the list's name, and go to the row's right edge in a narrow pane, as
-  in every row ("Where the star and the day sit").
+  after the title in a wide pane, however long the list's name; in a narrow pane (480 px or less)
+  metadata (star, repeat, day, reminder), list name and tags sit on a compact secondary line below
+  the title so titles take the full width **(owner, 2026-12-08)**.
   - **Today's items show "Today" too (owner, 2026-10-28),** as in a list, so rows in the `Today`
     overview group still carry a date label (while rows under a selected calendar day omit the
     redundant day label; see [Schedule calendar](2026-12-06-schedule-calendar-design.md)).
@@ -697,9 +700,10 @@ The block fields this section described are gone.
 - **The heading menu gains "Edit in Markdown",** with the caret at the end of the heading's line,
   on desktop and on mobile, and Collapse or Expand all headings ("Collapsing a heading").
 - **Right-clicking the list's background on desktop** opens the list menu: New item, New text,
-  New heading, Tag list…, Edit in Markdown, Show archived items, Show starred only, Collapse or Expand all headings, and
-  Open schedule. The background is anywhere a click lands on no row, heading, field, link or notes
-  editor: the list note is its editor, and gets no list menu ([notes in one
+  New heading, Tag list…, Show archived items, Show starred only, Collapse or Expand all headings,
+  Open schedule, and Edit in Markdown at the bottom after a separator (owner, 2026-12-08). The
+  background is anywhere a click lands on no row, heading, field, link or notes editor: the list
+  note is its editor, and gets no list menu ([notes in one
   editor](2026-10-29-notes-in-one-editor-design.md), "Keys and touch").
   - New item, New text and New heading go at the end of the section the click is in: under the
     nearest heading above it, or in the part before the first heading **(owner)**. New item goes
