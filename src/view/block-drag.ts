@@ -19,7 +19,7 @@ import type { ListBlock } from './list-block';
 import { queueGroupMove, shownRows } from './move';
 import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
 import { eventInNestedBlock, pathUnder } from './own-rows';
-import { HEADING_CLASS, ITEM_CLASS, TEXT_CLASS } from './render-list';
+import { HEADING_CLASS, ITEM_CLASS, TEXT_CLASS, TICK_SELECTOR } from './render-list';
 import { clearSelection, selectOnHold } from './select';
 import { closeTextEditor } from './text-editor';
 import { CHANGED_ELSEWHERE_NOTICE, tryEdit } from './write';
@@ -115,25 +115,43 @@ function trackDrawn(block: ListBlock): DrawnRows {
 }
 
 /**
- * Whether a mouse press under `rootEl` can lift the item it is on: a plain main-button press, as a
- * modified one selects, on an element whose nearest `draggable` ancestor is an item row. A link or
- * picture in a title drags as itself, and the open field's row doesn't drag.
+ * Whether a mouse press under `rootEl` can lift the row it is on: a plain main-button press, as a
+ * modified one selects, on a row, heading or text (not an open card, checkbox, field, or a link or
+ * picture in an item or heading title).
  */
 export function pressCanLift(rootEl: HTMLElement, evt: MouseEvent): boolean {
 	if (evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return false;
-	const draggable = pathUnder(rootEl, evt).find((el) => el.draggable);
-	if (!draggable || draggable.hasClass(CARD_CLASS)) return false;
-	return draggable.hasClass(ITEM_CLASS) || draggable.hasClass(HEADING_CLASS) || draggable.hasClass(TEXT_CLASS);
+	const path = pathUnder(rootEl, evt);
+	const row = path.find((el) => el.hasClass(ITEM_CLASS) || el.hasClass(HEADING_CLASS) || el.hasClass(TEXT_CLASS));
+	if (!row || row.hasClass(CARD_CLASS)) return false;
+	const target = targetOf(evt);
+	if (!target || target.closest(`${TICK_SELECTOR}, textarea, input, button`)) return false;
+	if (!row.hasClass(TEXT_CLASS) && target.closest('a, img')) return false;
+	return true;
 }
 
 export function enableBlockDrag(block: ListBlock): void {
 	const host = block.dragHost();
+	const { rowsEl } = block;
 	enableMouseDrag(host);
+	// In the capture phase, as in the list view: the tap or mouse release that ends a drag or hold
+	// isn't a click.
+	block.registerDomEvent(
+		rowsEl,
+		'click',
+		(evt) => {
+			if (!block.swallowNextClick) return;
+			block.swallowNextClick = false;
+			evt.preventDefault();
+			evt.stopPropagation();
+		},
+		{ capture: true },
+	);
+	// A hold that sent no click must not eat a later tap, nor a right-click with a mouse, which sends no touch.
+	block.registerDomEvent(rowsEl, 'pointerdown', () => (block.swallowNextClick = false), { capture: true });
 	if (!Platform.isMobile) return;
 	enableTouchDrag(host);
-	// In the capture phase, as in the list view: a hold on a row opens no menu, and the tap that ends a
-	// hold or a lift isn't a click.
-	const { rowsEl } = block;
+	// In the capture phase, as in the list view: a hold on a row opens no menu.
 	block.registerDomEvent(
 		rowsEl,
 		'contextmenu',
@@ -151,19 +169,6 @@ export function enableBlockDrag(block: ListBlock): void {
 		},
 		{ capture: true },
 	);
-	block.registerDomEvent(
-		rowsEl,
-		'click',
-		(evt) => {
-			if (!block.swallowNextClick) return;
-			block.swallowNextClick = false;
-			evt.preventDefault();
-			evt.stopPropagation();
-		},
-		{ capture: true },
-	);
-	// A hold that sent no click must not eat a later tap, nor a right-click with a mouse, which sends no touch.
-	block.registerDomEvent(rowsEl, 'pointerdown', () => (block.swallowNextClick = false), { capture: true });
 }
 
 // As the list view's queueMove, with `line` and `place` on the drawn lines: the drawn rows follow the

@@ -372,15 +372,72 @@ textarea.princelists-heading-field {
 	box-shadow: inset 0 var(--size-2-1) 0 var(--interactive-accent);
 }
 
-/* The row a finger drags, as in spike 2: raised, outlined, and following the finger through the
-   offset the view sets (spec, "Dragging"). A row the hold didn't select lifts at the hold. */
+/* The row a pointer drags: raised, outlined, and following the pointer directly (spec, "Dragging"). */
 .princelists-lifted {
 	position: relative;
 	z-index: 3;
 	outline: var(--border-width) solid var(--interactive-accent);
+	border-radius: var(--radius-s);
 	background-color: var(--background-primary);
 	box-shadow: var(--shadow-l);
-	transform: translate(var(--princelists-lift-x, 0px), var(--princelists-lift, 0px));
+	pointer-events: none;
+	will-change: transform;
+	transform: translate3d(var(--princelists-lift-x, 0px), var(--princelists-lift, 0px), 0);
+}
+
+/* Keep a grabbing cursor across the list while a pointer drag is in progress. */
+.princelists-dragging,
+.princelists-dragging * {
+	cursor: grabbing;
+}
+
+/* Surrounding rows smoothly shuffle out of the way to open the landing slot. */
+.princelists-shifted {
+	will-change: transform;
+	transform: translate3d(var(--princelists-shift-x, 0px), var(--princelists-shift-y, 0px), 0);
+	transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Other rows carried along with a dragged heading or multi-selection hide into the lifted row. */
+.princelists-drag-hidden {
+	opacity: 0;
+	pointer-events: none;
+}
+
+/* Landing-slot highlight shown in the opened gap while dragging "+" or a speed-dial pill. */
+.princelists-drop-slot {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--princelists-slot-w, 0px);
+	height: var(--princelists-slot-h, 0px);
+	border-radius: var(--radius-s);
+	background-color: var(--background-modifier-hover);
+	border: var(--border-width) dashed var(--background-modifier-border);
+	pointer-events: none;
+	opacity: 0;
+	transform: translate3d(var(--princelists-slot-x, 0px), var(--princelists-slot-y, 0px), 0);
+	transition: opacity 100ms ease;
+}
+
+.princelists-drop-slot.is-visible {
+	opacity: 1;
+}
+
+.princelists-drop-slot.is-moving {
+	transition: opacity 100ms ease, transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.princelists-drop-slot.is-tile {
+	border-radius: var(--radius-m);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.princelists-shifted,
+	.princelists-drop-slot,
+	.princelists-drop-slot.is-moving {
+		transition: none;
+	}
 }
 
 /* A lifted selected row keeps its highlight over its opaque background. */
@@ -1080,16 +1137,17 @@ button.princelists-notes-picture-btn svg {
 	height: 0;
 }
 
-/* Desktop's status bar sits over the window's bottom right. Obsidian documents no height for it, and
-   1.15 leaves --status-bar-scroll-padding unset, so this is the default theme's 31px, rounded up. */
+/* Desktop's status bar sits over the window's bottom right, and its scrollbar along the right edge.
+   Obsidian documents no height for the status bar, so this is the default theme's 31px rounded up. */
 .princelists-clears-status-bar {
 	--princelists-status-bar-room: var(--size-4-8);
+	--princelists-scrollbar-room: var(--size-4-3);
 }
 
 button.princelists-new-item {
 	--icon-size: var(--icon-l);
 	position: absolute;
-	right: var(--size-4-4);
+	right: calc(var(--size-4-4) + var(--princelists-scrollbar-room, 0px));
 	bottom: calc(var(--size-4-4) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 	width: var(--size-4-12);
 	height: var(--size-4-12);
@@ -1105,17 +1163,42 @@ button.princelists-new-item {
 	touch-action: none;
 }
 
-/* Hidden while it's dragged with the mouse, as a picture of it follows the pointer. */
-button.princelists-new-item.princelists-new-item-dragging {
-	visibility: hidden;
+/* Dragged by pointer, it lifts directly under the cursor/finger (spec, "The floating "+" button"). */
+button.princelists-new-item.princelists-new-item-lifted {
+	z-index: 3;
+	border-color: var(--interactive-accent);
+	box-shadow: var(--shadow-l);
+	pointer-events: none;
+	transform: translate3d(var(--princelists-lift-x, 0px), var(--princelists-lift-y, 0px), 0) scale(1.1);
 }
 
-/* Dragged on mobile, it lifts and follows the finger through the offsets the view sets (spec, "The
-   floating "+" button"). A touch on it never pans, so the hold and the move don't scroll the page. */
-button.princelists-new-item.princelists-new-item-lifted {
-	z-index: 1;
-	box-shadow: var(--shadow-l);
-	transform: translate(var(--princelists-lift-x, 0px), var(--princelists-lift-y, 0px)) scale(1.1);
+/* Muted "×" target in the "+" spot while dragging "+" or a speed-dial pill: drop here to cancel. */
+.princelists-drag-cancel {
+	--icon-size: var(--icon-l);
+	position: absolute;
+	right: calc(var(--size-4-4) + var(--princelists-scrollbar-room, 0px));
+	bottom: calc(var(--size-4-4) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
+	z-index: 2;
+	width: var(--size-4-12);
+	height: var(--size-4-12);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	corner-shape: round;
+	background-color: var(--background-modifier-hover);
+	color: var(--text-muted);
+	border: var(--border-width) dashed var(--background-modifier-border);
+	pointer-events: none;
+	transition: transform 120ms ease, background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.princelists-drag-cancel.is-active {
+	background-color: var(--background-modifier-border);
+	color: var(--text-normal);
+	border-style: solid;
+	border-color: var(--text-muted);
+	transform: scale(1.08);
 }
 
 @media (hover: hover) {
@@ -1131,7 +1214,7 @@ button.princelists-new-item.is-open svg {
 /* Floating speed-dial menu stacked above the "+" button on hold or right-click. */
 .princelists-add-menu {
 	position: absolute;
-	right: var(--size-4-4);
+	right: calc(var(--size-4-4) + var(--princelists-scrollbar-room, 0px));
 	bottom: calc(var(--size-4-4) + var(--size-4-12) + var(--size-4-3) + var(--view-bottom-spacing, 0px) + var(--princelists-status-bar-room, 0px));
 	z-index: 2;
 	display: flex;
@@ -1162,8 +1245,8 @@ button.princelists-add-menu-item {
 	touch-action: none;
 }
 
-.princelists-add-menu.princelists-add-menu-mouse-dragging {
-	visibility: hidden;
+.princelists-add-menu.princelists-add-menu-dragging {
+	pointer-events: none;
 }
 
 .princelists-add-menu.princelists-add-menu-dragging button.princelists-add-menu-item:not(.princelists-new-item-lifted) {
@@ -1172,8 +1255,10 @@ button.princelists-add-menu-item {
 
 button.princelists-add-menu-item.princelists-new-item-lifted {
 	z-index: 3;
+	border-color: var(--interactive-accent);
 	box-shadow: var(--shadow-l);
-	transform: translate(var(--princelists-lift-x, 0px), var(--princelists-lift-y, 0px)) scale(1.05);
+	pointer-events: none;
+	transform: translate3d(var(--princelists-lift-x, 0px), var(--princelists-lift-y, 0px), 0) scale(1.05);
 }
 
 .princelists-add-menu.princelists-is-mobile button.princelists-add-menu-item {
@@ -3301,6 +3386,23 @@ button.princelists-calendar-clear[hidden] {
 .princelists-gallery .princelists-gallery-tile:hover {
 	border-color: var(--background-modifier-border-hover);
 	box-shadow: var(--shadow-s);
+}
+
+.princelists-gallery .princelists-gallery-tile.princelists-shifted {
+	transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.princelists-gallery .princelists-gallery-tile.princelists-lifted {
+	border-radius: var(--radius-m);
+	border-color: var(--interactive-accent);
+	box-shadow: var(--shadow-l);
+	transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.princelists-gallery .princelists-gallery-tile.princelists-shifted {
+		transition: none;
+	}
 }
 
 .princelists-gallery .princelists-gallery-tile.princelists-selected,

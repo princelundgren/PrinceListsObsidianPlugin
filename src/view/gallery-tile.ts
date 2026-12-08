@@ -8,7 +8,7 @@ import { dayOf } from '../core/when';
 import { addHiddenLabel } from './dom';
 import type { PrinceListView } from './list-view';
 import { renderInline } from './notes';
-import { addTickZone, CHECKBOX_CLASS, ITEM_CLASS, ITEM_TITLE_CLASS, LINE_ATTR, ROWS_DRAG, showDone, type RowHost } from './render-list';
+import { addTickZone, CHECKBOX_CLASS, ITEM_CLASS, ITEM_TITLE_CLASS, LINE_ATTR, showDone, type RowHost } from './render-list';
 import { addReminder, addRepeat, addStar, addTags, addWhen } from './row-marks';
 
 export const GALLERY_CLASS = 'princelists-gallery';
@@ -59,7 +59,6 @@ export function buildGalleryTile(
 	blocks: Map<HTMLElement, Component>,
 ): HTMLLIElement {
 	const tileEl = createEl('li', { cls: `${ITEM_CLASS} ${GALLERY_TILE_CLASS}`, attr: { [LINE_ATTR]: row.titleLine } });
-	if (ROWS_DRAG && host.dragsRows) tileEl.draggable = true;
 	const media = tileEl.createDiv({ cls: GALLERY_MEDIA_CLASS });
 	if (thumbnail?.kind === 'image') {
 		media.createEl('img', {

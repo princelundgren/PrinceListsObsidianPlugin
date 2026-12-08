@@ -8,6 +8,7 @@ const DROP = { line: 1, place: 'after' };
 const { aimCarried } = vi.hoisted(() => ({ aimCarried: vi.fn() }));
 
 vi.mock('../../src/view/render-list', () => ({
+	DRAGGING_CLASS: 'princelists-dragging',
 	forgetDrawn: () => {},
 	HEADING_CLASS: 'princelists-heading',
 	ITEM_CLASS: 'princelists-item',

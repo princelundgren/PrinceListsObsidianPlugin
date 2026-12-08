@@ -3,7 +3,7 @@ import { CARD_CLASS, isNewEmptyItem } from './card';
 import { COLLAPSE_CLASS } from './collapse';
 import { targetOf } from './dom';
 import { ownClosest } from './own-rows';
-import { HEADING_CLASS, ITEM_CLASS, lineOf, TICK_SELECTOR } from './render-list';
+import { DRAGGING_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, TICK_SELECTOR } from './render-list';
 import { closeCardForSelection, drawSelection, focusList, selectOnHold } from './select';
 import type { SelectionHost } from './selection-host';
 import { onElementWindow } from './window-return';
@@ -55,6 +55,11 @@ export function enableMouseHold(view: SelectionHost): void {
 		press = { row, x: evt.clientX, y: evt.clientY, holdTimer };
 	});
 	view.registerDomEvent(rowsEl, 'pointermove', (evt) => {
+		if (rowsEl.hasClass(DRAGGING_CLASS)) {
+			forgetPress();
+			cardToClose = false;
+			return;
+		}
 		if (press && !isInPlace(press, { x: evt.clientX, y: evt.clientY })) forgetPress();
 	});
 	// On the window, since the button can come up outside the list once the press is forgotten,
@@ -63,16 +68,14 @@ export function enableMouseHold(view: SelectionHost): void {
 		const endPress = (): void => {
 			if (rowsEl.win !== win) return;
 			forgetPress();
+			if (rowsEl.hasClass(DRAGGING_CLASS)) {
+				cardToClose = false;
+				return;
+			}
 			closeHeldCard();
 		};
 		view.registerDomEvent(win, 'pointerup', endPress);
 		view.registerDomEvent(win, 'blur', endPress);
-	});
-	// The drag closes the card itself.
-	view.registerDomEvent(rowsEl, 'dragstart', () => {
-		forgetPress();
-		cardToClose = false;
-		view.swallowNextClick = false;
 	});
 	view.registerDomEvent(rowsEl, 'pointercancel', forgetPress);
 	view.registerDomEvent(rowsEl, 'pointerleave', forgetPress);

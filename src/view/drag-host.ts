@@ -41,7 +41,7 @@ export interface RowDragHost {
 	readonly selectsOnHold: boolean;
 }
 
-// Only the touch drag scrolls at the edges, so only mobile gets the element that marks the bottom one.
+// Both desktop mouse drag and mobile touch drag scroll the list at its edges.
 export function listDragHost(view: PrinceListView): RowDragHost {
 	// The item whose card the latest lift closed, which a touch hold selects with the held row; a mouse
 	// hold closes the card itself (hold-mouse.ts), so only mobile keeps it.
@@ -53,7 +53,7 @@ export function listDragHost(view: PrinceListView): RowDragHost {
 	return {
 		component: view,
 		rowsEl: view.listScrollEl,
-		edgeScroll: Platform.isMobile ? listEdgeScroll(view) : null,
+		edgeScroll: listEdgeScroll(view),
 		liftScrollEl: view.listScrollEl,
 		dragsHeadings: true,
 		get swallowNextClick() {

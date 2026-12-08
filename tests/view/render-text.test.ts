@@ -138,10 +138,10 @@ describe('drawing a text', () => {
 		expect(editor.nextElementSibling).toBe(heading);
 	});
 
-	test('drags with the mouse, as a row does', () => {
+	test('renders without native HTML5 draggable so pointer drag handles it as a row', () => {
 		const view = viewOf(null);
 		draw(view, '## H\nIntro\n');
-		expect(view.listSizerEl.querySelector<HTMLElement>(`.${TEXT_CLASS}`)?.draggable).toBe(true);
+		expect(view.listSizerEl.querySelector<HTMLElement>(`.${TEXT_CLASS}`)?.draggable).toBe(false);
 	});
 
 	test('is a text among the rows a drag aims between', () => {
