@@ -48,6 +48,12 @@ describe('inlineTags (#667)', () => {
 		['$$x #not$$ #food', ['food']],
 		['%% hidden #not %% #food', ['food']],
 		['<!-- hidden #not --> #food', ['food']],
+		['``` #food', ['food']],
+		['    #food', ['food']],
+		['[a]: /b #food', ['food']],
+		['<div title="#not"> #food', ['food']],
+		['<div> #food </div>', ['food']],
+		['%% note\n$$ #not %% #food', ['food']],
 	])('%j -> %j', (text, expected) => {
 		expect(inlineTags(text)).toEqual(expected);
 	});
