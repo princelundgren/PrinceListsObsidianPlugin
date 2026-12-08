@@ -29,6 +29,49 @@ describe('pictureLinks', () => {
 	test('leaves out embedded notes, other files and pictures from the web', () => {
 		expect(pictureLinks(['![[Garden]]', '![[plan.pdf]]', '![](https://example.com/a.png)'])).toEqual([]);
 	});
+
+	test('reads Markdown picture links with balanced, nested, escaped or angle-bracketed parentheses', () => {
+		expect(pictureLinks([
+			'![](photo%20(1).png)',
+			'![](IMG(1).jpg)',
+			'![x](sub/dir(2)/a.png)',
+			'![](a\\(b.png)',
+			'![](a(1).png "title")',
+			'![](<photo (1).png>)',
+			'![](a(b(1)).png)',
+		])).toEqual([
+			{ line: 0, from: 0, to: 20, linkpath: 'photo (1).png' },
+			{ line: 1, from: 0, to: 15, linkpath: 'IMG(1).jpg' },
+			{ line: 2, from: 0, to: 22, linkpath: 'sub/dir(2)/a.png' },
+			{ line: 3, from: 0, to: 13, linkpath: 'a(b.png' },
+			{ line: 4, from: 0, to: 21, linkpath: 'a(1).png' },
+			{ line: 5, from: 0, to: 20, linkpath: 'photo (1).png' },
+			{ line: 6, from: 0, to: 16, linkpath: 'a(b(1)).png' },
+		]);
+	});
+
+	test('ignores Markdown picture links with unbalanced parentheses or backslash-escaped spaces', () => {
+		expect(pictureLinks(['![](a(b.png)', '![](a(b(1).png)', '![](a\\ b.png)'])).toEqual([]);
+	});
+
+	test('recovers after a rejected Markdown picture link on the same line and handles escaped closing parens', () => {
+		expect(pictureLinks([
+			'![](a(b.png) ![](c(1).png)',
+			'![](<unclosed ![](d.png)',
+			'![](a\\)b.png)',
+		])).toEqual([
+			{ line: 0, from: 13, to: 26, linkpath: 'c(1).png' },
+			{ line: 1, from: 14, to: 24, linkpath: 'd.png' },
+			{ line: 2, from: 0, to: 13, linkpath: 'a)b.png' },
+		]);
+	});
+
+	test('removes and replaces a Markdown picture link whose path has parentheses', () => {
+		const text = `${FM}- [ ] a\n\n\tsee ![](photo%20(1).png) here\n`;
+		expect(remove(text, 3, 5)?.next).toBe(`${FM}- [ ] a\n\n\tsee here\n`);
+		const plan = planPictureReplace(text, contentStartOf(splitLines(text)), 3, linkAt(text, 5), '![[other.png]]');
+		expect(plan?.next).toBe(`${FM}- [ ] a\n\n\tsee ![[other.png]] here\n`);
+	});
 });
 
 describe('planPictureRemove', () => {
