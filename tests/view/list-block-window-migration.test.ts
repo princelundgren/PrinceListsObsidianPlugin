@@ -201,13 +201,13 @@ function makeSecondWindow(): { secondWin: GlobalWin; secondDoc: Document } {
 
 function migrateBlock(block: InstanceType<typeof ListBlock>, movedEl: HTMLElement, targetDoc: Document, targetWin: Window): void {
 	targetDoc.body.appendChild(movedEl);
-	for (const el of [movedEl, block.containerEl, block.contentEl]) {
+	for (const el of new Set([movedEl, block.containerEl, block.contentEl])) {
 		for (const cb of migrationCallbacks.get(el) ?? []) cb(targetWin);
 	}
 }
 
 describe('ListBlock window migration (#660)', () => {
-	test('outside pointerdown follows window migration and migrating back without duplicating listeners', async () => {
+	test('outside pointerdown follows window migration and migrating back', async () => {
 		const { block, container } = await mountBlock(document.body);
 		const { secondWin, secondDoc } = makeSecondWindow();
 
