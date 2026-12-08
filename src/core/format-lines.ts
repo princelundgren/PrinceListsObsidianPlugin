@@ -5,6 +5,7 @@ export type LineFormat = 'bulleted' | 'numbered' | 'checklist';
 const LIST_MARKER = /^(\s*)((?:[-*+]|\d+[.)])[ \t]+)(\[[^\]]\](?:[ \t]+|$))?/;
 const BULLET = /^[-*+]/;
 const FENCE = '```';
+const LEADING_BACKTICKS = /^[ \t]*(`+)/;
 
 interface Lines {
 	from: number;
@@ -36,8 +37,18 @@ export function codeBlock(text: string, start: number, end: number): FormatEdit 
 		const caret = from + FENCE.length + 1;
 		return { from, to, insert: `${FENCE}\n\n${FENCE}`, selectionStart: caret, selectionEnd: caret };
 	}
-	const shift = FENCE.length + 1;
-	return { from, to, insert: `${FENCE}\n${lines.join('\n')}\n${FENCE}`, selectionStart: start + shift, selectionEnd: end + shift };
+	const fence = fenceFor(lines);
+	const shift = fence.length + 1;
+	return { from, to, insert: `${fence}\n${lines.join('\n')}\n${fence}`, selectionStart: start + shift, selectionEnd: end + shift };
+}
+
+function fenceFor(lines: readonly string[]): string {
+	let longest = 0;
+	for (const line of lines) {
+		const match = LEADING_BACKTICKS.exec(line);
+		if (match?.[1] && match[1].length > longest) longest = match[1].length;
+	}
+	return '`'.repeat(Math.max(FENCE.length, longest + 1));
 }
 
 // The lines the selection touches, without the one a selection ends at the start of.
