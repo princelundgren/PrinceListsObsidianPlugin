@@ -924,14 +924,17 @@ describe('CalendarSyncEngine', () => {
 	for (const provider of ['icloud', 'custom', 'google'] as const) {
 		for (const deleteCalendar of [false, true]) {
 			test(`turnOff(${deleteCalendar}) for ${provider} removes all calendar local storage keys and empties all PrinceLists secrets`, async () => {
+				const revokeFn = vi.fn(async () => true);
+				let tokenDuringTurnOff: string | null = null;
 				const h = await createHarness({
 					onTurnOff: async (opts) => {
 						if (opts.provider !== 'google') return;
+						tokenDuringTurnOff = getGoogleRefreshToken(h.app);
 						await disconnectGoogleAccount({
 							app: h.app,
 							tokenManager: { clear: () => {} } as unknown as GoogleTokenManager,
 							deleteCalendar: opts.deleteCalendar,
-							revokeFn: async () => true,
+							revokeFn,
 						});
 					},
 				});
@@ -950,6 +953,13 @@ describe('CalendarSyncEngine', () => {
 
 				const ok = await h.engine.turnOff(deleteCalendar);
 				expect(ok).toBe(true);
+				if (provider === 'google') {
+					expect(tokenDuringTurnOff).toBe('google-refresh-token');
+				}
+				expect(revokeFn).toHaveBeenCalledTimes(provider === 'google' && deleteCalendar ? 1 : 0);
+				if (provider === 'google' && deleteCalendar) {
+					expect(revokeFn).toHaveBeenCalledWith('google-refresh-token');
+				}
 				expect([...h.storage.keys()].filter((k) => k.startsWith('princelists-calendar-'))).toEqual([]);
 				for (const caldav of ['icloud', 'fastmail', 'nextcloud', 'custom'] as const) {
 					expect(h.secrets.get(secretIdForProvider(caldav)) ?? '').toBe('');

@@ -23,7 +23,9 @@ const KEY = {
 } as const;
 
 const VALID_PROVIDERS: readonly CalendarProviderPreset[] = ['icloud', 'google', 'fastmail', 'nextcloud', 'custom'];
-const CALDAV_PROVIDERS: readonly Exclude<CalendarProviderPreset, 'google'>[] = ['icloud', 'fastmail', 'nextcloud', 'custom'];
+const CALDAV_PROVIDERS = VALID_PROVIDERS.filter(
+	(provider): provider is Exclude<CalendarProviderPreset, 'google'> => provider !== 'google',
+);
 
 export function isCalendarEnabled(app: App): boolean {
 	return app.loadLocalStorage(KEY.enabled) === true;
