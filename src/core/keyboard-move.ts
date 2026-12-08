@@ -46,9 +46,11 @@ function stepGroup(shown: readonly ShownRow[], selectedLines: readonly number[],
 	const selectedSet = new Set(selectedLines);
 	const indices = shown.flatMap((row, i) => (selectedSet.has(row.line) ? [i] : []));
 	if (indices.length === 0) return null;
-	const hasHeading = indices.some((i) => shown[i]?.kind === 'heading');
-	const firstIdx = indices[0] as number;
-	const lastIdx = indices[indices.length - 1] as number;
+	const headingIndices = indices.filter((i) => shown[i]?.kind === 'heading');
+	const hasHeading = headingIndices.length > 0;
+	const anchorIndices = hasHeading ? headingIndices : indices;
+	const firstIdx = anchorIndices[0] as number;
+	const lastIdx = anchorIndices[anchorIndices.length - 1] as number;
 	const currentNextHeading = hasHeading
 		? (shown.slice(lastIdx + 1).find((r) => r.kind === 'heading' && !selectedSet.has(r.line))?.line ?? null)
 		: undefined;
