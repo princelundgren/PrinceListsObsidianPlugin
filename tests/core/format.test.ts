@@ -166,4 +166,12 @@ describe('formatSelection: code block', () => {
 		expect(format('‸', 'codeBlock')).toBe('```\n‸\n```');
 		expect(format('‸\n  ‸', 'codeBlock')).toBe('```\n‸\n```');
 	});
+
+	test('uses a fence longer than any leading backtick run in the selected lines (#649)', () => {
+		expect(format('‸Run this:\n```sh\nnpm test\n```‸\nThen push.', 'codeBlock')).toBe(
+			'````\n‸Run this:\n```sh\nnpm test\n```‸\n````\nThen push.',
+		);
+		expect(format('‸  ````\n  hello\n  ````‸', 'codeBlock')).toBe('`````\n‸  ````\n  hello\n  ````‸\n`````');
+		expect(format('‸~~~\nhello\n~~~‸', 'codeBlock')).toBe('```\n‸~~~\nhello\n~~~‸\n```');
+	});
 });
