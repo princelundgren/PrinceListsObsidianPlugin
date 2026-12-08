@@ -61,12 +61,12 @@ export async function connectCalendarProvider(options: ConnectProviderOptions): 
 	try {
 		await provider.discover();
 		const existing = await provider.listPrinceListsCalendars();
-		const picked = existing.length === 0 ? 'create' : await askChooseCalendar(app, existing);
-		if (!picked) return false;
-		const isNewCalendar = picked === 'create';
+		const calendarChoice = existing.length === 0 ? 'create' : await askChooseCalendar(app, existing);
+		if (!calendarChoice) return false;
+		const isNewCalendar = calendarChoice === 'create';
 		const calendar = isNewCalendar
 			? await provider.createCalendar(`PrinceLists – ${app.vault.getName()}`)
-			: picked;
+			: calendarChoice;
 
 		const chosenCalendar = { url: calendar.url, id: calendar.id, name: calendar.displayName };
 		const inspection = await syncEngine.inspectFirstSignIn(provider, chosenCalendar);
