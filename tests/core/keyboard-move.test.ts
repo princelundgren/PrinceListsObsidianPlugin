@@ -105,4 +105,28 @@ describe('keyboardStepDrop', () => {
 	it('returns null when the active line is not shown', () => {
 		expect(keyboardStepDrop(rows, 99, [], 1)).toBeNull();
 	});
+
+	it('moves a heading selected with an item in a later section by one section (#661)', () => {
+		const sample: ShownRow[] = [
+			{ line: 3, kind: 'heading' }, // ## Top
+			{ line: 4, kind: 'item' }, // - [x] item 0
+			{ line: 6, kind: 'heading' }, // ## H1
+			{ line: 8, kind: 'item' }, // - [ ] item 2
+			{ line: 10, kind: 'heading' }, // ## H3
+		];
+		const down = keyboardStepDrop(sample, 3, [3, 8], 1);
+		expect(down && 'group' in down).toBe(true);
+		if (down && 'group' in down) {
+			expect(down.group.place).toEqual({ beforeSection: 10 });
+		}
+		expect(keyboardStepDrop(sample, 3, [3, 8], -1)).toBeNull();
+
+		// Symmetric: an earlier section's item selected with a later heading moves up one section.
+		const up = keyboardStepDrop(sample, 10, [4, 10], -1);
+		expect(up && 'group' in up).toBe(true);
+		if (up && 'group' in up) {
+			expect(up.group.place).toEqual({ beforeSection: 6 });
+		}
+		expect(keyboardStepDrop(sample, 10, [4, 10], 1)).toBeNull();
+	});
 });
