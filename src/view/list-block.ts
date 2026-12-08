@@ -40,7 +40,7 @@ import { showUndoNotice } from './delete';
 import type { RowDragHost } from './drag-host';
 import type { HeadingField } from './heading-field';
 import type { DraftBase } from './line-edit';
-import { outsideChange } from './list-follow';
+import { applyOwnText, outsideChange } from './list-follow';
 import { hideViewMenu } from './menu-press';
 import { LIST_BLOCK_CLASS } from './own-rows';
 import { showStarColor, showTagColor } from './row-marks';
@@ -362,7 +362,7 @@ export class ListBlock extends MarkdownRenderChild implements CardHost, Selectio
 				took: (text) => {
 					this.echoes.wrote(text);
 					this.savedText = text;
-					editing.applyOwn(text, edit);
+					applyOwnText(this, text, edit);
 				},
 				reread: async () => {
 					const text = await this.app.vault.read(file);
