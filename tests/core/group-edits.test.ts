@@ -250,4 +250,9 @@ describe('planGroupRemoveDate', () => {
 		expect(plan?.repeatsRemoved).toBe(1);
 		expect(body(plan?.next)).toBe('- [ ] a\n- [ ] b\n- [ ] c 🔁 every day 📅 2026-12-03\n');
 	});
+
+	test('returns null when no selected item has a scheduled date (#664)', () => {
+		const text = FRONT + '- [ ] a\n- [ ] b 🔁 every day 📅 2026-12-03\n';
+		expect(planGroupRemoveDate(text, contentStartOf(splitLines(text)), [3, 4])).toBeNull();
+	});
 });
