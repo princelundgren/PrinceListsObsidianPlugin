@@ -44,9 +44,12 @@ are used.
   the line's tail, with Tasks' fields (`src/core/item-line.ts`). Tags in its notes don't count.
   An item also counts the tags of its list and its heading as its own in every filter, though its
   row and card show only its own ([inherited tags](2026-11-15-inherited-tags-design.md)).
-- **A tag is what Obsidian reads as one** (Obsidian Help, "Tags"): letters, numbers, `_`, `-`,
-  `/` and other Unicode characters, emoji included, with at least one that isn't a number, so
-  `#1984` isn't a tag.
+- **A tag is what Obsidian reads as one (owner, 2026-12-08):** any run of characters after `#`
+  stopping at whitespace, ASCII punctuation other than `_`, `-` and `/`, or the Unicode General
+  and Supplemental Punctuation blocks (`U+2000`–`U+206F`, `U+2E00`–`U+2E7F`), with at least one
+  character that isn't an ASCII digit (so `#1984` isn't a tag, while `#col·lecció`,
+  `#スター・ウォーズ` and `#١٢٣` are, and a zero-width joiner `U+200D` inside `#🏳️‍🌈` ends the tag at
+  `#🏳️`, as Obsidian's Tags pane shows).
 - **Core has one tag rule (call),** shared by the item reader and the `Tag` parser
   (`src/core/obsidian-markdown.ts`), which reads a title's tags and is also what Clear formatting
   uses (the notes editor itself reads no tags), so a row, the strip and Clear formatting agree on
@@ -248,7 +251,7 @@ every tagged part of a list is done, such as what is left to buy.
     strip shows with no tag lit, less the item's own and those it inherits, and `New tag: #<tag>`
     for anything else. Other lists' tags aren't offered: the metadata cache would hold them, but
     with their notes' tags, which this design doesn't count. A leading `#` is optional, and text
-    that isn't a tag (a space, only numbers) isn't offered **(call)**. Obsidian adds its
+    that isn't a tag (a space, only ASCII digits) isn't offered **(call)**. Obsidian adds its
     suggestions to the page's body at z-index 60, above the card (checked in 1.15).
   - **It closes on a pick, on Escape, or on a press outside it (owner, #340).** A press in the list
     outside it only closes it: the card stays open, and the press does nothing else **(owner,

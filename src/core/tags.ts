@@ -1,15 +1,18 @@
-// The one rule for what text after a `#` is a tag, as Obsidian reads it (Obsidian Help, "Tags").
+// The one rule for what text after a `#` is a tag, matching Obsidian's own tag pattern:
+// anything except whitespace, ASCII punctuation other than `_`, `-` and `/`, and the Unicode
+// General and Supplemental Punctuation blocks (U+2000–U+206F, U+2E00–U+2E7F), with at least
+// one character that isn't an ASCII digit (`#1984` isn't a tag, `#١٢٣` is).
 
-const TAG_RUN = /^(?:[\p{L}\p{N}\p{M}_\-/\u200D]|(?!\p{ASCII})\p{S})+/u;
-const NOT_NUMBER_OR_JOINER = /[^\p{N}\p{M}\u200D]/u;
+const TAG_RUN = /^[^\u2000-\u206F\u2E00-\u2E7F'!"#$%&()*+,.:;<=>?@^`{|}~[\]\\\s]+/u;
+const NOT_DIGIT = /\D/;
 
 /**
  * The tag body at the start of `text`, which is the text right after a `#`: the longest run of tag
- * characters. Null when there is none, or when it is only numbers, marks and joiners (`#1984`).
+ * characters. Null when there is none, or when it is only ASCII digits (`#1984`).
  */
 export function tagBodyAt(text: string): string | null {
 	const run = TAG_RUN.exec(text)?.[0];
-	return run && NOT_NUMBER_OR_JOINER.test(run) ? run : null;
+	return run && NOT_DIGIT.test(run) ? run : null;
 }
 
 /** Whether all of `text` is a tag body, as `tagBodyAt` reads one. */

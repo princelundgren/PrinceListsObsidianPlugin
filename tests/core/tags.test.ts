@@ -10,13 +10,21 @@ describe('tagBodyAt', () => {
 		expect(tagBodyAt(decomposed)).toBe(decomposed);
 	});
 
-	test('reads emoji whole', () => {
-		for (const emoji of ['🧊', '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}', '❄\uFE0F', '🇸🇪', 'frozen🧊']) {
+	test('reads emoji and stops at U+200D zero-width joiner as Obsidian does (#665)', () => {
+		for (const emoji of ['🧊', '❄\uFE0F', '🇸🇪', 'frozen🧊']) {
 			expect(tagBodyAt(emoji)).toBe(emoji);
 		}
+		expect(tagBodyAt('\u{1F3F3}\uFE0F\u200D\u{1F308}')).toBe('\u{1F3F3}\uFE0F');
+		expect(tagBodyAt('\u{1F468}\u200D\u{1F469}\u200D\u{1F467}')).toBe('\u{1F468}');
 	});
 
-	test('needs a character that isn\'t a number', () => {
+	test('reads non-ASCII punctuation and non-ASCII digits Obsidian accepts (#665)', () => {
+		expect(tagBodyAt('col·lecció rest')).toBe('col·lecció');
+		expect(tagBodyAt('スター・ウォーズ')).toBe('スター・ウォーズ');
+		expect(tagBodyAt('١٢٣')).toBe('١٢٣');
+	});
+
+	test('needs a character that isn\'t an ASCII digit', () => {
 		expect(tagBodyAt('1984')).toBeNull();
 		expect(tagBodyAt('1984x')).toBe('1984x');
 		expect(tagBodyAt('')).toBeNull();
@@ -37,6 +45,12 @@ describe('tagBodyAt', () => {
 		expect(tagBodyAt('frozen,pantry')).toBe('frozen');
 		expect(tagBodyAt('frozen#x')).toBe('frozen');
 		expect(tagBodyAt('frozen;')).toBe('frozen');
+		for (const ch of '\'!"#$%&()*+,.:;<=>?@^`{|}~[]\\') {
+			expect(tagBodyAt(`a${ch}b`)).toBe('a');
+		}
+		for (const ch of ['\u2000', '\u2014', '\u206F', '\u2E00', '\u2E2E', '\u2E7F']) {
+			expect(tagBodyAt(`a${ch}b`)).toBe('a');
+		}
 	});
 });
 

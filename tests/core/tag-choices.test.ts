@@ -28,4 +28,8 @@ describe('tagChoices', () => {
 	test.each(['#', '# frozen', '1984', 'frozen pantry'])('offers no new tag for %j, which is no tag', (typed) => {
 		expect(tagChoices(LIST_TAGS, [], typed).filter((choice) => choice.isNew)).toEqual([]);
 	});
+
+	test.each(['col·lecció', 'スター・ウォーズ', '١٢٣'])('offers %j as a new tag (#665)', (typed) => {
+		expect(tagChoices(LIST_TAGS, [], typed)).toEqual([{ tag: typed, isNew: true }]);
+	});
 });
