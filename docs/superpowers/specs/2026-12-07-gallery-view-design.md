@@ -203,11 +203,17 @@ variables, no `:has()`, and never re-serializing frontmatter.
 
 ## Not in this design
 
-- **Video embeds in gallery cards.** Tracked separately in #628 **(owner)**.
 - **Gallery rendering in embedded `princelists` code blocks.** Kept as rows in v1 **(owner)**.
 - **Custom tile size or aspect-ratio settings.** One balanced responsive grid in v1 **(call)**.
 - **Image zoom lightbox from gallery tiles.** Clicking a tile opens the item's card, where notes
   and pictures can be viewed and edited (#67 tracks picture zoom separately) **(call)**.
+
+## Video embeds (#628)
+
+Gallery tiles also recognize vault video embeds (`mkv`, `mov`, `mp4`, `ogv`, `webm`) alongside
+pictures in reading order. A video thumbnail renders a muted `<video preload="metadata">` element
+(with `#t=0.001` so WebKit paints the first frame, no autoplay or controls) and a centered play
+badge, falling back to the placeholder on load error.
 
 ## Docs to update in the build
 

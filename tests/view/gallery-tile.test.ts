@@ -28,6 +28,8 @@ import {
 	GALLERY_MEDIA_CLASS,
 	GALLERY_PLACEHOLDER_CLASS,
 	GALLERY_TILE_CLASS,
+	GALLERY_VIDEO_BADGE_CLASS,
+	GALLERY_VIDEO_CLASS,
 	registerGalleryErrorHandler,
 	resolveItemThumbnail,
 } from '../../src/view/gallery-tile';
@@ -49,7 +51,29 @@ describe('resolveItemThumbnail', () => {
 				getResourcePath: (file: TFile) => `app://local/${file.path}`,
 			},
 		} as unknown as App;
-		expect(resolveItemThumbnail(app, 'Recipes.md', lines, model, 0)).toBe('app://local/Attachments/found.jpg');
+		expect(resolveItemThumbnail(app, 'Recipes.md', lines, model, 0)).toEqual({
+			url: 'app://local/Attachments/found.jpg',
+			kind: 'image',
+		});
+	});
+
+	it('resolves vault video embeds when they appear before any picture', () => {
+		const text = '- [ ] Workout\n\n\t![[squat.mp4]]\n\t![[photo.jpg]]\n';
+		const lines = splitLines(text);
+		const model = parseList(lines, 0);
+		const videoFile = { path: 'Clips/squat.mp4' } as TFile;
+		const app = {
+			metadataCache: {
+				getFirstLinkpathDest: (linkpath: string) => (linkpath === 'squat.mp4' ? videoFile : null),
+			},
+			vault: {
+				getResourcePath: (file: TFile) => `app://local/${file.path}`,
+			},
+		} as unknown as App;
+		expect(resolveItemThumbnail(app, 'Workouts.md', lines, model, 0)).toEqual({
+			url: 'app://local/Clips/squat.mp4',
+			kind: 'video',
+		});
 	});
 
 	it('returns null when an item has no notes or no resolvable vault pictures', () => {
@@ -81,6 +105,27 @@ describe('registerGalleryErrorHandler', () => {
 
 		img.dispatchEvent(new Event('error'));
 		expect(media.querySelector(`.${GALLERY_IMG_CLASS}`)).toBeNull();
+		expect(media.querySelector(`.${GALLERY_PLACEHOLDER_CLASS}`)).not.toBeNull();
+		expect(media.contains(badge)).toBe(true);
+	});
+
+	it('replaces a broken gallery video and its play badge with a placeholder', () => {
+		const contentEl = document.createElement('div');
+		const media = contentEl.createDiv({ cls: GALLERY_MEDIA_CLASS });
+		const video = media.createEl('video', { cls: GALLERY_VIDEO_CLASS });
+		media.createDiv({ cls: GALLERY_VIDEO_BADGE_CLASS });
+		const badge = media.createDiv({ cls: 'princelists-gallery-badge' });
+		const view = {
+			contentEl,
+			registerDomEvent: (el: HTMLElement, type: string, cb: EventListener, opts?: AddEventListenerOptions) => {
+				el.addEventListener(type, cb, opts);
+			},
+		} as unknown as PrinceListView;
+		registerGalleryErrorHandler(view);
+
+		video.dispatchEvent(new Event('error'));
+		expect(media.querySelector(`.${GALLERY_VIDEO_CLASS}`)).toBeNull();
+		expect(media.querySelector(`.${GALLERY_VIDEO_BADGE_CLASS}`)).toBeNull();
 		expect(media.querySelector(`.${GALLERY_PLACEHOLDER_CLASS}`)).not.toBeNull();
 		expect(media.contains(badge)).toBe(true);
 	});
@@ -125,7 +170,7 @@ describe('buildGalleryTile', () => {
 
 	it('renders thumbnail with draggable="false", corner badges, title, and tail tags', () => {
 		const row = itemRow('- [ ] Salmon ⭐ ⏳ 2026-12-10 🔁 every week #fish #quick', 0, new Date(2026, 11, 7), 0);
-		const tile = buildGalleryTile(host, 'Recipes.md', row, 'app://local/salmon.jpg', new Map());
+		const tile = buildGalleryTile(host, 'Recipes.md', row, { url: 'app://local/salmon.jpg', kind: 'image' }, new Map());
 		const img = tile.querySelector<HTMLImageElement>(`.${GALLERY_IMG_CLASS}`);
 		expect(img?.getAttr('src')).toBe('app://local/salmon.jpg');
 		expect(img?.getAttr('draggable')).toBe('false');
@@ -133,6 +178,19 @@ describe('buildGalleryTile', () => {
 		expect(tile.querySelector('.princelists-gallery-badge-star')).not.toBeNull();
 		expect(tile.querySelector('.princelists-gallery-badge-date')).not.toBeNull();
 		expect(tile.querySelector('.princelists-gallery-tags')).not.toBeNull();
+	});
+
+	it('renders video preview without autoplay and with a centered play badge', () => {
+		const row = itemRow('- [ ] Squat clip', 0, new Date(2026, 11, 7), 0);
+		const tile = buildGalleryTile(host, 'Workouts.md', row, { url: 'app://local/squat.mp4', kind: 'video' }, new Map());
+		const video = tile.querySelector<HTMLVideoElement>(`.${GALLERY_VIDEO_CLASS}`);
+		expect(video?.getAttr('src')).toBe('app://local/squat.mp4#t=0.001');
+		expect(video?.getAttr('preload')).toBe('metadata');
+		expect(video?.hasAttribute('autoplay')).toBe(false);
+		expect(video?.hasAttribute('controls')).toBe(false);
+		expect(video?.muted).toBe(true);
+		expect(tile.querySelector(`.${GALLERY_VIDEO_BADGE_CLASS}`)).not.toBeNull();
+		expect(tile.querySelector(`.${GALLERY_IMG_CLASS}`)).toBeNull();
 	});
 
 	it('renders placeholder when thumbnailUrl is null and omits empty star/date badges', () => {

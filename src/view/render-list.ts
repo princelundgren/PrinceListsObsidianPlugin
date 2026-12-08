@@ -8,7 +8,7 @@ import { dayOf } from '../core/when';
 import { addCollapseArrow } from './collapse';
 import { addHiddenLabel } from './dom';
 import { findOf } from './filter';
-import { buildGalleryTile, resolveItemThumbnail } from './gallery-tile';
+import { buildGalleryTile, resolveItemThumbnail, type GalleryThumbnail } from './gallery-tile';
 import type { PrinceListView } from './list-view';
 import { renderInline, renderNotes, type MarkdownHost } from './notes';
 import { addReminder, addRepeat, addStar, addTags, addWhen } from './row-marks';
@@ -171,8 +171,8 @@ export function renderList(
 				continue;
 			}
 			if (placeCard(row.titleLine, true)) continue;
-			const thumbnailUrl = gallery ? resolveItemThumbnail(view.app, sourcePath, lines, model, row.titleLine) : null;
-			items().append(takeRow(view, sourcePath, row, blocks, drawn, today, gallery, thumbnailUrl));
+			const thumbnail = gallery ? resolveItemThumbnail(view.app, sourcePath, lines, model, row.titleLine) : null;
+			items().append(takeRow(view, sourcePath, row, blocks, drawn, today, gallery, thumbnail));
 		}
 	}
 	if (!placed && card) items().append(card.el);
@@ -264,18 +264,18 @@ function takeRow(
 	drawn: DrawnRows,
 	today: string,
 	gallery: boolean,
-	thumbnailUrl: string | null,
+	thumbnail: GalleryThumbnail | null,
 ): HTMLLIElement {
 	const { titleLine, ...shown } = row;
 	// Today and the overdue settings only change how a When or a reminder reads.
-	const key = JSON.stringify(['item', sourcePath, gallery, thumbnailUrl, shown.when === null && shown.reminder === null ? null : [today, view.overdueStyle()], shown]);
+	const key = JSON.stringify(['item', sourcePath, gallery, thumbnail, shown.when === null && shown.reminder === null ? null : [today, view.overdueStyle()], shown]);
 	const moved = drawn.get(key)?.shift();
 	if (moved?.instanceOf(HTMLLIElement)) {
 		setLine(moved, titleLine);
 		showDone(moved, row);
 		return moved;
 	}
-	const rowEl = gallery ? buildGalleryTile(view, sourcePath, row, thumbnailUrl, blocks) : buildRow(view, sourcePath, row, blocks);
+	const rowEl = gallery ? buildGalleryTile(view, sourcePath, row, thumbnail, blocks) : buildRow(view, sourcePath, row, blocks);
 	drawnAs.set(rowEl, key);
 	return rowEl;
 }
