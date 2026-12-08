@@ -107,7 +107,7 @@ describe("the card's tag field", () => {
 	test('a pick adds the tag to the card\'s item, closes the field and focuses the tag button', () => {
 		const { view, button } = openCard();
 		openTagField(view);
-		chosen.at(-1)?.('pantry');
+		chosen[chosen.length - 1]?.('pantry');
 		expect(edits.map(([line, edit]) => [line, edit('- [ ] Milk')])).toEqual([[0, '- [ ] Milk #pantry']]);
 		expect(view.tagField).toBeNull();
 		expect(document.activeElement).toBe(button);
