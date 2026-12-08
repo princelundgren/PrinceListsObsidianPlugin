@@ -110,7 +110,8 @@ export function buildFilterField(view: FilterHost, parent: HTMLElement): FilterF
 
 export function addStarredToggle(field: FilterField): void {
 	const button = field.rowEl.createEl('button', { cls: STARRED_TOGGLE_CLASS });
-	setIcon(button, 'star');
+	setIcon(button.createSpan({ cls: 'princelists-filter-toggle-icon', attr: { 'aria-hidden': 'true' } }), 'star');
+	button.createSpan({ cls: 'princelists-filter-toggle-label', text: 'Starred' });
 	setTooltip(button, 'Show starred only');
 }
 
@@ -137,7 +138,9 @@ export function addStarredOnlyItem(menu: Menu, starredOnly: boolean, toggle: () 
 }
 
 export function addArchivedToggle(field: FilterField): void {
-	setIcon(field.rowEl.createEl('button', { cls: ARCHIVED_TOGGLE_CLASS }), 'square-check-big');
+	const button = field.rowEl.createEl('button', { cls: ARCHIVED_TOGGLE_CLASS });
+	setIcon(button.createSpan({ cls: 'princelists-filter-toggle-icon', attr: { 'aria-hidden': 'true' } }), 'square-check-big');
+	button.createSpan({ cls: 'princelists-filter-toggle-label', text: 'Archived' });
 }
 
 /**

@@ -327,33 +327,45 @@ textarea.princelists-heading-field {
 	border-end-end-radius: var(--radius-s);
 }
 
-/* A selected heading's highlight reaches up into the space above it, as tall as a one-line row's: the
-   row's padding and taller line, less the heading's padding and border below. A heading's line is the
-   body's, --line-height-tight. Drawn above the heading, not padded into its margin, which collapses
-   with the margin before it, so nothing moves. A lifted heading keeps to its outline. */
-.princelists-heading.princelists-selected:not(.princelists-lifted)::before {
+/* A selected, pressed, or menu/tag-targeted heading's highlight reaches up into the space above it,
+   as tall as a one-line row's: the row's padding and taller line, less the heading's padding and
+   border below. A heading's line is the body's, --line-height-tight. Drawn above the heading, not
+   padded into its margin, which collapses with the margin before it, so nothing moves. A lifted
+   heading keeps to its outline. */
+.princelists-heading.princelists-selected:not(.princelists-lifted)::before,
+.princelists-heading.princelists-menu-target:not(.princelists-selected):not(.princelists-lifted)::before,
+.princelists-heading.princelists-pressed:not(.princelists-selected):not(.princelists-lifted)::before,
+.princelists-heading.princelists-tags-target:not(.princelists-selected):not(.princelists-lifted)::before {
 	content: '';
 	position: absolute;
 	inset-inline: 0;
 	inset-block-end: 100%;
 	height: calc(2 * var(--princelists-row-padding) + (var(--line-height-normal) - var(--line-height-tight)) * 1em - var(--princelists-heading-room) - var(--border-width));
 	background-color: inherit;
+	pointer-events: none;
 }
 
-/* A run that starts at a heading is rounded at the top of its reach. */
-.princelists-heading.princelists-selected-first:not(.princelists-lifted) {
+/* A run that starts at a heading, or a single menu/press/tag-targeted heading, is rounded at the
+   top of its reach. */
+.princelists-heading.princelists-selected-first:not(.princelists-lifted),
+.princelists-heading.princelists-menu-target:not(.princelists-selected):not(.princelists-lifted),
+.princelists-heading.princelists-pressed:not(.princelists-selected):not(.princelists-lifted),
+.princelists-heading.princelists-tags-target:not(.princelists-selected):not(.princelists-lifted) {
 	border-start-start-radius: 0;
 	border-start-end-radius: 0;
 }
 
-.princelists-heading.princelists-selected-first:not(.princelists-lifted)::before {
+.princelists-heading.princelists-selected-first:not(.princelists-lifted)::before,
+.princelists-heading.princelists-menu-target:not(.princelists-selected):not(.princelists-lifted)::before,
+.princelists-heading.princelists-pressed:not(.princelists-selected):not(.princelists-lifted)::before,
+.princelists-heading.princelists-tags-target:not(.princelists-selected):not(.princelists-lifted)::before {
 	border-start-start-radius: var(--radius-s);
 	border-start-end-radius: var(--radius-s);
 }
 
-/* A right-clicked row or heading while its menu shows, a row while its tag popover is open, and one
-   a finger presses until its hold selects it: as a hovered file in Obsidian's file list, lighter
-   than a selected row, and reaching into the side margin as one does. */
+/* A right-clicked row or heading while its menu shows, a row or heading while its tag popover is
+   open, and one a finger presses until its hold selects it: as a hovered file in Obsidian's file
+   list, lighter than a selected row, and reaching into the side margin as one does. */
 .princelists-menu-target:not(.princelists-selected),
 .princelists-pressed:not(.princelists-selected),
 .princelists-tags-target:not(.princelists-selected) {
@@ -1433,8 +1445,6 @@ button.princelists-card-repeat,
 button.princelists-card-star,
 .princelists-format-bar button,
 button.princelists-when-button,
-button.princelists-archived-toggle,
-button.princelists-starred-toggle,
 button.princelists-clear-tags,
 button.princelists-group-button,
 button.princelists-find-button {
@@ -1493,8 +1503,6 @@ button.princelists-schedule-list-label:not(:focus-visible) {
 	button.princelists-remove-time:hover,
 	button.princelists-date-today:hover,
 	button.princelists-date-tomorrow:hover,
-	button.princelists-archived-toggle:hover,
-	button.princelists-starred-toggle:hover,
 	button.princelists-clear-tags:hover,
 	button.princelists-group-button:hover,
 	button.princelists-find-button:hover {
@@ -1503,14 +1511,54 @@ button.princelists-schedule-list-label:not(:focus-visible) {
 	}
 }
 
+/* Outline pill toggles beside the search field, matching the tag strip's visual language.
+   Include .princelists-is-mobile so Obsidian's tablet button padding doesn't widen them. */
+button.princelists-archived-toggle,
+button.princelists-starred-toggle,
+.princelists-is-mobile button.princelists-archived-toggle,
+.princelists-is-mobile button.princelists-starred-toggle {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--size-2-2);
+	height: var(--input-height);
+	padding: 0 var(--size-4-3);
+	border-radius: var(--tag-radius);
+	background-color: transparent;
+	border: var(--border-width) solid var(--background-modifier-border);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-medium);
+	cursor: pointer;
+}
+
+.princelists-filter-toggle-icon {
+	display: inline-flex;
+	align-items: center;
+	--icon-size: var(--icon-xs);
+}
+
+@media (hover: hover) {
+	button.princelists-archived-toggle:hover,
+	button.princelists-starred-toggle:hover {
+		background-color: var(--background-modifier-hover);
+		color: var(--text-normal);
+	}
+}
+
 /* Blue while archived items show, as their checkboxes are; after the hover rule, so a hover keeps it. */
 button.princelists-archived-toggle.princelists-archived-shown {
 	color: var(--color-blue);
+	border-color: var(--color-blue);
+	background-color: color-mix(in srgb, var(--color-blue) 12%, transparent);
 }
 
 /* Filled in the star's color while only starred items show, as a starred row's star is. */
 button.princelists-starred-toggle.princelists-starred-only {
 	color: var(--princelists-star-color, var(--color-yellow));
+	border-color: var(--princelists-star-color, var(--color-yellow));
+	background-color: color-mix(in srgb, var(--princelists-star-color, var(--color-yellow)) 12%, transparent);
 }
 
 button.princelists-starred-toggle.princelists-starred-only svg {
@@ -1551,8 +1599,6 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 .princelists-is-mobile button.princelists-card-repeat,
 .princelists-is-mobile button.princelists-card-star,
 .princelists-is-mobile button.princelists-when-button,
-.princelists-is-mobile button.princelists-archived-toggle,
-.princelists-is-mobile button.princelists-starred-toggle,
 .princelists-is-mobile button.princelists-clear-tags,
 .princelists-is-mobile button.princelists-group-button,
 .princelists-is-mobile button.princelists-find-button,
@@ -2544,14 +2590,40 @@ button.princelists-remove-time {
 
 .princelists-filter-row {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--size-4-1);
-	margin-block: var(--size-4-2);
+	gap: var(--size-4-2);
+	margin-block: var(--size-4-2) var(--size-4-3);
 }
 
 .princelists-filter {
-	flex: 1 1 auto;
+	flex: 1 1 200px;
+	max-width: 320px;
 	min-width: 0;
+}
+
+@container (max-width: 480px) {
+	.princelists-filter-row {
+		flex-wrap: nowrap;
+		gap: var(--size-4-1);
+	}
+
+	.princelists-filter {
+		flex: 1 1 auto;
+		max-width: none;
+	}
+
+	.princelists-filter-toggle-label {
+		display: none;
+	}
+
+	button.princelists-archived-toggle,
+	button.princelists-starred-toggle,
+	.princelists-is-mobile button.princelists-archived-toggle,
+	.princelists-is-mobile button.princelists-starred-toggle {
+		width: var(--input-height);
+		padding: 0;
+	}
 }
 
 /* A heading's text lines up with the item titles, and its collapse arrow, drawn as Obsidian's own
