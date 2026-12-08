@@ -20,6 +20,7 @@ export interface ExecuteOpsContext {
 	forceDefaultHour: boolean;
 	inFlight: InFlightTracker;
 	onRefused: (summary: string) => void;
+	onDeleteRefused: (summary: string | null) => void;
 	onError: (err: unknown) => void;
 	onWriteAheadFailure: () => void;
 	onInDoubt: () => void;
@@ -82,7 +83,16 @@ export async function executeCalendarOps(ctx: ExecuteOpsContext): Promise<boolea
 			}
 		} catch (err) {
 			inFlight.finish(id, epoch);
-			if (err instanceof CalendarRequestError && err.kind === 'event-refused' && op.kind !== 'delete') {
+			if (err instanceof CalendarRequestError && err.kind === 'event-refused') {
+				if (op.kind === 'delete') {
+					const summary = fileRec?.[id]?.summary ?? null;
+					if (fileRec) {
+						delete fileRec[id];
+						saveCalendarRecord(app, record);
+					}
+					ctx.onDeleteRefused(summary);
+					continue;
+				}
 				if (fileRec) {
 					fileRec[id] = toRecordedEvent(op.event, { refused: true });
 					saveCalendarRecord(app, record);

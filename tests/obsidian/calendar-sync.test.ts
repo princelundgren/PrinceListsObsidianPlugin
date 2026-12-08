@@ -216,7 +216,7 @@ describe('CalendarSyncEngine', () => {
 		h.failStorageWrites = true;
 		await h.engine.syncFile('Lists/Work.md');
 		expect(h.provider.calls).toEqual([]);
-		expect(h.notices).toHaveLength(1);
+		expect(h.notices).toEqual(["Couldn't save calendar sync state to local storage."]);
 		h.engine.dispose();
 	});
 
@@ -768,5 +768,32 @@ describe('CalendarSyncEngine', () => {
 		await h.engine.syncFile('Lists/Home.md');
 		expect(h.provider.calls).toEqual(['create:Added']);
 		expect(h.provider.events.size).toBe(2);
+	});
+
+	test('refused delete drops the event from the record, notifies once, and continues syncing other lists', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/First.md', listText('- [ ] Protected ⏳ 2026-12-05'));
+		await h.engine.syncFile('Lists/First.md');
+		const protectedId = [...h.provider.events.keys()][0] as string;
+		h.provider.calls.length = 0;
+
+		// Remove the first item's date, add a second list with a new dated item, and refuse the delete.
+		h.files.set('Lists/First.md', listText('- [ ] Protected'));
+		h.files.set('Lists/Second.md', listText('- [ ] Follow-up ⏳ 2026-12-06'));
+		h.provider.nextError = new CalendarRequestError('event-refused', '403');
+
+		await h.engine.syncAll();
+
+		expect(h.notices).toEqual(['Calendar server refused to remove reminder "Protected".']);
+		expect(loadCalendarRecord(h.app)?.['Lists/First.md']?.[protectedId]).toBeUndefined();
+		expect(h.provider.calls).toEqual([`delete:${protectedId}`, 'create:Follow-up']);
+
+		// A later check does not retry the refused delete or schedule an outage retry.
+		h.provider.calls.length = 0;
+		h.notices.length = 0;
+		await vi.advanceTimersByTimeAsync(120_000);
+		await h.engine.syncAll();
+		expect(h.provider.calls).toEqual([]);
+		expect(h.notices).toEqual([]);
 	});
 });

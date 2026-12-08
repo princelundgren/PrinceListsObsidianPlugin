@@ -214,6 +214,11 @@ export class CalendarSyncEngine {
 			forceDefaultHour,
 			inFlight: this.inFlight,
 			onRefused: (summary) => this.notify(`Calendar server refused reminder "${summary}".`),
+			onDeleteRefused: (summary) => this.notify(
+				summary
+					? `Calendar server refused to remove reminder "${summary}".`
+					: 'Calendar server refused to remove a reminder.',
+			),
 			onError: (err) => this.handleError(err),
 			onWriteAheadFailure: () => { this.failWriteAhead(); },
 			onInDoubt: () => this.scheduleRetry(),
@@ -462,6 +467,11 @@ export class CalendarSyncEngine {
 				forceDefaultHour,
 				inFlight: this.inFlight,
 				onRefused: (summary) => this.notify(`Calendar server refused reminder "${summary}".`),
+				onDeleteRefused: (summary) => this.notify(
+					summary
+						? `Calendar server refused to remove reminder "${summary}".`
+						: 'Calendar server refused to remove a reminder.',
+				),
 				onError: (err) => this.handleError(err),
 				onWriteAheadFailure: () => { this.failWriteAhead(); },
 				onInDoubt: () => this.scheduleRetry(),
@@ -482,7 +492,11 @@ export class CalendarSyncEngine {
 	}
 
 	private failWriteAhead(): false {
-		this.handleError(new CalendarRequestError('transient', "Couldn't save calendar sync state to local storage."));
+		if (!this.outageNotified) {
+			this.outageNotified = true;
+			this.notify("Couldn't save calendar sync state to local storage.");
+		}
+		this.scheduleRetry();
 		return false;
 	}
 

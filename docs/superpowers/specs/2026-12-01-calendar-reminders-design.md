@@ -415,7 +415,10 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   becomes a create.
 - **Any other 4xx refusal of one event** (400, 403, 413, 415 and the like): the check goes on with
   the file's other events, one notice names the item, and the record holds that event as refused,
-  so it isn't sent again until its item changes **(call)**.
+  so it isn't sent again until its item changes **(call)**. For a refused delete, the check goes
+  on, one notice names the item (or says a reminder couldn't be removed when deleting an unrecorded
+  event), and the record drops the event so the delete isn't retried on every check **(owner,
+  2026-12-08)**.
 - **Hosts:** the server the user entered, and the hosts it names for that account's calendars
   during discovery, such as iCloud's own calendar-home host. Every URL a check requests is
   `https://`, including discovered ones. XML-discovered hosts on the entered server are trusted
