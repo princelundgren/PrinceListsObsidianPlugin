@@ -46,6 +46,7 @@ import type { OverdueLook } from '../../src/obsidian/overdue-look';
 
 const mockTurnOffChoice = vi.fn<() => Promise<'delete' | 'keep' | 'cancel'>>();
 const mockChooseCalendar = vi.fn<(app: App, calendars: PrinceListsCalendar[]) => Promise<PrinceListsCalendar | 'create' | null>>();
+const mockFirstSignInDiff = vi.fn<() => Promise<'send' | 'keep' | null>>();
 const mockShowCreated = vi.fn<(app: App, calendarName: string, providerName: string) => Promise<void>>();
 const mockDiscover = vi.fn<() => Promise<void>>();
 const mockListCalendars = vi.fn<() => Promise<PrinceListsCalendar[]>>();
@@ -55,7 +56,7 @@ const mockCalDavCtor = vi.fn<(opts: { serverUrl: string; username: string; passw
 vi.mock('../../src/view/calendar-modals', () => ({
 	askConfirmTurnOff: () => mockTurnOffChoice(),
 	askChooseCalendar: (app: App, calendars: PrinceListsCalendar[]) => mockChooseCalendar(app, calendars),
-	askFirstSignInDiff: vi.fn(async () => 'send'),
+	askFirstSignInDiff: () => mockFirstSignInDiff(),
 	showCalendarCreated: (app: App, calendarName: string, providerName: string) => mockShowCreated(app, calendarName, providerName),
 }));
 
@@ -130,6 +131,7 @@ function makeEngine(turnOffResult = true): CalendarSyncEngine {
 beforeEach(() => {
 	mockTurnOffChoice.mockReset();
 	mockChooseCalendar.mockReset().mockImplementation(async (_app, calendars) => calendars[0] ?? null);
+	mockFirstSignInDiff.mockReset().mockResolvedValue('send');
 	mockShowCreated.mockReset().mockResolvedValue(undefined);
 	mockDiscover.mockReset().mockResolvedValue(undefined);
 	mockListCalendars.mockReset().mockResolvedValue([]);
@@ -323,16 +325,25 @@ describe('calendar settings presets and storage routing', () => {
 		expect(mockShowCreated).not.toHaveBeenCalled();
 		expect(getChosenCalendar(app)?.id).toBe('princelists-1');
 
-		// 1 existing -> choosing 'create' creates a new calendar for this vault and shows Calendar created popup.
+		// 1 existing -> choosing 'create' creates a new calendar for this vault, skips diff prompt even with dated items, and shows Calendar created popup.
 		mockCreateCalendar.mockClear();
 		mockShowCreated.mockClear();
 		mockChooseCalendar.mockClear();
+		mockFirstSignInDiff.mockClear();
+		const applySpy = vi.fn(async () => true);
+		const createEngine = {
+			...makeEngine(),
+			inspectFirstSignIn: vi.fn(async () => ({ ops: [{ kind: 'create', event: {} as never }], desiredByFile: new Map() })),
+			applyFirstSignIn: applySpy,
+		} as unknown as CalendarSyncEngine;
 		mockListCalendars.mockResolvedValueOnce([cal1]);
 		mockChooseCalendar.mockResolvedValueOnce('create');
 		mockCreateCalendar.mockResolvedValueOnce(cal3);
-		await runSignInFlow(app, engine, refresh);
+		await runSignInFlow(app, createEngine, refresh);
 		expect(mockChooseCalendar).toHaveBeenCalledWith(app, [cal1]);
 		expect(mockCreateCalendar).toHaveBeenCalledWith('PrinceLists – Demo');
+		expect(mockFirstSignInDiff).not.toHaveBeenCalled();
+		expect(applySpy).toHaveBeenCalledWith('send', expect.anything(), expect.anything(), expect.objectContaining({ id: 'princelists-3' }));
 		expect(mockShowCreated).toHaveBeenCalledWith(app, 'PrinceLists – Demo', 'Apple iCloud Calendar');
 		expect(getChosenCalendar(app)?.id).toBe('princelists-3');
 
