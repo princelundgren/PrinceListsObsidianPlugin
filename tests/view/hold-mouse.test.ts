@@ -142,7 +142,7 @@ describe('enableMouseHold window migration (#655)', () => {
 		const { host, rowsEl, itemRow } = makeHost();
 		const cardEl = document.createElement('div');
 		host.card = { el: cardEl } as unknown as SelectionHost['card'];
-		closeCardForSelectionSpy.mockReturnValue(3);
+		closeCardForSelectionSpy.mockReturnValueOnce(3);
 
 		const { secondWin, secondDoc } = makeSecondWindow();
 		migrate(rowsEl, secondDoc, secondWin);
