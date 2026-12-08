@@ -385,6 +385,13 @@ textarea.princelists-heading-field {
 	transform: translate3d(var(--princelists-lift-x, 0px), var(--princelists-lift, 0px), 0);
 }
 
+/* Smooth glide into the landing slot (or back to origin on cancel) after pointer release. */
+.princelists-lifted.princelists-settling {
+	transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms ease, outline-color 150ms ease;
+	box-shadow: none;
+	outline-color: transparent;
+}
+
 /* Keep a grabbing cursor across the list while a pointer drag is in progress. */
 .princelists-dragging,
 .princelists-dragging * {
@@ -434,6 +441,7 @@ textarea.princelists-heading-field {
 
 @media (prefers-reduced-motion: reduce) {
 	.princelists-shifted,
+	.princelists-lifted.princelists-settling,
 	.princelists-drop-slot,
 	.princelists-drop-slot.is-moving {
 		transition: none;
@@ -3399,8 +3407,16 @@ button.princelists-calendar-clear[hidden] {
 	transition: none;
 }
 
+.princelists-gallery .princelists-gallery-tile.princelists-lifted.princelists-settling {
+	border-color: var(--background-modifier-border);
+	box-shadow: none;
+	outline-color: transparent;
+	transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms ease, border-color 150ms ease, outline-color 150ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.princelists-gallery .princelists-gallery-tile.princelists-shifted {
+	.princelists-gallery .princelists-gallery-tile.princelists-shifted,
+	.princelists-gallery .princelists-gallery-tile.princelists-lifted.princelists-settling {
 		transition: none;
 	}
 }

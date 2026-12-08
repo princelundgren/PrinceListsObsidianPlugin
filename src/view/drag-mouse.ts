@@ -56,10 +56,15 @@ export function enableMouseDrag(host: RowDragHost): void {
 	const originTop = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().top;
 	const originLeft = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().left;
 	let press: MousePress | null = null;
+	let flushSettle: (() => void) | null = null;
 
-	const endLift = (ending: MousePress): void => {
-		const lift = ending.lift;
-		if (!lift) return;
+	const clearPendingSettle = (): void => {
+		const run = flushSettle;
+		flushSettle = null;
+		run?.();
+	};
+
+	const releaseLiftControls = (ending: MousePress, lift: MouseLift): void => {
 		if (lift.frame !== null) rowsEl.win.cancelAnimationFrame(lift.frame);
 		if (lift.captured && typeof rowsEl.releasePointerCapture === 'function') {
 			try {
@@ -70,6 +75,12 @@ export function enableMouseDrag(host: RowDragHost): void {
 		}
 		host.untrack(lift.row);
 		for (const other of lift.others ?? []) host.untrack(other);
+	};
+
+	const endLift = (ending: MousePress): void => {
+		const lift = ending.lift;
+		if (!lift) return;
+		releaseLiftControls(ending, lift);
 		ending.row.removeAttribute(COUNT_ATTR);
 		lift.shuffle.clear();
 		ending.row.removeClass(LIFTED_CLASS);
@@ -78,6 +89,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 	};
 
 	const endPress = (): void => {
+		clearPendingSettle();
 		if (!press) return;
 		endLift(press);
 		press = null;
@@ -225,17 +237,34 @@ export function enableMouseDrag(host: RowDragHost): void {
 		});
 		component.registerDomEvent(win, 'pointerup', (evt) => {
 			if (rowsEl.win !== win || !press || press.pointerId !== evt.pointerId) return;
-			const lift = press.lift;
-			const line = lift?.row.line;
-			const stillThere = press.row.isConnected;
-			endPress();
-			if (lift) {
-				// Swallow only the click synthesized right after this pointerup, not later keyboard or programmatic clicks.
-				win.setTimeout(() => {
-					host.swallowNextClick = false;
-				}, 0);
-				if (line !== null && line !== undefined && lift.drop && stillThere) host.drop(line, lift.drop);
+			const ending = press;
+			const lift = ending.lift;
+			if (!lift) {
+				press = null;
+				return;
 			}
+			const line = lift.row.line;
+			const drop = lift.drop;
+			const stillThere = ending.row.isConnected;
+			press = null;
+			ending.lift = null;
+			releaseLiftControls(ending, lift);
+			// Swallow only the click synthesized right after this pointerup, not later keyboard or programmatic clicks.
+			win.setTimeout(() => {
+				host.swallowNextClick = false;
+			}, 0);
+			const onDrop = line !== null && line !== undefined && drop && stillThere ? () => host.drop(line, drop) : null;
+			let cleaned = false;
+			let flush: (() => void) | null = null;
+			const cleanup = (): void => {
+				cleaned = true;
+				if (flush && flushSettle === flush) flushSettle = null;
+				ending.row.removeAttribute(COUNT_ATTR);
+				ending.row.removeClass(LIFTED_CLASS);
+				ending.row.setCssProps({ [LIFT_OFFSET]: '', [LIFT_OFFSET_X]: '' });
+			};
+			flush = lift.shuffle.settle(onDrop, cleanup);
+			if (!cleaned) flushSettle = flush;
 		});
 		component.registerDomEvent(win, 'pointercancel', (evt) => {
 			if (rowsEl.win !== win || !press || press.pointerId !== evt.pointerId) return;

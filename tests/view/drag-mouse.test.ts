@@ -231,3 +231,42 @@ test('hovering over the dragged row\'s own slot shows the grey box; dragging pas
 
 	window.dispatchEvent(makeMousePointer('pointerup', 400, 10));
 });
+
+test('releasing a valid drop glides the lifted row into its landing slot before committing the drop', () => {
+	vi.useFakeTimers();
+	const hadMatchMedia = 'matchMedia' in window;
+	const descriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+	Object.defineProperty(window, 'matchMedia', {
+		configurable: true,
+		writable: true,
+		value: vi.fn(() => ({ matches: false }) as MediaQueryList),
+	});
+	try {
+		const drop = { item: { place: { after: 1 }, line: 1, above: false } };
+		aimCarried.mockReturnValue(drop);
+		const { host, rowsEl, item0, item1 } = setUp();
+
+		item0.dispatchEvent(makeMousePointer('pointerdown', 20, 10));
+		window.dispatchEvent(makeMousePointer('pointermove', 35, 70));
+		window.dispatchEvent(makeMousePointer('pointerup', 35, 70));
+
+		// During the 150ms settle glide, item0 eases to its landing offset (0, 40) and item1 stays shifted.
+		expect(item0.classList.contains('princelists-settling')).toBe(true);
+		expect(item0.style.getPropertyValue('--princelists-lift-x')).toBe('0px');
+		expect(item0.style.getPropertyValue('--princelists-lift')).toBe('40px');
+		expect(item1.style.getPropertyValue('--princelists-shift-y')).toBe('-40px');
+		expect(host.drop).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(160);
+		expect(host.drop).toHaveBeenCalledWith(0, drop);
+
+		vi.advanceTimersByTime(250);
+		expect(item0.classList.contains('princelists-settling')).toBe(false);
+		expect(item0.classList.contains('princelists-lifted')).toBe(false);
+		expect(rowsEl.classList.contains('princelists-dragging')).toBe(false);
+	} finally {
+		if (descriptor) Object.defineProperty(window, 'matchMedia', descriptor);
+		else if (!hadMatchMedia) Reflect.deleteProperty(window, 'matchMedia');
+		vi.useRealTimers();
+	}
+});

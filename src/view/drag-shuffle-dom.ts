@@ -10,12 +10,17 @@ import { DRAGGING_CLASS, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf, TEXT_CLAS
 
 export { DRAGGING_CLASS };
 export const SHIFTED_CLASS = 'princelists-shifted';
+export const SETTLING_CLASS = 'princelists-settling';
 export const DRAG_HIDDEN_CLASS = 'princelists-drag-hidden';
 export const DROP_SLOT_CLASS = 'princelists-drop-slot';
 export const DRAG_CANCEL_CLASS = 'princelists-drag-cancel';
 const CANCEL_PAD_PX = 12;
+const SETTLE_MS = 160;
+const POST_DROP_CLEAR_MS = 250;
 const SHIFT_X = '--princelists-shift-x';
 const SHIFT_Y = '--princelists-shift-y';
+const LIFT_X = '--princelists-lift-x';
+const LIFT_Y = '--princelists-lift';
 const SLOT_X = '--princelists-slot-x';
 const SLOT_Y = '--princelists-slot-y';
 const SLOT_W = '--princelists-slot-w';
@@ -111,6 +116,12 @@ export function hitInsertOver(
 /** Manages live-shuffle classes and CSS transform offsets for one active pointer drag. */
 export interface ShuffleSession {
 	update(draggedLine: number | null, others: readonly TrackedLine[] | null, drop: RowDrop | null, showOriginSlot?: boolean): void;
+	/**
+	 * Glides the lifted element smoothly into its landing slot (or back to origin when `onDrop` is
+	 * null), then runs `onDrop` and cleans up transforms once the list redraws. Returns a `flush`
+	 * function that finishes immediately if another drag starts or the view unloads.
+	 */
+	settle(onDrop: (() => void) | null, onCleanup: () => void): () => void;
 	clear(): void;
 }
 
@@ -156,6 +167,7 @@ export function createShuffleSession(
 	const animated = new Set<HTMLElement>();
 	const hidden = new Set<HTMLElement>();
 	let marked: HTMLElement | null = null;
+	let lastLanding: { dx: number; dy: number } | null = null;
 	const slotEl = rowsEl.createDiv({ cls: DROP_SLOT_CLASS, attr: { 'aria-hidden': 'true' } });
 
 	rowsEl.addClass(DRAGGING_CLASS);
@@ -184,9 +196,24 @@ export function createShuffleSession(
 		}
 	};
 
+	const clear = (): void => {
+		rowsEl.removeClass(DRAGGING_CLASS);
+		liftedEl.removeClass(SETTLING_CLASS);
+		slotEl.remove();
+		for (const el of animated) {
+			el.removeClass(SHIFTED_CLASS);
+			el.setCssProps({ [SHIFT_X]: '', [SHIFT_Y]: '' });
+		}
+		animated.clear();
+		for (const el of hidden) el.removeClass(DRAG_HIDDEN_CLASS);
+		hidden.clear();
+		marked = markDrop(rowsEl, marked, null);
+	};
+
 	return {
 		update(draggedLine, others, drop, showOriginSlot = false) {
 			if (draggedLine === null) {
+				lastLanding = null;
 				for (const el of animated) el.setCssProps({ [SHIFT_X]: '0px', [SHIFT_Y]: '0px' });
 				syncSlot(slotEl, null);
 				marked = markDrop(rowsEl, marked, null);
@@ -199,6 +226,7 @@ export function createShuffleSession(
 			syncHidden(new Set(carried));
 
 			const plan = computeShuffle(currentBoxes, draggedLine, carried, dropTargetOf(drop));
+			lastLanding = plan.landing;
 			const shiftsByLine = new Map(plan.shifts.map((shift) => [shift.line, shift]));
 			for (const box of currentBoxes) {
 				if (box.el === liftedEl) continue;
@@ -224,18 +252,83 @@ export function createShuffleSession(
 			syncSlot(slotEl, slot);
 			marked = markDrop(rowsEl, marked, plan.showLine ? drop : null);
 		},
-		clear() {
-			rowsEl.removeClass(DRAGGING_CLASS);
-			slotEl.remove();
-			for (const el of animated) {
-				el.removeClass(SHIFTED_CLASS);
-				el.setCssProps({ [SHIFT_X]: '', [SHIFT_Y]: '' });
+		settle(onDrop, onCleanup) {
+			const win = rowsEl.win;
+			const animate =
+				liftedEl.isConnected &&
+				typeof win.matchMedia === 'function' &&
+				!win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			if (!animate) {
+				clear();
+				onCleanup();
+				onDrop?.();
+				return () => {};
 			}
-			animated.clear();
-			for (const el of hidden) el.removeClass(DRAG_HIDDEN_CLASS);
-			hidden.clear();
+
+			let dropped = false;
+			let cleaned = false;
+			let glideTimer: number | null = null;
+			let clearTimer: number | null = null;
+			let observer: MutationObserver | null = null;
+
+			const finishCleanup = (): void => {
+				if (cleaned) return;
+				cleaned = true;
+				if (clearTimer !== null) win.clearTimeout(clearTimer);
+				clearTimer = null;
+				observer?.disconnect();
+				observer = null;
+				clear();
+				onCleanup();
+			};
+
+			const onGlideEnd = (): void => {
+				if (dropped) return;
+				dropped = true;
+				if (glideTimer !== null) win.clearTimeout(glideTimer);
+				glideTimer = null;
+				liftedEl.removeEventListener('transitionend', onTransitionEnd);
+				if (!onDrop) {
+					finishCleanup();
+					return;
+				}
+				if (typeof MutationObserver === 'function') {
+					observer = new MutationObserver(() => finishCleanup());
+					observer.observe(rowsEl, { childList: true, subtree: true });
+				}
+				clearTimer = win.setTimeout(finishCleanup, POST_DROP_CLEAR_MS);
+				onDrop();
+			};
+
+			const onTransitionEnd = (evt: TransitionEvent): void => {
+				if (evt.target === liftedEl && evt.propertyName === 'transform') onGlideEnd();
+			};
+
+			rowsEl.removeClass(DRAGGING_CLASS);
+			syncSlot(slotEl, null);
 			marked = markDrop(rowsEl, marked, null);
+			const target = onDrop && lastLanding ? lastLanding : { dx: 0, dy: 0 };
+			if (!onDrop) {
+				for (const el of animated) el.setCssProps({ [SHIFT_X]: '0px', [SHIFT_Y]: '0px' });
+			}
+			liftedEl.addClass(SETTLING_CLASS);
+			liftedEl.setCssProps({ [LIFT_X]: `${target.dx}px`, [LIFT_Y]: `${target.dy}px` });
+			liftedEl.addEventListener('transitionend', onTransitionEnd);
+			glideTimer = win.setTimeout(onGlideEnd, SETTLE_MS);
+
+			return () => {
+				if (!dropped) {
+					dropped = true;
+					if (glideTimer !== null) win.clearTimeout(glideTimer);
+					liftedEl.removeEventListener('transitionend', onTransitionEnd);
+					finishCleanup();
+					onDrop?.();
+					return;
+				}
+				finishCleanup();
+			};
 		},
+		clear,
 	};
 }
 

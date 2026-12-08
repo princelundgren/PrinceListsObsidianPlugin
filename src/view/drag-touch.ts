@@ -65,13 +65,24 @@ export function enableTouchDrag(host: RowDragHost): void {
 	const originTop = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().top;
 	const originLeft = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().left;
 	let press: Press | null = null;
+	let flushSettle: (() => void) | null = null;
+
+	const clearPendingSettle = (): void => {
+		const run = flushSettle;
+		flushSettle = null;
+		run?.();
+	};
+
+	const releaseLiftControls = (lift: Lift): void => {
+		if (lift.frame !== null) window.cancelAnimationFrame(lift.frame);
+		host.untrack(lift.item);
+		for (const other of lift.others ?? []) host.untrack(other);
+	};
 
 	const endLift = (ending: Press): void => {
 		const lift = ending.lift;
 		if (!lift) return;
-		if (lift.frame !== null) window.cancelAnimationFrame(lift.frame);
-		host.untrack(lift.item);
-		for (const other of lift.others ?? []) host.untrack(other);
+		releaseLiftControls(lift);
 		ending.row.removeAttribute(COUNT_ATTR);
 		lift.shuffle?.clear();
 		ending.row.removeClass(LIFTED_CLASS);
@@ -80,6 +91,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 	};
 
 	const endPress = (): void => {
+		clearPendingSettle();
 		if (!press) return;
 		if (press.timer !== null) window.clearTimeout(press.timer);
 		press.row.removeClass(PRESSED_CLASS);
@@ -211,13 +223,33 @@ export function enableTouchDrag(host: RowDragHost): void {
 	});
 	component.registerDomEvent(rowsEl, 'pointerup', (evt) => {
 		if (!press || press.pointerId !== evt.pointerId) return;
-		const lift = press.lift;
-		const line = lift?.item.line;
-		const stillThere = press.row.isConnected;
-		endPress();
-		if (!lift || line === null || line === undefined) return;
+		const ending = press;
+		const lift = ending.lift;
+		if (!lift || !lift.armed || !lift.shuffle) {
+			endPress();
+			return;
+		}
+		const line = lift.item.line;
+		const drop = lift.drop;
+		const stillThere = ending.row.isConnected;
+		if (ending.timer !== null) window.clearTimeout(ending.timer);
+		ending.row.removeClass(PRESSED_CLASS);
+		press = null;
+		ending.lift = null;
+		releaseLiftControls(lift);
 		// A redraw since the last move means the drop's lines may be stale.
-		if (lift.armed && lift.drop && stillThere) host.drop(line, lift.drop);
+		const onDrop = line !== null && line !== undefined && drop && stillThere ? () => host.drop(line, drop) : null;
+		let cleaned = false;
+		let flush: (() => void) | null = null;
+		const cleanup = (): void => {
+			cleaned = true;
+			if (flush && flushSettle === flush) flushSettle = null;
+			ending.row.removeAttribute(COUNT_ATTR);
+			ending.row.removeClass(LIFTED_CLASS);
+			ending.row.setCssProps({ [LIFT_OFFSET]: '', [LIFT_OFFSET_X]: '' });
+		};
+		flush = lift.shuffle.settle(onDrop, cleanup);
+		if (!cleaned) flushSettle = flush;
 	});
 	component.registerDomEvent(rowsEl, 'pointercancel', (evt) => {
 		if (press?.pointerId === evt.pointerId) endPress();
