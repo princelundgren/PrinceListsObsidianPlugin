@@ -23,6 +23,7 @@ const KEY = {
 } as const;
 
 const VALID_PROVIDERS: readonly CalendarProviderPreset[] = ['icloud', 'google', 'fastmail', 'nextcloud', 'custom'];
+const CALDAV_PROVIDERS: readonly Exclude<CalendarProviderPreset, 'google'>[] = ['icloud', 'fastmail', 'nextcloud', 'custom'];
 
 export function isCalendarEnabled(app: App): boolean {
 	return app.loadLocalStorage(KEY.enabled) === true;
@@ -186,5 +187,25 @@ export function saveCalendarRecord(app: App, record: CalendarRecord | null): boo
 		return true;
 	} catch {
 		return false;
+	}
+}
+
+/**
+ * Removes every calendar key from local storage and empties every PrinceLists-owned secret
+ * (each CalDAV service's password and Google's refresh token), leaving any custom-named
+ * legacy secret untouched while removing its pointer.
+ */
+export function clearCalendarStorage(app: App): void {
+	for (const key of Object.values(KEY)) {
+		app.saveLocalStorage(key, null);
+	}
+	for (const provider of CALDAV_PROVIDERS) {
+		const id = secretIdForProvider(provider);
+		if (app.secretStorage.getSecret(id)) {
+			app.secretStorage.setSecret(id, '');
+		}
+	}
+	if (app.secretStorage.getSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID)) {
+		clearGoogleRefreshToken(app);
 	}
 }

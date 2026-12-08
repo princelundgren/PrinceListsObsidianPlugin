@@ -40,7 +40,7 @@ import {
 import type { GoogleAuthFlow, GoogleTokenManager } from '../../src/obsidian/google-auth';
 import { GOOGLE_REFRESH_TOKEN_SECRET_ID } from '../../src/obsidian/google-auth';
 import type { PrinceListsCalendar } from '../../src/obsidian/calendar-provider';
-import type { CalendarSyncEngine } from '../../src/obsidian/calendar-sync';
+import { CalendarSyncEngine } from '../../src/obsidian/calendar-sync';
 import { DEFAULT_SETTINGS, PrinceListsSettingTab } from '../../src/obsidian/settings';
 import type { OverdueLook } from '../../src/obsidian/overdue-look';
 
@@ -996,5 +996,45 @@ describe('calendar settings presets and storage routing', () => {
 		expect(ok).toBe(false);
 		expect(getGoogleRefreshToken(app)).toBeNull();
 		expect(getCalendarTimeZone(app)).toBe('Europe/Stockholm');
+	});
+
+	test('disconnect leaves settings in fresh-install state with no draft provider, server, user name or password', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'custom');
+		setCalendarServerUrl(app, 'https://dav.example.com/');
+		setCalendarUsername(app, 'alice@example.com');
+		setCalendarPassword(app, 'custom-secret', 'custom');
+		setCalendarEnabled(app, true);
+		setChosenCalendar(app, { url: 'https://dav.example.com/princelists-1/', id: 'princelists-1', name: 'PrinceLists – Demo' });
+
+		const engine = new CalendarSyncEngine({
+			app,
+			getDefaultHour: () => '09:00',
+			createProvider: () => null,
+			notify: () => {},
+		});
+		const refresh = vi.fn();
+		const state: CalendarSettingsState = {
+			editingAccount: true,
+			selectedProvider: 'custom',
+			draftServerUrl: 'https://draft.example.com/',
+			draftUsername: 'draft-user',
+		};
+		calendarSettingItems(app, engine, refresh, state);
+
+		mockTurnOffChoice.mockResolvedValueOnce('keep');
+		await setCalendarControlValue(app, engine, 'calendarEnabled', false, refresh, state);
+		engine.dispose();
+
+		expect(state.editingAccount).toBe(false);
+		expect(state.selectedProvider).toBeUndefined();
+		expect(state.draftServerUrl).toBeUndefined();
+		expect(state.draftUsername).toBeUndefined();
+		expect(getCalendarControlValue(app, 'calendarEnabled', state)).toBe(false);
+		expect(getCalendarControlValue(app, 'calendarProvider', state)).toBe('icloud');
+		expect(getCalendarControlValue(app, 'calendarServerUrl', state)).toBe('');
+		expect(getCalendarControlValue(app, 'calendarUsername', state)).toBe('');
+		expect(hasCalendarPassword(app, 'custom')).toBe(false);
+		expect(hasCalendarPassword(app, 'icloud')).toBe(false);
 	});
 });

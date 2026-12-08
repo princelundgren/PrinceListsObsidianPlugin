@@ -45,9 +45,10 @@ Anything that could:
   `www.googleapis.com`)
 - expose a stored CalDAV app password or Google OAuth refresh token (`princelists-google-refresh-token`;
   credentials stay per device in Obsidian's `secretStorage`, never in `data.json`, and are never
-  read back into the settings UI; note that Obsidian's `secretStorage` is shared across plugins in
-  the same vault, so use a revocable app password for CalDAV; Google Calendar uses narrow,
-  revocable OAuth scopes)
+  read back into the settings UI; disconnecting **Calendar sync** empties all PrinceLists calendar
+  secrets and removes all calendar sign-in details from local storage on the device; note that
+  Obsidian's `secretStorage` is shared across plugins in the same vault, so use a revocable app
+  password for CalDAV; Google Calendar uses narrow, revocable OAuth scopes)
 
 ## What you can expect
 

@@ -222,9 +222,11 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
   calendar itself is gone, otherwise treat `deleteEvent` as succeeded.
 - **Disconnect and revocation (call):** Google's `https://oauth2.googleapis.com/revoke` revokes the
   entire user-to-client consent grant across **all** devices.
-  - **Keep calendar** (single-device disconnect): clears only this device's
-    `princelists-google-refresh-token`, cached access token, `chosenCalendar`, and `timeZone` so
-    other devices keep syncing; docs note how to revoke all devices in Google Account settings.
+  - **Keep calendar** (single-device disconnect): clears all calendar sign-in state on this device —
+    `princelists-google-refresh-token`, any stored CalDAV secrets, cached access token, `provider`,
+    `chosenCalendar`, `timeZone`, `record`, and the rest of PrinceLists' calendar local storage
+    **(owner, 2026-12-08)** — so other devices keep syncing; docs note how to revoke all devices in
+    Google Account settings.
   - **Delete calendar** (full teardown): deletes the calendar first (only if it carries the
     `princelists-` marker; if delete fails, tokens stay intact for retry), then attempts a
     best-effort POST of `token=<refresh_token>` in an `application/x-www-form-urlencoded` body

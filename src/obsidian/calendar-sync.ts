@@ -5,14 +5,12 @@ import { isMarkerValue } from '../core/frontmatter';
 import { dayOf } from '../core/when';
 import { CalendarRequestError, type CalendarProvider } from './calendar-provider';
 import {
+	clearCalendarStorage,
 	getCalendarProvider,
 	getChosenCalendar,
 	isCalendarEnabled,
 	loadCalendarRecord,
 	saveCalendarRecord,
-	setCalendarEnabled,
-	setCalendarTimeZone,
-	setChosenCalendar,
 	type CalendarProviderPreset,
 	type ChosenCalendar,
 } from './calendar-store';
@@ -276,16 +274,9 @@ export class CalendarSyncEngine {
 					this.notify("Couldn't delete the calendar. Calendar sync stays on so you can try again.");
 					return false;
 				}
-				setChosenCalendar(this.app, null);
-				saveCalendarRecord(this.app, null);
 			}
 			await this.onTurnOff?.({ deleteCalendar, provider: activeProvider });
-			if (activeProvider === 'google') {
-				setChosenCalendar(this.app, null);
-				setCalendarTimeZone(this.app, null);
-				saveCalendarRecord(this.app, null);
-			}
-			setCalendarEnabled(this.app, false);
+			clearCalendarStorage(this.app);
 			this.resetHalt();
 			return true;
 		} finally {

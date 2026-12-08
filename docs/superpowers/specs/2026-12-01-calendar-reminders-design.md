@@ -335,9 +335,12 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   confirmation modal), **Edit account**, and **Disconnect** **(owner, 2026-12-04)**.
 - **Where they're kept (call):** the default hour in `data.json`, as the other settings are, since
   every device should alert at the same hour. The enabled flag, the provider, the server, the user
-  name, the chosen calendar and the per-provider secret key are kept on each device with
+  name, the chosen calendar, the record and the per-provider secret key are kept on each device with
   `app.saveLocalStorage` (1.8.7, per vault), so each device connects on its own and the user name
-  stays out of the vault.
+  stays out of the vault. **Disconnect** removes all of those local storage keys and empties every
+  PrinceLists calendar secret on the device (every CalDAV service's password and Google's refresh
+  token), for both **Keep calendar** and **Delete calendar**, leaving only any custom-named secret
+  that PrinceLists didn't create untouched while removing its pointer **(owner, 2026-12-08)**.
 - **The password never goes in `data.json` (owner).** `data.json` lives in the vault and syncs and
   backs up with it. Obsidian's guide "Store secrets" says the secret store is "local storage, keyed
   to the specific vault", so each device signs in once. The guide also says secrets are shared
@@ -556,12 +559,14 @@ Each one gets a test in the plan.
     event its record holds at the default hour to the new hour, comparing their times in full this
     once **(call)**; other devices leave them, by edge case 23.
 25. **Turning the calendar off:** PrinceLists offers to delete its calendar, and that request runs
-    before the toggle takes effect; after it, no request is made. If the delete fails, the toggle
-    stays on and a notice says so, so the user can try again or turn it off keeping the calendar.
-    The offer says the calendar is
-    this vault's on every device, and that declining keeps it, its events going on alerting, ticked
-    items included, which is accepted **(call)**. Turning it on again checks every list against the
-    record kept meanwhile.
+    before the disconnect takes effect; after it, no request is made. If the delete fails, Calendar
+    sync stays on with all sign-in details intact and a notice says so, so the user can try again or
+    disconnect keeping the calendar. Once the disconnect succeeds, PrinceLists removes all calendar
+    local storage keys and empties every PrinceLists calendar secret on the device, for both **Keep
+    calendar** and **Delete calendar**, as if newly installed **(owner, 2026-12-08)**. The offer
+    says the calendar is this vault's on every device, and that declining keeps it, its events going
+    on alerting, ticked items included, which is accepted **(call)**. Connecting again after **Keep
+    calendar** is a first sign-in to a calendar that already exists **(owner, 2026-12-08)**.
 26. **PrinceLists turned off or uninstalled with the calendar on:** it can't tell this from Obsidian
     quitting, so the calendar stays and its events go on alerting. Accepted **(call)**: the README
     says to turn the calendar off first.
