@@ -61,6 +61,7 @@ import { ITEM_CLASS, lineOf, TICK_SELECTOR } from './render-list';
 import { clearSelection, extendSelection, keepTextUnselected } from './select';
 import { closeTextEditor } from './text-editor';
 import { queueTick } from './tick';
+import { onElementWindow } from './window-return';
 import { writePlanned } from './write';
 
 // At most one top-level embedded list holds an open card per document, so popovers and focus never fight.
@@ -104,8 +105,19 @@ export function registerBlockCardEvents(block: ListBlock, rootEl: HTMLElement): 
 	block.registerDomEvent(rootEl, 'focusin', (evt) => onFocusIn(block, evt));
 	block.registerDomEvent(rootEl, 'focusout', (evt) => onFocusOut(block, evt));
 	block.registerDomEvent(rootEl, 'keydown', (evt) => onKeyDown(block, evt));
-	block.registerDomEvent(rootEl.doc, 'pointerdown', (evt) => onDocPointerDown(block, evt), { capture: true });
-	block.registerDomEvent(rootEl.win, 'resize', () => refloatCardPopover(block));
+	onElementWindow(block, rootEl, (win) => {
+		block.registerDomEvent(
+			win.document,
+			'pointerdown',
+			(evt) => {
+				if (rootEl.win === win) onDocPointerDown(block, evt);
+			},
+			{ capture: true },
+		);
+		block.registerDomEvent(win, 'resize', () => {
+			if (rootEl.win === win) refloatCardPopover(block);
+		});
+	});
 }
 
 /** Keeps one open card per document across every path that opens, closes or dismisses a card. */
