@@ -171,7 +171,7 @@ describe('formatSelection: code block', () => {
 		expect(format('‸Run this:\n```sh\nnpm test\n```‸\nThen push.', 'codeBlock')).toBe(
 			'````\n‸Run this:\n```sh\nnpm test\n```‸\n````\nThen push.',
 		);
-		expect(format('‸  ````\nhello\n````‸', 'codeBlock')).toBe('`````\n‸  ````\nhello\n````‸\n`````');
+		expect(format('‸  ````\n  hello\n  ````‸', 'codeBlock')).toBe('`````\n‸  ````\n  hello\n  ````‸\n`````');
 		expect(format('‸~~~\nhello\n~~~‸', 'codeBlock')).toBe('```\n‸~~~\nhello\n~~~‸\n```');
 	});
 });
