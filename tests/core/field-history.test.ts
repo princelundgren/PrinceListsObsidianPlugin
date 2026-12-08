@@ -165,4 +165,33 @@ describe('FieldHistory', () => {
 		history.changed(at('に'), at(''), 'deleteCompositionText');
 		expect(history.undo(at(''))).toBeNull();
 	});
+
+	test('groups deleteByComposition with the rest of the composition (#659)', () => {
+		const history = new FieldHistory();
+		history.changed(at('にほん'), at(''), 'deleteByComposition');
+		history.changed(at(''), at('にほ'), 'insertCompositionText');
+		history.changed(at('にほ'), at(''), 'deleteCompositionText');
+		history.changed(at(''), at('日本'), 'insertFromComposition');
+		expect(history.undo(at('日本'))).toEqual(at('にほん'));
+		expect(history.undo(at('にほん'))).toBeNull();
+	});
+
+	test('preserves earlier steps and starts a fresh step after a canceled composition (#659)', () => {
+		const history = new FieldHistory();
+		history.changed(at(''), at('a'), 'insertText');
+		history.changed(at('a'), at('aに'), 'insertCompositionText');
+		history.changed(at('aに'), at('a'), 'deleteCompositionText');
+		history.changed(at('a'), at('a日本'), 'insertFromComposition');
+		expect(history.undo(at('a日本'))).toEqual(at('a'));
+		expect(history.undo(at('a'))).toEqual(at(''));
+	});
+
+	test('closes the composition run on a no-op insertFromComposition (#659)', () => {
+		const history = new FieldHistory();
+		history.changed(at(''), at('にほん'), 'insertCompositionText');
+		history.changed(at('にほん'), at('にほん'), 'insertFromComposition');
+		history.changed(at('にほん'), at('にほんご'), 'insertCompositionText');
+		expect(history.undo(at('にほんご'))).toEqual(at('にほん'));
+		expect(history.undo(at('にほん'))).toEqual(at(''));
+	});
 });
