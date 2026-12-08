@@ -372,6 +372,7 @@ describe('block card flushes unsaved typing on every close path', () => {
 		title!.value = typed;
 		title!.dispatchEvent(new Event('input', { bubbles: true }));
 		// Debounced save is held, so disk still has the old text before the card closes.
+		expect(pendingDebounced).not.toBeNull();
 		expect(disk.value).not.toContain(typed);
 		return { block, disk };
 	}
@@ -386,6 +387,7 @@ describe('block card flushes unsaved typing on every close path', () => {
 
 		expect(block.card).toBeNull();
 		expect(block.selecting).toBe(true);
+		expect(pendingDebounced).toBeNull();
 		expect(disk.value).toContain('- [ ] Buy oat milk');
 
 		block.rereadText(`${disk.value}- [ ] Call mom\n`);
@@ -403,6 +405,7 @@ describe('block card flushes unsaved typing on every close path', () => {
 
 		expect(block.card).toBeNull();
 		expect(block.selecting).toBe(true);
+		expect(pendingDebounced).toBeNull();
 		expect(disk.value).toContain('- [ ] Buy oat milk');
 
 		block.rereadText(`${disk.value}- [ ] Call mom\n`);
@@ -410,8 +413,9 @@ describe('block card flushes unsaved typing on every close path', () => {
 		expect(block.editing.text).toContain('- [ ] Call mom');
 	});
 
-	test('extendSelection, selectRow, closeCardForSelection, and drag beforeLift each flush unsaved typing', async () => {
+	test('closeBlockCard, extendSelection, selectRow, closeCardForSelection, and drag beforeLift each flush unsaved typing', async () => {
 		const cases: Array<{ name: string; trigger: (block: InstanceType<typeof ListBlock>) => void }> = [
+			{ name: 'closeBlockCard', trigger: (block) => closeBlockCard(block) },
 			{ name: 'extendSelection', trigger: (block) => void extendSelection(block, 1) },
 			{ name: 'selectRow', trigger: (block) => selectRow(block, 4) },
 			{ name: 'closeCardForSelection', trigger: (block) => void closeCardForSelection(block) },
@@ -425,6 +429,7 @@ describe('block card flushes unsaved typing on every close path', () => {
 			trigger(block);
 			await flushAsync();
 			expect(block.card, name).toBeNull();
+			expect(pendingDebounced, name).toBeNull();
 			expect(disk.value, name).toContain(`- [ ] ${typed}`);
 		}
 	});
