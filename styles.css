@@ -2645,8 +2645,7 @@ button.princelists-collapse {
 /* In a view or list block about as narrow as a sidebar, the star and the day move to the row's right
    edge, so a title that wraps leaves no gap before them, and the days line up. */
 @container (max-width: 480px) {
-	.princelists-item > .princelists-title-and-tags,
-	.princelists-schedule-title-line > .princelists-title-and-tags {
+	.princelists-item > .princelists-title-and-tags {
 		flex: 1 1 auto;
 	}
 }
@@ -2665,54 +2664,123 @@ button.princelists-collapse {
 	}
 }
 
-/* The list's name ends the title's line, apart from it, and wraps to a line of its own at the right
-   when the line is full. The text takes the row's width, so the name can sit at its right edge. */
+/* On wide panes, keep the normal list row on line 1 and put the list's name (when sorted by date)
+   as a quiet left-aligned subtitle directly below it. */
 .princelists-schedule-text {
 	flex: 1 1 auto;
 	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	column-gap: var(--size-4-4);
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--size-2-1);
 	min-width: 0;
 }
 
-/* In a pane about as narrow as a sidebar, where the day already ends the title's line, the name goes
-   under the day. */
-@container (max-width: 480px) {
-	.princelists-schedule-text {
-		flex-direction: column;
-		align-items: stretch;
-	}
-}
-
-/* The star and day follow the title, so a list name wider than the title doesn't push them away. */
+/* The star and day follow the title, matching a normal list row. */
 .princelists-schedule-title-line {
 	display: flex;
 	align-items: flex-start;
 	gap: var(--size-4-2);
+	min-width: 0;
 }
 
-/* The list's name at the row's right edge, so the title's start reads as the item's alone. As wide as
-   its text, so only the name shows its path's tooltip. */
+/* On wide panes, unwrap meta so star, repeat, day and reminder sit directly on the title's baseline
+   with the exact same sizing and alignment as a normal list row. */
+.princelists-schedule-meta {
+	display: contents;
+}
+
+/* The list's name as a quiet subtitle under the title, as wide as its text so only the name shows
+   its path's tooltip. */
 .princelists-schedule-list {
-	margin-inline-start: auto;
+	align-self: flex-start;
 	max-width: 100%;
-	color: var(--text-muted);
-	font-size: var(--font-ui-small);
-	text-align: end;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	text-align: start;
 	overflow-wrap: break-word;
 }
 
-/* A list's subheading under a day while grouped by list: the list icon where a row has its checkbox, so it
-   doesn't read as an item, then the name and its folder. A click opens the list. */
+/* In a narrow pane (sidebar or phone), give titles full width and tuck metadata, list name and tags
+   into a compact secondary line below the title, keeping normal list-row sizes and baseline alignment. */
+@container (max-width: 480px) {
+	.princelists-schedule-text {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: flex-start;
+		column-gap: var(--size-4-2);
+		row-gap: var(--size-2-1);
+	}
+
+	.princelists-schedule-title-line,
+	.princelists-schedule-title-line > .princelists-title-and-tags {
+		display: contents;
+	}
+
+	.princelists-schedule-title-line > .princelists-title-and-tags::after {
+		display: none;
+	}
+
+	.princelists-schedule-title-line > .princelists-title-and-tags > .princelists-item-title {
+		flex: 1 0 100%;
+		min-width: 0;
+	}
+
+	.princelists-schedule-title-line > .princelists-title-and-tags > .princelists-tags {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--size-4-1);
+		order: 3;
+	}
+
+	.princelists-schedule-title-line > .princelists-title-and-tags > .princelists-tags > .princelists-tag {
+		margin-block: 0;
+	}
+
+	.princelists-schedule-meta {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--size-4-2);
+		order: 1;
+	}
+
+	.princelists-schedule-list {
+		flex: 0 1 auto;
+		order: 2;
+		margin-inline-start: 0;
+		max-width: 100%;
+		font-size: var(--font-ui-small);
+		color: var(--text-muted);
+		text-align: start;
+		white-space: normal;
+		overflow: visible;
+		text-overflow: clip;
+		overflow-wrap: break-word;
+	}
+
+	.princelists-schedule-text.princelists-has-meta > .princelists-schedule-list::before {
+		content: '·';
+		margin-inline-end: var(--size-4-2);
+		color: var(--text-faint);
+	}
+}
+
+/* A list's subheading under a day while grouped by list: quieter than the items so tasks stand out,
+   with the list icon in the checkboxes' column. A click opens the list. */
 .princelists-schedule-list-heading {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	column-gap: var(--size-4-2);
-	margin-top: var(--size-4-3);
-	padding-block: var(--size-4-1);
-	font-weight: var(--font-semibold);
+	margin: var(--size-4-3) calc(-1 * var(--size-4-2)) 0;
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-medium);
+	color: var(--text-muted);
 	line-height: var(--line-height-normal);
+	cursor: pointer;
 }
 
 /* Centered on the first line, so a name that wraps leaves it beside its start. */
@@ -2724,7 +2792,11 @@ button.princelists-collapse {
 	justify-content: center;
 	width: var(--checkbox-size);
 	height: calc(var(--line-height-normal) * 1em);
-	color: var(--text-muted);
+	color: var(--text-faint);
+}
+
+.princelists-schedule-list-icon svg {
+	--icon-size: 14px;
 }
 
 /* The name and folder wrap beside the icon, lined up with the titles. A button, so the keyboard
@@ -2745,6 +2817,7 @@ button.princelists-schedule-list-label {
 	font: inherit;
 	text-align: start;
 	white-space: normal;
+	cursor: pointer;
 }
 
 .princelists-schedule-list-name,
@@ -2754,19 +2827,34 @@ button.princelists-schedule-list-label {
 }
 
 .princelists-schedule-list-folder {
-	color: var(--text-muted);
-	font-size: var(--font-ui-small);
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
 	font-weight: var(--font-normal);
 }
 
 @media (hover: hover) {
-	.princelists-schedule-list-heading:hover .princelists-schedule-list-name {
-		color: var(--text-accent);
+	.princelists-schedule-list-heading:hover {
+		background-color: var(--background-modifier-hover);
+		color: var(--text-normal);
+	}
+
+	.princelists-schedule-list-heading:hover .princelists-schedule-list-icon {
+		color: var(--text-normal);
 	}
 
 	button.princelists-schedule-list-label:hover {
 		background: none;
 	}
+
+	.princelists-schedule .princelists-item:hover {
+		--princelists-reach: var(--size-4-2);
+		background-color: var(--background-modifier-hover);
+		border-radius: var(--radius-s);
+	}
+}
+
+.princelists-schedule .princelists-item {
+	cursor: pointer;
 }
 
 /* In the rows' own flow, so the rows above it don't move as it comes and goes. */
@@ -3121,6 +3209,38 @@ button.princelists-month-grid-month.is-shown {
 	align-items: baseline;
 	column-gap: var(--size-4-2);
 	cursor: pointer;
+}
+
+@media (hover: hover) {
+	.princelists-schedule .princelists-heading:hover {
+		--princelists-reach: var(--size-4-2);
+		background-color: var(--background-modifier-hover);
+	}
+
+	.princelists-schedule .princelists-heading:hover::before {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		inset-block-end: 100%;
+		height: var(--princelists-heading-room);
+		background-color: inherit;
+		border-start-start-radius: var(--radius-s);
+		border-start-end-radius: var(--radius-s);
+		pointer-events: none;
+	}
+
+	.princelists-schedule .princelists-heading:hover .princelists-collapse {
+		color: var(--text-normal);
+	}
+
+	.princelists-schedule-day-header .princelists-heading:hover {
+		--princelists-reach: 0px;
+		background-color: transparent;
+	}
+
+	.princelists-schedule-day-header .princelists-heading:hover::before {
+		content: none;
+	}
 }
 
 .princelists-schedule-day-header {
