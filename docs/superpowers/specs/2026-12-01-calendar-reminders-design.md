@@ -545,7 +545,7 @@ Each one gets a test in the plan.
 18. **The password is rejected (401):** one notice that says so, and no more tries until the
     sign-in changes.
 19. **The calendar was deleted in the calendar app:** checks stop, and one notice asks the user to
-    choose or create a calendar in the settings **(call)**. Creating it again unasked could give
+    disconnect and reconnect in the settings **(call)**. Creating it again unasked could give
     two devices two calendars.
 20. **No network, a 429, any 5xx (507 included), or a request that hangs:** nothing is lost; the check retries
     (Requests). One notice per outage, not one per try.

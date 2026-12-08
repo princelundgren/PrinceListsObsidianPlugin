@@ -1202,6 +1202,7 @@ describe('calendar settings presets and storage routing', () => {
 
 			// Failure path transitions back to idle and clears busyAction.
 			const failPhases: string[] = [];
+			setCalendarProvider(app, 'icloud');
 			tab.setCalendarPhase('connecting');
 			const failFlow = {
 				matchesPendingState: vi.fn(() => true),
@@ -1220,6 +1221,8 @@ describe('calendar settings presets and storage routing', () => {
 			});
 			expect(failed).toBe(false);
 			expect(failPhases).toEqual(['idle']);
+			tab.hide();
+			expect(tab.getControlValue('calendarProvider')).toBe('icloud');
 		} finally {
 			tab.containerEl.remove();
 		}
@@ -1294,7 +1297,25 @@ describe('calendar settings presets and storage routing', () => {
 		expect(testBtn.text).toBe('Test');
 		expect(testBtn.disabled).toBe(false);
 
+		// Save locks all three buttons and shows Saving….
+		let releaseSaveDiscover!: () => void;
+		mockDiscover.mockImplementationOnce(() => new Promise<void>((resolve) => { releaseSaveDiscover = resolve; }));
+		mockListCalendars.mockResolvedValueOnce([{ id: 'https://caldav.icloud.com/cal', url: 'https://caldav.icloud.com/cal', displayName: 'PrinceLists' }]);
+		saveBtn.onClick?.();
+		expect(desc).toBe('Connecting and syncing reminders…');
+		expect(saveBtn.text).toBe('Saving…');
+		expect(cancelBtn.disabled).toBe(true);
+		expect(testBtn.disabled).toBe(true);
+		expect(saveBtn.disabled).toBe(true);
+		releaseSaveDiscover();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(state.busyAction).toBeUndefined();
+		expect(saveBtn.text).toBe('Save');
+		expect(saveBtn.disabled).toBe(false);
+
 		// Switching away from Google while waiting-google cancels sign-in and clears busyAction.
+		cancelSignIn.mockClear();
+		state.editingAccount = true;
 		state.selectedProvider = 'google';
 		state.busyAction = 'waiting-google';
 		await setCalendarControlValue(app, engine, 'calendarProvider', 'icloud', refresh, state);

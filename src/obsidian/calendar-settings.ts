@@ -348,6 +348,7 @@ export function calendarSettingItems(
 			aliases: ['Reminders', 'Calendar alerts', 'Notifications'],
 			visible: showConnected,
 			render: (setting) => {
+				setting.descEl?.setAttribute('aria-live', 'polite');
 				let syncBtn: { setButtonText(t: string): unknown; setDisabled(d: boolean): unknown } | null = null;
 				let disconnectBtn: { setButtonText(t: string): unknown; setDisabled(d: boolean): unknown } | null = null;
 				const syncStatus = () => {
@@ -471,6 +472,7 @@ export function calendarSettingItems(
 			desc: '',
 			visible: showCalDavSetup,
 			render: (setting) => {
+				setting.descEl?.setAttribute('aria-live', 'polite');
 				let cancelBtn: { setDisabled(d: boolean): unknown } | null = null;
 				let testBtn: { setButtonText(t: string): unknown; setDisabled(d: boolean): unknown } | null = null;
 				let saveBtn: { setButtonText(t: string): unknown; setDisabled(d: boolean): unknown } | null = null;
@@ -529,6 +531,7 @@ export function calendarSettingItems(
 			desc: '',
 			visible: () => showSetup() && currentProvider() === 'google',
 			render: (setting) => {
+				setting.descEl?.setAttribute('aria-live', 'polite');
 				let cancelBtn: { setDisabled(d: boolean): unknown } | null = null;
 				let signInBtn: { setButtonText(t: string): unknown; setDisabled(d: boolean): unknown } | null = null;
 				const syncGoogleFooter = () => {
