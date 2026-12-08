@@ -1,6 +1,7 @@
 import { Notice, type App } from 'obsidian';
 import { diffFileEvents, diffServerEvents, type CalendarRecord, type SyncOp } from '../core/calendar-diff';
 import type { DesiredEvent } from '../core/calendar-items';
+import { isMarkerValue } from '../core/frontmatter';
 import { dayOf } from '../core/when';
 import { CalendarRequestError, type CalendarProvider } from './calendar-provider';
 import {
@@ -133,7 +134,10 @@ export class CalendarSyncEngine {
 			if (path.startsWith(oldPrefix)) this.pendingFiles.add(path);
 		}
 		for (const file of this.app.vault.getMarkdownFiles()) {
-			if (file.path.startsWith(newPrefix)) this.pendingFiles.add(file.path);
+			if (!file.path.startsWith(newPrefix)) continue;
+			const cache = this.app.metadataCache.getFileCache(file);
+			if (cache !== null && !isMarkerValue(cache.frontmatter)) continue;
+			this.pendingFiles.add(file.path);
 		}
 		return this.drainQueue();
 	}
@@ -403,7 +407,8 @@ export class CalendarSyncEngine {
 
 		const paths = new Set<string>(Object.keys(record));
 		for (const file of this.app.vault.getMarkdownFiles()) {
-			if (this.app.metadataCache.getFileCache(file) === null) continue;
+			const cache = this.app.metadataCache.getFileCache(file);
+			if (cache === null || !isMarkerValue(cache.frontmatter)) continue;
 			paths.add(file.path);
 		}
 		return this.runFilesCheck([...paths], forceDefaultHour, true);
@@ -550,6 +555,8 @@ export class CalendarSyncEngine {
 		const today = dayOf(this.now());
 		const defaultHour = this.getDefaultHour();
 		for (const file of this.app.vault.getMarkdownFiles()) {
+			const cache = this.app.metadataCache.getFileCache(file);
+			if (cache !== null && !isMarkerValue(cache.frontmatter)) continue;
 			const { desired, isList } = await readListDesiredEvents({
 				app: this.app,
 				path: file.path,
