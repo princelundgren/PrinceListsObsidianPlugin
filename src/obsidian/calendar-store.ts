@@ -199,7 +199,7 @@ export function saveCalendarRecord(app: App, record: CalendarRecord | null): boo
  */
 export function clearCalendarStorage(app: App): void {
 	const legacy: unknown = app.loadLocalStorage(KEY.passwordSecretKey);
-	if (typeof legacy === 'string' && legacy !== '' && !legacy.startsWith('princelists-caldav-') && app.secretStorage.getSecret(legacy)) {
+	if (typeof legacy === 'string' && legacy !== '' && app.secretStorage.getSecret(legacy)) {
 		app.secretStorage.setSecret(legacy, '');
 	}
 	for (const key of Object.values(KEY)) {
