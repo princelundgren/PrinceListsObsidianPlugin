@@ -23,8 +23,8 @@ export interface PictureLinkAt {
 }
 
 const WIKI_EMBED = /!\[\[([^\]|#]+)[^\]]*\]\]/g;
-const MARKDOWN_IMAGE = /!\[[^\]]*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const COMMONMARK_ESCAPE = /\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g;
 
 /**
  * The picture links in `texts`, a run of lines, in reading order: `![[…]]` and `![…](…)` embeds of a
@@ -43,20 +43,129 @@ export function pictureLinks(texts: readonly string[]): PictureLink[] {
 export function embeddedFileLinks(texts: readonly string[], extensions: readonly string[]): PictureLink[] {
 	const links: PictureLink[] = [];
 	texts.forEach((text, line) => {
-		for (const pattern of [WIKI_EMBED, MARKDOWN_IMAGE]) {
-			for (const match of text.matchAll(pattern)) {
-				const linkpath = linkpathOf(pattern, match[1] ?? '', extensions);
-				if (linkpath !== null) links.push({ line, from: match.index, to: match.index + match[0].length, linkpath });
-			}
+		for (const match of text.matchAll(WIKI_EMBED)) {
+			const linkpath = linkpathOf(false, match[1] ?? '', extensions);
+			if (linkpath !== null) links.push({ line, from: match.index, to: match.index + match[0].length, linkpath });
+		}
+		for (const match of scanMarkdownImages(text)) {
+			const linkpath = linkpathOf(true, match.destination, extensions);
+			if (linkpath !== null) links.push({ line, from: match.from, to: match.to, linkpath });
 		}
 	});
 	return links.sort((a, b) => a.line - b.line || a.from - b.from);
 }
 
-function linkpathOf(pattern: RegExp, raw: string, extensions: readonly string[]): string | null {
+interface MarkdownImageMatch {
+	from: number;
+	to: number;
+	destination: string;
+}
+
+/**
+ * Scans `text` in linear time for Markdown image links `![alt](dest "title")`, allowing `<...>`
+ * destinations as well as bare destinations with balanced or backslash-escaped parentheses.
+ */
+function scanMarkdownImages(text: string): MarkdownImageMatch[] {
+	const matches: MarkdownImageMatch[] = [];
+	let pos = 0;
+	while (pos < text.length) {
+		const from = text.indexOf('![', pos);
+		if (from === -1) break;
+		const closeBracket = text.indexOf(']', from + 2);
+		if (closeBracket === -1 || text[closeBracket + 1] !== '(') {
+			pos = from + 2;
+			continue;
+		}
+		let i = skipSpaces(text, closeBracket + 2);
+		let raw: string;
+		if (text[i] === '<') {
+			i++;
+			const start = i;
+			let closed = false;
+			while (i < text.length) {
+				const ch = text[i];
+				if (ch === '\\' && i + 1 < text.length) {
+					i += 2;
+					continue;
+				}
+				if (ch === '<' || ch === '\r' || ch === '\n') break;
+				if (ch === '>') {
+					closed = true;
+					break;
+				}
+				i++;
+			}
+			if (!closed) {
+				pos = from + 2;
+				continue;
+			}
+			raw = text.slice(start, i);
+			i++;
+		} else {
+			const start = i;
+			let depth = 0;
+			while (i < text.length) {
+				const ch = text[i];
+				if (ch === '\\' && i + 1 < text.length) {
+					i += 2;
+					continue;
+				}
+				if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') break;
+				if (ch === '(') {
+					depth++;
+					i++;
+					continue;
+				}
+				if (ch === ')') {
+					if (depth === 0) break;
+					depth--;
+					i++;
+					continue;
+				}
+				i++;
+			}
+			if (i === start || depth !== 0) {
+				pos = from + 2;
+				continue;
+			}
+			raw = text.slice(start, i);
+		}
+		const afterDest = i;
+		i = skipSpaces(text, i);
+		if (i > afterDest && text[i] === '"') {
+			i++;
+			while (i < text.length) {
+				const ch = text[i];
+				if (ch === '\\' && i + 1 < text.length) {
+					i += 2;
+					continue;
+				}
+				if (ch === '"') {
+					i++;
+					break;
+				}
+				i++;
+			}
+			i = skipSpaces(text, i);
+		}
+		if (text[i] !== ')') {
+			pos = from + 2;
+			continue;
+		}
+		matches.push({ from, to: i + 1, destination: raw.replace(COMMONMARK_ESCAPE, '$1') });
+		pos = i + 1;
+	}
+	return matches;
+}
+
+function skipSpaces(text: string, i: number): number {
+	while (i < text.length && (text[i] === ' ' || text[i] === '\t')) i++;
+	return i;
+}
+
+function linkpathOf(isMarkdown: boolean, raw: string, extensions: readonly string[]): string | null {
 	let linkpath = raw.trim();
-	if (pattern === MARKDOWN_IMAGE) {
-		if (linkpath.startsWith('<')) linkpath = linkpath.slice(1, -1);
+	if (isMarkdown) {
 		if (URL_SCHEME.test(linkpath)) return null;
 		try {
 			linkpath = decodeURIComponent(linkpath);
