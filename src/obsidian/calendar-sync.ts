@@ -539,7 +539,7 @@ export class CalendarSyncEngine {
 		const defaultHour = this.getDefaultHour();
 		for (const file of this.app.vault.getMarkdownFiles()) {
 			const cache = this.app.metadataCache.getFileCache(file);
-			if (cache === null || !isMarkerValue(cache.frontmatter)) continue;
+			if (cache !== null && !isMarkerValue(cache.frontmatter)) continue;
 			const { desired, isList } = await readListDesiredEvents({
 				app: this.app,
 				path: file.path,

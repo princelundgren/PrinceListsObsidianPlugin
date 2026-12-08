@@ -804,17 +804,38 @@ describe('CalendarSyncEngine', () => {
 		expect(loadCalendarRecord(h.app)?.['Lists/Former.md']).toBeUndefined();
 	});
 
-	test('first sign-in inspection reads only lists, skipping plain notes', async () => {
+	test('first sign-in inspection reads lists and unindexed files while skipping indexed plain notes', async () => {
 		const h = await createHarness({ initRecord: false });
 		h.files.set('Lists/Home.md', listText('- [ ] Buy milk ⏳ 2026-12-05'));
+		h.files.set('Lists/Unindexed.md', listText('- [ ] Keep me ⏳ 2026-12-06'));
 		h.files.set('Notes/A.md', '# Plain note');
 		h.files.set('Notes/B.md', '---\nprincelists: false\n---\nNot a list');
+		h.unindexed.add('Lists/Unindexed.md');
 		h.readPaths.length = 0;
 
 		const inspection = await h.engine.inspectFirstSignIn();
 
-		expect(h.readPaths).toEqual(['Lists/Home.md']);
-		expect(inspection.desiredByFile.size).toBe(1);
-		expect(inspection.ops).toHaveLength(1);
+		expect(h.readPaths.sort()).toEqual(['Lists/Home.md', 'Lists/Unindexed.md']);
+		expect(inspection.desiredByFile.size).toBe(2);
+		expect(inspection.ops).toHaveLength(2);
+	});
+
+	test('folder rename skips indexed plain notes while keeping lists and unindexed files', async () => {
+		const h = await createHarness();
+		h.files.set('Old/List.md', listText('- [ ] Task A ⏳ 2026-12-05'));
+		await h.engine.syncFile('Old/List.md');
+
+		h.files.delete('Old/List.md');
+		h.files.set('New/List.md', listText('- [ ] Task A ⏳ 2026-12-05'));
+		h.files.set('New/Unindexed.md', listText('- [ ] Task B ⏳ 2026-12-06'));
+		h.files.set('New/Plain.md', '# Just a note');
+		h.files.set('New/False.md', '---\nprincelists: false\n---\nBody');
+		h.unindexed.add('New/Unindexed.md');
+		h.readPaths.length = 0;
+
+		await h.engine.handleRename('Old', 'New', true);
+
+		expect(h.readPaths.sort()).toEqual(['New/List.md', 'New/Unindexed.md']);
+		expect(h.provider.events.size).toBe(2);
 	});
 });
