@@ -103,4 +103,66 @@ describe('FieldHistory', () => {
 		history.changed(at('a'), at('a'), 'insertText');
 		expect(history.undo(at('a'))).toBeNull();
 	});
+
+	test('undoes a WebKit IME composition sequence in one step (#659)', () => {
+		const history = new FieldHistory();
+		history.willChange(at(''), 'insertCompositionText');
+		history.didChange(at('に'));
+		history.willChange(at('に'), 'insertCompositionText');
+		history.didChange(at('にほ'));
+		history.willChange(at('にほ'), 'insertCompositionText');
+		history.didChange(at('にほん'));
+		history.willChange(at('にほん'), 'deleteCompositionText');
+		history.didChange(at(''));
+		history.willChange(at(''), 'insertFromComposition');
+		history.didChange(at('日本'));
+
+		expect(history.undo(at('日本'))).toEqual(at(''));
+		expect(history.undo(at(''))).toBeNull();
+	});
+
+	test('undoes two WebKit IME words in a row in one step each (#659)', () => {
+		const history = new FieldHistory();
+		for (const [before, after, kind] of [
+			[at(''), at('に'), 'insertCompositionText'],
+			[at('に'), at('にほん'), 'insertCompositionText'],
+			[at('にほん'), at(''), 'deleteCompositionText'],
+			[at(''), at('日本'), 'insertFromComposition'],
+			[at('日本'), at('日本ご'), 'insertCompositionText'],
+			[at('日本ご'), at('日本'), 'deleteCompositionText'],
+			[at('日本'), at('日本語'), 'insertFromComposition'],
+		] as const) {
+			history.willChange(before, kind);
+			history.didChange(after);
+		}
+
+		expect(history.undo(at('日本語'))).toEqual(at('日本'));
+		expect(history.undo(at('日本'))).toEqual(at(''));
+		expect(history.undo(at(''))).toBeNull();
+	});
+
+	test('undoes a composition replacing selected text or reported only as insertCompositionText in one step (#659)', () => {
+		const replaced = new FieldHistory();
+		const selected: FieldState = { value: 'old', start: 0, end: 3 };
+		replaced.changed(selected, at('に'), 'insertCompositionText');
+		replaced.changed(at('に'), at(''), 'deleteCompositionText');
+		replaced.changed(at(''), at('日本'), 'insertFromComposition');
+		expect(replaced.undo(at('日本'))).toEqual(selected);
+		expect(replaced.undo(selected)).toBeNull();
+
+		const singleKind = new FieldHistory();
+		singleKind.changed(at(''), at('に'), 'insertCompositionText');
+		singleKind.changed(at('に'), at('にほ'), 'insertCompositionText');
+		singleKind.changed(at('にほ'), at('にほん'), 'insertCompositionText');
+		singleKind.changed(at('にほん'), at('日本'), 'insertCompositionText');
+		expect(singleKind.undo(at('日本'))).toEqual(at(''));
+		expect(singleKind.undo(at(''))).toBeNull();
+	});
+
+	test('leaves no undo step when a composition is canceled back to its starting state (#659)', () => {
+		const history = new FieldHistory();
+		history.changed(at(''), at('に'), 'insertCompositionText');
+		history.changed(at('に'), at(''), 'deleteCompositionText');
+		expect(history.undo(at(''))).toBeNull();
+	});
 });

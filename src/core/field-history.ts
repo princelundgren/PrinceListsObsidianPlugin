@@ -9,7 +9,9 @@ export interface FieldState {
 
 // The kinds of change that join the step before them while they go on where it stopped, as typing
 // does in a note.
-const RUNS = new Set(['insertText', 'insertCompositionText', 'deleteContentBackward', 'deleteContentForward']);
+const RUNS = new Set(['insertText', 'composition', 'deleteContentBackward', 'deleteContentForward']);
+// Composition input types reported across engines (including WebKit's delete + insertFrom sequence).
+const COMPOSITION = new Set(['insertCompositionText', 'deleteCompositionText', 'deleteByComposition', 'insertFromComposition']);
 
 // One field's own undo and redo. A field changed by a script loses the browser's undo, so a card's
 // fields keep theirs here. `kind` is the input event's inputType, or 'script' for a change the view
@@ -35,12 +37,20 @@ export class FieldHistory {
 		this.pending = null;
 		if (before.value === after.value) return;
 		this.redoSteps.length = 0;
-		const joins = this.last !== null && this.last.kind === kind && RUNS.has(kind) && sameState(this.last.after, before);
+		const runKind = COMPOSITION.has(kind) ? 'composition' : kind;
+		const joins = this.last !== null && this.last.kind === runKind && RUNS.has(runKind) && sameState(this.last.after, before);
 		if (!joins) {
 			this.undoSteps.push(before);
 			if (this.undoSteps.length > HISTORY_LIMIT) this.undoSteps.shift();
+		} else if (runKind === 'composition') {
+			const top = this.undoSteps[this.undoSteps.length - 1];
+			if (top && sameState(top, after)) {
+				this.undoSteps.pop();
+				this.last = null;
+				return;
+			}
 		}
-		this.last = { kind, after };
+		this.last = kind === 'insertFromComposition' ? null : { kind: runKind, after };
 	}
 
 	/** The state to restore, or null when there is nothing to undo. */
