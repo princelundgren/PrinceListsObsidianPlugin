@@ -457,8 +457,7 @@ textarea.princelists-heading-field {
 	.princelists-shifted,
 	.princelists-lifted.princelists-settling,
 	.princelists-drop-slot,
-	.princelists-drop-slot.is-moving,
-	.princelists-drag-cancel {
+	.princelists-drop-slot.is-moving {
 		transition: none;
 	}
 }
@@ -1222,6 +1221,12 @@ button.princelists-new-item.princelists-new-item-lifted {
 	border-style: solid;
 	border-color: var(--text-muted);
 	transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.princelists-drag-cancel {
+		transition: none;
+	}
 }
 
 @media (hover: hover) {

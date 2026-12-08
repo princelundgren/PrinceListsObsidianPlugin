@@ -225,9 +225,8 @@ export function createShuffleSession(
 			const currentBoxes = boxes.map((box) => ({ ...box, line: lineOf(box.el) ?? box.line }));
 			const shown: ShownRow[] = currentBoxes.map(({ line, kind }) => ({ line, kind }));
 			const carried = carriedLinesFor(shown, draggedLine, otherLines);
-			syncHidden(new Set(carried), new Map(currentBoxes.map((box) => [box.line, box.el])));
-
 			const target = dropTargetOf(drop) ?? (showOriginSlot ? { line: draggedLine, above: true } : null);
+			syncHidden(target ? new Set(carried) : new Set(), new Map(currentBoxes.map((box) => [box.line, box.el])));
 			const plan = computeShuffle(currentBoxes, draggedLine, carried, target);
 			lastLanding = drop ? plan.landing : null;
 			const shiftsByLine = new Map(plan.shifts.map((shift) => [shift.line, shift]));
