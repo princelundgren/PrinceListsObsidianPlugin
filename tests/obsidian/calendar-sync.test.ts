@@ -977,19 +977,19 @@ describe('CalendarSyncEngine', () => {
 		}
 	}
 
-	test('turnOff removes legacy password pointer without emptying a non-PrinceLists secret', async () => {
+	test('turnOff empties a legacy secret pointer value and does not create empty secrets for unused providers', async () => {
 		const h = await createHarness();
 		setCalendarProvider(h.app, 'icloud');
 		setCalendarUsername(h.app, 'someone@example.com');
-		setCalendarPasswordKey(h.app, 'shared-other-plugin-secret');
-		h.secrets.set('shared-other-plugin-secret', 'keep-this-value');
+		setCalendarPasswordKey(h.app, 'legacy-custom-secret');
+		h.secrets.set('legacy-custom-secret', 'legacy-secret-value');
 
-		expect(getCalendarPassword(h.app)).toBe('keep-this-value');
+		expect(getCalendarPassword(h.app)).toBe('legacy-secret-value');
 		expect(await h.engine.turnOff(false)).toBe(true);
 		expect([...h.storage.keys()].filter((k) => k.startsWith('princelists-calendar-'))).toEqual([]);
 		expect(getCalendarPassword(h.app)).toBe('');
-		expect(h.secrets.get('shared-other-plugin-secret')).toBe('keep-this-value');
-		expect([...h.secrets.keys()]).toEqual(['shared-other-plugin-secret']);
+		expect(h.secrets.get('legacy-custom-secret')).toBe('');
+		expect([...h.secrets.keys()]).toEqual(['legacy-custom-secret']);
 	});
 
 	test('turnOff(true) keeps all sign-in details and secrets when calendar delete fails', async () => {

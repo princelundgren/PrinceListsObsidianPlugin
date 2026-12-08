@@ -193,11 +193,15 @@ export function saveCalendarRecord(app: App, record: CalendarRecord | null): boo
 }
 
 /**
- * Removes every calendar key from local storage and empties every PrinceLists-owned secret
- * (each CalDAV service's password and Google's refresh token), leaving any custom-named
- * legacy secret untouched while removing its pointer.
+ * Removes every calendar key from local storage and empties every PrinceLists calendar secret
+ * (each CalDAV service's password, Google's refresh token, and any legacy secret referenced
+ * by `princelists-calendar-password-secret`).
  */
 export function clearCalendarStorage(app: App): void {
+	const legacy: unknown = app.loadLocalStorage(KEY.passwordSecretKey);
+	if (typeof legacy === 'string' && legacy !== '' && !legacy.startsWith('princelists-caldav-') && app.secretStorage.getSecret(legacy)) {
+		app.secretStorage.setSecret(legacy, '');
+	}
 	for (const key of Object.values(KEY)) {
 		app.saveLocalStorage(key, null);
 	}

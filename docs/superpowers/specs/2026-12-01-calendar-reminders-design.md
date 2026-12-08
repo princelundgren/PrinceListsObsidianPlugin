@@ -338,9 +338,9 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   name, the chosen calendar, the record and the per-provider secret key are kept on each device with
   `app.saveLocalStorage` (1.8.7, per vault), so each device connects on its own and the user name
   stays out of the vault. **Disconnect** removes all of those local storage keys and empties every
-  PrinceLists calendar secret on the device (every CalDAV service's password and Google's refresh
-  token), for both **Keep calendar** and **Delete calendar**, leaving only any custom-named secret
-  that PrinceLists didn't create untouched while removing its pointer **(owner, 2026-12-08)**.
+  PrinceLists calendar secret on the device (every CalDAV service's password, Google's refresh
+  token, and any legacy secret referenced by `princelists-calendar-password-secret`), for both
+  **Keep calendar** and **Delete calendar** **(owner, 2026-12-08)**.
 - **The password never goes in `data.json` (owner).** `data.json` lives in the vault and syncs and
   backs up with it. Obsidian's guide "Store secrets" says the secret store is "local storage, keyed
   to the specific vault", so each device signs in once. The guide also says secrets are shared
