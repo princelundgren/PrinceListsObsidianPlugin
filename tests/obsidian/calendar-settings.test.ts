@@ -1223,6 +1223,27 @@ describe('calendar settings presets and storage routing', () => {
 			expect(failPhases).toEqual(['idle']);
 			tab.hide();
 			expect(tab.getControlValue('calendarProvider')).toBe('icloud');
+
+			// Unexpected rejection still transitions back to idle via try/finally.
+			const throwPhases: string[] = [];
+			const throwingFlow = {
+				matchesPendingState: vi.fn(() => true),
+				handleCallback: vi.fn(async () => { throw new Error('boom'); }),
+			} as unknown as GoogleAuthFlow;
+			await expect(completeGoogleAuthCallback({
+				app,
+				syncEngine: engine,
+				authFlow: throwingFlow,
+				tokenManager,
+				params: { code: 'abc', state: 'xyz' },
+				onPhase: (phase) => {
+					throwPhases.push(phase);
+					tab.setCalendarPhase(phase);
+				},
+			})).rejects.toThrow('boom');
+			expect(throwPhases).toEqual(['connecting', 'idle']);
+			tab.hide();
+			expect(tab.getControlValue('calendarProvider')).toBe('icloud');
 		} finally {
 			tab.containerEl.remove();
 		}
