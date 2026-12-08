@@ -90,7 +90,10 @@ function watchStripWidth(view: FilterHost, strip: HTMLElement): void {
 	stripWatchers.set(view, state);
 	if (!cleanupRegistered.has(view)) {
 		cleanupRegistered.add(view);
-		view.register?.(() => stopWatchingStrip(view));
+		view.register?.(() => {
+			stopWatchingStrip(view);
+			cleanupRegistered.delete(view);
+		});
 	}
 }
 
@@ -118,12 +121,18 @@ export function clampTagStrip(strip: HTMLElement, expanded: boolean): void {
 	const firstCutoff = tops[COLLAPSED_ROWS - 1];
 	if (firstCutoff === undefined) return;
 	let maxMid = firstCutoff + ROW_TOLERANCE_PX;
-	const overflowingLit = tagButtons.filter((button) => button.hasClass('is-lit') && midpointOf(button) > maxMid);
+	const hasUnlit = tagButtons.some((button) => !button.hasClass('is-lit'));
+	const overflowingLit = hasUnlit
+		? tagButtons.filter((button) => button.hasClass('is-lit') && midpointOf(button) > maxMid)
+		: [];
 	if (overflowingLit.length > 0) {
 		promoteAfterNoTag(strip, overflowingLit);
 		tops = rowMidpoints(visibleButtons(strip));
 		const nextCutoff = tops[COLLAPSED_ROWS - 1];
-		if (tops.length <= COLLAPSED_ROWS || nextCutoff === undefined) return;
+		if (tops.length <= COLLAPSED_ROWS || nextCutoff === undefined) {
+			restoreOrder(strip);
+			return;
+		}
 		maxMid = nextCutoff + ROW_TOLERANCE_PX;
 	}
 	const unlit = Array.from(strip.querySelectorAll<HTMLElement>(`.${STRIP_TAG_CLASS}:not(.is-lit)`));
@@ -145,7 +154,10 @@ export function clampTagStrip(strip: HTMLElement, expanded: boolean): void {
 		hiddenCount++;
 		toggle.textContent = `+${hiddenCount} more`;
 	}
-	if (hiddenCount === 0) toggle.remove();
+	if (hiddenCount === 0) {
+		toggle.remove();
+		restoreOrder(strip);
+	}
 }
 
 function restoreOrder(strip: HTMLElement): void {

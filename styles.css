@@ -2731,6 +2731,8 @@ button.princelists-collapse {
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--size-4-1);
+		min-width: 0;
+		max-width: 100%;
 		order: 3;
 	}
 
@@ -2749,15 +2751,8 @@ button.princelists-collapse {
 	.princelists-schedule-list {
 		flex: 0 1 auto;
 		order: 2;
-		margin-inline-start: 0;
-		max-width: 100%;
 		font-size: var(--font-ui-small);
 		color: var(--text-muted);
-		text-align: start;
-		white-space: normal;
-		overflow: visible;
-		text-overflow: clip;
-		overflow-wrap: break-word;
 	}
 
 	.princelists-schedule-text.princelists-has-meta > .princelists-schedule-list::before {
@@ -2796,7 +2791,7 @@ button.princelists-collapse {
 }
 
 .princelists-schedule-list-icon svg {
-	--icon-size: 14px;
+	--icon-size: var(--icon-xs);
 }
 
 /* The name and folder wrap beside the icon, lined up with the titles. A button, so the keyboard

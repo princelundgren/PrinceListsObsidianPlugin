@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { FilterHost } from '../../src/view/filter';
 import { NO_LIT_TAGS, type LitTags } from '../../src/core/tags';
-import { buildTagStrip, clampTagStrip, CLEAR_TAGS_CLASS, STRIP_TAG_CLASS, STRIP_TOGGLE_CLASS, stripClick, TAG_STRIP_CLASS } from '../../src/view/tag-strip';
+import { buildTagStrip, clampTagStrip, clampTagStripInView, CLEAR_TAGS_CLASS, STRIP_TAG_CLASS, STRIP_TOGGLE_CLASS, stripClick, TAG_STRIP_CLASS } from '../../src/view/tag-strip';
 import './obsidian-dom';
 
 vi.mock('obsidian', () => ({
@@ -12,12 +12,13 @@ vi.mock('obsidian', () => ({
 
 // jsdom doesn't lay out flex rows: each visible button gets a synthetic row based on `perRow` visible
 // buttons per line, so hiding a tag shifts later buttons up just as flex-wrap does.
-function installRowLayout(strip: HTMLElement, perRow: number): void {
+function installRowLayout(strip: HTMLElement, perRow: number | (() => number)): void {
+	const countPerRow = typeof perRow === 'function' ? perRow : () => perRow;
 	const rowOf = (el: HTMLElement): number => {
 		const buttons = Array.from(strip.querySelectorAll<HTMLElement>('button'))
 			.filter((b) => !b.classList.contains('princelists-tag-hidden'));
 		const idx = buttons.indexOf(el);
-		return idx < 0 ? 0 : Math.floor(idx / perRow) * 28;
+		return idx < 0 ? 0 : Math.floor(idx / countPerRow()) * 28;
 	};
 	const attach = (el: HTMLElement) => {
 		Object.defineProperty(el, 'offsetTop', { configurable: true, get: () => rowOf(el) });
@@ -122,5 +123,52 @@ describe('collapsible tag strip', () => {
 		const less = host.querySelector<HTMLElement>(`.${STRIP_TOGGLE_CLASS}`)!;
 		expect(less.textContent).toBe('Show less');
 		expect(document.activeElement).toBe(less);
+	});
+
+	test('keeps alphabetical order when every tag is lit across three rows', () => {
+		const tags = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+		const strip = makeStrip(tags, { tags, untagged: false }, 3);
+		clampTagStrip(strip, false);
+		expect(visibleTagLabels(strip)).toEqual(['#a', '#b', '#c', '#d', '#e', '#f', '#g']);
+		expect(strip.querySelector(`.${STRIP_TOGGLE_CLASS}`)).toBeNull();
+	});
+
+	test('clampTagStripInView re-clamps on width change and disconnects on unload', () => {
+		let callback: (() => void) | undefined;
+		const disconnect = vi.fn();
+		const cleanups: Array<() => unknown> = [];
+		const host = document.body.appendChild(document.createElement('div'));
+		buildTagStrip(host, ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], NO_LIT_TAGS);
+		const strip = host.querySelector<HTMLElement>(`.${TAG_STRIP_CLASS}`)!;
+		let width = 300;
+		let perRow = 3;
+		Object.defineProperty(strip, 'clientWidth', { configurable: true, get: () => width });
+		Object.defineProperty(strip, 'win', {
+			configurable: true,
+			value: {
+				ResizeObserver: class {
+					constructor(cb: () => void) { callback = cb; }
+					observe() {}
+					disconnect = disconnect;
+				},
+			},
+		});
+		installRowLayout(strip, () => perRow);
+		const view = {
+			contentEl: host,
+			tagStripExpanded: false,
+			register: (cb: () => unknown) => cleanups.push(cb),
+		} as unknown as FilterHost;
+
+		clampTagStripInView(view);
+		expect(strip.querySelector(`.${STRIP_TOGGLE_CLASS}`)?.textContent).toBe('+4 more');
+
+		width = 600;
+		perRow = 6;
+		callback?.();
+		expect(strip.querySelector(`.${STRIP_TOGGLE_CLASS}`)).toBeNull();
+
+		for (const fn of cleanups) fn();
+		expect(disconnect).toHaveBeenCalledTimes(1);
 	});
 });

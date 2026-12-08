@@ -212,7 +212,9 @@ every tagged part of a list is done, such as what is left to buy.
   a row the same way on a phone and a desktop.
 - **A done item's chips on its row take its title's gray text (call).**
 - **Rows in the Schedule and in a list inside another note show their tags too (call),** as they
-  show the star.
+  show the star (in a narrow Schedule pane of 480 px or less, tags move with metadata and the list
+  name onto a secondary line below the title; see
+  [step two's design](2026-10-27-prince-lists-step-2-design.md)).
 
 ## The card
 
