@@ -33,11 +33,19 @@ const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
  * caller lines them up with the drawn pictures before trusting one.
  */
 export function pictureLinks(texts: readonly string[]): PictureLink[] {
+	return embeddedFileLinks(texts, PICTURE_EXTENSIONS);
+}
+
+/**
+ * The embedded vault file links in `texts`, in reading order, whose lowercase file extension is in
+ * `extensions`. Remote URLs are ignored.
+ */
+export function embeddedFileLinks(texts: readonly string[], extensions: readonly string[]): PictureLink[] {
 	const links: PictureLink[] = [];
 	texts.forEach((text, line) => {
 		for (const pattern of [WIKI_EMBED, MARKDOWN_IMAGE]) {
 			for (const match of text.matchAll(pattern)) {
-				const linkpath = linkpathOf(pattern, match[1] ?? '');
+				const linkpath = linkpathOf(pattern, match[1] ?? '', extensions);
 				if (linkpath !== null) links.push({ line, from: match.index, to: match.index + match[0].length, linkpath });
 			}
 		}
@@ -45,7 +53,7 @@ export function pictureLinks(texts: readonly string[]): PictureLink[] {
 	return links.sort((a, b) => a.line - b.line || a.from - b.from);
 }
 
-function linkpathOf(pattern: RegExp, raw: string): string | null {
+function linkpathOf(pattern: RegExp, raw: string, extensions: readonly string[]): string | null {
 	let linkpath = raw.trim();
 	if (pattern === MARKDOWN_IMAGE) {
 		if (linkpath.startsWith('<')) linkpath = linkpath.slice(1, -1);
@@ -57,7 +65,7 @@ function linkpathOf(pattern: RegExp, raw: string): string | null {
 		}
 	}
 	const extension = linkpath.slice(linkpath.lastIndexOf('.') + 1).toLowerCase();
-	return linkpath.includes('.') && PICTURE_EXTENSIONS.includes(extension) ? linkpath : null;
+	return linkpath.includes('.') && extensions.includes(extension) ? linkpath : null;
 }
 
 /**
@@ -87,6 +95,29 @@ export function planPictureRemove(text: string, contentStart: number, notesOf: n
 	const edited = replaceRun(lines, model, start, end, run, guardKeys(lines, model, notes, start, end, run));
 	const edit: RunEdit = { start, delta: edited.length - lines.length, kind: removed ? 'delete' : 'change' };
 	return { next: joinLines(edited), edit };
+}
+
+/**
+ * Replaces the picture link `at` in the notes of the item at `notesOf`, or of the list note, with
+ * `replacement`, keeping the rest of the line and its ending. Returns null when the line reads
+ * differently now or isn't in those notes; throws UnsafeEditError when the list would read differently.
+ */
+export function planPictureReplace(
+	text: string,
+	contentStart: number,
+	notesOf: number | 'listNote',
+	at: PictureLinkAt,
+	replacement: string,
+): PlannedLineEdit | null {
+	const lines = splitLines(text);
+	const model = parseList(lines, contentStart);
+	const notes = notesRange(lines, model, notesOf);
+	const line = lines[at.line];
+	if (!notes || !line || line.text !== at.lineText || at.line < notes.first || at.line >= notes.end) return null;
+	const nextLine = line.text.slice(0, at.from) + replacement + line.text.slice(at.to);
+	const run: Line[] = [{ text: nextLine, eol: line.eol }];
+	const edited = replaceRun(lines, model, at.line, at.line + 1, run, guardKeys(lines, model, notes, at.line, at.line + 1, run));
+	return { next: joinLines(edited), edit: { start: at.line, delta: 0, kind: 'change' } };
 }
 
 interface NotesRange {

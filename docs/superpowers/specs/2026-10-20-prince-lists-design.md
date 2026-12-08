@@ -789,6 +789,24 @@ back only what was typed and leaves the empty line, which can be deleted like an
   - **It's a circle on every platform (owner, 2026-11-18):** Obsidian's buttons take its corner
     shape, a superellipse on macOS, so the "+" sets `corner-shape: round` to match the round
     picture its drag shows.
+  - **Hold or right-click opens a speed-dial stack above "+" (owner, 2026-12-05):** holding the
+    floating "+" still for 500 ms (desktop or mobile, canceling if the pointer moves past the
+    touch tolerance so drag-to-place still starts immediately) or right-clicking it on desktop
+    opens floating pill buttons stacked above "+" in order from top to bottom: New list, New
+    heading, New text (omitted when the list has no items and no headings, where a paragraph would
+    be the list note), and New item closest to "+". When an item is selected, New heading and New
+    text insert below it; otherwise New item and New heading go first and New text goes at the
+    topmost valid position (directly after the first loose item, or under the first heading).
+    Clicking or tapping "+" while open closes the stack (its icon rotates 45° to "×"),
+    and tapping outside, pressing Escape, pressing Tab, starting selection, or hiding "+" on mobile
+    (such as when the on-screen keyboard opens) dismisses it. New item, New text, and New heading
+    can also be dragged from the stack straight onto the list (HTML5 drag on desktop, immediate
+    touch drag with edge scrolling on mobile) to insert wherever dropped, showing the same drop
+    line as a dragged row; New list is not draggable. Each pill stretches to the widest button's
+    width, uses Obsidian's theme variables, keeps at least 44 px height on mobile (tablets and
+    phones), and exposes menu roles with ArrowUp/ArrowDown on a focused "+" to open the stack,
+    ArrowUp/ArrowDown/Home/End navigation inside it, and Escape focus restoration for keyboard and
+    screen reader users.
 - **Where a new item goes (call):** directly below the selected item. When nothing is selected, it
   becomes the first item of the list, before the first heading. On mobile, where "+" shows only
   while no card is open, nothing is selected when it's tapped, so it always adds the first item; a
@@ -1552,7 +1570,8 @@ Each has a result from 1a's spikes and checks, and 1b's for the `✔` glyph on a
 ## Left to the builder
 
 - **Display:** how existing dates and tags show in step one.
-- **Editing:** keyboard details beyond Enter, Escape and undo.
+- **Editing:** keyboard navigation and row shortcuts in the list view are now governed by
+  [keyboard navigation](2026-12-06-keyboard-navigation-design.md).
 - **Parsing:** whether to keep commonmark.js if pre-masking `%%` and `$$` gets awkward.
 
 ## Verified facts

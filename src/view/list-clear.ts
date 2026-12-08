@@ -1,6 +1,7 @@
 import { NO_LIT_TAGS } from '../core/tags';
 import { dismissCard } from './card';
 import type { PrinceListView } from './list-view';
+import { setActiveRow } from './row-focus';
 import { dropTextEditor } from './text-editor';
 
 /**
@@ -8,6 +9,7 @@ import { dropTextEditor } from './text-editor';
  * writes: an empty new item stays when the file switches (spec, "Selecting and adding").
  */
 export function clearList(view: PrinceListView): void {
+	view.addMenu?.close(false);
 	dismissCard(view);
 	dropTextEditor(view);
 	view.editing.reset();
@@ -24,6 +26,7 @@ export function clearList(view: PrinceListView): void {
 	view.filterField = null;
 	view.collapsed.clear();
 	view.selection.clear();
+	setActiveRow(view, null);
 	view.outsideChanges++;
 	// Nothing of the old file stays, not even a field with focus, which render() would keep.
 	view.listSizerEl.empty();

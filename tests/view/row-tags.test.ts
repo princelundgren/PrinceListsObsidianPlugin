@@ -40,7 +40,7 @@ function openOn(line: number) {
 		parse: () => ({ model: {}, inherited: {} }),
 	} as unknown as PrinceListView;
 	openRowTags(view, line);
-	return { view, row, target: opened.at(-1) as TagsPopoverTarget };
+	return { view, row, target: opened[opened.length - 1] as TagsPopoverTarget };
 }
 
 beforeEach(() => {

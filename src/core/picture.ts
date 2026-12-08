@@ -1,4 +1,5 @@
 export const PICTURE_EXTENSIONS = ['avif', 'bmp', 'gif', 'jpeg', 'jpg', 'png', 'svg', 'webp'];
+export const VIDEO_EXTENSIONS = ['mkv', 'mov', 'mp4', 'ogv', 'webm'];
 
 const MIME_EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/svg+xml': 'svg' };
 

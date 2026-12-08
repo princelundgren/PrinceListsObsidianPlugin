@@ -8,8 +8,10 @@ import { placeAnchor, placeOn, planTextMove, type TextPlace } from '../core/text
 import { contentStartLine } from '../obsidian/marker';
 import { followPlace } from './add-button';
 import { expandLanded, landingHeadingFor } from './collapse';
+import { GALLERY_TILE_CLASS } from './gallery-tile';
 import { queueGroupAction } from './group-write';
 import type { PrinceListView } from './list-view';
+import type { SelectionHost } from './selection-host';
 import { ownElement, ownElements } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf, TEXT_CLASS } from './render-list';
 import { CHANGED_ELSEWHERE_NOTICE, writePlanned } from './write';
@@ -71,10 +73,30 @@ function aimGroupDrop(shown: readonly ShownRow[], moving: readonly number[], ove
 
 // Takes the drop line off `marked` and shows it for `drop`. Returns the element that shows it now.
 export function markDrop(listEl: HTMLElement, marked: HTMLElement | null, drop: RowDrop | null): HTMLElement | null {
-	marked?.removeClass(DROP_ABOVE, DROP_BELOW);
-	if (!drop) return null;
+	if (!drop) return markDropLine(listEl, marked, null);
 	const { line, above } = 'item' in drop ? drop.item : 'section' in drop ? drop.section : 'text' in drop ? drop.text : drop.group;
-	const next = ownElement(listEl, `[${LINE_ATTR}="${line}"]`);
+	return markDropLine(listEl, marked, { line, above });
+}
+
+/** Moves the drop indicator from `marked` to `target.line` (above or below it), or clears it when null. */
+export function markDropLine(
+	listEl: HTMLElement,
+	marked: HTMLElement | null,
+	target: { line: number; above: boolean } | null,
+): HTMLElement | null {
+	marked?.removeClass(DROP_ABOVE, DROP_BELOW);
+	if (!target) return null;
+	let next = ownElement(listEl, `[${LINE_ATTR}="${target.line}"]`);
+	let above = target.above;
+	// In gallery mode, "below a heading/text" directly before a grid's first tile reads as "before that first tile".
+	if (next && !above && !next.hasClass(GALLERY_TILE_CLASS)) {
+		const all = ownElements(listEl, `[${LINE_ATTR}]`);
+		const after = all[all.indexOf(next) + 1];
+		if (after?.hasClass(GALLERY_TILE_CLASS)) {
+			next = after;
+			above = true;
+		}
+	}
 	next?.addClass(above ? DROP_ABOVE : DROP_BELOW);
 	return next;
 }
@@ -184,7 +206,7 @@ export function queueSectionMove(view: PrinceListView, headingLine: number, befo
  * a collapsed section the loose items land in opens. After the move it offers `message` with an Undo
  * button.
  */
-export function queueGroupMove(view: PrinceListView, rows: readonly number[], place: GroupPlace, message: string): void {
+export function queueGroupMove(view: SelectionHost, rows: readonly number[], place: GroupPlace, message: string): void {
 	const landing = landingHeading(view.text, contentStartLine(view.text), rows, place);
 	const at = placeLine(place);
 	queueGroupAction(

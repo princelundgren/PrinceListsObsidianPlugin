@@ -1,14 +1,16 @@
 import { Platform } from 'obsidian';
 import { newItemDropAt, type NewItemDrop } from '../core/drop';
 import type { ItemPlace } from '../core/list-actions';
-import { edgeStep, MOVE_TOLERANCE_PX, overRow } from '../core/touch-drag';
+import { edgeStep, MOVE_TOLERANCE_PX, overGrid, overRow } from '../core/touch-drag';
 import { closeCard } from './card';
 import { targetOf } from './dom';
 import type { RowDragHost } from './drag-host';
+import { GALLERY_TILE_CLASS } from './gallery-tile';
 import type { PrinceListView } from './list-view';
 import { markDrop, shownRows } from './move';
 import { ownClosest, ownElements } from './own-rows';
 import { LINE_ATTR, lineOf, ROWS_DRAG } from './render-list';
+import { clickSwallower } from './swallow-click';
 
 // With a random token added, as a row's drag type is, so a "+" from another list pane is left alone.
 const DRAG_TYPE = 'application/x-princelists-new-item';
@@ -24,15 +26,28 @@ interface Aim {
 /** Ends a drag of the floating "+" with the place it was dropped on. */
 type AddAt = (place: ItemPlace) => void;
 
+/** Touch hold on the floating "+" that opens its speed-dial menu instead of dragging. */
+export interface TouchHoldOptions {
+	holdMs: number;
+	isMenuOpen: () => boolean;
+	onHold: () => void;
+}
+
 /**
  * Lets the floating "+" be dragged onto the list (spec, "The floating "+" button"), with the mouse on
  * desktop and a finger on mobile. Returns a check the button's click listener asks first: true once,
- * for the click a finger's drag sends as it lifts, which adds nothing more.
+ * for the click a finger's drag or hold sends as it lifts, which adds nothing more.
  */
-export function enableNewItemDrag(view: PrinceListView, button: HTMLElement, edgeScroll: RowDragHost['edgeScroll'], addAt: AddAt): () => boolean {
+export function enableNewItemDrag(
+	view: PrinceListView,
+	button: HTMLElement,
+	edgeScroll: RowDragHost['edgeScroll'],
+	addAt: AddAt,
+	touchHold?: TouchHoldOptions,
+): () => boolean {
 	if (ROWS_DRAG) enableMouse(view, button, addAt);
 	if (!Platform.isMobile) return () => false;
-	return enableTouch(view, button, edgeScroll, addAt);
+	return enableTouch(view, button, edgeScroll, addAt, touchHold);
 }
 
 function showAim(rowsEl: HTMLElement, aim: Aim, aimed: NewItemDrop | null): void {
@@ -107,7 +122,12 @@ function enableMouse(view: PrinceListView, button: HTMLElement, addAt: AddAt): v
 		const shown = shownRows(rowsEl);
 		if (shown.length > 0 && (!over || line === null)) return;
 		const box = over?.getBoundingClientRect();
-		showAim(rowsEl, current, newItemDropAt(shown, box && line !== null ? { line, below: evt.clientY > box.top + box.height / 2 } : null));
+		const below = box
+			? over?.hasClass(GALLERY_TILE_CLASS)
+				? evt.clientX > box.left + box.width / 2
+				: evt.clientY > box.top + box.height / 2
+			: false;
+		showAim(rowsEl, current, newItemDropAt(shown, box && line !== null ? { line, below } : null));
 	};
 	view.registerDomEvent(rowsEl, 'dragover', (evt) => {
 		const current = ownDrag(evt);
@@ -144,20 +164,32 @@ interface Press extends Aim {
 	/** Set once the finger is out of the edge zones: the "+" starts in the bottom one, which mustn't scroll the list at once. */
 	leftEdge: boolean;
 	frame: number | null;
+	holdTimer: number | null;
 }
 
 // The "+" drags as soon as the finger moves on it, with no hold: unlike a row, it has no swipe to
-// scroll the list to keep. A press that doesn't move is a tap. The button keeps the pointer, so its
-// moves arrive here rather than on the rows, and the rows are measured on each move instead.
+// scroll the list to keep. A still hold opens its speed-dial menu; a quick tap adds an item. The
+// button keeps the pointer, so its moves arrive here rather than on the rows, and the rows are
+// measured on each move instead.
 // styles.css gives it touch-action: none, so the move doesn't scroll the page, and its touchmove is
 // stopped, as a lifted row's is, so no swipe of Obsidian's starts.
-function enableTouch(view: PrinceListView, button: HTMLElement, edgeScroll: RowDragHost['edgeScroll'], addAt: AddAt): () => boolean {
+function enableTouch(
+	view: PrinceListView,
+	button: HTMLElement,
+	edgeScroll: RowDragHost['edgeScroll'],
+	addAt: AddAt,
+	touchHold?: TouchHoldOptions,
+): () => boolean {
 	const rowsEl = view.listScrollEl;
+	const swallow = clickSwallower();
 	let press: Press | null = null;
-	let swallowClick = false;
+	// The pointerId of a touch hold that opened the menu, until its pointerup/pointercancel,
+	// so lostpointercapture or secondary fingers do not clear the click guard early.
+	let heldPointerId: number | null = null;
 
 	const endPress = (): void => {
 		if (!press) return;
+		if (press.holdTimer !== null) window.clearTimeout(press.holdTimer);
 		if (press.frame !== null) window.cancelAnimationFrame(press.frame);
 		showAim(rowsEl, press, null);
 		button.removeClass(LIFTED_CLASS);
@@ -173,10 +205,11 @@ function enableTouch(view: PrinceListView, button: HTMLElement, edgeScroll: RowD
 		const bottom = edgeScroll ? edgeScroll.visibleBottomEl.getBoundingClientRect().top : list.bottom;
 		const inList = current.x >= list.left && current.x <= list.right && current.y >= list.top && current.y <= bottom;
 		const boxes = ownElements(rowsEl, `[${LINE_ATTR}]`).map((el) => {
-			const { top, bottom: end } = el.getBoundingClientRect();
-			return { line: lineOf(el) as number, top, bottom: end };
+			const { top, bottom: end, left, right } = el.getBoundingClientRect();
+			return { line: lineOf(el) as number, top, bottom: end, left, right, horizontal: el.hasClass(GALLERY_TILE_CLASS) };
 		});
-		showAim(rowsEl, current, inList ? newItemDropAt(shownRows(rowsEl), overRow(boxes, current.y)) : null);
+		const over = boxes.some((b) => b.horizontal) ? overGrid(boxes, current.x, current.y) : overRow(boxes, current.y);
+		showAim(rowsEl, current, inList ? newItemDropAt(shownRows(rowsEl), over) : null);
 	};
 
 	const step = (current: Press): number =>
@@ -196,11 +229,34 @@ function enableTouch(view: PrinceListView, button: HTMLElement, edgeScroll: RowD
 	};
 
 	view.registerDomEvent(button, 'pointerdown', (evt) => {
-		swallowClick = false;
-		if (evt.pointerType !== 'touch' || !evt.isPrimary) return;
+		if (!evt.isPrimary) return;
+		heldPointerId = null;
+		swallow.reset();
+		if (evt.pointerType !== 'touch' || touchHold?.isMenuOpen()) return;
 		endPress();
 		button.setPointerCapture(evt.pointerId);
-		const started: Press = { pointerId: evt.pointerId, startX: evt.clientX, startY: evt.clientY, x: evt.clientX, y: evt.clientY, armed: false, leftEdge: false, frame: null, place: null, marked: null };
+		const holdTimer = touchHold
+			? window.setTimeout(() => {
+					if (!press || press.armed) return;
+					heldPointerId = started.pointerId;
+					swallow.set();
+					endPress();
+					touchHold.onHold();
+				}, touchHold.holdMs)
+			: null;
+		const started: Press = {
+			pointerId: evt.pointerId,
+			startX: evt.clientX,
+			startY: evt.clientY,
+			x: evt.clientX,
+			y: evt.clientY,
+			armed: false,
+			leftEdge: false,
+			frame: null,
+			holdTimer,
+			place: null,
+			marked: null,
+		};
 		press = started;
 	});
 	view.registerDomEvent(button, 'pointermove', (evt) => {
@@ -208,16 +264,25 @@ function enableTouch(view: PrinceListView, button: HTMLElement, edgeScroll: RowD
 		press.x = evt.clientX;
 		press.y = evt.clientY;
 		if (!press.armed && Math.hypot(press.x - press.startX, press.y - press.startY) > MOVE_TOLERANCE_PX) {
+			if (press.holdTimer !== null) {
+				window.clearTimeout(press.holdTimer);
+				press.holdTimer = null;
+			}
 			press.armed = true;
 			// The release of a drag is never a tap, also when it adds nothing.
-			swallowClick = true;
+			swallow.set();
 			button.addClass(LIFTED_CLASS);
 		}
 		update(press);
 		keepScrolling(press);
 	});
 	view.registerDomEvent(button, 'pointerup', (evt) => {
+		if (evt.pointerId === heldPointerId) {
+			heldPointerId = null;
+			swallow.releaseSoon();
+		}
 		if (!press || press.pointerId !== evt.pointerId) return;
+		swallow.releaseSoon();
 		// Aimed again, at the rows as they are now: a redraw since the last move may have moved them.
 		update(press);
 		const place = press.armed ? press.place : null;
@@ -225,11 +290,22 @@ function enableTouch(view: PrinceListView, button: HTMLElement, edgeScroll: RowD
 		if (place) addAt(place);
 	});
 	// The button lets go of the pointer when it hides, and then no pointerup comes.
-	for (const ending of ['pointercancel', 'lostpointercapture'] as const) {
-		view.registerDomEvent(button, ending, (evt) => {
-			if (press?.pointerId === evt.pointerId) endPress();
-		});
-	}
+	view.registerDomEvent(button, 'pointercancel', (evt) => {
+		if (evt.pointerId === heldPointerId) {
+			heldPointerId = null;
+			swallow.releaseSoon();
+		}
+		if (press?.pointerId === evt.pointerId) {
+			swallow.releaseSoon();
+			endPress();
+		}
+	});
+	view.registerDomEvent(button, 'lostpointercapture', (evt) => {
+		if (press?.pointerId === evt.pointerId) {
+			swallow.releaseSoon();
+			endPress();
+		}
+	});
 	view.registerDomEvent(
 		button,
 		'touchmove',
@@ -240,15 +316,10 @@ function enableTouch(view: PrinceListView, button: HTMLElement, edgeScroll: RowD
 		},
 		{ passive: false },
 	);
-	// Obsidian makes a contextmenu after a still hold, which on the "+" opens no menu.
-	view.registerDomEvent(button, 'contextmenu', (evt) => {
-		evt.preventDefault();
-		evt.stopPropagation();
+	view.register(() => {
+		heldPointerId = null;
+		swallow.reset();
+		endPress();
 	});
-	view.register(endPress);
-	return () => {
-		const swallowed = swallowClick;
-		swallowClick = false;
-		return swallowed;
-	};
+	return () => swallow.take();
 }

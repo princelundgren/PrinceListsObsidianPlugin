@@ -1,9 +1,12 @@
 {
 	"name": "princelists",
-	"version": "1.7.0",
+	"version": "1.8.0",
 	"description": "Todo lists on plain Markdown notes, with sections, item notes and drag and drop.",
 	"main": "main.js",
 	"type": "module",
+	"engines": {
+		"node": ">=26"
+	},
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
@@ -21,7 +24,7 @@
 		"@codemirror/view": "6.43.13",
 		"@eslint/js": "^10.0.1",
 		"@types/commonmark": "^0.27.10",
-		"@types/node": "^22.15.17",
+		"@types/node": "^26.6.11",
 		"esbuild": "^0.28",
 		"eslint": "^10.14.0",
 		"eslint-plugin-obsidianmd": "^0.6.0",

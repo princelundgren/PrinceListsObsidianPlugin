@@ -2,11 +2,13 @@ import type { EditorView } from '@codemirror/view';
 import { type Component, debounce, type Menu, type Modal, Platform, TextFileView, type TFile, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
 import { VIEW_TYPE_LIST, VIEW_TYPE_MARKDOWN } from '../constants';
 import { CollapsedHeadings } from '../core/collapsed';
-import { ListEditing } from '../core/editing';
+import { ListEditing, type TrackedLine } from '../core/editing';
+import type { HeadingPlace, ItemPlace } from '../core/list-actions';
+import type { TextPlace } from '../core/text-actions';
 import { labelWithKey } from '../core/key-name';
 import { rememberLast } from '../core/last-result';
 import { splitLines, type Line } from '../core/lines';
-import { listInheritedTags } from '../core/display';
+import { isItemVisible, listInheritedTags, type ItemRow } from '../core/display';
 import type { InheritedTags } from '../core/inherited-tags';
 import type { OverdueStyle } from '../core/overdue';
 import { parseList, type ListModel } from '../core/parse';
@@ -18,10 +20,12 @@ import { NO_LIT_TAGS, type LitTags } from '../core/tags';
 import { dayOf } from '../core/when';
 import type { ArchiveDelay } from '../obsidian/archive-delay';
 import type { OverdueLook } from '../obsidian/overdue-look';
-import { contentStartLine, isListText, listTags } from '../obsidian/marker';
+import { contentStartLine, isGalleryList, isListText, listTags } from '../obsidian/marker';
 import type { PrinceListsSettings } from '../obsidian/settings';
-import { buildNewItemButton } from './add-button';
+import { addItem, buildNewItemButton, syncNewItemButton } from './add-button';
+import type { AddMenu } from './add-menu';
 import type { Card } from './card';
+import type { CardHost } from './card-host';
 import { closeRepeatPopover } from './card-repeat';
 import { closeTagSheet, type TagSheet } from './card-tag-sheet';
 import { refloatCardPopover } from './card-float';
@@ -35,9 +39,10 @@ import { enableTouchDrag } from './drag-touch';
 import { swallowClickAfterHold } from './events';
 import { FindPaint } from './find-highlight';
 import { FILTER_PAUSE_MS, type FilterField, type FilterHost } from './filter';
+import { offerGroupUndo } from './group-write';
 import { ADD_KEY_NAME, registerListKeys } from './keys';
 import type { ListNoteSession, ListTitleSession } from './fields';
-import type { HeadingField } from './heading-field';
+import { addHeading, type HeadingField } from './heading-field';
 import type { DraftBase } from './line-edit';
 import { enableMouseHold } from './hold-mouse';
 import { addHeaderActions, syncButtons } from './list-buttons';
@@ -47,15 +52,20 @@ import { paintRendered } from './list-find';
 import { outsideChange } from './list-follow';
 import { addListPaneItems } from './list-pane-menu';
 import { redraw } from './redraw';
+import { listNoteSource, type NotesSource } from './notes-source';
+import { rowFilter } from './render-list';
+import { syncRovingTabIndex } from './row-focus';
 import { buildSelectionBar } from './selection-bar';
 import { closeSelectionDate } from './selection-date';
+import type { SelectionHost } from './selection-host';
 import { buildTagsPopover, closeTagsPopover, placeTagsPopover } from './tags-popover';
-import { dropTextEditor, type TextEditor } from './text-editor';
+import { dropTextEditor, openNewText, type TextEditor } from './text-editor';
 import type { TagSuggest } from './tag-suggest';
+import { redoKey, undoKey } from './undo';
 
 // canAcceptExtension stays at its default of false: true would open every note clicked from a
 // list pane in the list view.
-export class PrinceListView extends TextFileView implements FilterHost {
+export class PrinceListView extends TextFileView implements FilterHost, CardHost, SelectionHost {
 	// The exact file text, apart from the inherited `data`, with every keystroke applied to it for
 	// getViewData and Obsidian's merge, and the line-based state that follows it.
 	readonly editing = new ListEditing(contentStartLine);
@@ -93,12 +103,16 @@ export class PrinceListView extends TextFileView implements FilterHost {
 	readonly selection = new RowSelection(this.editing);
 	/** Whether the view is selecting: from the first row selected until none is, with the bar in place of the floating "+". */
 	selecting = false;
+	/** The active row for roving keyboard tabindex, tracked across edits. */
+	activeRow: TrackedLine | null = null;
 	/** The items and headings being added whose card or field hasn't opened yet; on mobile they hide the floating "+" as an open card does. */
 	addsPending = 0;
 	readonly dragsRows = true;
 	readonly dragsHeadings = true;
 	filterField: FilterField | null = null;
 	newItemButton: HTMLButtonElement | null = null;
+	/** The floating "+" button's speed-dial menu, null until the view opens. */
+	addMenu: AddMenu | null = null;
 	findAction: HTMLElement | null = null;
 	scheduleAction: HTMLElement | null = null;
 	/** The rendered titles, headings and list note, by the element they belong to. */
@@ -144,6 +158,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 		readonly overdueLook: OverdueLook,
 		readonly settings: () => Readonly<PrinceListsSettings>,
 		readonly onFileWritten?: (path: string) => void,
+		readonly onNewList?: () => void,
 	) {
 		super(leaf);
 		this.contentEl.addClass('princelists-content');
@@ -166,6 +181,34 @@ export class PrinceListView extends TextFileView implements FilterHost {
 	/** The titleLine of the item whose card is open, or null. */
 	get selected(): number | null {
 		return this.editing.selected;
+	}
+
+	get selectionRowsEl(): HTMLElement {
+		return this.listScrollEl;
+	}
+
+	get selectionFocusEl(): HTMLElement {
+		return this.listScrollEl;
+	}
+
+	onSelectionChange(): void {
+		syncButtons(this);
+	}
+
+	offerGroupUndo(message: string, before: string, after: string): void {
+		offerGroupUndo(this, message, before, after);
+	}
+
+	addItemAt(place: ItemPlace): void {
+		addItem(this, place);
+	}
+
+	addHeadingAt(place: HeadingPlace): void {
+		addHeading(this, place);
+	}
+
+	openNewTextAt(place: TextPlace): void {
+		openNewText(this, place);
 	}
 
 	getViewType(): string {
@@ -224,6 +267,7 @@ export class PrinceListView extends TextFileView implements FilterHost {
 
 	protected async onClose(): Promise<void> {
 		this.viewClosed = true;
+		this.addMenu?.close(false);
 		closeTagField(this);
 		closeTagSheet(this);
 		closeRepeatPopover(this);
@@ -287,6 +331,43 @@ export class PrinceListView extends TextFileView implements FilterHost {
 		const block = this.blocks.get(el);
 		if (block) this.removeChild(block);
 		this.blocks.delete(el);
+	}
+
+	rereadText(text: string): void {
+		this.setViewData(text, false);
+	}
+
+	isRowVisible(row: ItemRow): boolean {
+		const { lines, model, inherited } = this.parse();
+		return isItemVisible(lines, model, new Date(), rowFilter(this, null), row.titleLine, inherited);
+	}
+
+	popoverBounds(): { top: number; right: number; bottom: number; left: number } {
+		return this.containerEl.getBoundingClientRect();
+	}
+
+	onCardChange(): void {
+		syncNewItemButton(this);
+	}
+
+	isGallery(): boolean {
+		return isListText(this.text) && isGalleryList(this.text);
+	}
+
+	onRowPutBack(): void {
+		syncRovingTabIndex(this);
+	}
+
+	listNoteSource(): NotesSource {
+		return listNoteSource(this);
+	}
+
+	handleUndoKey(evt: KeyboardEvent): boolean {
+		return undoKey(this, evt);
+	}
+
+	handleRedoKey(evt: KeyboardEvent): boolean {
+		return redoKey(this, evt);
 	}
 
 	// Draws everything from the text, moving what didn't change into place (redraw.ts); a field holding

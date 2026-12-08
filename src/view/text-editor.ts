@@ -3,8 +3,8 @@ import { sectionHeadingOf } from '../core/collapsed';
 import type { TrackedLine } from '../core/editing';
 import { placeAnchor, placeOn, type TextPlace } from '../core/text-actions';
 import { closeCard } from './card';
+import type { CardHost } from './card-host';
 import { handleTyped } from './list-follow';
-import type { PrinceListView } from './list-view';
 import { showNotesEditor } from './notes-editor';
 import { textSource } from './notes-source';
 import { lineOf, type FieldPlace } from './render-list';
@@ -26,7 +26,7 @@ export interface TextEditor {
  * Opens the notes editor on the drawn text `textEl` in its place, with the caret at its end, closing
  * an open card and any other text's editor first (text design, "Editing").
  */
-export function openTextEditor(view: PrinceListView, textEl: HTMLElement): void {
+export function openTextEditor(view: CardHost, textEl: HTMLElement): void {
 	closeCard(view);
 	closeTextEditor(view, null);
 	// Either can draw the list again, which keeps a drawn text that still shows, on its line now.
@@ -42,7 +42,7 @@ export function openTextEditor(view: PrinceListView, textEl: HTMLElement): void 
  * New text and New text below: an empty editor at `place`, which writes nothing until something is
  * typed, and closing it empty leaves the file as it was (text design, "Adding and deleting").
  */
-export function openNewText(view: PrinceListView, place: TextPlace): void {
+export function openNewText(view: CardHost, place: TextPlace): void {
 	// Either close can write, such as an emptied text's editor deleting its text, which moves the place.
 	const anchor = view.editing.track(placeAnchor(place));
 	closeCard(view);
@@ -62,7 +62,7 @@ export function openNewText(view: PrinceListView, place: TextPlace): void {
 	focusEnd(editor);
 }
 
-function startTextEditor(view: PrinceListView, el: HTMLElement, at: TrackedLine): EditorView {
+function startTextEditor(view: CardHost, el: HTMLElement, at: TrackedLine): EditorView {
 	const editor = showNotesEditor(view, textSource(view, at), el);
 	const warning = el.createDiv({ cls: 'princelists-field-warning', text: 'When saved, this won\'t be one text: a heading, checkbox, empty line or block ID here changes what it is.' });
 	warning.toggle(false);
@@ -76,7 +76,7 @@ function focusEnd(editor: EditorView): void {
 }
 
 /** Shows the warning while the text as saved reads as anything but one text. */
-export function warnText(view: PrinceListView, staysText: boolean): void {
+export function warnText(view: CardHost, staysText: boolean): void {
 	const session = view.textEditor;
 	if (!session) return;
 	session.warning.toggle(!staysText);
@@ -86,7 +86,7 @@ export function warnText(view: PrinceListView, staysText: boolean): void {
  * Ends the text's visit and closes its editor: a text left empty goes (ListEditing's closeText), and
  * the list is drawn again, keeping `focusing`, where focus is going.
  */
-export function closeTextEditor(view: PrinceListView, focusing: Element | null): void {
+export function closeTextEditor(view: CardHost, focusing: Element | null): void {
 	if (!view.textEditor) return;
 	const edit = view.editing.closeText();
 	if (edit) handleTyped(view, { edit });
@@ -95,7 +95,7 @@ export function closeTextEditor(view: PrinceListView, focusing: Element | null):
 }
 
 /** Closes the text's editor without saving anything more, as when the view closes or shows another file. */
-export function dropTextEditor(view: PrinceListView): void {
+export function dropTextEditor(view: CardHost): void {
 	const session = view.textEditor;
 	if (!session) return;
 	view.textEditor = null;
@@ -109,7 +109,7 @@ export function dropTextEditor(view: PrinceListView): void {
  * before the first row at or after its line, or a new text's place. Without its visit, which an
  * outside change to its lines ends, or its place, it closes.
  */
-export function placeTextEditor(view: PrinceListView, kept: HTMLElement | null): (FieldPlace & { keeps: boolean }) | null {
+export function placeTextEditor(view: CardHost, kept: HTMLElement | null): (FieldPlace & { keeps: boolean }) | null {
 	const session = view.textEditor;
 	if (!session) return null;
 	const line = view.editing.textRange()?.start ?? view.editing.newTextLine();

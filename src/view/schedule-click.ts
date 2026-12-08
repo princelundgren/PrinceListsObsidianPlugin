@@ -9,7 +9,6 @@ import { editListFile } from '../obsidian/file-edit';
 import { contentStartLine } from '../obsidian/marker';
 import { openAsList } from '../obsidian/switch';
 import { closeCard } from './card';
-import { COLLAPSE_CLASS } from './collapse';
 import { targetOf } from './dom';
 import { FIND_BUTTON_CLASS, STARRED_TOGGLE_CLASS, toggleFilter, toggleStarredOnly } from './filter';
 import { PrinceListView } from './list-view';
@@ -17,6 +16,7 @@ import { handleLinkClick } from './notes';
 import { openItem } from './open-item';
 import { HEADING_CLASS, ITEM_CLASS, TICK_SELECTOR } from './render-list';
 import { LIST_HEADING_CLASS } from './schedule-row';
+import { handleScheduleCalendarClick } from './schedule-calendar';
 import { listRead } from './schedule-lists';
 import type { ScheduleView } from './schedule-view';
 import { stripClick } from './tag-strip';
@@ -27,9 +27,9 @@ export const GROUP_BUTTON_CLASS = 'princelists-group-button';
 /** Handles a click anywhere in the Schedule: its buttons, group headings, list headings and rows. */
 export function onScheduleClick(view: ScheduleView, evt: MouseEvent): void {
 	const target = targetOf(evt);
-	if (target && stripClick(view, target)) return;
+	if (target && (stripClick(view, target) || handleScheduleCalendarClick(view, target))) return;
 	if (target?.closest(`.${GROUP_BUTTON_CLASS}`)) {
-		view.grouping.setByList(!view.grouping.byList());
+		view.layout.setByList(!view.layout.byList());
 		return;
 	}
 	if (target?.closest(`.${FIND_BUTTON_CLASS}`)) {
@@ -40,7 +40,7 @@ export function onScheduleClick(view: ScheduleView, evt: MouseEvent): void {
 		toggleStarredOnly(view);
 		return;
 	}
-	const heading = target?.closest(`.${COLLAPSE_CLASS}`)?.closest(`.${HEADING_CLASS}`);
+	const heading = target?.closest(`.${HEADING_CLASS}`);
 	const group = heading && view.headings.get(heading);
 	if (group) {
 		toggleGroup(view, group);

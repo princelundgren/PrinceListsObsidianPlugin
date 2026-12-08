@@ -34,9 +34,9 @@ export interface ScheduledItem {
 	notes: string;
 }
 
-export type ScheduleGroup = 'today' | 'tomorrow' | 'week' | 'later';
+export type ScheduleGroup = 'overdue' | 'today' | 'upcoming';
 
-const GROUP_ORDER: readonly ScheduleGroup[] = ['today', 'tomorrow', 'week', 'later'];
+const GROUP_ORDER: readonly ScheduleGroup[] = ['overdue', 'today', 'upcoming'];
 
 // Items with a When, done ones included: whether one is archived depends on when it's drawn.
 export function datedItems(text: string, contentStart: number, list: { path: string; name: string; tags?: readonly string[] }): ScheduledItem[] {
@@ -68,23 +68,22 @@ export function matchesSchedule(item: ScheduledItem, find: Find): boolean {
 	return find.matches([item.title, item.notes, item.listName].join('\n')) || whenMatches(item.day, find) || whenMatches(item.reminder && reminderText(item.reminder), find);
 }
 
-// Today takes everything overdue too.
 export function scheduleGroup(day: string, today: string): ScheduleGroup {
 	const days = daysFrom(today, day);
-	if (days <= 0) return 'today';
-	if (days === 1) return 'tomorrow';
-	return days <= 7 ? 'week' : 'later';
+	if (days < 0) return 'overdue';
+	if (days === 0) return 'today';
+	return 'upcoming';
 }
 
 // Within a day, the items whose reminder is on that day come first, by time; the rest follow in list order.
-const inScheduleOrder = (items: readonly ScheduledItem[], defaultTime: string) => {
+export function inScheduleOrder(items: readonly ScheduledItem[], defaultTime: string): ScheduledItem[] {
 	const timeOnDay = ({ reminder, day }: ScheduledItem) => (reminder?.day === day ? timeOf(reminder, defaultTime) : null);
 	return [...items].sort((a, b) => {
 		const [timeA, timeB] = [timeOnDay(a), timeOnDay(b)];
 		const byTime = timeA === null ? (timeB === null ? 0 : 1) : timeB === null ? -1 : timeA.localeCompare(timeB);
 		return a.day.localeCompare(b.day) || byTime || a.listName.localeCompare(b.listName) || a.order - b.order;
 	});
-};
+}
 
 /** `items` as the Schedule's groups, each in order; `defaultTime` places a date-only reminder. */
 export function groupSchedule(items: readonly ScheduledItem[], today: string, defaultTime: string): { group: ScheduleGroup; items: ScheduledItem[] }[] {
@@ -142,6 +141,8 @@ export interface ShownGroup {
 	group: ScheduleGroup;
 	/** The heading's arrow shows it collapsed, whether or not a filter shows items under it. */
 	collapsed: boolean;
+	/** Total matching items in this group, even while collapsed. */
+	count: number;
 	items: ScheduledItem[];
 }
 
@@ -150,22 +151,43 @@ export function scheduleFindsNothing(items: readonly ScheduledItem[], groups: re
 	return isFiltered(filter) && items.length > 0 && groups.every((group) => group.items.length === 0);
 }
 
+/** `items` that pass `filter` (Find, "Show starred only", and lit tags). */
+export function filterScheduleItems(items: readonly ScheduledItem[], filter: ScheduleFilter): ScheduledItem[] {
+	const { find, starredOnly, lit } = filter;
+	return items.filter((item) => (!starredOnly || item.starred) && meetsLitTags(item.carried, lit) && (find === null || matchesSchedule(item, find)));
+}
+
 /**
- * The Schedule's groups as drawn: only the items `filter` matches, and a group only while one does. A
- * collapsed group has no items under it, unless a query, "Show starred only", a lit tag or No tag
- * filters the Schedule.
+ * Already-filtered items grouped into Overdue, Today and Upcoming, respecting collapsed headings
+ * unless filtering. While unfiltered and at least one item exists, Today and Upcoming always show
+ * while Overdue hides when empty.
+ */
+export function shownScheduleGroups(
+	filtered: readonly ScheduledItem[],
+	today: string,
+	filtering: boolean,
+	collapsed: ReadonlySet<ScheduleGroup>,
+	defaultTime: string,
+): ShownGroup[] {
+	if (filtered.length === 0) return [];
+	const byGroup = new Map(groupSchedule(filtered, today, defaultTime).map(({ group, items }) => [group, items]));
+	const groups: ShownGroup[] = [];
+	for (const group of GROUP_ORDER) {
+		const matches = byGroup.get(group) ?? [];
+		if (matches.length === 0 && (filtering || group === 'overdue')) continue;
+		const isCollapsed = collapsed.has(group);
+		groups.push({ group, collapsed: isCollapsed, count: matches.length, items: isCollapsed && !filtering ? [] : matches });
+	}
+	return groups;
+}
+
+/**
+ * The Schedule's groups as drawn: while unfiltered and at least one item exists, Today and
+ * Upcoming always show and Overdue hides when empty; while filtering, only matching items and
+ * non-empty groups show. A collapsed group has no items under it unless a filter is active.
  */
 export function shownSchedule(items: readonly ScheduledItem[], today: string, filter: ScheduleFilter, collapsed: ReadonlySet<ScheduleGroup>, defaultTime: string): ShownGroup[] {
-	const { find, starredOnly, lit } = filter;
-	const filtering = isFiltered(filter);
-	return groupSchedule(
-		items.filter((item) => (!starredOnly || item.starred) && meetsLitTags(item.carried, lit) && (find === null || matchesSchedule(item, find))),
-		today,
-		defaultTime,
-	).map(({ group, items: matches }) => {
-		const isCollapsed = collapsed.has(group);
-		return { group, collapsed: isCollapsed, items: isCollapsed && !filtering ? [] : matches };
-	});
+	return shownScheduleGroups(filterScheduleItems(items, filter), today, isFiltered(filter), collapsed, defaultTime);
 }
 
 /** The tags the strip offers for the Schedule: those of `items` in the Schedule's order, and the lit ones. */

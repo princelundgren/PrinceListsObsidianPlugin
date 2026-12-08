@@ -22,6 +22,11 @@ export class RowSelection {
 		return this.anchorRow?.line ?? null;
 	}
 
+	/** The range's far end line, or null when no range is active. */
+	get farEndLine(): number | null {
+		return this.farEnd?.line ?? null;
+	}
+
 	has(line: number): boolean {
 		return this.lines().includes(line);
 	}
@@ -90,6 +95,16 @@ export class RowSelection {
 		const from = shown.indexOf(shown.includes(far) ? far : anchor);
 		const to = shown[Math.min(shown.length - 1, Math.max(0, from + step))];
 		if (to !== undefined) this.setRange(anchor, to, shown);
+	}
+
+	/** Selects every line in `shown`, anchoring at the first and ending at the last. */
+	selectAll(shown: readonly number[]): void {
+		this.clear();
+		const first = shown[0];
+		const last = shown[shown.length - 1];
+		if (first === undefined || last === undefined) return;
+		this.replaceAnchor(this.editing.track(first));
+		this.setRange(first, last, shown);
 	}
 
 	/** Drops the rows and the anchor not in `shown`; a range that loses its anchor or far end ends. */

@@ -25,8 +25,8 @@ only documented Obsidian APIs are used.
   block. Its items can be ticked, added, deleted and dragged there, without cards.
 - **"Turn into list"** adds the marker to the note you're in.
 - **An item can have a When,** the day you plan to do it, shown as the day alone. A Schedule
-  view gathers every list's items with a When: Today, with anything overdue, then Tomorrow, Next
-  7 days and Later.
+  view gathers every list's items with a When under a month calendar: Overdue (when non-empty),
+  Today and Upcoming.
 - **An item can be starred.**
 - **An empty list says how to add an item,** and Cmd+Enter adds one.
 - **Dragging a heading moves its whole section,** and an arrow beside a heading collapses it.
@@ -197,7 +197,8 @@ this met on 2026-10-30 **(owner)**.
   goes after the visible row above it, as it does past hidden archived rows. A new item, or an item
   whose card is open, stays shown while its card is open even if it doesn't match.
 - **The Schedule filters too (owner, 2026-11-06).** Cmd+F while it has focus, or "Filter list"
-  while it's the active view, opens a field under its description, which reads "Search..."
+  while it's the active view, opens a field under its title, above the calendar, which reads
+  "Search..."
   as a list's does. One command keeps one hotkey for both views. A filter icon at the right of its title,
   "Filter schedule", opens and closes it too, since a sidebar hides a view's header
   **(owner, 2026-11-06)**; its row has no archived toggle, since the Schedule never shows archived
@@ -214,6 +215,11 @@ this met on 2026-10-30 **(owner)**.
   message.
 
 ### A list inside another note (owner)
+
+*Updated by [full item cards in embedded lists](2026-12-06-embedded-list-cards-design.md): top-level
+embedded lists now open full item cards (with notes, tags, stars, dates, reminders and repeats),
+show the full desktop right-click menu, and can be inserted with the **Insert embedded list**
+command. Nested blocks inside another list's notes keep the compact inline title editor below.*
 
 - **Written as a code block** naming the list with a link:
 
@@ -382,8 +388,8 @@ this met on 2026-10-30 **(owner)**.
     again when it or Obsidian's window gets focus on a new day, as the Schedule does **(call)**.
   - **Its label is a setting (owner, 2026-11-26),** "Overdue label" (Settings, below):
     "Yesterday or the date", the default, which shows the day as any past day shows it, so a row
-    shows when it slipped without opening the card; "Overdue"; or "Today", which matches the group
-    it sits in.
+    shows when it slipped without opening the card; "Overdue", which matches its Schedule group; or
+    "Today".
   - **Its color is a setting too (owner, 2026-11-27),** "Overdue color", None by default, with
     every label. Each choice is one of Obsidian's documented theme colors, such as `--color-red`, so
     it follows the theme and light and dark mode; a free color picker was weighed and turned down
@@ -404,23 +410,23 @@ this met on 2026-10-30 **(owner)**.
     setting, so an overdue item's date is one click away **(call)**. The repeat form's next days
     and the "Back …" notice are never past, so they don't change.
   - **Showing "Today" for every past day by default was weighed (owner, 2026-11-26)** and left as
-    an option: it hides which items slipped. A separate Overdue group above Today would change the
-    decided groups.
+    an option: it hides which items slipped.
 - **The Schedule view** is a view of its own, opened with an "Open schedule" command and a ribbon
   icon **(call)**. The icon is Lucide's `calendar-clock`, not `calendar`, which the Daily notes
   core plugin's ribbon button uses **(owner, 2026-10-27)**. It gathers, from every list in the vault, the items with a When
   that are open or done but not yet archived. A row shows its tags too, after the title and before
-  the star (filtering by tag's design, "Rows").
+  the star (filtering by tag's design, "Rows"). A compact month calendar always sits above the list,
+  showing dots for dated items and filtering to a tapped day ([Schedule calendar](2026-12-06-schedule-calendar-design.md)).
 - **A list's ⋯ menu also has "Open schedule" (owner, 2026-10-27),** for anyone who keeps the
   ribbon hidden or doesn't know the command.
 - **So can a list's header (owner, 2026-11-05):** a `calendar-clock` view action named "Open
   schedule", left of Filter list, which shows once the settings turn it on; it's off by
   default. Like Filter list, it shows only on a list. The ⋯ menu's item stays either way.
-- **Its groups (owner, 2026-10-27):** Today, which includes everything overdue, then Tomorrow,
-  Next 7 days and Later. An earlier "Next month", 8 to 31 days ahead, read as the calendar month
-  and seemed to leave a gap after the week.
-  - The ranges **(call)**: Next 7 days is two to seven days ahead, and Later anything after that.
-    An empty group is hidden.
+- **Its groups (owner, 2026-12-06):** Overdue (days before today), Today and Upcoming (days after
+  today), replacing the earlier four-group layout (`Today`, `Tomorrow`, `Next 7 days`, `Later`).
+  - While unfiltered and the vault has at least one dated item, `Overdue` hides when empty while
+    `Today` and `Upcoming` always show, with a quiet empty hint when one has no items **(owner,
+    2026-12-06)**. While filtering, empty groups hide as before.
   - Within a group, items go by day, then those whose reminder is on that day by its time (a date-only
     reminder at the default time), then by list name, then by their order in the list **(call)**.
 - **Group by list (owner, 2026-11-15, #239)** splits each group into a subheading per list, so a busy
@@ -439,8 +445,8 @@ this met on 2026-10-30 **(owner)**.
     settings page for the same value was dropped as a second way to do one thing.
   - **Subheadings go by list name,** then by path, so two lists of one name in different folders
     get one each **(call)**. Within one, items go by day, then by reminder time as above, then by
-    their order in the list. A list with no item shown gets no subheading, as an empty group gets
-    no heading.
+    their order in the list. A list with no item shown gets no subheading, as empty groups hide
+    while filtering.
   - **A subheading shows (owner, 2026-11-15)** the plugin's `list-checks` icon in the checkboxes'
     column, so it doesn't read as an item, the list's name in the text's color, and its folder path
     smaller and gray after it. A list at the vault's root has no folder to show. The folder always
@@ -462,13 +468,13 @@ this met on 2026-10-30 **(owner)**.
   2026-11-15)**: the folder on every row made the Schedule busy. The star and the day stay right
   after the title, however long the list's name, and go to the row's right edge in a narrow pane, as
   in every row ("Where the star and the day sit").
-  - **Today's items show "Today" too (owner, 2026-10-28),** as in a list. Without it, a row in
-    Today with no day read as an item with no date beside the overdue ones, which always show a
-    label.
-- **The page (owner, 2026-10-27)** has a list's margins and readable line width, and "Schedule" as
-  its title in a list's title style. A muted line under it says in a few words what the page shows,
-  so it takes one line on a phone, and the empty page says how an item gets a When **(owner,
-  2026-11-04)**.
+  - **Today's items show "Today" too (owner, 2026-10-28),** as in a list, so rows in the `Today`
+    overview group still carry a date label (while rows under a selected calendar day omit the
+    redundant day label; see [Schedule calendar](2026-12-06-schedule-calendar-design.md)).
+- **The page (owner, 2026-12-06)** has a list's margins and readable line width, and "Schedule" as
+  its title in a list's title style, with the month calendar directly below it (replacing the
+  earlier muted description line so more items fit above the fold). The empty page says how an item
+  gets a When **(owner, 2026-11-04)**.
   - **In a pane about as narrow as a sidebar (owner, 2026-11-04),** it has a sidebar's margins and
     the title at heading size, through a container query; the width where that starts, 480 px, is
     a **(call)**. On desktop its bottom margin grows by the floating "+"'s room for the status bar,
@@ -478,9 +484,10 @@ this met on 2026-10-30 **(owner)**.
   of ticking. A tick is worked out on the text the view last read, so a list changed, renamed or
   deleted since then shows "This list changed elsewhere. Try again." and writes nothing, and so does
   a click that opens a list that's gone. Rows can't be dragged: their order comes from the days.
-- **A day's heading collapses as a list's does (owner, 2026-11-05),** with the same arrow in the
-  checkboxes' column, so it doesn't read as an item without its checkbox. As in a list, it isn't
-  remembered: every day is open each time the view opens.
+- **A group's heading collapses as a list's does (owner, 2026-11-05),** with the same arrow in the
+  checkboxes' column, so it doesn't read as an item without its checkbox, and clicking anywhere on
+  the heading collapses or expands it **(owner, 2026-12-06)**. As in a list, it isn't remembered:
+  every group is open each time the view opens.
 - **A click on a row,** away from a link, its checkbox and the zone beside it, opens its list with
   that item's card open **(call)**: in a tab whose list view already shows that list, else in a new
   tab. The card opens only while the item's line still reads as the view showed it, so an edit since
@@ -705,9 +712,9 @@ The block fields this section described are gone.
   - Mobile has no background menu: the plugin opens no menu on a long-press (step one, "Touch on
     mobile").
 - **Right-clicking a picture on desktop** in a card's notes or the list note opens the picture's
-  menu, laid out as Obsidian's own image menu: Copy image and Remove image, then Obsidian's link
-  menu, then Delete image at the bottom. Swap file and Reset size are left out
-  **(owner, 2026-10-28)**.
+  menu, laid out as Obsidian's own image menu: Copy image, Swap file…, Remove image, Reset size
+  (when the link sets a size), then Obsidian's link menu, then Delete image at the bottom
+  **(owner, 2026-12-07)**.
   - Remove image takes out the link only, and Delete image takes out the link and moves the file to
     the trash after Obsidian's own prompt **(owner, 2026-10-28)**. A cancel leaves both.
   - The link goes with one space beside it: the one before it after text, else the one after it,
@@ -715,11 +722,12 @@ The block fields this section described are gone.
     still separates the blocks around it; empty notes leave none under the title, and a block
     right under a title keeps the empty line that keeps it apart from the title; the list note
     keeps its empty line before an item or heading **(call)**. Cmd+Z puts it back.
-  - Remove and Delete show for every picture the notes' editor draws, which knows each one's link.
+  - Swap file…, Remove, Reset size and Delete show for every picture the notes' editor draws, which
+    knows each one's link.
     In a block Obsidian's renderer draws, such as a callout, they show only while its drawn
     pictures line up one to one with its picture links ([notes in one
-    editor](2026-10-29-notes-in-one-editor-design.md), "Pictures"). Either shows only while the
-    removal is safe; a picture in an embedded note belongs to that note and gets no picture menu
+    editor](2026-10-29-notes-in-one-editor-design.md), "Pictures"). They show only while the
+    edit is safe; a picture in an embedded note belongs to that note and gets no picture menu
     **(call)**.
   - Delete image checks the removal before Obsidian's prompt, so it doesn't trash a file whose
     link can't go. Either refuses once the list changed elsewhere after the menu opened, so a change

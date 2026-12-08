@@ -14,7 +14,9 @@ const { landing, platform, openedModals, icons } = vi.hoisted(() => ({
 const DESKTOP = { ...platform };
 
 vi.mock('obsidian', () => ({
+	AbstractInputSuggest: class {},
 	Modal: class {
+		readonly modalEl = document.body.createDiv();
 		readonly contentEl = document.body.createDiv();
 		constructor(readonly app: unknown) {}
 		setTitle(): this {
@@ -548,6 +550,35 @@ describe('focus leaving the date selector', () => {
 		dateSelectorFocusOut(view, day, null);
 
 		expect(view.datePopover).not.toBeNull();
+	});
+
+	test('writes the typed time on Enter and styles desktop modals when useModalPopovers is set', () => {
+		const view = {
+			app: {},
+			text: '- [ ] a ⏰ 2026-12-04 09:00 ⏳ 2026-12-04',
+			selected: 0,
+			useModalPopovers: true,
+			overdueLook: { style: { defaultReminderTime: '09:00' } },
+			card: { el: document.body.createEl('li') },
+			datePopover: null,
+			lines: () => [{ text: view.text, ending: '' }],
+		} as unknown as PrinceListView;
+		view.card!.el.createDiv({ cls: 'princelists-card-tools' });
+		landing.write = (change) => {
+			(view as unknown as { text: string }).text = change(view.text);
+		};
+
+		openDateSelector(view);
+
+		const modal = view.datePopover?.modal as unknown as { modalEl: HTMLElement };
+		expect(modal.modalEl.hasClass('princelists-date-modal')).toBe(true);
+		const time = view.datePopover!.controls.time;
+		expect(time.type).toBe('text');
+		time.value = '14:30';
+		const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+		time.dispatchEvent(enter);
+		expect(enter.defaultPrevented).toBe(true);
+		expect(view.text).toContain('14:30');
 	});
 });
 

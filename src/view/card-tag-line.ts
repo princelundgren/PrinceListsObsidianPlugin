@@ -1,4 +1,4 @@
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 
 /** The open card's tags and, while it's open, its tag field, before the buttons. */
 export const CARD_TAG_LINE_CLASS = 'princelists-card-tag-line';
@@ -6,10 +6,10 @@ export const CARD_TAG_LINE_CLASS = 'princelists-card-tag-line';
 export const CARD_BUTTONS_CLASS = 'princelists-card-buttons';
 const TAGS_ABOVE_CLASS = 'princelists-tags-above';
 
-const watching = new WeakMap<PrinceListView, ResizeObserver>();
+const watching = new WeakMap<CardHost, ResizeObserver>();
 
 /** Stops watching the open card's tag line when the view unloads. Call it once, as the view opens. */
-export function registerCardTagLine(view: PrinceListView): void {
+export function registerCardTagLine(view: CardHost): void {
 	view.register(() => stopCardTagLine(view));
 }
 
@@ -18,7 +18,7 @@ export function registerCardTagLine(view: PrinceListView): void {
  * rather than beside them, and keeps the mark true as the row changes size, which it does whenever
  * the line moves. Call it once the card is in the page, so the watcher is its window's.
  */
-export function watchCardTagLine(view: PrinceListView, tools: HTMLElement): void {
+export function watchCardTagLine(view: CardHost, tools: HTMLElement): void {
 	stopCardTagLine(view);
 	// lib.dom declares ResizeObserver on the global, not on Window; tools.win is the window it's in.
 	const win = tools.win as Window & { ResizeObserver: typeof ResizeObserver };
@@ -28,7 +28,7 @@ export function watchCardTagLine(view: PrinceListView, tools: HTMLElement): void
 }
 
 /** Stops watching the card's tag line, as the card closes. */
-export function stopCardTagLine(view: PrinceListView): void {
+export function stopCardTagLine(view: CardHost): void {
 	watching.get(view)?.disconnect();
 	watching.delete(view);
 }

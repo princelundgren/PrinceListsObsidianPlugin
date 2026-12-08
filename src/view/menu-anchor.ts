@@ -1,14 +1,14 @@
 import { Notice, type Menu } from 'obsidian';
 import type { TrackedLine } from '../core/editing';
 import { whenHidden } from '../core/hide-actions';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { CHANGED_ELSEWHERE_NOTICE } from './write';
 
 /**
  * Follows `line` through the view's edits while `menu` shows: on mobile, the tap that opened it also
  * closed the card, which can remove an empty item above it meanwhile.
  */
-export function trackWhileShown(view: PrinceListView, line: number, menu: Menu): TrackedLine {
+export function trackWhileShown(view: CardHost, line: number, menu: Menu): TrackedLine {
 	const anchor = view.editing.track(line);
 	onMenuHide(menu, () => view.editing.untrack(anchor));
 	return anchor;

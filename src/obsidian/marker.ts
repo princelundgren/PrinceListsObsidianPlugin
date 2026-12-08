@@ -1,5 +1,6 @@
 import { type FrontMatterInfo, getFrontMatterInfo, parseFrontMatterTags, parseYaml } from 'obsidian';
 import { isMarkerValue, isYamlMapping, lineAfterFrontmatter, opensWithFrontmatter } from '../core/frontmatter';
+import { isGalleryValue, onlyViewDiffers } from '../core/gallery-edit';
 import { listTagsOf } from '../core/inherited-tags';
 import { onlyTagsDiffer } from '../core/list-tags-edit';
 import type { FrontmatterShape } from '../core/marker-edit';
@@ -56,6 +57,24 @@ export function sameButTags(before: string, after: string): boolean {
 	const was = parsedFrontmatter(before);
 	const now = parsedFrontmatter(after);
 	return was !== null && now !== null && onlyTagsDiffer(was.yaml, now.yaml);
+}
+
+/** Whether leading frontmatter sets `princelists-view: gallery`. */
+export function isGalleryList(text: string): boolean {
+	const info = leadingFrontmatter(text);
+	if (!info) return false;
+	try {
+		return isGalleryValue(parseYaml(info.frontmatter));
+	} catch {
+		return false;
+	}
+}
+
+/** Whether every frontmatter property except `princelists-view` parses the same in both texts. */
+export function sameButView(before: string, after: string): boolean {
+	const was = parsedFrontmatter(before);
+	const now = parsedFrontmatter(after);
+	return was !== null && now !== null && onlyViewDiffers(was.yaml, now.yaml);
 }
 
 // null: no frontmatter, or not YAML.

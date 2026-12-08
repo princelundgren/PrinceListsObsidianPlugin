@@ -1,9 +1,10 @@
 import type { Menu } from 'obsidian';
 import { SCHEDULE_ICON } from '../constants';
-import { isListText } from '../obsidian/marker';
+import { isGalleryList, isListText } from '../obsidian/marker';
 import { openSchedule } from '../obsidian/open-schedule';
 import { openAsMarkdown } from '../obsidian/switch';
 import { addStarredOnlyItem, toggleStarredOnly } from './filter';
+import { toggleGalleryView } from './gallery-toggle';
 import { openListTags } from './list-tags';
 import type { PrinceListView } from './list-view';
 
@@ -11,6 +12,13 @@ import type { PrinceListView } from './list-view';
 export function addListPaneItems(view: PrinceListView, menu: Menu): void {
 	if (isListText(view.text)) {
 		menu.addItem((item) => item.setTitle('Tag list…').setIcon('tag').onClick(() => openListTags(view)));
+		menu.addItem((item) =>
+			item
+				.setTitle('Gallery view')
+				.setIcon('layout-grid')
+				.setChecked(isGalleryList(view.text))
+				.onClick(() => toggleGalleryView(view)),
+		);
 		menu.addItem((item) =>
 			item
 				.setTitle('Show archived items')

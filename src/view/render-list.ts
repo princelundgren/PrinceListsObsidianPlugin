@@ -8,29 +8,25 @@ import { dayOf } from '../core/when';
 import { addCollapseArrow } from './collapse';
 import { addHiddenLabel } from './dom';
 import { findOf } from './filter';
+import { buildGalleryTile, resolveItemThumbnail, type GalleryThumbnail } from './gallery-tile';
 import type { PrinceListView } from './list-view';
 import { renderInline, renderNotes, type MarkdownHost } from './notes';
 import { addReminder, addRepeat, addStar, addTags, addWhen } from './row-marks';
 
-export const ITEM_CLASS = 'princelists-item';
-export const CHECKBOX_CLASS = 'princelists-checkbox';
+import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, TEXT_CLASS } from './row-classes';
+export { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, TEXT_CLASS };
+
 const TICK_ZONE_CLASS = 'princelists-tick-zone';
 /** What a click lands on to tick a row: its checkbox, or the wider zone behind it. */
 export const TICK_SELECTOR = `.${CHECKBOX_CLASS}, .${TICK_ZONE_CLASS}`;
 export const ITEMS_CLASS = 'princelists-items';
 /** The room after the last row, so it scrolls clear of the floating "+". */
 export const END_CLASS = 'princelists-end';
-export const HEADING_CLASS = 'princelists-heading';
-/** A paragraph between items, drawn as Obsidian renders it. */
-export const TEXT_CLASS = 'princelists-text';
 export const OPEN_AS_MARKDOWN_CLASS = 'princelists-open-as-markdown';
 /** A row's title and the chips of its tail's tags, laid out as one run of text. */
 export const TITLE_AND_TAGS_CLASS = 'princelists-title-and-tags';
 /** The element holding a row's title text, which Find colors. */
 export const ITEM_TITLE_CLASS = 'princelists-item-title';
-// A row's or heading's first line. The plugin's own name: Markdown that Obsidian renders carries its
-// own `data-line` attributes, which the view must not read or shift.
-export const LINE_ATTR = 'data-princelists-line';
 // Rows drag with the mouse on desktop only (enableMouseDrag). On mobile, a hold on a row is kept
 // for the touch drag (1b).
 export const ROWS_DRAG = Platform.isDesktop;
@@ -134,6 +130,7 @@ export function renderList(
 	};
 	const sourcePath = view.sourcePath;
 	const today = dayOf(new Date());
+	const gallery = Boolean(view.isGallery?.());
 	// The open card's item shows whatever the filters say, as its card does. The open text's editor shows
 	// anyway; keeping its line counts it as shown, so "No match" doesn't show beside it.
 	const filter = rowFilter(view, view.selected ?? view.editing.textRange()?.start ?? null);
@@ -174,7 +171,8 @@ export function renderList(
 				continue;
 			}
 			if (placeCard(row.titleLine, true)) continue;
-			items().append(takeRow(view, sourcePath, row, blocks, drawn, today));
+			const thumbnail = gallery ? resolveItemThumbnail(view.app, sourcePath, lines, model, row.titleLine) : null;
+			items().append(takeRow(view, sourcePath, row, blocks, drawn, today, gallery, thumbnail));
 		}
 	}
 	if (!placed && card) items().append(card.el);
@@ -258,17 +256,26 @@ function takeText(view: PrinceListView, sourcePath: string, row: TextRow, blocks
 }
 
 // A tick in place leaves a row showing other than its key says, so a moved row shows its row's box again.
-function takeRow(view: PrinceListView, sourcePath: string, row: ItemRow, blocks: Map<HTMLElement, Component>, drawn: DrawnRows, today: string): HTMLLIElement {
+function takeRow(
+	view: PrinceListView,
+	sourcePath: string,
+	row: ItemRow,
+	blocks: Map<HTMLElement, Component>,
+	drawn: DrawnRows,
+	today: string,
+	gallery: boolean,
+	thumbnail: GalleryThumbnail | null,
+): HTMLLIElement {
 	const { titleLine, ...shown } = row;
 	// Today and the overdue settings only change how a When or a reminder reads.
-	const key = JSON.stringify(['item', sourcePath, shown.when === null && shown.reminder === null ? null : [today, view.overdueStyle()], shown]);
+	const key = JSON.stringify(['item', sourcePath, gallery, thumbnail, shown.when === null && shown.reminder === null ? null : [today, view.overdueStyle()], shown]);
 	const moved = drawn.get(key)?.shift();
 	if (moved?.instanceOf(HTMLLIElement)) {
 		setLine(moved, titleLine);
 		showDone(moved, row);
 		return moved;
 	}
-	const rowEl = buildRow(view, sourcePath, row, blocks);
+	const rowEl = gallery ? buildGalleryTile(view, sourcePath, row, thumbnail, blocks) : buildRow(view, sourcePath, row, blocks);
 	drawnAs.set(rowEl, key);
 	return rowEl;
 }

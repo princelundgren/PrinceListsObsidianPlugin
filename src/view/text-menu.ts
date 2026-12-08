@@ -3,7 +3,7 @@ import { htmlToMarkdown, Menu, Notice } from 'obsidian';
 import { pasteSource } from '../core/clipboard';
 import type { Format } from '../core/format';
 import { fieldText, notesText, type EditableText } from './editable-text';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { showViewMenu } from './menu-press';
 import { insertNoteLink } from './note-link-modal';
 import { NOTES_BLOCK_CLASS } from './notes-blocks';
@@ -34,7 +34,7 @@ const PARAGRAPHS: readonly FormatItem[] = [
  * in the card's title or in notes, a card's or the list's, and returns true; false anywhere else,
  * where a field keeps Obsidian's own menu, with its spelling suggestions.
  */
-export function showTextMenu(view: PrinceListView, evt: MouseEvent, target: HTMLElement): boolean {
+export function showTextMenu(view: CardHost, evt: MouseEvent, target: HTMLElement): boolean {
 	const text = editableAt(view, target);
 	if (!text) return false;
 	evt.preventDefault();
@@ -53,7 +53,7 @@ export function showTextMenu(view: PrinceListView, evt: MouseEvent, target: HTML
 }
 
 // A drawn block, such as a table, has no caret in it for the menu to act at.
-function editableAt(view: PrinceListView, target: HTMLElement): EditableText | null {
+function editableAt(view: CardHost, target: HTMLElement): EditableText | null {
 	if (target.closest(`.${NOTES_BLOCK_CLASS}`)) return null;
 	const notesEl = target.closest(`.${NOTES_CODEMIRROR_CLASS}`);
 	const editor = notesEl?.instanceOf(HTMLElement) ? EditorView.findFromDOM(notesEl) : null;
@@ -63,7 +63,7 @@ function editableAt(view: PrinceListView, target: HTMLElement): EditableText | n
 }
 
 // As in Obsidian's menu, neither link takes a selection over lines.
-function addLinkItems(view: PrinceListView, menu: Menu, text: EditableText): void {
+function addLinkItems(view: CardHost, menu: Menu, text: EditableText): void {
 	const isDisabled = text.isReadOnly || text.selectedText().includes('\n');
 	menu.addItem((entry) =>
 		entry

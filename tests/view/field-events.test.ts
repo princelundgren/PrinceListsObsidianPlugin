@@ -15,7 +15,9 @@ vi.mock('../../src/view/fields', () => ({ TITLE_CLASS: 'princelists-title' }));
 vi.mock('../../src/view/filter', () => ({}));
 vi.mock('../../src/view/field-undo', () => ({}));
 vi.mock('../../src/view/heading-field', () => ({ HEADING_FIELD_CLASS: 'princelists-heading-field' }));
+vi.mock('../../src/view/keyboard-nav', () => ({ handleRowKeyDown: () => false }));
 vi.mock('../../src/view/notes-blocks', () => ({ eventInDrawnListBlock: () => false }));
+vi.mock('../../src/view/row-focus', () => ({ fallbackIndexForLine: () => 0, focusRowOrFallback: () => {}, NAV_ROW_SELECTOR: '', syncRovingTabIndex: () => {} }));
 vi.mock('../../src/view/text-editor', () => ({ closeTextEditor }));
 
 const { onFocusOut, onKeyDown } = await import('../../src/view/field-events');
