@@ -59,6 +59,7 @@ const listText = (...lines: string[]) => ['---', 'princelists: true', '---', ...
 interface Harness {
 	app: App;
 	files: Map<string, string>;
+	readPaths: string[];
 	unindexed: Set<string>;
 	storage: Map<string, unknown>;
 	failStorageWrites: boolean;
@@ -79,8 +80,9 @@ async function createHarness(options?: {
 	onLostRecord?: () => Promise<'send' | 'keep' | null>;
 	onTurnOff?: (opts: { deleteCalendar: boolean; provider: string }) => Promise<void> | void;
 }): Promise<Harness> {
-	const { TFile: MockedTFile } = await import('obsidian');
+	const { TFile: MockedTFile, getFrontMatterInfo, parseYaml } = await import('obsidian');
 	const files = new Map<string, string>();
+	const readPaths: string[] = [];
 	const unindexed = new Set<string>();
 	const storage = new Map<string, unknown>();
 	const notices: string[] = [];
@@ -88,6 +90,7 @@ async function createHarness(options?: {
 	const harness: Harness = {
 		app: null as unknown as App,
 		files,
+		readPaths,
 		unindexed,
 		storage,
 		failStorageWrites: false,
@@ -168,10 +171,19 @@ async function createHarness(options?: {
 			getName: () => 'TestVault',
 			getAbstractFileByPath: (path: string) => (files.has(path) ? makeFile(path) : null),
 			getMarkdownFiles: () => [...files.keys()].map((p) => makeFile(p)),
-			cachedRead: async (file: TFile) => files.get(file.path) ?? '',
+			cachedRead: async (file: TFile) => {
+				readPaths.push(file.path);
+				return files.get(file.path) ?? '';
+			},
 		},
 		metadataCache: {
-			getFileCache: (file: TFile) => (unindexed.has(file.path) ? null : {}),
+			getFileCache: (file: TFile) => {
+				if (unindexed.has(file.path)) return null;
+				const text = files.get(file.path) ?? '';
+				const info = getFrontMatterInfo(text);
+				if (!info.exists) return {};
+				return { frontmatter: parseYaml(info.frontmatter) as Record<string, unknown> };
+			},
 		},
 	} as unknown as App;
 
@@ -768,5 +780,41 @@ describe('CalendarSyncEngine', () => {
 		await h.engine.syncFile('Lists/Home.md');
 		expect(h.provider.calls).toEqual(['create:Added']);
 		expect(h.provider.events.size).toBe(2);
+	});
+
+	test('full check reads only lists and recorded paths, skipping plain notes', async () => {
+		const h = await createHarness();
+		h.files.set('Lists/Home.md', listText('- [ ] Buy milk ⏳ 2026-12-05'));
+		h.files.set('Lists/Former.md', listText('- [ ] Old task ⏳ 2026-12-06'));
+		await h.engine.syncFile('Lists/Home.md');
+		await h.engine.syncFile('Lists/Former.md');
+		expect(h.provider.events.size).toBe(2);
+
+		// Turn Former.md back into a plain note and add unrelated plain notes.
+		h.files.set('Lists/Former.md', '# Just a note\nNo marker here.');
+		h.files.set('Notes/A.md', '# Note A');
+		h.files.set('Notes/B.md', '---\ntitle: B\n---\nBody');
+		h.files.set('Notes/C.md', '---\nprincelists: false\n---\nNot a list');
+		h.readPaths.length = 0;
+
+		await h.engine.syncAll();
+
+		expect(h.readPaths.sort()).toEqual(['Lists/Former.md', 'Lists/Home.md']);
+		expect(h.provider.events.size).toBe(1);
+		expect(loadCalendarRecord(h.app)?.['Lists/Former.md']).toBeUndefined();
+	});
+
+	test('first sign-in inspection reads only lists, skipping plain notes', async () => {
+		const h = await createHarness({ initRecord: false });
+		h.files.set('Lists/Home.md', listText('- [ ] Buy milk ⏳ 2026-12-05'));
+		h.files.set('Notes/A.md', '# Plain note');
+		h.files.set('Notes/B.md', '---\nprincelists: false\n---\nNot a list');
+		h.readPaths.length = 0;
+
+		const inspection = await h.engine.inspectFirstSignIn();
+
+		expect(h.readPaths).toEqual(['Lists/Home.md']);
+		expect(inspection.desiredByFile.size).toBe(1);
+		expect(inspection.ops).toHaveLength(1);
 	});
 });
