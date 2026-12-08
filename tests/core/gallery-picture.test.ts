@@ -1,5 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { itemPictureLinks } from '../../src/core/gallery-picture';
+import { itemMediaLinks, itemPictureLinks } from '../../src/core/gallery-picture';
+
+describe('itemMediaLinks', () => {
+	it('returns vault picture and video linkpaths in reading order with their media kind', () => {
+		expect(
+			itemMediaLinks([
+				'\t![[demo.mp4]]',
+				'\t![alt](second.png) and ![[clip.webm|300]] and ![walk](movies/walk.mov)',
+			]),
+		).toEqual([
+			{ linkpath: 'demo.mp4', kind: 'video' },
+			{ linkpath: 'second.png', kind: 'image' },
+			{ linkpath: 'clip.webm', kind: 'video' },
+			{ linkpath: 'movies/walk.mov', kind: 'video' },
+		]);
+	});
+
+	it('skips fenced code blocks, inline code spans, remote video URLs, and non-media embeds', () => {
+		const lines = [
+			'\t```md',
+			'\t![[in-fence.mp4]]',
+			'\t```',
+			'\tUse `![[inline.webm]]` here.',
+			'\t![web](https://example.com/clip.mp4)',
+			'\t![[Other note]]',
+			'\t![[real.ogv]]',
+		];
+		expect(itemMediaLinks(lines)).toEqual([{ linkpath: 'real.ogv', kind: 'video' }]);
+	});
+});
 
 describe('itemPictureLinks', () => {
 	it('returns vault picture linkpaths in reading order', () => {
