@@ -69,7 +69,7 @@ export class DateModal extends Modal {
 		});
 		el.addEventListener('keydown', (evt) => {
 			// A text input's change comes only on blur, so Enter writes too.
-			if (evt.target === timeRow.time && evt.key === 'Enter' && timeRow.time.type !== 'time') {
+			if (evt.target === timeRow.time && evt.key === 'Enter' && !evt.isComposing && timeRow.time.type !== 'time') {
 				evt.preventDefault();
 				this.writeTime();
 			} else {
