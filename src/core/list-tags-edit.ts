@@ -36,7 +36,7 @@ export function planListTags(text: string, frontmatter: FrontmatterShape | null,
 	const property = readTagsProperty(lines, frontmatter.closingLine);
 	if (property === 'unreadable') return { refused: 'unreadable' };
 	if (property === null) {
-		return change === 'addTag' ? { start: frontmatter.closingLine, deleteCount: 0, insert: ['tags:', `  - ${tag}`] } : null;
+		return change === 'addTag' ? { start: frontmatter.closingLine, deleteCount: 0, insert: ['tags:', `  - ${formatEntry(tag)}`] } : null;
 	}
 	if (property.entries.some((entry) => sameTag(entry.tag, tag)) === (change === 'addTag')) return null;
 	return change === 'addTag' ? planAdd(property, tag) : planRemove(property, tag);
@@ -77,14 +77,19 @@ export function listTagsEditKind(edit: MarkerEdit): 'insert' | 'delete' | 'chang
 }
 
 function planAdd(property: TagsProperty, tag: string): MarkerEdit {
+	const entry = formatEntry(tag);
 	if (property.form === 'block') {
 		const last = property.itemLines.length - 1;
 		const indent = property.indents[last] ?? '  ';
 		const after = (property.itemLines[last] ?? property.keyLine) + 1;
-		return { start: after, deleteCount: 0, insert: [`${indent}- ${tag}`] };
+		return { start: after, deleteCount: 0, insert: [`${indent}- ${entry}`] };
 	}
-	const raws = [...property.entries.map((entry) => entry.raw), tag];
+	const raws = [...property.entries.map((existing) => existing.raw), entry];
 	return { start: property.keyLine, deleteCount: 1, insert: [`${property.prefix} [${raws.join(', ')}]`] };
+}
+
+function formatEntry(tag: string): string {
+	return tag === '-' || isYamlNonString(tag) ? `"${tag}"` : tag;
 }
 
 function planRemove(property: TagsProperty, tag: string): MarkerEdit {

@@ -92,6 +92,32 @@ test.each([
 	expect(plan(fm(lines), 'removeTag', 'a')).toEqual({ refused: 'unreadable' });
 });
 
+test.each([
+	'true',
+	'True',
+	'false',
+	'null',
+	'1e5',
+	'0x10',
+	'0o10',
+	'-1',
+	'-',
+])('quotes %j when adding to list tags and removes it cleanly (#666)', (tag) => {
+	const quoted = `"${tag}"`;
+	const forms = [
+		['', `tags:\n  - ${quoted}\n`, ''],
+		['tags: work\n', `tags: [work, ${quoted}]\n`, 'tags: [work]\n'],
+		['tags: [work]\n', `tags: [work, ${quoted}]\n`, 'tags: [work]\n'],
+		['tags:\n  - work\n', `tags:\n  - work\n  - ${quoted}\n`, 'tags:\n  - work\n'],
+	] as const;
+	for (const [before, afterAdd, afterRemove] of forms) {
+		const added = applied(fm(before), 'addTag', tag);
+		expect(added?.text).toBe(fm(afterAdd));
+		const removed = applied(added!.text, 'removeTag', tag);
+		expect(removed?.text).toBe(fm(afterRemove));
+	}
+});
+
 test('expectedListTags adds the tag, or removes every spelling of it', () => {
 	expect(expectedListTags(['work', 'Work', 'home'], 'removeTag', 'WORK')).toEqual(['home']);
 	expect(expectedListTags(['work'], 'addTag', 'home')).toEqual(['work', 'home']);
