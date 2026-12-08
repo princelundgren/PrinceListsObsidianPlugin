@@ -129,7 +129,6 @@ export function openBlockCard(block: ListBlock, titleLine: number, focusTitle = 
 export function closeBlockCard(block: ListBlock): void {
 	if (!block.card) return;
 	closeCard(block);
-	block.flushSave();
 }
 
 export function clearOpenBlockCard(block: ListBlock): void {

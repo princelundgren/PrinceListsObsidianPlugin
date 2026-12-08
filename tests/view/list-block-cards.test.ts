@@ -10,14 +10,30 @@ const { applyNotesFormat, openItemInListTab } = vi.hoisted(() => ({
 	openItemInListTab: vi.fn(),
 }));
 
+let holdDebounce = false;
+let pendingDebounced: (() => void) | null = null;
+
 vi.mock('obsidian', () => ({
 	Platform: { isDesktop: true, isMobile: false, isPhone: false },
 	getLinkpath: (link: string) => link,
 	getLanguage: () => 'en',
 	setIcon: () => {},
 	setTooltip: () => {},
-	debounce: (fn: () => void) => Object.assign(fn, { cancel: () => {} }),
-	Keymap: { isModifier: () => false },
+	debounce: (fn: () => void) => {
+		const wrapped = () => {
+			if (holdDebounce) pendingDebounced = fn;
+			else fn();
+		};
+		return Object.assign(wrapped, {
+			cancel: () => {
+				if (pendingDebounced === fn) pendingDebounced = null;
+			},
+		});
+	},
+	Keymap: {
+		isModifier: (evt: MouseEvent | KeyboardEvent, mod: string) =>
+			mod === 'Mod' ? evt.metaKey || evt.ctrlKey : mod === 'Shift' ? evt.shiftKey : false,
+	},
 	Notice: class {},
 	Menu: class {},
 	Modal: class {},
@@ -88,11 +104,14 @@ vi.stubGlobal(
 const { ListBlock } = await import('../../src/view/list-block');
 const { drawBlockContent } = await import('../../src/view/block-draw');
 const { addBlockCardItem, closeBlockCard, handleBlockCardClick, openBlockCard, syncOpenBlockCard } = await import('../../src/view/block-card');
+const { closeCardForSelection, extendSelection, selectRow } = await import('../../src/view/select');
 
 const LIST_TEXT = '---\nprincelists: true\n---\n- [ ] Buy milk\n- [ ] Walk dog\n';
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	holdDebounce = false;
+	pendingDebounced = null;
 	document.body.replaceChildren();
 });
 
@@ -334,5 +353,79 @@ describe('block card title editing', () => {
 		expect(block.card).toBeNull();
 		expect(block.editing.text).toContain('- [ ] Feed cat');
 		expect(disk.value).toContain('- [ ] Feed cat');
+	});
+});
+
+describe('block card flushes unsaved typing on every close path', () => {
+	async function setupWithUnsavedTitle(typed: string) {
+		holdDebounce = true;
+		const disk = { value: LIST_TEXT };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		const app = makeApp(disk, file);
+		const container = document.body.appendChild(document.createElement('div'));
+		const block = makeBlock(container, app);
+		await flushAsync();
+
+		openBlockCard(block, 3, true);
+		const title = block.card?.el.querySelector<HTMLTextAreaElement>('.princelists-card-title');
+		expect(title).not.toBeNull();
+		title!.value = typed;
+		title!.dispatchEvent(new Event('input', { bubbles: true }));
+		// Debounced save is held, so disk still has the old text before the card closes.
+		expect(disk.value).not.toContain(typed);
+		return { block, disk };
+	}
+
+	test('Cmd+click on another row flushes unsaved typing immediately', async () => {
+		const { block, disk } = await setupWithUnsavedTitle('Buy oat milk');
+		const secondRow = block.rowsEl.querySelector<HTMLElement>('.princelists-item[data-princelists-line="4"]');
+		expect(secondRow).not.toBeNull();
+
+		secondRow!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }));
+		await flushAsync();
+
+		expect(block.card).toBeNull();
+		expect(block.selecting).toBe(true);
+		expect(disk.value).toContain('- [ ] Buy oat milk');
+
+		block.rereadText(`${disk.value}- [ ] Call mom\n`);
+		expect(block.editing.text).toContain('- [ ] Buy oat milk');
+		expect(block.editing.text).toContain('- [ ] Call mom');
+	});
+
+	test('Shift+click on another row flushes unsaved typing immediately', async () => {
+		const { block, disk } = await setupWithUnsavedTitle('Buy oat milk');
+		const secondRow = block.rowsEl.querySelector<HTMLElement>('.princelists-item[data-princelists-line="4"]');
+		expect(secondRow).not.toBeNull();
+
+		secondRow!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }));
+		await flushAsync();
+
+		expect(block.card).toBeNull();
+		expect(block.selecting).toBe(true);
+		expect(disk.value).toContain('- [ ] Buy oat milk');
+
+		block.rereadText(`${disk.value}- [ ] Call mom\n`);
+		expect(block.editing.text).toContain('- [ ] Buy oat milk');
+		expect(block.editing.text).toContain('- [ ] Call mom');
+	});
+
+	test('extendSelection, selectRow, closeCardForSelection, and drag beforeLift each flush unsaved typing', async () => {
+		const cases: Array<{ name: string; trigger: (block: InstanceType<typeof ListBlock>) => void }> = [
+			{ name: 'extendSelection', trigger: (block) => void extendSelection(block, 1) },
+			{ name: 'selectRow', trigger: (block) => selectRow(block, 4) },
+			{ name: 'closeCardForSelection', trigger: (block) => void closeCardForSelection(block) },
+			{ name: 'beforeLift', trigger: (block) => block.dragHost().beforeLift() },
+		];
+
+		for (const { name, trigger } of cases) {
+			document.body.replaceChildren();
+			const typed = `Buy milk (${name})`;
+			const { block, disk } = await setupWithUnsavedTitle(typed);
+			trigger(block);
+			await flushAsync();
+			expect(block.card, name).toBeNull();
+			expect(disk.value, name).toContain(`- [ ] ${typed}`);
+		}
 	});
 });
