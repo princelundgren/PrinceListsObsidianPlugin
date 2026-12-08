@@ -1,34 +1,29 @@
-import { Platform } from 'obsidian';
+import { setTooltip } from 'obsidian';
 import { newHeadingDropAt, newItemDropAt, newTextDropAt, type NewHeadingDrop, type NewItemDrop, type ShownRow, type TextDrop } from '../core/drop';
+import { edgeStep, MOVE_TOLERANCE_PX } from '../core/touch-drag';
 import { isListText } from '../obsidian/marker';
 import { addItem } from './add-button';
 import { closeCard } from './card';
 import { targetOf } from './dom';
-import { enableTouchDragMenu } from './drag-add-menu-touch';
 import type { RowDragHost } from './drag-host';
-import { GALLERY_TILE_CLASS } from './gallery-tile';
+import { createDragCancelZone, createInsertShuffleSession, hitInsertOver, measureBoxes, type DragCancelZone, type InsertShuffleSession, type MeasuredBox } from './drag-shuffle-dom';
 import { addHeading } from './heading-field';
 import type { PrinceListView } from './list-view';
-import { markDropLine, shownRows } from './move';
-import { ownClosest } from './own-rows';
-import { LINE_ATTR, lineOf, ROWS_DRAG } from './render-list';
+import { shownRows } from './move';
+import { clickSwallower } from './swallow-click';
 import { openNewText } from './text-editor';
+import { onElementWindow } from './window-return';
 
 export type DraggableAddKind = 'item' | 'text' | 'heading';
 
 export const ADD_KIND_ATTR = 'data-add-kind';
-const DRAG_TYPE = 'application/x-princelists-add-menu';
-const MOUSE_DRAGGING_CLASS = 'princelists-add-menu-mouse-dragging';
+const LIFTED_CLASS = 'princelists-new-item-lifted';
+const DRAGGING_MENU_CLASS = 'princelists-add-menu-dragging';
 
 export type AddDrop =
 	| { kind: 'item'; drop: NewItemDrop }
 	| { kind: 'text'; drop: TextDrop }
 	| { kind: 'heading'; drop: NewHeadingDrop };
-
-interface Aim {
-	drop: AddDrop | null;
-	marked: HTMLElement | null;
-}
 
 /** Drag hooks returned to `buildAddMenu` so clicks after a drag are swallowed and `close()` cancels active drags. */
 export interface AddMenuDrag {
@@ -36,26 +31,24 @@ export interface AddMenuDrag {
 	cancel: () => void;
 }
 
-/**
- * Lets speed-dial pills (New item, New text, New heading) be dragged onto the list to insert
- * where dropped, with HTML5 drag on desktop and immediate touch drag on mobile.
- */
-export function enableAddMenuDrag(
-	view: PrinceListView,
-	menuEl: HTMLElement,
-	edgeScroll: RowDragHost['edgeScroll'],
-	closeMenu: () => void,
-): AddMenuDrag {
-	const cancelMouse = ROWS_DRAG ? enableMouse(view, menuEl, closeMenu) : () => undefined;
-	if (!Platform.isMobile) return { swallowsClick: () => false, cancel: cancelMouse };
-	const touch = enableTouchDragMenu(view, menuEl, edgeScroll, closeMenu);
-	return {
-		swallowsClick: touch.swallowsClick,
-		cancel: () => {
-			cancelMouse();
-			touch.cancel();
-		},
-	};
+interface PillPress {
+	kind: DraggableAddKind;
+	pill: HTMLElement;
+	pointerId: number;
+	isTouch: boolean;
+	startX: number;
+	startY: number;
+	x: number;
+	y: number;
+	armed: boolean;
+	leftEdge: boolean;
+	frame: number | null;
+	boxes: MeasuredBox[];
+	shuffle: InsertShuffleSession | null;
+	cancelZone: DragCancelZone | null;
+	drop: AddDrop | null;
+	captured: boolean;
+	menuLabel: string | null;
 }
 
 export function kindOf(el: HTMLElement | null): DraggableAddKind | null {
@@ -76,12 +69,6 @@ export function aimFor(kind: DraggableAddKind, shown: readonly ShownRow[], over:
 	return drop ? { kind, drop } : null;
 }
 
-export function showAim(rowsEl: HTMLElement, aim: Aim, aimed: AddDrop | null): void {
-	const target = aimed && aimed.drop.line !== null ? { line: aimed.drop.line, above: aimed.drop.above } : null;
-	aim.marked = markDropLine(rowsEl, aim.marked, target);
-	aim.drop = aimed;
-}
-
 export function applyDrop(view: PrinceListView, aimed: AddDrop): void {
 	if (!isListText(view.text)) return;
 	if (aimed.kind === 'item') {
@@ -94,85 +81,222 @@ export function applyDrop(view: PrinceListView, aimed: AddDrop): void {
 	}
 }
 
-function enableMouse(view: PrinceListView, menuEl: HTMLElement, closeMenu: () => void): () => void {
+/**
+ * Lets speed-dial pills (New item, New text, New heading) be dragged onto the list to insert
+ * where dropped using Pointer Events on both desktop and mobile, lifting the pill directly under
+ * the pointer while rows live-shuffle apart to open the landing gap.
+ */
+export function enableAddMenuDrag(
+	view: PrinceListView,
+	menuEl: HTMLElement,
+	edgeScroll: RowDragHost['edgeScroll'],
+	closeMenu: () => void,
+): AddMenuDrag {
 	const rowsEl = view.listScrollEl;
-	let drag: (Aim & { kind: DraggableAddKind; type: string }) | null = null;
-	let hideTimer: number | null = null;
-	const ownDrag = (evt: DragEvent) => (drag && evt.dataTransfer?.types.includes(drag.type) ? drag : null);
+	const scrollEl = edgeScroll?.scrollEl ?? null;
+	const scrollTop = (): number => scrollEl?.scrollTop ?? 0;
+	const originTop = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().top;
+	const originLeft = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().left;
+	const swallow = clickSwallower();
+	let press: PillPress | null = null;
 
-	const clearDrag = (): boolean => {
-		const wasDragging = drag !== null;
-		if (drag) showAim(rowsEl, drag, null);
-		if (hideTimer !== null) window.clearTimeout(hideTimer);
-		hideTimer = null;
-		menuEl.removeClass(MOUSE_DRAGGING_CLASS);
-		drag = null;
-		return wasDragging;
-	};
-
-	const endDrag = (): void => {
-		if (clearDrag()) closeMenu();
-	};
-
-	const aim = (current: Aim & { kind: DraggableAddKind }, evt: DragEvent): void => {
-		const target = targetOf(evt);
-		const over = target && ownClosest(rowsEl, target, `[${LINE_ATTR}]`);
-		const line = over ? lineOf(over) : null;
-		const shown = shownRows(rowsEl);
-		if (shown.length > 0 && (!over || line === null)) {
-			if (target?.closest('.princelists-gallery .princelists-items')) return;
-			showAim(rowsEl, current, null);
-			return;
+	const endPress = (): void => {
+		if (!press) return;
+		if (press.frame !== null) menuEl.win.cancelAnimationFrame(press.frame);
+		if (press.captured && typeof press.pill.releasePointerCapture === 'function') {
+			try {
+				if (press.pill.hasPointerCapture(press.pointerId)) press.pill.releasePointerCapture(press.pointerId);
+			} catch {
+				// Pointer capture already released.
+			}
 		}
-		const box = over?.getBoundingClientRect();
-		const below = box
-			? over?.hasClass(GALLERY_TILE_CLASS)
-				? evt.clientX > box.left + box.width / 2
-				: evt.clientY > box.top + box.height / 2
-			: false;
-		const at = box && line !== null ? { line, below } : null;
-		showAim(rowsEl, current, aimFor(current.kind, shown, at));
+		press.shuffle?.clear();
+		press.cancelZone?.remove();
+		if (press.menuLabel !== null) menuEl.setAttribute('aria-label', press.menuLabel);
+		press.pill.removeClass(LIFTED_CLASS);
+		press.pill.setCssProps({ '--princelists-lift-x': '', '--princelists-lift-y': '' });
+		menuEl.removeClass(DRAGGING_MENU_CLASS);
+		const wasArmed = press.armed;
+		press = null;
+		if (wasArmed) swallow.releaseSoon();
 	};
 
-	view.registerDomEvent(menuEl, 'dragstart', (evt) => {
+	const update = (current: PillPress): void => {
+		current.pill.setCssProps({
+			'--princelists-lift-x': `${current.x - current.startX}px`,
+			'--princelists-lift-y': `${current.y - current.startY}px`,
+		});
+		if (!current.armed) return;
+		const list = rowsEl.getBoundingClientRect();
+		const bottom = edgeScroll ? edgeScroll.visibleBottomEl.getBoundingClientRect().top : list.bottom;
+		const cancelling = current.cancelZone?.hit(current.x, current.y) ?? false;
+		const inList = !cancelling && current.x >= list.left && current.x <= list.right && current.y >= list.top && current.y <= bottom;
+		const y = current.y - originTop() + scrollTop();
+		const over = inList ? hitInsertOver(current.boxes, current.x - originLeft(), y) : null;
+		const aimed = inList ? aimFor(current.kind, shownRows(rowsEl), over) : null;
+		current.drop = aimed;
+		current.shuffle?.update(aimed && aimed.drop.line !== null ? { line: aimed.drop.line, above: aimed.drop.above } : null);
+	};
+
+	const step = (current: PillPress): number =>
+		edgeScroll ? edgeStep(current.y, edgeScroll.scrollEl.getBoundingClientRect().top, edgeScroll.visibleBottomEl.getBoundingClientRect().top) : 0;
+
+	const keepScrolling = (current: PillPress): void => {
+		if (step(current) === 0) current.leftEdge = true;
+		if (!edgeScroll || !current.armed || !current.leftEdge || current.frame !== null || step(current) === 0) return;
+		current.frame = menuEl.win.requestAnimationFrame(() => {
+			current.frame = null;
+			if (press !== current) return;
+			const before = edgeScroll.scrollEl.scrollTop;
+			edgeScroll.scrollEl.scrollTop += step(current);
+			update(current);
+			if (edgeScroll.scrollEl.scrollTop !== before) keepScrolling(current);
+		});
+	};
+
+	const arm = (current: PillPress): void => {
+		current.armed = true;
+		swallow.set();
+		current.menuLabel = menuEl.getAttribute('aria-label');
+		if (current.menuLabel !== null) {
+			setTooltip(menuEl, '');
+			menuEl.removeAttribute('aria-label');
+		}
+		closeCard(view);
+		current.boxes = measureBoxes(rowsEl, originLeft(), originTop(), scrollTop());
+		current.shuffle = createInsertShuffleSession(rowsEl, current.boxes, current.kind);
+		current.cancelZone = createDragCancelZone(view.containerEl);
+		current.pill.addClass(LIFTED_CLASS);
+		menuEl.addClass(DRAGGING_MENU_CLASS);
+		if (!current.captured && typeof current.pill.setPointerCapture === 'function') {
+			try {
+				current.pill.setPointerCapture(current.pointerId);
+				current.captured = true;
+			} catch {
+				current.captured = false;
+			}
+		}
+	};
+
+	view.registerDomEvent(menuEl, 'pointerdown', (evt) => {
+		if (!evt.isPrimary) return;
+		const isTouch = evt.pointerType === 'touch';
+		if (!isTouch && (evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey)) return;
+		swallow.reset();
 		const pill = targetOf(evt)?.closest<HTMLElement>(`[${ADD_KIND_ATTR}]`) ?? null;
 		const kind = kindOf(pill);
-		if (!kind || !evt.dataTransfer) return;
-		drag = { kind, type: `${DRAG_TYPE}-${Math.random().toString(36).slice(2)}`, drop: null, marked: null };
-		evt.dataTransfer.setData(drag.type, '');
-		evt.dataTransfer.effectAllowed = 'move';
-		// Hide with visibility (not display: none) after dragstart so Chromium still fires dragend.
-		hideTimer = window.setTimeout(() => {
-			hideTimer = null;
-			menuEl.addClass(MOUSE_DRAGGING_CLASS);
+		if (!pill || !kind) return;
+		endPress();
+		let captured = false;
+		if (isTouch && typeof pill.setPointerCapture === 'function') {
+			try {
+				pill.setPointerCapture(evt.pointerId);
+				captured = true;
+			} catch {
+				captured = false;
+			}
+		}
+		press = {
+			kind,
+			pill,
+			pointerId: evt.pointerId,
+			isTouch,
+			startX: evt.clientX,
+			startY: evt.clientY,
+			x: evt.clientX,
+			y: evt.clientY,
+			armed: false,
+			leftEdge: false,
+			frame: null,
+			boxes: [],
+			shuffle: null,
+			cancelZone: null,
+			drop: null,
+			captured,
+			menuLabel: null,
+		};
+	});
+
+	onElementWindow(view, menuEl, (win) => {
+		view.registerDomEvent(win, 'pointermove', (evt) => {
+			if (menuEl.win !== win || !press || press.pointerId !== evt.pointerId) return;
+			press.x = evt.clientX;
+			press.y = evt.clientY;
+			if (!press.armed && Math.hypot(press.x - press.startX, press.y - press.startY) > MOVE_TOLERANCE_PX) {
+				arm(press);
+			}
+			if (press.armed || press.isTouch) {
+				update(press);
+				keepScrolling(press);
+			}
 		});
-		closeCard(view);
+		view.registerDomEvent(win, 'pointerup', (evt) => {
+			if (menuEl.win !== win || !press || press.pointerId !== evt.pointerId) return;
+			press.x = evt.clientX;
+			press.y = evt.clientY;
+			const armed = press.armed;
+			if (armed) update(press);
+			const dropped = armed ? press.drop : null;
+			endPress();
+			if (armed) {
+				closeMenu();
+				if (dropped) applyDrop(view, dropped);
+			}
+		});
+		view.registerDomEvent(win, 'pointercancel', (evt) => {
+			if (menuEl.win === win && press?.pointerId === evt.pointerId) endPress();
+		});
+		view.registerDomEvent(win, 'blur', () => {
+			if (menuEl.win === win && press) endPress();
+		});
+		view.registerDomEvent(win, 'resize', () => {
+			if (menuEl.win === win && press) endPress();
+		});
 	});
 
-	view.registerDomEvent(rowsEl, 'dragover', (evt) => {
-		const current = ownDrag(evt);
-		if (!current) return;
-		aim(current, evt);
-		if (!current.drop) return;
+	if (scrollEl) {
+		view.registerDomEvent(
+			scrollEl,
+			'scroll',
+			() => {
+				if (press?.armed) update(press);
+			},
+			{ passive: true },
+		);
+	}
+
+	view.registerDomEvent(menuEl, 'lostpointercapture', (evt) => {
+		if (press?.pointerId === evt.pointerId) endPress();
+	});
+
+	view.registerDomEvent(
+		menuEl,
+		'touchmove',
+		(evt) => {
+			if (!press) return;
+			evt.preventDefault();
+			evt.stopPropagation();
+		},
+		{ passive: false },
+	);
+
+	// Suppress Obsidian's long-press context menu on mobile pills.
+	view.registerDomEvent(menuEl, 'contextmenu', (evt) => {
 		evt.preventDefault();
-		if (evt.dataTransfer) evt.dataTransfer.dropEffect = 'move';
+		evt.stopPropagation();
 	});
 
-	view.registerDomEvent(rowsEl, 'dragleave', (evt) => {
-		if (drag && !rowsEl.contains(evt.relatedTarget as Node | null)) showAim(rowsEl, drag, null);
+	view.register(() => {
+		swallow.reset();
+		endPress();
 	});
 
-	view.registerDomEvent(rowsEl, 'drop', (evt) => {
-		const current = ownDrag(evt);
-		if (!current) return;
-		evt.preventDefault();
-		aim(current, evt);
-		const dropped = current.drop;
-		endDrag();
-		if (dropped) applyDrop(view, dropped);
-	});
-
-	view.registerDomEvent(menuEl, 'dragend', endDrag);
-	view.register(clearDrag);
-	return clearDrag;
+	return {
+		swallowsClick: () => swallow.take(),
+		cancel: () => {
+			if (!press) return;
+			swallow.reset();
+			endPress();
+		},
+	};
 }

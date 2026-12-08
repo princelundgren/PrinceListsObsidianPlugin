@@ -10,7 +10,6 @@ import { ADD_KIND_ATTR, enableAddMenuDrag, type DraggableAddKind } from './drag-
 import type { RowDragHost } from './drag-host';
 import { addHeading } from './heading-field';
 import type { PrinceListView } from './list-view';
-import { ROWS_DRAG } from './render-list';
 import { clickSwallower } from './swallow-click';
 import { openNewText, TEXT_ICON } from './text-editor';
 
@@ -144,7 +143,6 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 			const item = el.createEl('button', { cls: ITEM_CLASS, attr: { type: 'button', role: 'menuitem' } });
 			if (entry.dragKind) {
 				item.setAttribute(ADD_KIND_ATTR, entry.dragKind);
-				if (ROWS_DRAG) item.draggable = true;
 			}
 			setIcon(item.createSpan({ cls: ICON_CLASS, attr: { 'aria-hidden': 'true' } }), entry.icon);
 			item.createSpan({ text: entry.label });
@@ -203,11 +201,6 @@ export function buildAddMenu(view: PrinceListView, button: HTMLButtonElement, ed
 	});
 	view.registerDomEvent(button, 'pointermove', (evt) => {
 		if (holdPress && !isInPlace(holdPress, { x: evt.clientX, y: evt.clientY })) cancelHold();
-	});
-	view.registerDomEvent(button, 'dragstart', () => {
-		cancelHold();
-		swallow.reset();
-		close(false);
 	});
 	for (const ending of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
 		view.registerDomEvent(button, ending, releaseHold);
