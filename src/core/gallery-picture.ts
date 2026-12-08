@@ -1,12 +1,19 @@
-import { pictureLinks } from './picture-links';
+import { PICTURE_EXTENSIONS, VIDEO_EXTENSIONS } from './picture';
+import { embeddedFileLinks } from './picture-links';
 
+export interface GalleryMediaLink {
+	linkpath: string;
+	kind: 'image' | 'video';
+}
+
+const GALLERY_MEDIA_EXTENSIONS = [...PICTURE_EXTENSIONS, ...VIDEO_EXTENSIONS];
 const FENCE_OPEN = /^[ \t]*(`{3,}|~{3,})/;
 
 /**
- * Candidate vault picture linkpaths in an item's note lines, in reading order, skipping fenced
- * code blocks and inline code spans.
+ * Candidate vault picture and video linkpaths in an item's note lines, in reading order, skipping
+ * fenced code blocks and inline code spans.
  */
-export function itemPictureLinks(noteLines: readonly string[]): string[] {
+export function itemMediaLinks(noteLines: readonly string[]): GalleryMediaLink[] {
 	const plain: string[] = [];
 	let fenceChar = '';
 	let fenceLength = 0;
@@ -31,7 +38,20 @@ export function itemPictureLinks(noteLines: readonly string[]): string[] {
 		}
 		plain.push(stripInlineCode(raw));
 	}
-	return pictureLinks(plain).map((link) => link.linkpath);
+	return embeddedFileLinks(plain, GALLERY_MEDIA_EXTENSIONS).map(({ linkpath }) => {
+		const ext = linkpath.slice(linkpath.lastIndexOf('.') + 1).toLowerCase();
+		return { linkpath, kind: VIDEO_EXTENSIONS.includes(ext) ? 'video' : 'image' };
+	});
+}
+
+/**
+ * Candidate vault picture linkpaths in an item's note lines, in reading order, skipping fenced
+ * code blocks and inline code spans.
+ */
+export function itemPictureLinks(noteLines: readonly string[]): string[] {
+	return itemMediaLinks(noteLines)
+		.filter((link) => link.kind === 'image')
+		.map((link) => link.linkpath);
 }
 
 function isClosingFence(trimmed: string, char: string, minLength: number): boolean {
