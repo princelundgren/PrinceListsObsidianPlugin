@@ -25,6 +25,7 @@ import { eventInNestedBlock, isInNestedBlock, pathUnder } from './own-rows';
 import { showPictureMenu } from './picture-menu';
 import { registerPictureEvents } from './pictures';
 import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, OPEN_AS_MARKDOWN_CLASS, TEXT_CLASS, TICK_SELECTOR } from './render-list';
+import { fallbackIndexForLine, focusRowOrFallback } from './row-focus';
 import { keepTextUnselected, onSelectClick } from './select';
 import { stripClick } from './tag-strip';
 import { closeTextEditor, openTextEditor } from './text-editor';
@@ -78,7 +79,10 @@ function onClick(view: PrinceListView, evt: MouseEvent, startedOnBackdrop = fals
 		return;
 	}
 	if (target.closest(`.${GALLERY_OVERLAY_CLOSE_CLASS}`)) {
+		const line = view.selected;
+		const fallback = fallbackIndexForLine(view, line);
 		closeCard(view);
+		focusRowOrFallback(view, line, fallback, false);
 		return;
 	}
 	if (target.hasClass(GALLERY_OVERLAY_CLASS)) {

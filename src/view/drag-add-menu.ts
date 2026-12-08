@@ -120,6 +120,7 @@ function enableMouse(view: PrinceListView, menuEl: HTMLElement, closeMenu: () =>
 		const line = over ? lineOf(over) : null;
 		const shown = shownRows(rowsEl);
 		if (shown.length > 0 && (!over || line === null)) {
+			if (target?.closest('.princelists-gallery .princelists-items')) return;
 			showAim(rowsEl, current, null);
 			return;
 		}

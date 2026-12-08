@@ -107,7 +107,7 @@ describe('notes-picture-controls', () => {
 	});
 
 	test('dragging the bottom-right handle writes the resized pixel width into the Markdown link', () => {
-		const { editor, el } = makeEditor('![[photo.png]]');
+		const { editor, el, view } = makeEditor('![[photo.png]]');
 		const img = el.querySelector<HTMLImageElement>(`.${NOTES_PICTURE_IMG_CLASS}`)!;
 		const handle = el.querySelector<HTMLElement>(`.${NOTES_PICTURE_RESIZE_CLASS}`)!;
 		Object.defineProperty(editor.contentDOM, 'clientWidth', { value: 600, configurable: true });
@@ -125,13 +125,14 @@ describe('notes-picture-controls', () => {
 
 		const down = new MouseEvent('pointerdown', { button: 0, clientX: 300, bubbles: true, cancelable: true }) as PointerEvent;
 		Object.defineProperty(down, 'target', { value: handle });
-		expect(handlePicturePointerDown(down, editor)).toBe(true);
+		expect(handlePicturePointerDown(view, down, editor)).toBe(true);
 
 		window.dispatchEvent(new MouseEvent('pointermove', { clientX: 220 }));
 		expect(img.getAttr('width')).toBe('220');
 
 		window.dispatchEvent(new MouseEvent('pointerup', { clientX: 220 }));
 		expect(editor.state.doc.toString()).toBe('![[photo.png|220]]');
+		expect(view.swallowNextClick).toBe(true);
 
 		editor.destroy();
 	});
@@ -157,7 +158,7 @@ describe('notes-picture-controls', () => {
 	});
 
 	test('resize ignores unloaded zero-width images and defers resizing classes until drag threshold', () => {
-		const { editor, el } = makeEditor('![[photo.png]]');
+		const { editor, el, view } = makeEditor('![[photo.png]]');
 		const img = el.querySelector<HTMLImageElement>(`.${NOTES_PICTURE_IMG_CLASS}`)!;
 		const handle = el.querySelector<HTMLElement>(`.${NOTES_PICTURE_RESIZE_CLASS}`)!;
 		Object.defineProperty(editor.contentDOM, 'clientWidth', { value: 600, configurable: true });
@@ -175,7 +176,7 @@ describe('notes-picture-controls', () => {
 
 		const down = new MouseEvent('pointerdown', { button: 0, clientX: 300, bubbles: true, cancelable: true }) as PointerEvent;
 		Object.defineProperty(down, 'target', { value: handle });
-		expect(handlePicturePointerDown(down, editor)).toBe(false);
+		expect(handlePicturePointerDown(view, down, editor)).toBe(false);
 
 		rectSpy.mockReturnValue({
 			width: 300,
@@ -188,7 +189,7 @@ describe('notes-picture-controls', () => {
 			y: 0,
 			toJSON: () => ({}),
 		});
-		expect(handlePicturePointerDown(down, editor)).toBe(true);
+		expect(handlePicturePointerDown(view, down, editor)).toBe(true);
 		expect(el.hasClass(NOTES_PICTURE_RESIZING_CLASS)).toBe(false);
 		expect(el.hasClass(NOTES_PICTURE_SIZED_CLASS)).toBe(false);
 
@@ -205,7 +206,7 @@ describe('notes-picture-controls', () => {
 	});
 
 	test('pointercancel, read-only editor, and detached DOM during resize do not corrupt the document or throw', () => {
-		const { editor, el } = makeEditor('![[photo.png]]');
+		const { editor, el, view } = makeEditor('![[photo.png]]');
 		const img = el.querySelector<HTMLImageElement>(`.${NOTES_PICTURE_IMG_CLASS}`)!;
 		const handle = el.querySelector<HTMLElement>(`.${NOTES_PICTURE_RESIZE_CLASS}`)!;
 		Object.defineProperty(editor.contentDOM, 'clientWidth', { value: 600, configurable: true });
@@ -223,7 +224,7 @@ describe('notes-picture-controls', () => {
 
 		const down = new MouseEvent('pointerdown', { button: 0, clientX: 300, bubbles: true, cancelable: true }) as PointerEvent;
 		Object.defineProperty(down, 'target', { value: handle });
-		expect(handlePicturePointerDown(down, editor)).toBe(true);
+		expect(handlePicturePointerDown(view, down, editor)).toBe(true);
 		window.dispatchEvent(new MouseEvent('pointermove', { clientX: 200 }));
 		expect(img.getAttr('width')).toBe('200');
 		window.dispatchEvent(new MouseEvent('pointercancel'));
@@ -231,7 +232,7 @@ describe('notes-picture-controls', () => {
 		expect(editor.state.doc.toString()).toBe('![[photo.png]]');
 
 		// Detach mid-drag and release without throwing.
-		expect(handlePicturePointerDown(down, editor)).toBe(true);
+		expect(handlePicturePointerDown(view, down, editor)).toBe(true);
 		el.remove();
 		expect(() => window.dispatchEvent(new MouseEvent('pointerup', { clientX: 180 }))).not.toThrow();
 
@@ -245,7 +246,7 @@ describe('notes-picture-controls', () => {
 		const roHandle = roEl.querySelector<HTMLElement>(`.${NOTES_PICTURE_RESIZE_CLASS}`)!;
 		const roDown = new MouseEvent('pointerdown', { button: 0, clientX: 300, bubbles: true, cancelable: true }) as PointerEvent;
 		Object.defineProperty(roDown, 'target', { value: roHandle });
-		expect(handlePicturePointerDown(roDown, roEditor)).toBe(false);
+		expect(handlePicturePointerDown(view, roDown, roEditor)).toBe(false);
 		roEditor.destroy();
 	});
 });

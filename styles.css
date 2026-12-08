@@ -376,7 +376,7 @@ textarea.princelists-heading-field {
    offset the view sets (spec, "Dragging"). A row the hold didn't select lifts at the hold. */
 .princelists-lifted {
 	position: relative;
-	z-index: 1;
+	z-index: 3;
 	outline: var(--border-width) solid var(--interactive-accent);
 	background-color: var(--background-primary);
 	box-shadow: var(--shadow-l);
@@ -688,6 +688,7 @@ textarea.princelists-heading-field {
 	line-height: 0;
 	border-radius: var(--radius-s);
 	cursor: pointer;
+	touch-action: manipulation;
 }
 
 .princelists-notes-picture.is-source-shown {
@@ -721,7 +722,7 @@ textarea.princelists-heading-field {
 .princelists-notes-picture-tools {
 	position: absolute;
 	top: var(--size-4-2);
-	right: var(--size-4-2);
+	inset-inline-end: var(--size-4-2);
 	display: inline-flex;
 	align-items: center;
 	gap: 2px;
@@ -789,11 +790,12 @@ button.princelists-notes-picture-btn svg {
 .princelists-is-mobile button.princelists-notes-picture-btn {
 	width: 34px;
 	height: 34px;
+	padding: 0;
 }
 
 .princelists-notes-picture-resize {
 	position: absolute;
-	right: 0;
+	inset-inline-end: 0;
 	bottom: 0;
 	width: 24px;
 	height: 24px;
@@ -805,6 +807,10 @@ button.princelists-notes-picture-btn svg {
 	z-index: 2;
 }
 
+[dir="rtl"] .princelists-notes-picture-resize {
+	cursor: nesw-resize;
+}
+
 .princelists-is-mobile .princelists-notes-picture-resize {
 	width: 36px;
 	height: 36px;
@@ -813,13 +819,13 @@ button.princelists-notes-picture-btn svg {
 .princelists-notes-picture-resize::after {
 	content: '';
 	position: absolute;
-	right: 5px;
+	inset-inline-end: 5px;
 	bottom: 5px;
 	width: 10px;
 	height: 10px;
-	border-right: 2.5px solid var(--text-on-accent);
+	border-inline-end: 2.5px solid var(--text-on-accent);
 	border-bottom: 2.5px solid var(--text-on-accent);
-	border-bottom-right-radius: 3px;
+	border-end-end-radius: 3px;
 	filter: drop-shadow(0 1px 2px var(--background-modifier-box-shadow));
 }
 
@@ -832,7 +838,7 @@ button.princelists-notes-picture-btn svg {
 	max-height: 100vh;
 	max-height: 100dvh;
 	margin: 0;
-	padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 	border: 0;
 	border-radius: 0;
 	box-shadow: none;
@@ -845,7 +851,7 @@ button.princelists-notes-picture-btn svg {
 
 .modal.princelists-picture-modal .modal-close-button {
 	top: calc(env(safe-area-inset-top, 0px) + var(--size-4-2));
-	right: var(--size-4-3);
+	inset-inline-end: calc(env(safe-area-inset-right, 0px) + var(--size-4-3));
 	color: var(--text-on-accent);
 	z-index: 3;
 }
@@ -3241,20 +3247,20 @@ button.princelists-calendar-clear[hidden] {
 .princelists-gallery .princelists-items {
 	--princelists-gallery-gap: var(--size-4-3);
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
 	gap: var(--princelists-gallery-gap);
 	align-items: stretch;
 }
 
 .princelists-is-phone .princelists-gallery .princelists-items {
 	--princelists-gallery-gap: var(--size-4-2);
-	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
 }
 
 @container princelists-view (max-width: 480px) {
 	.princelists-gallery .princelists-items {
 		--princelists-gallery-gap: var(--size-4-2);
-		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
 	}
 }
 
@@ -3501,6 +3507,10 @@ button.princelists-calendar-clear[hidden] {
 }
 
 /* Centered modal dialog for editing an item from gallery view */
+.princelists-content.princelists-gallery-modal-open {
+	z-index: 3;
+}
+
 .princelists-gallery-overlay {
 	position: fixed;
 	inset: 0;
@@ -3510,10 +3520,12 @@ button.princelists-calendar-clear[hidden] {
 	align-items: center;
 	justify-content: center;
 	padding: var(--size-4-6);
+	padding-bottom: calc(var(--size-4-6) + var(--view-bottom-spacing, 0px));
 }
 
 .princelists-is-phone .princelists-gallery-overlay {
 	padding: var(--size-4-3);
+	padding-bottom: calc(var(--size-4-3) + var(--view-bottom-spacing, 0px));
 }
 
 .princelists-gallery-dialog {
@@ -3539,7 +3551,7 @@ button.princelists-calendar-clear[hidden] {
 button.princelists-gallery-overlay-close {
 	position: absolute;
 	top: var(--size-4-4);
-	right: var(--size-4-4);
+	inset-inline-end: var(--size-4-4);
 	z-index: 2;
 	display: flex;
 	align-items: center;
@@ -3567,7 +3579,7 @@ button.princelists-gallery-overlay-close:not(:focus-visible) {
 
 .princelists-is-mobile button.princelists-gallery-overlay-close {
 	top: var(--size-4-2);
-	right: var(--size-4-2);
+	inset-inline-end: var(--size-4-2);
 	width: 44px;
 	height: 44px;
 }

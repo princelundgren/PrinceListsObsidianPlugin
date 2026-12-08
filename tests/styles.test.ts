@@ -166,3 +166,20 @@ test('styles.css outlines tags inside rendered notes in the theme\'s border colo
 	expect(rule).toContain('--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));');
 	expect(rule).toContain('--tag-padding-y: calc(var(--princelists-tag-padding-y) - var(--border-width));');
 });
+
+test('styles.css raises gallery modal above view overlays, clears mobile bottom bar, and uses logical close position', () => {
+	expect(styles).toMatch(/\.princelists-content\.princelists-gallery-modal-open \{\n\tz-index: 3;\n\}/);
+	const overlay = styles.match(/\.princelists-gallery-overlay \{([^}]*)\}/)?.[1];
+	expect(overlay).toContain('padding-bottom: calc(var(--size-4-6) + var(--view-bottom-spacing, 0px));');
+	const phoneOverlay = styles.match(/\.princelists-is-phone \.princelists-gallery-overlay \{([^}]*)\}/)?.[1];
+	expect(phoneOverlay).toContain('padding-bottom: calc(var(--size-4-3) + var(--view-bottom-spacing, 0px));');
+	const closeBtn = styles.match(/\nbutton\.princelists-gallery-overlay-close \{([^}]*)\}/)?.[1];
+	expect(closeBtn).toContain('inset-inline-end: var(--size-4-4);');
+	const lifted = styles.match(/\n\.princelists-lifted \{([^}]*)\}/)?.[1];
+	expect(lifted).toContain('z-index: 3;');
+});
+
+test('styles.css keeps mobile image overlay buttons at zero padding past Obsidian tablet button padding', () => {
+	const btn = styles.match(/\.princelists-is-mobile button\.princelists-notes-picture-btn \{([^}]*)\}/)?.[1];
+	expect(btn).toContain('padding: 0;');
+});

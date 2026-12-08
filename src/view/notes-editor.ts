@@ -113,7 +113,7 @@ export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLE
 						current.close(related?.instanceOf(HTMLElement) ? related : null);
 						sync(editor);
 					},
-					pointerdown: (evt, editor) => handlePicturePointerDown(evt, editor),
+					pointerdown: (evt, editor) => handlePicturePointerDown(view, evt, editor),
 					// A drawn link follows on its click, through the view's own listener, as in Live Preview, and
 					// a box ticks on its own: the caret stays where it was, and a phone's keyboard stays down. So
 					// does a button that Obsidian's renderer draws in a block, such as a code block's copy button.

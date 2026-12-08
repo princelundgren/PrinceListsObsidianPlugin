@@ -37,6 +37,7 @@ export const CARD_ACTIONS_CLASS = 'princelists-card-actions';
 export const CARD_STAR_CLASS = 'princelists-card-star';
 export const GALLERY_OVERLAY_CLASS = 'princelists-gallery-overlay';
 export const GALLERY_OVERLAY_CLOSE_CLASS = 'princelists-gallery-overlay-close';
+export const GALLERY_MODAL_OPEN_CLASS = 'princelists-gallery-modal-open';
 const GALLERY_DIALOG_CLASS = 'princelists-gallery-dialog';
 const GALLERY_DIALOG_LIST_CLASS = 'princelists-gallery-dialog-list';
 
@@ -78,6 +79,7 @@ export function openCard(view: CardHost, titleLine: number, focusTitle = false, 
 		const list = dialog.createEl('ul', { cls: `princelists-items ${GALLERY_DIALOG_LIST_CLASS}` });
 		list.append(card.el);
 		card.overlay = overlay;
+		setGalleryModalInert(view.contentEl, overlay, true);
 		refreshCard(view, card);
 		if (card.editor) showNotesFind(card.editor, findOf(view.filter ?? ''));
 	} else {
@@ -268,6 +270,7 @@ function sayFieldLost(view: CardHost, typed: string, field: 'title' | 'notes'): 
 
 function endCard(view: CardHost, card: Card): void {
 	view.card = null;
+	if (card.overlay) setGalleryModalInert(view.contentEl, card.overlay, false);
 	stopCardTagLine(view);
 	closeTagField(view);
 	closeTagSheet(view);
@@ -276,6 +279,17 @@ function endCard(view: CardHost, card: Card): void {
 	view.editing.close();
 	card.editor?.destroy();
 	card.editor = null;
+}
+
+// Raises `contentEl` above sibling view overlays (+ button, selection bar) and marks background
+// content inert while a gallery modal dialog is open.
+function setGalleryModalInert(contentEl: HTMLElement, overlay: HTMLElement, open: boolean): void {
+	contentEl.toggleClass(GALLERY_MODAL_OPEN_CLASS, open);
+	for (const child of Array.from(contentEl.children)) {
+		if (child === overlay) continue;
+		if (open) child.setAttribute('inert', '');
+		else child.removeAttribute('inert');
+	}
 }
 
 function createCardElement(): HTMLElement {
