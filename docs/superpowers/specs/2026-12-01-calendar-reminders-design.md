@@ -215,7 +215,9 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
     the way they point.
 - **The month grid's words follow the language (owner, 2026-12-01).** Weekday and month names and
   the times' clock come from `Intl.DateTimeFormat` in the language PrinceLists' date labels already
-  use (`getLanguage()`).
+  use (`getLanguage()`). The grid's month, year and day formats pass `calendar: 'gregory'`
+  (owner, 2026-12-08) so the title, month buttons and cell labels name the Gregorian month the grid
+  shows, in the language's own words; date labels outside the grid stay as they are.
 - **The week starts on the device's region's first day (owner, 2026-12-01).** `getLanguage()`
   carries a region for only a few languages, such as English (GB), so in plain English it would
   start every user's week on Sunday. The region comes from `navigator.language`,
