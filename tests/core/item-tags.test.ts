@@ -37,6 +37,14 @@ describe('itemTags', () => {
 	test('has no tags for a line that is not an item', () => {
 		expect(itemTags('A paragraph #frozen')).toEqual({ tags: [], tailTags: [] });
 	});
+
+	test('reads tags with non-ASCII punctuation and non-ASCII digits Obsidian accepts (#665)', () => {
+		expect(itemTags('- [ ] Comprar #col·lecció')).toEqual({ tags: ['col·lecció'], tailTags: ['col·lecció'] });
+		expect(itemTags('- [ ] #col·lecció Comprar')).toEqual({ tags: ['col·lecció'], tailTags: [] });
+		expect(itemTags('- [ ] 映画 #スター・ウォーズ')).toEqual({ tags: ['スター・ウォーズ'], tailTags: ['スター・ウォーズ'] });
+		expect(itemTags('- [ ] Call #١٢٣')).toEqual({ tags: ['١٢٣'], tailTags: ['١٢٣'] });
+		expect(itemTags('- [ ] #🏳️‍🌈 Pride')).toEqual({ tags: ['🏳️'], tailTags: [] });
+	});
 });
 
 describe('inlineTags (#667)', () => {
