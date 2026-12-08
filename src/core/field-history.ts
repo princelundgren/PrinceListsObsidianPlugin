@@ -36,10 +36,16 @@ export class FieldHistory {
 	changed(before: FieldState, after: FieldState, kind: string): void {
 		this.pending = null;
 		if (before.value === after.value) {
-			if (kind === 'insertFromComposition') {
+			if (this.last?.kind === 'composition' && COMPOSITION.has(kind) && sameState(this.last.after, before)) {
+				const top = this.undoSteps[this.undoSteps.length - 1];
+				if (top && sameState(top, after)) {
+					this.undoSteps.pop();
+					this.last = null;
+					return;
+				}
+				this.last = kind === 'insertFromComposition' ? null : { kind: 'composition', after };
+			} else if (kind === 'insertFromComposition') {
 				this.last = null;
-			} else if (this.last?.kind === 'composition' && COMPOSITION.has(kind) && sameState(this.last.after, before)) {
-				this.last = { kind: 'composition', after };
 			}
 			return;
 		}

@@ -222,4 +222,15 @@ describe('FieldHistory', () => {
 		expect(history.undo(at('にほんご'))).toEqual(at('にほん'));
 		expect(history.undo(at('にほん'))).toEqual(at(''));
 	});
+
+	test('drops a reconversion that returns to its starting state on a same-value update (#659)', () => {
+		const highlighted: FieldState = { value: 'にほん', start: 0, end: 3 };
+		for (const commitKind of ['insertFromComposition', 'insertCompositionText']) {
+			const history = new FieldHistory();
+			history.changed(at('にほん'), at(''), 'deleteByComposition');
+			history.changed(at(''), highlighted, 'insertCompositionText');
+			history.changed(highlighted, at('にほん'), commitKind);
+			expect(history.undo(at('にほん'))).toBeNull();
+		}
+	});
 });
