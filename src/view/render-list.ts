@@ -32,11 +32,8 @@ export const ITEM_TITLE_CLASS = 'princelists-item-title';
 export const ROWS_DRAG = Platform.isDesktop;
 export const DRAGGING_CLASS = 'princelists-dragging';
 
-// A view or block that draws rows. `readonly` only stops buildRow writing the flags: a host may
-// change them between draws.
+// A view or block that draws rows.
 export interface RowHost extends MarkdownHost {
-	readonly dragsRows: boolean;
-	readonly dragsHeadings: boolean;
 	overdueStyle(): OverdueStyle;
 }
 

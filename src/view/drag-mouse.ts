@@ -318,12 +318,18 @@ export function enableMouseDrag(host: RowDragHost): void {
 			if (press.lift) releaseClickSwallow();
 			endPress();
 		});
-		component.registerDomEvent(win, 'keydown', (evt) => {
-			if (rowsEl.win !== win || !press?.lift || evt.key !== 'Escape') return;
-			evt.preventDefault();
-			cancelledPointerId = press.pointerId;
-			endPress();
-		});
+		component.registerDomEvent(
+			win,
+			'keydown',
+			(evt) => {
+				if (rowsEl.win !== win || !press?.lift || evt.key !== 'Escape') return;
+				evt.preventDefault();
+				evt.stopPropagation();
+				cancelledPointerId = press.pointerId;
+				endPress();
+			},
+			{ capture: true },
+		);
 		const cancelOnWindowEvent = (): void => {
 			if (rowsEl.win !== win) return;
 			if (press?.lift || cancelledPointerId !== null) {

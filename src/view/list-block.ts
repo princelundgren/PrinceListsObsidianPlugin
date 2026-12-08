@@ -60,7 +60,6 @@ const SAVE_DELAY_MS = 2000;
 // and "Full item cards in embedded lists"). Top-level blocks open full item cards; nested blocks
 // inside another list's notes run in compact mode with an inline title field.
 export class ListBlock extends MarkdownRenderChild implements CardHost, SelectionHost {
-	readonly dragsRows = true;
 	readonly editing = new ListEditing(contentStartLine);
 	readonly collapsed = new CollapsedHeadings(this.editing);
 	readonly selection = new RowSelection(this.editing);

@@ -109,8 +109,6 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 	activeRow: TrackedLine | null = null;
 	/** The items and headings being added whose card or field hasn't opened yet; on mobile they hide the floating "+" as an open card does. */
 	addsPending = 0;
-	readonly dragsRows = true;
-	readonly dragsHeadings = true;
 	filterField: FilterField | null = null;
 	newItemButton: HTMLButtonElement | null = null;
 	/** The floating "+" button's speed-dial menu, null until the view opens. */

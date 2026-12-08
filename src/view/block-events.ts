@@ -243,7 +243,7 @@ function onMouseDown(block: ListBlock, rootEl: HTMLElement, evt: MouseEvent): vo
 	const field = block.field;
 	if (!field) return;
 	const inField = targetOf(evt) === field.el;
-	field.pressed = !inField && pressCanLift(rootEl, evt);
+	field.pressed = !inField && pressCanLift(rootEl, evt, block.dragsHeadings);
 	if (!inField && !field.pressed) evt.preventDefault();
 }
 

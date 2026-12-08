@@ -247,12 +247,18 @@ export function enableNewItemDrag(
 				endPress();
 			}
 		});
-		view.registerDomEvent(win, 'keydown', (evt) => {
-			if (button.win !== win || !press?.armed || evt.key !== 'Escape') return;
-			evt.preventDefault();
-			heldPointerId = press.pointerId;
-			endPress();
-		});
+		view.registerDomEvent(
+			win,
+			'keydown',
+			(evt) => {
+				if (button.win !== win || !press?.armed || evt.key !== 'Escape') return;
+				evt.preventDefault();
+				evt.stopPropagation();
+				heldPointerId = press.pointerId;
+				endPress();
+			},
+			{ capture: true },
+		);
 		const cancelOnWindowEvent = (): void => {
 			if (button.win !== win) return;
 			if (press?.armed || heldPointerId !== null) {

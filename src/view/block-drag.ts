@@ -120,10 +120,10 @@ function trackDrawn(block: ListBlock): DrawnRows {
  * modified one selects, on a row, heading or text (not an open card, checkbox, field, or a link or
  * picture in an item or heading title).
  */
-export function pressCanLift(rootEl: HTMLElement, evt: MouseEvent): boolean {
+export function pressCanLift(rootEl: HTMLElement, evt: MouseEvent, dragsHeadings = true): boolean {
 	if (evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return false;
 	const path = pathUnder(rootEl, evt);
-	const row = path.find((el) => el.hasClass(ITEM_CLASS) || el.hasClass(HEADING_CLASS) || el.hasClass(TEXT_CLASS));
+	const row = path.find((el) => el.hasClass(ITEM_CLASS) || (dragsHeadings && el.hasClass(HEADING_CLASS)) || el.hasClass(TEXT_CLASS));
 	if (!row || row.hasClass(CARD_CLASS)) return false;
 	const target = targetOf(evt);
 	if (!target || target.closest(`${TICK_SELECTOR}, textarea, input, button`)) return false;

@@ -66,8 +66,6 @@ function viewOf(filter: string | null) {
 		archiveDelay: { ms: 0 },
 		filter,
 		collapsed: { lines: () => new Set<number>() },
-		dragsRows: true,
-		dragsHeadings: true,
 		overdueStyle: () => 'none',
 		addChild: <T>(child: T) => child,
 		markdownRendered: (el: HTMLElement) => paintRendered(view as unknown as PrinceListView, el),
