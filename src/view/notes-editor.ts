@@ -38,17 +38,19 @@ const openEditors = new WeakMap<CardHost, Set<EditorView>>();
 function trackEditorRoot(view: CardHost, editor: EditorView): void {
 	let editors = openEditors.get(view);
 	if (!editors) {
-		editors = new Set();
-		openEditors.set(view, editors);
+		const tracked = new Set<EditorView>();
+		editors = tracked;
+		openEditors.set(view, tracked);
 		view.register(
 			view.contentEl.onWindowMigrated((win) => {
-				for (const open of editors!) {
+				for (const open of tracked) {
 					if (open.root !== win.document) open.setRoot(win.document);
 				}
 			}),
 		);
 		view.register(() => {
-			editors?.clear();
+			tracked.clear();
+			openEditors.delete(view);
 		});
 	}
 	editors.add(editor);

@@ -170,4 +170,21 @@ describe('showNotesEditor CodeMirror root (#650)', () => {
 
 		expect(setRootSpy).not.toHaveBeenCalled();
 	});
+
+	test('updates existing editor root on reuse when contentEl moved documents', () => {
+		const contentEl = document.body.appendChild(document.createElement('div'));
+		const area = contentEl.appendChild(document.createElement('div'));
+		const view = makeHost(contentEl);
+
+		const first = showNotesEditor(view, makeSource(), area);
+		editors.push(first);
+		expect(first.root).toBe(document);
+
+		const { secondDoc } = makeSecondWindow();
+		secondDoc.body.appendChild(contentEl);
+
+		const reused = showNotesEditor(view, makeSource(), area);
+		expect(reused).toBe(first);
+		expect(reused.root).toBe(secondDoc);
+	});
 });
