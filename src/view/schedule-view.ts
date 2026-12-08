@@ -25,7 +25,7 @@ import { clearSelectedDayOnEscape, drawSelectedDay, handleScheduleCalendarKeyDow
 import { GROUP_BUTTON_CLASS, onScheduleClick } from './schedule-click';
 import { isList, listChanged, listDeleted, listRenamed, readList, type ReadList } from './schedule-lists';
 import { buildListHeading, buildScheduleRow, LIST_NAME_CLASS, ROW_LIST_CLASS } from './schedule-row';
-import { buildTagStrip, showsTagStrip } from './tag-strip';
+import { buildTagStrip, clampTagStripInView, showsTagStrip } from './tag-strip';
 import { onWindowReturn } from './window-return';
 
 const GROUP_NAMES: Record<ScheduleGroup, string> = {
@@ -82,6 +82,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 	starredOnly = false;
 	/** What the tag strip has lit. */
 	litTags: LitTags = NO_LIT_TAGS;
+	tagStripExpanded = false;
 	/** The calendar day currently filtering the list, or null for Overdue, Today and Upcoming. */
 	selectedDay: string | null = null;
 	calendarGrid: MonthGrid | null = null;
@@ -182,6 +183,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		this.filter = null;
 		this.starredOnly = false;
 		this.litTags = NO_LIT_TAGS;
+		this.tagStripExpanded = false;
 		this.selectedDay = null;
 		this.calendarGrid = null;
 		this.calendarSlotEl.empty();
@@ -213,6 +215,11 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		this.lists = lists;
 		this.draw();
 		bringBackInSchedule(this);
+	}
+
+	onResize(): void {
+		super.onResize();
+		clampTagStripInView(this);
 	}
 
 	onPaneMenu(menu: Menu, source: string): void {
@@ -264,7 +271,8 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		const withoutNotes = (items: readonly ScheduledItem[]) => items.map(({ notes: _notes, ...row }) => row);
 		const shown = dayItems !== null ? withoutNotes(dayItems) : groups.map(({ items, ...group }) => ({ ...group, items: withoutNotes(items) }));
 		const grouped = this.layout.byList();
-		const drawn = JSON.stringify([today, overdue, dated.length === 0, selectedDay, filteredOut, shown, strip, this.litTags, grouped]);
+		const duplicateNames = grouped ? this.duplicateListNames() : null;
+		const drawn = JSON.stringify([today, overdue, dated.length === 0, selectedDay, filteredOut, shown, strip, this.litTags, this.tagStripExpanded, grouped, duplicateNames ? [...duplicateNames].sort() : null]);
 		this.drawnDay = today;
 		// Rows that show the same still match a new query, as from "mi" to "mil", so they're colored again.
 		if (drawn === this.drawn) {
@@ -276,9 +284,10 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		this.removeBlocks();
 		this.groupsEl.empty();
 		if (strip) buildTagStrip(this.groupsEl, strip, this.litTags);
+		clampTagStripInView(this);
 		if (selectedDay !== null) {
 			const matched = dayItems ?? [];
-			drawSelectedDay(this.groupsEl, selectedDay, today, matched.length > 0, filteredOut, () => this.drawItems(matched, today, grouped, overdue, false));
+			drawSelectedDay(this.groupsEl, selectedDay, today, matched.length > 0, filteredOut, () => this.drawItems(matched, today, grouped, overdue, false, duplicateNames));
 		} else {
 			if (dated.length === 0) this.groupsEl.createDiv({ cls: 'princelists-schedule-empty', text: "No items have a date. Pick a day with the calendar icon on an item's card." });
 			if (scheduleFindsNothing(dated, groups, filter)) this.groupsEl.createDiv({ cls: NO_MATCH_CLASS, text: NO_MATCH_HINT });
@@ -292,7 +301,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 					const emptyHint = EMPTY_GROUP_HINTS[group];
 					if (emptyHint) this.groupsEl.createDiv({ cls: 'princelists-schedule-empty', text: emptyHint });
 				} else {
-					this.drawItems(items, today, grouped, overdue, true);
+					this.drawItems(items, today, grouped, overdue, true, duplicateNames);
 				}
 			}
 		}
@@ -300,16 +309,28 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		this.paintFind(filter.find);
 	}
 
-	private drawItems(items: readonly ScheduledItem[], today: string, grouped: boolean, overdue: OverdueStyle, showsDay: boolean): void {
+	private drawItems(items: readonly ScheduledItem[], today: string, grouped: boolean, overdue: OverdueStyle, showsDay: boolean, duplicateNames: Set<string> | null): void {
 		if (!grouped) {
 			this.drawRows(items, today, { showsList: true, showsDay, overdue });
 			return;
 		}
 		for (const list of byList(items)) {
-			const listHeading = this.groupsEl.appendChild(buildListHeading(list));
+			const listHeading = this.groupsEl.appendChild(buildListHeading(list, duplicateNames?.has(list.listName.toLowerCase()) ?? false));
 			this.listHeadings.set(listHeading, list.listPath);
 			this.drawRows(list.items, today, { showsList: false, showsDay, overdue });
 		}
+	}
+
+	private duplicateListNames(): Set<string> {
+		const seen = new Set<string>();
+		const duplicates = new Set<string>();
+		for (const path of this.lists.keys()) {
+			const fileName = path.slice(path.lastIndexOf('/') + 1);
+			const key = fileName.replace(/\.md$/i, '').toLowerCase();
+			if (seen.has(key)) duplicates.add(key);
+			else seen.add(key);
+		}
+		return duplicates;
 	}
 
 	private paintFind(find: Find | null): void {

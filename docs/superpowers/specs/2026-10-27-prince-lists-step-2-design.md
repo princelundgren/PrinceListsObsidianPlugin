@@ -447,11 +447,12 @@ command. Nested blocks inside another list's notes keep the compact inline title
     get one each **(call)**. Within one, items go by day, then by reminder time as above, then by
     their order in the list. A list with no item shown gets no subheading, as empty groups hide
     while filtering.
-  - **A subheading shows (owner, 2026-11-15)** the plugin's `list-checks` icon in the checkboxes'
-    column, so it doesn't read as an item, the list's name in the text's color, and its folder path
-    smaller and gray after it. A list at the vault's root has no folder to show. The folder always
-    shows, so two lists of one name read apart. A name or folder that wraps stays beside the icon,
-    and on hover the name takes the accent color, since a click opens the list **(call)**.
+  - **A subheading shows (owner, 2026-12-08)** the plugin's `list-checks` icon in the checkboxes'
+    column, so it doesn't read as an item, and the list's name smaller and muted so tasks stand out
+    first. A list in a folder keeps its path in a top-placed tooltip on the list name and shows the
+    folder inline only when two lists share the same name. A name or folder that wraps stays beside
+    the icon; group headings, list subheadings and Schedule rows all share a pointer cursor and a
+    subtle hover highlight **(owner, 2026-12-08)**.
   - **A row under a subheading drops the list's name and folder,** since the subheading says them.
   - **A click on a subheading opens its list (owner),** in the tab a click on a row would use, with
     no card open: a card already open there closes, as Escape closes it **(owner, 2026-11-15)**. A
@@ -459,15 +460,14 @@ command. Nested blocks inside another list's notes keep the compact inline title
     and folder are a button, so Tab reaches it, with Obsidian's focus ring, and Enter opens the
     list too **(owner, 2026-11-15)**; the button is styled as the subheading's text.
 - **Each row shows** a checkbox, the title, the star, the list's name in gray unless grouped by
-  list, the day and its reminder, if it has one. The list's name is smaller, so it doesn't read as
-  part of the title **(owner, 2026-10-28)**, and at the row's right edge, since at the title's start
-  it read as part of the item **(owner, 2026-11-15)**. In a pane wider than 480 px it ends the
-  title's line, and takes a line of its own at the right when that line is full; in a narrower one
-  it goes under the day, which already ends the line there **(owner, 2026-11-15)**. It shows the
-  name only, and the list's path in a tooltip on hover, for a list in a folder **(owner,
+  list, the day and its reminder, if it has one. In a pane wider than 480 px, the list's name sits
+  as a quiet left-aligned subtitle directly under the title so the first line matches a normal list
+  row; in a narrower one it folds into the secondary metadata line **(owner, 2026-12-08)**. It shows
+  the name only, and the list's path in a tooltip on hover, for a list in a folder **(owner,
   2026-11-15)**: the folder on every row made the Schedule busy. The star and the day stay right
-  after the title, however long the list's name, and go to the row's right edge in a narrow pane, as
-  in every row ("Where the star and the day sit").
+  after the title in a wide pane, however long the list's name; in a narrow pane (480 px or less)
+  metadata (star, repeat, day, reminder), list name and tags sit on a compact secondary line below
+  the title so titles take the full width **(owner, 2026-12-08)**.
   - **Today's items show "Today" too (owner, 2026-10-28),** as in a list, so rows in the `Today`
     overview group still carry a date label (while rows under a selected calendar day omit the
     redundant day label; see [Schedule calendar](2026-12-06-schedule-calendar-design.md)).

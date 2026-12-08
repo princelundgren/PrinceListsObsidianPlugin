@@ -34,21 +34,33 @@ export function buildScheduleRow(
 	const titleAndTags = titleLine.createDiv({ cls: TITLE_AND_TAGS_CLASS });
 	const block = renderInline(host, item.listPath, titleAndTags.createDiv({ cls: ITEM_TITLE_CLASS }), item.title);
 	addTags(titleAndTags, item.tailTags);
-	if (item.starred) addStar(titleLine);
-	if (showsDay) addWhen(titleLine, item.day, today, item.done, overdue);
-	if (item.repeats) addRepeat(titleLine);
-	if (item.reminder !== null) addReminder(titleLine, item.reminder, item.day, today, overdue.defaultReminderTime);
+	const hasMeta = item.starred || showsDay || item.repeats || item.reminder !== null;
+	if (hasMeta) {
+		text.addClass('princelists-has-meta');
+		const meta = titleLine.createDiv({ cls: 'princelists-schedule-meta' });
+		if (item.starred) addStar(meta);
+		if (showsDay) addWhen(meta, item.day, today, item.done, overdue);
+		if (item.repeats) addRepeat(meta);
+		if (item.reminder !== null) addReminder(meta, item.reminder, item.day, today, overdue.defaultReminderTime);
+	}
 	if (showsList) addListName(text, item.listName, listFolder(item.listPath));
 	return { rowEl, block };
 }
 
-/** A list's subheading while the Schedule groups by list: the list icon in the checkboxes' column, and a button of the name and its folder. */
-export function buildListHeading({ listName, folder }: ListGroup): HTMLDivElement {
+/**
+ * A list's subheading while the Schedule groups by list: the list icon in the checkboxes' column, and a
+ * button of the name, with the folder in a tooltip and shown inline only when `showFolder` disambiguates
+ * duplicate list names.
+ */
+export function buildListHeading({ listName, folder }: ListGroup, showFolder = false): HTMLDivElement {
 	const heading = createDiv({ cls: LIST_HEADING_CLASS, attr: { role: 'heading', 'aria-level': 3 } });
 	setIcon(heading.createSpan({ cls: 'princelists-schedule-list-icon', attr: { 'aria-hidden': 'true' } }), RIBBON_ICON);
 	const label = heading.createEl('button', { cls: 'princelists-schedule-list-label' });
-	label.createSpan({ cls: LIST_NAME_CLASS, text: listName });
-	if (folder) label.createSpan({ cls: 'princelists-schedule-list-folder', text: folder });
+	const nameEl = label.createSpan({ cls: LIST_NAME_CLASS, text: listName });
+	if (folder) {
+		setTooltip(nameEl, `${folder}/${listName}`, { placement: 'top' });
+		if (showFolder) label.createSpan({ cls: 'princelists-schedule-list-folder', text: folder });
+	}
 	return heading;
 }
 

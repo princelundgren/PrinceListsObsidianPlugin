@@ -16,7 +16,7 @@ import { buildListTags, LIST_TAG_BUTTON_CLASS, LIST_TAGS_CLASS } from './list-ta
 import type { PrinceListView } from './list-view';
 import { drawnRows, END_CLASS, OPEN_AS_MARKDOWN_CLASS, renderList, type CardPlace, type FieldPlace } from './render-list';
 import { drawSelection, focusList } from './select';
-import { buildTagStrip, showsTagStrip } from './tag-strip';
+import { buildTagStrip, clampTagStripInView, showsTagStrip } from './tag-strip';
 import { dropTextEditor, placeTextEditor } from './text-editor';
 
 // Draws everything again from the view's text, except the title, list note, card, heading field, text
@@ -85,6 +85,7 @@ export function redraw(view: PrinceListView, focusing: Element | null): void {
 		view.filter = null;
 		view.starredOnly = false;
 		view.litTags = NO_LIT_TAGS;
+		view.tagStripExpanded = false;
 		view.filterField = null;
 		view.rowsHeldBack = false;
 		fresh.createEl('p', { text: "This note isn't a list" });
@@ -95,6 +96,7 @@ export function redraw(view: PrinceListView, focusing: Element | null): void {
 	const active = contentEl.doc.activeElement;
 	const titleTagsHadFocus = active !== null && listSizerEl.contains(active) && active.matches(titleTags);
 	replaceKeeping(listSizerEl, fresh, kept, slot);
+	clampTagStripInView(view);
 	if (titleTagsHadFocus && !listSizerEl.contains(active)) {
 		const drawn = listSizerEl.querySelector<HTMLElement>(titleTags);
 		if (drawn) drawn.focus();

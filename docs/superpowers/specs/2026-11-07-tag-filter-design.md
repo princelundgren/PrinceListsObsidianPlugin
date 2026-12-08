@@ -77,8 +77,12 @@ are used.
   not the list's own ([inherited tags](2026-11-15-inherited-tags-design.md)), sorted alphabetically,
   ignoring case **(call)**. Archived items' tags are in it only while "Show archived items" is on
   **(call)**, since their items show only then. A list with no tags shows no strip **(owner)**.
-- **It wraps onto more lines** when the tags don't fit across the pane **(call)**, and a tag wider
-  than the pane wraps inside its pill **(call)**.
+- **It wraps onto at most two rows by default** when the tags don't fit across the pane **(owner,
+  2026-12-08)**, and a tag wider than the pane wraps inside its pill **(call)**. When more tags
+  remain, a `+N more` button at the end of the second row (before the clear button while anything is
+  lit) expands the strip to every tag with a `Show less` button; lit tags that would fall past two
+  rows move up after No tag while collapsed so active filters stay visible **(owner, 2026-12-08)**.
+  Whether a strip is expanded is view-only state and resets when the view closes or switches file.
 - **Each tag is a toggle button,** with `aria-pressed` as the field's toggles have, the size of a
   tag Obsidian draws in a note, as every tag pill in the view is **(owner, 2026-12-02)**. It meets
   WCAG 2.2's "Target Size (Minimum)" through its spacing: lines of tags are 8 pixels apart, so each
@@ -208,7 +212,9 @@ every tagged part of a list is done, such as what is left to buy.
   a row the same way on a phone and a desktop.
 - **A done item's chips on its row take its title's gray text (call).**
 - **Rows in the Schedule and in a list inside another note show their tags too (call),** as they
-  show the star.
+  show the star (in a narrow Schedule pane of 480 px or less, tags move with metadata and the list
+  name onto a secondary line below the title; see
+  [step two's design](2026-10-27-prince-lists-step-2-design.md)).
 
 ## The card
 
@@ -394,9 +400,9 @@ Each in the pull request that makes it untrue:
    tests.
 3. **A tag in a title, tapped:** what Obsidian's renderer draws for it and what a tap does there, on
    desktop and on a phone. If it opens nothing useful, the owner decides what it does.
-4. **A long strip on a phone:** a list with many tags wraps without pushing the rows off the first
-   screen in a way that makes the strip worse than no strip. Checked by hand on a phone; if it
-   does, the owner decides between a fixed height and scrolling sideways.
+4. **A long strip on a phone or narrow sidebar:** a list or the Schedule with many tags caps at two
+   rows with `+N more` / `Show less` so rows stay visible on the first screen **(owner,
+   2026-12-08)**.
 5. **Tap targets:** on a phone, the clear button is at least 24 by 24 CSS pixels, and strip tags
    and the × of the card's and the tag popovers' chips meet WCAG 2.2's spacing exception.
 6. **A pick by click or tap:** if a press on one of Obsidian's suggestions takes focus from the
