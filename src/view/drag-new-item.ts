@@ -225,6 +225,8 @@ export function enableNewItemDrag(
 				swallow.releaseSoon();
 			}
 			if (!press || press.pointerId !== evt.pointerId) return;
+			press.x = evt.clientX;
+			press.y = evt.clientY;
 			const wasArmed = press.armed;
 			if (wasArmed) {
 				swallow.releaseSoon();
