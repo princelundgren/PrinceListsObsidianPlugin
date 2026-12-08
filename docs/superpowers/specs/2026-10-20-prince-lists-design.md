@@ -767,28 +767,18 @@ back only what was typed and leaves the empty line, which can be deleted like an
     below does instead ([selecting several rows](2026-11-07-select-several-design.md), "While
     selecting"). An empty list shows a gray hint saying how to add an item.
   - **Dragged onto the list, it adds the item where it drops (owner, 2026-11-18, #466),** and the
-    new item's card opens with the cursor in its title, as a click's does. While dragging, the drop
-    line a dragged item shows marks the place, by the same rules ("Dragging"): first under a
-    heading, after the shown item above, past hidden rows. A list that shows no rows takes it first,
-    wherever it drops. Dropped off the list, or with Escape, it adds nothing, and a click or tap
-    still adds as above. Starting the drag closes the card, as a row's drag does.
-    - **Desktop:** the browser's own drag, as a row's, and a drag sends no click. A picture of the
-      round "+" follows the pointer, drawn from the button's icon and colors, since the browser's
-      own picture of it shows its square box's corners **(owner, 2026-11-18)**. The "+" left behind
-      hides while the drag lasts **(owner, 2026-11-18)**, and the drag is a move, as a row's, so the pointer shows no copy
-      badge.
-    - **Mobile: it drags as soon as the finger moves on it, with no hold (owner, 2026-11-18).**
-      A row needs its hold because a swipe on it scrolls the list; the "+" scrolls nothing. A press
-      that doesn't move is a tap and adds as above. The "+" follows the finger, and
-      the list scrolls at its edges as for a row. The button keeps the pointer it was pressed with,
-      so the finger's moves arrive on it rather than on the rows: it measures the rows on each move
-      and again at the release, takes `touch-action: none` so the press doesn't pan, stops its
-      `touchmove` so no swipe of Obsidian's starts, and cancels a still press's contextmenu itself,
-      since the view's cancel covers only its content. The "+" starts in the bottom edge zone, so
-      the list scrolls there only once the finger has left it.
+    new item's card opens with the cursor in its title, as a click's does. While dragging on both
+    desktop and mobile (Pointer Events, owner, 2026-12-08), the "+" itself lifts directly under the
+    pointer with an accent border and shadow while rows and gallery tiles smoothly shuffle apart to
+    open a gray landing-slot highlight. A muted "×" cancel target appears in the bottom-right "+"
+    spot so dropping there (as well as off the list or pressing Escape) cancels without adding
+    anything. A list that shows no rows takes it first, wherever it drops inside the list. A click
+    or tap still adds as above. Starting the drag closes the card, as a row's drag does, and the
+    list scrolls at its edges once the pointer leaves the bottom edge zone.
+    On mobile, it drags as soon as the finger moves past the tolerance, with `touch-action: none`
+    and `touchmove` stopped so no swipe of Obsidian's starts.
   - **It's a circle on every platform (owner, 2026-11-18):** Obsidian's buttons take its corner
-    shape, a superellipse on macOS, so the "+" sets `corner-shape: round` to match the round
-    picture its drag shows.
+    shape, a superellipse on macOS, so the "+" sets `corner-shape: round`.
   - **Hold or right-click opens a speed-dial stack above "+" (owner, 2026-12-05):** holding the
     floating "+" still for 500 ms (desktop or mobile, canceling if the pointer moves past the
     touch tolerance so drag-to-place still starts immediately) or right-clicking it on desktop
@@ -800,11 +790,11 @@ back only what was typed and leaves the empty line, which can be deleted like an
     Clicking or tapping "+" while open closes the stack (its icon rotates 45° to "×"),
     and tapping outside, pressing Escape, pressing Tab, starting selection, or hiding "+" on mobile
     (such as when the on-screen keyboard opens) dismisses it. New item, New text, and New heading
-    can also be dragged from the stack straight onto the list (HTML5 drag on desktop, immediate
-    touch drag with edge scrolling on mobile) to insert wherever dropped, showing the same drop
-    line as a dragged row; New list is not draggable. Each pill stretches to the widest button's
-    width, uses Obsidian's theme variables, keeps at least 44 px height on mobile (tablets and
-    phones), and exposes menu roles with ArrowUp/ArrowDown on a focused "+" to open the stack,
+    can also be dragged from the stack straight onto the list (Pointer Events with live shuffling
+    and edge scrolling on both desktop and mobile) to insert wherever dropped, lifting the dragged
+    pill while hiding the other pills; New list is not draggable. Each pill stretches to the widest
+    button's width, uses Obsidian's theme variables, keeps at least 44 px height on mobile (tablets
+    and phones), and exposes menu roles with ArrowUp/ArrowDown on a focused "+" to open the stack,
     ArrowUp/ArrowDown/Home/End navigation inside it, and Escape focus restoration for keyboard and
     screen reader users.
 - **Where a new item goes (call):** directly below the selected item. When nothing is selected, it
@@ -944,23 +934,27 @@ back only what was typed and leaves the empty line, which can be deleted like an
 
 ### Dragging (owner)
 
-- **Desktop (1a):** drag items with the mouse, within and between sections. An item's notes move
-  with it. In step two, headings drag too, each with its whole section (step two's design,
-  "Dragging a heading").
+- **Desktop (1a):** drag items with the mouse, within and between sections, using Pointer Events. An
+  item's notes move with it. In step two, headings drag too, each with its whole section (step two's
+  design, "Dragging a heading").
   - A press held still as long as a touch hold selects the row and starts selecting once that time
     passes **(owner, 2026-11-11)** ([selecting several rows](2026-11-07-select-several-design.md),
     "Starting to select").
-  - A drag closes any open card first, the way a click elsewhere does **(call)**. An empty new
-    item is removed then, and if it was the row being dragged, the drag ends. The cost: after a
-    drag, a click reopens the card. The card closes just after `dragstart`, not during it:
-    Chromium cancels a drag whose row has moved from under the press by the time `dragstart`
-    returns (`DragController::StartDrag`), as a row below a closing card does.
+  - Once the pointer moves past the drag tolerance, the row lifts directly under the pointer with an
+    accent outline and shadow, closes any open card first (as a click elsewhere does **(call)**),
+    and removes an empty new item (ending the drag if that was the dragged row). Pressing Escape or
+    dragging past the list's horizontal margin cancels the drag with nothing written.
   - **The lifted row stays under the pointer (owner, 2026-11-02),** as with a touch lift: when a
     taller card above it closes, the list scrolls back by the card's shift, as far as it can.
-  - **The drop line (call)** shows under the visible item or text the dragged item will follow, or
-    under a heading for the first place in its section, or above the first row for the top of the
-    list. It passes over content the plugin leaves alone, which a drag never moves.
-    Dropped where it already shows, the item stays as it is in the file.
+  - **Live shuffling (owner, 2026-12-08):** as the lifted row moves across other rows, surrounding
+    rows smoothly slide out of the way (using CSS transforms, skipped under
+    `prefers-reduced-motion: reduce`) so the dragged row's original slot closes and a matching
+    landing gap opens where it will drop, highlighted by a muted dashed box. Carried section rows (on
+    a heading drag) and other carried selected rows hide into the lifted row so the landing gap stays
+    clear. In gallery view, tiles, multi-selection stacks, headings and texts shuffle in 2D
+    (including into empty sections) with the same muted dashed landing box. Nothing writes to the
+    Markdown file until release.
+  - **The list scrolls at its edges while dragging,** on desktop as on mobile.
   - **A link or picture in a title drags as itself (call),** as in any note, not the row.
   - **A drag of a selected row moves every selected row,** as one block with one Undo, and a drag
     with a mouse and no hold, of a row outside the selection, drags it alone and clears the
@@ -973,13 +967,13 @@ back only what was typed and leaves the empty line, which can be deleted like an
     ([selecting several rows](2026-11-07-select-several-design.md), "Starting to select"). A
     release without moving writes nothing.
   - **A drag of a selected row moves every selected row,** as on desktop, and selecting goes on.
-    Once the held row moves, it shows how many rows it carries, and the others stay in place until
-    the drop redraws the list. The hold that starts a drag selects its row first, so it carries the
-    selection ([selecting several rows](2026-11-07-select-several-design.md), "Dragging the
-    selection").
+    Once the held row moves, it shows how many rows it carries, and the other carried rows hide into
+    it while the surrounding rows live-shuffle around the landing gap. The hold that starts a drag
+    selects its row first, so it carries the selection
+    ([selecting several rows](2026-11-07-select-several-design.md), "Dragging the selection").
   - A swipe without a hold scrolls the list.
-  - **The drop line works as on desktop (call).** A move drops where it shows, and an item
-    dropped over its own place stays as it is in the file.
+  - **Live shuffling works as on desktop.** A move drops where the open gap (or fallback drop line)
+    shows, and an item dropped over its own place stays as it is in the file.
   - **A hold anywhere on an item row drags it (call),** its checkbox and any link in its title
     included, but not the open card. A tap on a link still opens it. A hold closes any open card
     first, as on desktop.
