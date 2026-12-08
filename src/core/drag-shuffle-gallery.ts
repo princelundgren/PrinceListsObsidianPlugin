@@ -20,15 +20,32 @@ export function inferGalleryMetrics(boxes: readonly ShuffleBox[], sample: Shuffl
 	}
 
 	let colLefts: number[] = [];
+	let maxGridCols = 0;
+	let knownColGap: number | null = null;
 	for (const list of byGrid.values()) {
 		const lefts: number[] = [];
 		for (const box of list) {
 			if (!lefts.some((existing) => Math.abs(existing - box.left) < 4)) lefts.push(box.left);
+			if (box.gridCols && box.gridCols > maxGridCols) maxGridCols = box.gridCols;
+			if (knownColGap === null && box.gridColGap !== undefined) knownColGap = box.gridColGap;
 		}
 		if (lefts.length > colLefts.length) colLefts = lefts;
 	}
 	colLefts.sort((a, b) => a - b);
 	if (colLefts.length === 0) colLefts = [sample.left];
+
+	const tileW = sample.right - sample.left;
+	const tileH = sample.bottom - sample.top;
+	if (maxGridCols > colLefts.length) {
+		const colStep =
+			colLefts.length >= 2
+				? (colLefts[1] as number) - (colLefts[0] as number)
+				: tileW + Math.max(0, knownColGap ?? 12);
+		const firstLeft = colLefts[0] as number;
+		for (let c = colLefts.length; c < maxGridCols; c++) {
+			colLefts.push(firstLeft + c * colStep);
+		}
+	}
 
 	let rowStep = 0;
 	for (const list of byGrid.values()) {
@@ -42,10 +59,8 @@ export function inferGalleryMetrics(boxes: readonly ShuffleBox[], sample: Shuffl
 			break;
 		}
 	}
-	const tileW = sample.right - sample.left;
-	const tileH = sample.bottom - sample.top;
 	if (rowStep <= 0) {
-		const colGap = colLefts.length >= 2 ? (colLefts[1] as number) - (colLefts[0] as number) - tileW : 12;
+		const colGap = colLefts.length >= 2 ? (colLefts[1] as number) - (colLefts[0] as number) - tileW : (knownColGap ?? 12);
 		rowStep = tileH + Math.max(0, colGap);
 	}
 	return { colLefts, rowStep, tileW, tileH };
@@ -280,7 +295,7 @@ export function hitGalleryBoxes<T extends ShuffleBox>(
 
 	const carriesHeading = boxes.some((box) => box.kind === 'heading' && carried.has(box.line));
 	if (carriesHeading || dragged?.grid === null) {
-		return boxes.filter((box) => !carried.has(box.line));
+		return hitGalleryBands(boxes, draggedLine, carried);
 	}
 
 	const { colLefts, rowStep, tileW, tileH } = inferGalleryMetrics(boxes, sampleTile);
@@ -333,6 +348,75 @@ export function hitGalleryBoxes<T extends ShuffleBox>(
 		const newCount = isDraggedGrid ? kept.length + 1 : kept.length;
 		const newRows = newCount === 0 ? 0 : Math.ceil(newCount / cols);
 		yOffset += (newRows - oldRows) * rowStep;
+	}
+	return result;
+}
+
+function hitGalleryBands<T extends ShuffleBox>(
+	boxes: readonly T[],
+	draggedLine: number,
+	carried: ReadonlySet<number>,
+): T[] {
+	interface TypedBand {
+		boxes: T[];
+		top: number;
+		bottom: number;
+		carried: boolean;
+		isDragged: boolean;
+	}
+	const bands: TypedBand[] = [];
+	for (let i = 0; i < boxes.length; ) {
+		const box = boxes[i] as T;
+		if (box.grid === null) {
+			bands.push({
+				boxes: [box],
+				top: box.top,
+				bottom: box.bottom,
+				carried: carried.has(box.line),
+				isDragged: box.line === draggedLine,
+			});
+			i++;
+			continue;
+		}
+		const grid = box.grid;
+		const group: T[] = [];
+		let minTop = box.top;
+		let maxBottom = box.bottom;
+		while (i < boxes.length && (boxes[i] as T).grid === grid) {
+			const tile = boxes[i] as T;
+			group.push(tile);
+			if (tile.top < minTop) minTop = tile.top;
+			if (tile.bottom > maxBottom) maxBottom = tile.bottom;
+			i++;
+		}
+		bands.push({
+			boxes: group,
+			top: minTop,
+			bottom: maxBottom,
+			carried: group.every((tile) => carried.has(tile.line)),
+			isDragged: false,
+		});
+	}
+	if (bands.length === 0) return [];
+	const marginTop = bands.map((band, idx) => (idx === 0 ? 0 : Math.max(0, band.top - (bands[idx - 1] as TypedBand).bottom)));
+	let cursorY = (bands[0] as TypedBand).top;
+	let placedAny = false;
+	const result: T[] = [];
+	for (let i = 0; i < bands.length; i++) {
+		const band = bands[i] as TypedBand;
+		if (band.carried && !band.isDragged) continue;
+		const spacing = placedAny ? (marginTop[i] ?? 0) : 0;
+		const newTop = cursorY + spacing;
+		const dy = newTop - band.top;
+		if (!band.carried) {
+			for (const box of band.boxes) {
+				if (!carried.has(box.line)) {
+					result.push(dy === 0 ? box : { ...box, top: box.top + dy, bottom: box.bottom + dy });
+				}
+			}
+		}
+		cursorY = newTop + (band.bottom - band.top);
+		placedAny = true;
 	}
 	return result;
 }

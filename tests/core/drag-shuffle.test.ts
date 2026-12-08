@@ -351,4 +351,24 @@ describe('computeInsertShuffle', () => {
 		]);
 		expect(plan.slot).toEqual({ left: 0, top: 0, width: 300, height: 30, tile: false });
 	});
+
+	test('respects resolved gridCols on sparse gallery sections so a 3rd tile stays on row 1', () => {
+		const boxes = [
+			row(0, 'heading', 0, 30),
+			{ ...tile(1, 0, 0, 34), gridCols: 3, gridColGap: 10 },
+			{ ...tile(2, 0, 110, 34), gridCols: 3, gridColGap: 10 },
+			row(3, 'heading', 150, 180),
+		];
+		const plan = computeInsertShuffle(boxes, 'item', { line: 2, above: false });
+		expect(plan.shifts).toEqual([]);
+		expect(plan.slot).toEqual({ left: 220, top: 34, width: 100, height: 100, tile: true });
+	});
+
+	test('splits a gallery row cleanly below the slot when inserting a heading mid-row', () => {
+		const boxes = [tile(0, 0, 0, 34), tile(1, 0, 110, 34)];
+		const plan = computeInsertShuffle(boxes, 'heading', { line: 1, above: true });
+		expect(plan.showLine).toBe(false);
+		expect(plan.slot).toEqual({ left: 0, top: 142, width: 210, height: 36, tile: false });
+		expect(plan.shifts).toEqual([{ line: 1, dx: -110, dy: 152 }]);
+	});
 });

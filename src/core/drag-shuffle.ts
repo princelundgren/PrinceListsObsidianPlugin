@@ -15,6 +15,10 @@ export interface ShuffleBox {
 	horizontal: boolean;
 	/** Identifies which contiguous gallery grid a tile belongs to, or null for vertical rows. */
 	grid: number | null;
+	/** Resolved CSS Grid column count for this tile's grid container, when available. */
+	gridCols?: number;
+	/** Resolved CSS Grid column gap in pixels for this tile's grid container, when available. */
+	gridColGap?: number;
 }
 
 /** Where the drop aims among the shown rows: directly above or below `line`. */

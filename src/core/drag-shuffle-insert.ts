@@ -74,11 +74,48 @@ function computeGalleryInsertShuffle(
 
 	if (kind !== 'item') {
 		const sampleRow = boxes.find((box) => box.kind === kind) ?? boxes.find((box) => box.grid === null);
-		const width = sampleRow ? sampleRow.right - sampleRow.left : sampleTile.right - sampleTile.left;
-		const left = sampleRow ? sampleRow.left : sampleTile.left;
+		const minLeft = Math.min(...boxes.map((box) => box.left));
+		const maxRight = Math.max(...boxes.map((box) => box.right));
+		const left = sampleRow ? sampleRow.left : minLeft;
+		const width = sampleRow ? sampleRow.right - sampleRow.left : maxRight - minLeft;
 		const height = sampleRow ? sampleRow.bottom - sampleRow.top : 36;
 		const step = height + EMPTY_SECTION_GAP_PX;
 		const prev = gap > 0 ? (boxes[gap - 1] as ShuffleBox) : null;
+		const next = gap < boxes.length ? (boxes[gap] as ShuffleBox) : null;
+		const splitsGrid = prev !== null && next !== null && prev.grid !== null && prev.grid === next.grid;
+		if (splitsGrid) {
+			const { colLefts, rowStep, tileH } = inferGalleryMetrics(boxes, sampleTile);
+			const cols = Math.max(1, colLefts.length);
+			const grid = prev.grid;
+			let gridEnd = gap;
+			while (gridEnd + 1 < boxes.length && (boxes[gridEnd + 1] as ShuffleBox).grid === grid) gridEnd++;
+			const trailing = boxes.slice(gap, gridEnd + 1);
+			const oldGridBottom = Math.max(...boxes.filter((b) => b.grid === grid).map((b) => b.bottom));
+			const slotTop = prev.bottom + EMPTY_SECTION_GAP_PX;
+			const afterSlotTop = slotTop + height + EMPTY_SECTION_GAP_PX;
+			const shifts: RowShift[] = [];
+			for (let k = 0; k < trailing.length; k++) {
+				const tile = trailing[k] as ShuffleBox;
+				const pos = gridPosition(colLefts, afterSlotTop, rowStep, k);
+				const dx = pos.left - tile.left;
+				const dy = pos.top - tile.top;
+				if (dx !== 0 || dy !== 0) shifts.push({ line: tile.line, dx, dy });
+			}
+			const trailingRows = Math.ceil(trailing.length / cols);
+			const newGridBottom = afterSlotTop + (trailingRows - 1) * rowStep + tileH;
+			const tailDelta = newGridBottom - oldGridBottom;
+			if (tailDelta !== 0) {
+				for (let i = gridEnd + 1; i < boxes.length; i++) {
+					shifts.push({ line: (boxes[i] as ShuffleBox).line, dx: 0, dy: tailDelta });
+				}
+			}
+			return {
+				shifts,
+				landing: null,
+				showLine: false,
+				slot: { left, top: slotTop, width, height, tile: false },
+			};
+		}
 		const slotTop = prev ? prev.bottom + EMPTY_SECTION_GAP_PX : (boxes[0] as ShuffleBox).top;
 		const shifts: RowShift[] = [];
 		for (let i = gap; i < boxes.length; i++) {
