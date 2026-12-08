@@ -31,7 +31,6 @@ describe('tagBodyAt', () => {
 		expect(tagBodyAt(' frozen')).toBeNull();
 		expect(tagBodyAt('.x')).toBeNull();
 		expect(tagBodyAt('\u200D\uFE0F')).toBeNull();
-		expect(tagBodyAt('a\u2014b')).toBe('a');
 	});
 
 	test('reads symbols outside ASCII, and stops at ASCII ones', () => {
@@ -46,6 +45,12 @@ describe('tagBodyAt', () => {
 		expect(tagBodyAt('frozen,pantry')).toBe('frozen');
 		expect(tagBodyAt('frozen#x')).toBe('frozen');
 		expect(tagBodyAt('frozen;')).toBe('frozen');
+		for (const ch of '\'!"#$%&()*+,.:;<=>?@^`{|}~[]\\') {
+			expect(tagBodyAt(`a${ch}b`)).toBe('a');
+		}
+		for (const ch of ['\u2000', '\u2014', '\u206F', '\u2E00', '\u2E2E', '\u2E7F']) {
+			expect(tagBodyAt(`a${ch}b`)).toBe('a');
+		}
 	});
 });
 

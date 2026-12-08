@@ -251,7 +251,7 @@ every tagged part of a list is done, such as what is left to buy.
     strip shows with no tag lit, less the item's own and those it inherits, and `New tag: #<tag>`
     for anything else. Other lists' tags aren't offered: the metadata cache would hold them, but
     with their notes' tags, which this design doesn't count. A leading `#` is optional, and text
-    that isn't a tag (a space, only numbers) isn't offered **(call)**. Obsidian adds its
+    that isn't a tag (a space, only ASCII digits) isn't offered **(call)**. Obsidian adds its
     suggestions to the page's body at z-index 60, above the card (checked in 1.15).
   - **It closes on a pick, on Escape, or on a press outside it (owner, #340).** A press in the list
     outside it only closes it: the card stays open, and the press does nothing else **(owner,
