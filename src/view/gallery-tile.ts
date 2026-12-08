@@ -111,7 +111,7 @@ export function buildGalleryTile(
 	return tileEl;
 }
 
-/** Registers one capture-phase error listener on the view to swap broken gallery thumbnails to placeholders. */
+/** Registers capture-phase listeners on the view to swap broken or undecodable gallery thumbnails to placeholders. */
 export function registerGalleryErrorHandler(view: PrinceListView): void {
 	view.registerDomEvent(
 		view.contentEl,
@@ -123,15 +123,30 @@ export function registerGalleryErrorHandler(view: PrinceListView): void {
 			const isImg = node.instanceOf(HTMLImageElement) && node.hasClass(GALLERY_IMG_CLASS);
 			const isVideo = node.instanceOf(HTMLVideoElement) && node.hasClass(GALLERY_VIDEO_CLASS);
 			if (!isImg && !isVideo) return;
-			const el = node as HTMLElement;
-			const media = el.parentElement;
-			if (!media || !media.hasClass(GALLERY_MEDIA_CLASS)) return;
-			el.remove();
-			if (isVideo) media.querySelector(`.${GALLERY_VIDEO_BADGE_CLASS}`)?.remove();
-			appendPlaceholder(media);
+			replaceWithPlaceholder(node as HTMLElement, isVideo);
 		},
 		{ capture: true },
 	);
+	view.registerDomEvent(
+		view.contentEl,
+		'loadedmetadata',
+		(evt) => {
+			const target = evt.target;
+			if (!target || !('instanceOf' in target)) return;
+			const node = target as Node;
+			if (!node.instanceOf(HTMLVideoElement) || !node.hasClass(GALLERY_VIDEO_CLASS)) return;
+			if (node.videoWidth === 0 || node.videoHeight === 0) replaceWithPlaceholder(node, true);
+		},
+		{ capture: true },
+	);
+}
+
+function replaceWithPlaceholder(el: HTMLElement, isVideo: boolean): void {
+	const media = el.parentElement;
+	if (!media || !media.hasClass(GALLERY_MEDIA_CLASS)) return;
+	el.remove();
+	if (isVideo) media.querySelector(`.${GALLERY_VIDEO_BADGE_CLASS}`)?.remove();
+	appendPlaceholder(media);
 }
 
 function appendPlaceholder(media: HTMLElement): void {

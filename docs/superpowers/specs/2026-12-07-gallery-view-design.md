@@ -34,8 +34,7 @@ variables, no `:has()`, and never re-serializing frontmatter.
   visible together while the grid stays stationary behind it.
 - **Headings and text blocks stay full width (owner).** Collapsible headings remain full-width
   section dividers above each section's grid, and text blocks remain full-width between grids.
-- **List view only in v1 (owner).** Embedded `princelists` code blocks stay as rows in v1; video
-  embeds in gallery cards are tracked separately in #628.
+- **List view only in v1 (owner).** Embedded `princelists` code blocks stay as rows in v1.
 
 ## Frontmatter and toggling
 
@@ -71,15 +70,15 @@ variables, no `:has()`, and never re-serializing frontmatter.
 
 ## Thumbnail extraction and resolution
 
-- **Vault pictures in item notes only (call).** Gallery cards resolve only vault picture embeds
-  (`![[...]]` and `![...](...)` whose extension is in `PICTURE_EXTENSIONS`) found in the item's
-  notes (embeds in item titles are ignored). Remote image URLs are excluded so scrolling a gallery
-  never triggers unexpected network requests (consistent with the privacy rule and `pictureLinks` in
-  `src/core/picture-links.ts`).
-- **Skip fenced and inline code (call).** A pure helper `itemPictureLinks(noteLines)` scans an
+- **Vault pictures and videos in item notes only (call).** Gallery cards resolve only vault picture
+  and video embeds (`![[...]]` and `![...](...)` whose extension is in `PICTURE_EXTENSIONS` or
+  `VIDEO_EXTENSIONS`) found in the item's notes (embeds in item titles are ignored). Remote media
+  URLs are excluded so scrolling a gallery never triggers unexpected network requests (consistent
+  with the privacy rule and `embeddedFileLinks` in `src/core/picture-links.ts`).
+- **Skip fenced and inline code (call).** A pure helper `itemMediaLinks(noteLines)` scans an
   item's note lines in reading order while skipping fenced code blocks (```` ``` ```` and `~~~`) and
-  inline code spans (`` `...` ``) so code examples containing `![[example.png]]` do not become
-  thumbnails.
+  inline code spans (`` `...` ``) so code examples containing `![[example.png]]` or
+  `![[example.mp4]]` do not become thumbnails.
 - **First resolvable link wins (call).** The view iterates the extracted linkpaths and picks the
   first one for which `app.metadataCache.getFirstLinkpathDest(linkpath, sourcePath)` returns a file,
   then loads `app.vault.getResourcePath(file)` on an `<img>` element with `loading="lazy"`,

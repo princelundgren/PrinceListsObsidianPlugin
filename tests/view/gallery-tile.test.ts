@@ -62,9 +62,11 @@ describe('resolveItemThumbnail', () => {
 		const lines = splitLines(text);
 		const model = parseList(lines, 0);
 		const videoFile = { path: 'Clips/squat.mp4' } as TFile;
+		const photoFile = { path: 'Attachments/photo.jpg' } as TFile;
 		const app = {
 			metadataCache: {
-				getFirstLinkpathDest: (linkpath: string) => (linkpath === 'squat.mp4' ? videoFile : null),
+				getFirstLinkpathDest: (linkpath: string) =>
+					linkpath === 'squat.mp4' ? videoFile : linkpath === 'photo.jpg' ? photoFile : null,
 			},
 			vault: {
 				getResourcePath: (file: TFile) => `app://local/${file.path}`,
