@@ -292,8 +292,46 @@ export function createShuffleSession(
 					finishCleanup();
 					return;
 				}
+				const hadCarried = hidden.size > 0;
+				const beforeRects = new Map<HTMLElement, DOMRect>();
+				const hiddenBefore = new Set<HTMLElement>(hidden);
+				const stackRect = hadCarried ? liftedEl.getBoundingClientRect() : null;
+				if (hadCarried) {
+					for (const el of animated) {
+						if (!hidden.has(el) && el.isConnected) beforeRects.set(el, el.getBoundingClientRect());
+					}
+				}
+				const finishAndFlip = (): void => {
+					finishCleanup();
+					if (!hadCarried || !stackRect) return;
+					for (const el of ownElements(rowsEl, `[${LINE_ATTR}]`)) {
+						if (typeof el.animate !== 'function') continue;
+						const after = el.getBoundingClientRect();
+						const before = beforeRects.get(el);
+						if (before) {
+							const dx = before.left - after.left;
+							const dy = before.top - after.top;
+							if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+								el.animate(
+									[{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+									{ duration: 150, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+								);
+							}
+						} else if (hiddenBefore.has(el)) {
+							const dx = stackRect.left - after.left;
+							const dy = stackRect.top - after.top;
+							el.animate(
+								[
+									{ transform: `translate3d(${dx}px, ${dy}px, 0)`, opacity: 0 },
+									{ transform: 'translate3d(0, 0, 0)', opacity: 1 },
+								],
+								{ duration: 150, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+							);
+						}
+					}
+				};
 				if (typeof MutationObserver === 'function') {
-					observer = new MutationObserver(() => finishCleanup());
+					observer = new MutationObserver(() => finishAndFlip());
 					observer.observe(rowsEl, { childList: true, subtree: true });
 				}
 				clearTimer = win.setTimeout(finishCleanup, POST_DROP_CLEAR_MS);
