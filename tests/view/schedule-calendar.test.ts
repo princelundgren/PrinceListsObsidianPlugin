@@ -123,6 +123,11 @@ test('syncScheduleCalendar takes the week start from navigator.language (#652)',
 	const gbSlot = document.body.createDiv();
 	syncScheduleCalendar(gbSlot, null, { today: '2026-12-06', selectedDay: null, markers: new Map(), onChoose: () => undefined });
 	expect(gbSlot.querySelector('thead th')?.getAttribute('abbr')).toBe('Monday');
+
+	langSpy.mockReturnValue('de-DE');
+	const deSlot = document.body.createDiv();
+	syncScheduleCalendar(deSlot, null, { today: '2026-12-06', selectedDay: null, markers: new Map(), onChoose: () => undefined });
+	expect(deSlot.querySelector('thead th')?.getAttribute('abbr')).toBe('Monday');
 });
 
 test('handleScheduleCalendarClick handles Show all and delegates to MonthGrid', () => {
