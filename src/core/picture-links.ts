@@ -24,7 +24,9 @@ export interface PictureLinkAt {
 
 const WIKI_EMBED = /!\[\[([^\]|#]+)[^\]]*\]\]/g;
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const ASCII_PUNCTUATION = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]$/;
 const COMMONMARK_ESCAPE = /\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g;
+const MAX_PAREN_DEPTH = 32;
 
 /**
  * The picture links in `texts`, a run of lines, in reading order: `![[…]]` and `![…](…)` embeds of a
@@ -72,8 +74,9 @@ function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 		const from = text.indexOf('![', pos);
 		if (from === -1) break;
 		const closeBracket = text.indexOf(']', from + 2);
-		if (closeBracket === -1 || text[closeBracket + 1] !== '(') {
-			pos = from + 2;
+		if (closeBracket === -1) break;
+		if (text[closeBracket + 1] !== '(') {
+			pos = closeBracket + 1;
 			continue;
 		}
 		let i = skipSpaces(text, closeBracket + 2);
@@ -84,7 +87,7 @@ function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 			let closed = false;
 			while (i < text.length) {
 				const ch = text[i];
-				if (ch === '\\' && i + 1 < text.length) {
+				if (ch === '\\' && isAsciiPunctuation(text[i + 1])) {
 					i += 2;
 					continue;
 				}
@@ -96,7 +99,7 @@ function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 				i++;
 			}
 			if (!closed) {
-				pos = from + 2;
+				pos = closeBracket + 2;
 				continue;
 			}
 			raw = text.slice(start, i);
@@ -104,15 +107,20 @@ function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 		} else {
 			const start = i;
 			let depth = 0;
+			let tooDeep = false;
 			while (i < text.length) {
 				const ch = text[i];
-				if (ch === '\\' && i + 1 < text.length) {
+				if (ch === '\\' && isAsciiPunctuation(text[i + 1])) {
 					i += 2;
 					continue;
 				}
 				if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') break;
 				if (ch === '(') {
 					depth++;
+					if (depth > MAX_PAREN_DEPTH) {
+						tooDeep = true;
+						break;
+					}
 					i++;
 					continue;
 				}
@@ -124,8 +132,8 @@ function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 				}
 				i++;
 			}
-			if (i === start || depth !== 0) {
-				pos = from + 2;
+			if (tooDeep || i === start || depth !== 0) {
+				pos = closeBracket + 2;
 				continue;
 			}
 			raw = text.slice(start, i);
@@ -136,7 +144,7 @@ function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 			i++;
 			while (i < text.length) {
 				const ch = text[i];
-				if (ch === '\\' && i + 1 < text.length) {
+				if (ch === '\\' && isAsciiPunctuation(text[i + 1])) {
 					i += 2;
 					continue;
 				}
@@ -149,13 +157,17 @@ function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 			i = skipSpaces(text, i);
 		}
 		if (text[i] !== ')') {
-			pos = from + 2;
+			pos = closeBracket + 2;
 			continue;
 		}
 		matches.push({ from, to: i + 1, destination: raw.replace(COMMONMARK_ESCAPE, '$1') });
 		pos = i + 1;
 	}
 	return matches;
+}
+
+function isAsciiPunctuation(ch: string | undefined): boolean {
+	return ch !== undefined && ASCII_PUNCTUATION.test(ch);
 }
 
 function skipSpaces(text: string, i: number): number {

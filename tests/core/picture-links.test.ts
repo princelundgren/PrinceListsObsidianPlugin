@@ -50,8 +50,20 @@ describe('pictureLinks', () => {
 		]);
 	});
 
-	test('ignores Markdown picture links with unbalanced parentheses', () => {
-		expect(pictureLinks(['![](a(b.png)', '![](a(b(1).png)'])).toEqual([]);
+	test('ignores Markdown picture links with unbalanced parentheses or backslash-escaped spaces', () => {
+		expect(pictureLinks(['![](a(b.png)', '![](a(b(1).png)', '![](a\\ b.png)'])).toEqual([]);
+	});
+
+	test('recovers after a rejected Markdown picture link on the same line and handles escaped closing parens', () => {
+		expect(pictureLinks([
+			'![](a(b.png) ![](c(1).png)',
+			'![](<unclosed ![](d.png)',
+			'![](a\\)b.png)',
+		])).toEqual([
+			{ line: 0, from: 13, to: 26, linkpath: 'c(1).png' },
+			{ line: 1, from: 14, to: 24, linkpath: 'd.png' },
+			{ line: 2, from: 0, to: 13, linkpath: 'a)b.png' },
+		]);
 	});
 
 	test('removes and replaces a Markdown picture link whose path has parentheses', () => {
