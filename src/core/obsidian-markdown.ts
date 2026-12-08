@@ -1,4 +1,4 @@
-import { GFM, parser, type BlockContext, type BlockParser, type DelimiterType, type InlineContext, type InlineParser, type Line, type MarkdownConfig } from '@lezer/markdown';
+import { Autolink, GFM, Strikethrough, parser, type BlockContext, type BlockParser, type DelimiterType, type InlineContext, type InlineParser, type Line, type MarkdownConfig } from '@lezer/markdown';
 import { tagBodyAt } from './tags';
 
 const EQUALS = 61;
@@ -142,10 +142,8 @@ const BLOCK_PARSERS = [
 	'OrderedList',
 	'ATXHeading',
 	'HTMLBlock',
-	'Table',
 	'SetextHeading',
-	'TaskList',
 ];
 
 /** The same parser with every block parser removed, for inline-only text such as titles and headings. */
-export const obsidianInline = parser.configure([GFM, OBSIDIAN_INLINE, { remove: BLOCK_PARSERS }]);
+export const obsidianInline = parser.configure([Strikethrough, Autolink, OBSIDIAN_INLINE, { remove: BLOCK_PARSERS }]);
