@@ -142,7 +142,8 @@ Every proxy response sends `Strict-Transport-Security: max-age=31536000` and
      retrying forever.
 5. **Calendar discovery:** after token exchange, sign-in runs the same calendar discovery and
    first-sign-in reconciliation as CalDAV: 0 PrinceLists calendars -> auto-create and show
-   **Calendar created** popup; 1 -> auto-connect; more than 1 -> pick among existing.
+   **Calendar created** popup; 1 or more -> choose an existing calendar or create a new calendar for
+   this vault.
 
 ## Google Calendar API v3 mapping (`GoogleCalendarProvider`)
 

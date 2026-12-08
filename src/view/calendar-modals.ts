@@ -1,7 +1,7 @@
 import { Modal, type App } from 'obsidian';
 import type { PrinceListsCalendar } from '../obsidian/calendar-provider';
 
-export type ChooseCalendarResult = PrinceListsCalendar | null;
+export type ChooseCalendarResult = PrinceListsCalendar | 'create' | null;
 
 export type FirstSignInChoice = 'send' | 'keep' | null;
 export type TurnOffChoice = 'delete' | 'keep' | 'cancel';
@@ -26,13 +26,16 @@ export class ChooseCalendarModal extends Modal {
 
 	override onOpen(): void {
 		this.setTitle('Choose a calendar');
-		this.contentEl.createEl('p', {
-			text: 'This account has more than one PrinceLists calendar. Pick the one to sync with.',
-		});
+		const vaultName = this.app.vault.getName();
+		const text = this.calendars.length === 1
+			? `This account already has a PrinceLists calendar. Pick it to sync with this vault, or create a new calendar for "${vaultName}".`
+			: `This account has more than one PrinceLists calendar. Pick one to sync with this vault, or create a new calendar for "${vaultName}".`;
+		this.contentEl.createEl('p', { text });
 		const list = this.contentEl.createDiv({ cls: 'princelists-calendar-choices' });
 		for (const calendar of this.calendars) {
 			addActionButton(list, calendar.displayName, () => this.finish(calendar));
 		}
+		addActionButton(list, 'Create new calendar', () => this.finish('create'));
 		const actions = this.contentEl.createDiv({ cls: 'princelists-modal-actions' });
 		addActionButton(actions, 'Cancel', () => this.finish(null));
 	}
