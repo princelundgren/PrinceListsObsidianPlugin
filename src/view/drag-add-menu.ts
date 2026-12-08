@@ -296,16 +296,16 @@ export function enableAddMenuDrag(
 	});
 
 	view.register(() => {
-		swallow.reset();
 		endPress();
+		swallow.reset();
 	});
 
 	return {
 		swallowsClick: () => swallow.take(),
 		cancel: () => {
 			if (!press) return;
-			swallow.reset();
 			endPress();
+			swallow.reset();
 		},
 	};
 }
