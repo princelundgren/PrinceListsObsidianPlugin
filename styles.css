@@ -1473,6 +1473,7 @@ button.princelists-starred-toggle:not(:focus-visible),
 button.princelists-clear-tags:not(:focus-visible),
 button.princelists-strip-tag:not(:focus-visible),
 button.princelists-strip-no-tag:not(:focus-visible),
+button.princelists-strip-toggle:not(:focus-visible),
 button.princelists-group-button:not(:focus-visible),
 button.princelists-find-button:not(:focus-visible),
 button.princelists-collapse:not(:focus-visible),
@@ -1952,6 +1953,29 @@ button.princelists-strip-no-tag {
 
 @media (hover: hover) {
 	button.princelists-strip-no-tag:hover {
+		color: var(--text-normal);
+		background-color: var(--background-modifier-hover);
+	}
+}
+
+button.princelists-strip-tag.princelists-tag-hidden {
+	display: none;
+}
+
+button.princelists-strip-toggle {
+	height: auto;
+	font-size: var(--tag-size);
+	font-weight: var(--font-medium);
+	padding: calc(var(--tag-padding-y) - var(--border-width)) calc(var(--tag-padding-x) - var(--border-width));
+	border-radius: var(--tag-radius);
+	line-height: 1;
+	color: var(--text-muted);
+	background-color: transparent;
+	border: var(--border-width) solid transparent;
+}
+
+@media (hover: hover) {
+	button.princelists-strip-toggle:hover {
 		color: var(--text-normal);
 		background-color: var(--background-modifier-hover);
 	}

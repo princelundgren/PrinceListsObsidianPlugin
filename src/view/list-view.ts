@@ -58,6 +58,7 @@ import { syncRovingTabIndex } from './row-focus';
 import { buildSelectionBar } from './selection-bar';
 import { closeSelectionDate } from './selection-date';
 import type { SelectionHost } from './selection-host';
+import { clampTagStripInView } from './tag-strip';
 import { buildTagsPopover, closeTagsPopover, placeTagsPopover } from './tags-popover';
 import { dropTextEditor, openNewText, type TextEditor } from './text-editor';
 import type { TagSuggest } from './tag-suggest';
@@ -76,6 +77,7 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 	starredOnly = false;
 	/** None each time a list opens, as starredOnly is. */
 	litTags: LitTags = NO_LIT_TAGS;
+	tagStripExpanded = false;
 	card: Card | null = null;
 	/** The open card's tag field, its text box and its type-ahead, or null while it is closed. */
 	tagField: { el: HTMLElement; input: HTMLInputElement; suggest: TagSuggest } | null = null;
@@ -296,6 +298,7 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 	onResize(): void {
 		super.onResize();
 		for (const field of this.contentEl.querySelectorAll('textarea')) fitHeight(field);
+		clampTagStripInView(this);
 		placeTagsPopover(this);
 		refloatCardPopover(this);
 	}

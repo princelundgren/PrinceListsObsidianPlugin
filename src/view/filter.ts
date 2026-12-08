@@ -3,7 +3,7 @@ import type { Find } from '../core/display';
 import { queryWords } from '../core/find-spans';
 import type { TagStripMode } from '../core/tag-strip-mode';
 import { NO_LIT_TAGS, type LitTags } from '../core/tags';
-import { CLEAR_TAGS_CLASS, NO_TAG_CLASS, STRIP_TAG_CLASS } from './tag-strip';
+import { CLEAR_TAGS_CLASS, NO_TAG_CLASS, STRIP_TAG_CLASS, STRIP_TOGGLE_CLASS } from './tag-strip';
 
 export const FILTER_CLASS = 'princelists-filter';
 
@@ -21,7 +21,7 @@ export const STARRED_TOGGLE_CLASS = 'princelists-starred-toggle';
  * the field, which would put a phone's keyboard away, so a view prevents the default of a mousedown
  * on them.
  */
-export const FILTER_TOGGLE_SELECTOR = `.${STARRED_TOGGLE_CLASS}, .${ARCHIVED_TOGGLE_CLASS}, .${NO_TAG_CLASS}, .${STRIP_TAG_CLASS}, .${CLEAR_TAGS_CLASS}`;
+export const FILTER_TOGGLE_SELECTOR = `.${STARRED_TOGGLE_CLASS}, .${ARCHIVED_TOGGLE_CLASS}, .${NO_TAG_CLASS}, .${STRIP_TAG_CLASS}, .${CLEAR_TAGS_CLASS}, .${STRIP_TOGGLE_CLASS}`;
 
 /** Cmd+F's field, in a row with its starred toggle, and in a list its archived toggle. */
 export interface FilterField {
@@ -45,6 +45,8 @@ export interface FilterHost {
 	starredOnly: boolean;
 	/** What the tag strip has lit. */
 	litTags: LitTags;
+	/** Whether a long tag strip is expanded past two rows. */
+	tagStripExpanded: boolean;
 	readonly app: App;
 	readonly leaf: WorkspaceLeaf;
 	/** The view's own element, which holds the field, the tag strip and the rows. */
@@ -57,6 +59,8 @@ export interface FilterHost {
 	readonly redrawFiltered: Debouncer<[], void>;
 	/** Puts back what the field's row changed, before the view is drawn without it. */
 	filterClosed?(): void;
+	/** Runs `cb` when the view unloads (from Obsidian's `Component`). */
+	register?(cb: () => unknown): void;
 }
 
 /**
@@ -175,7 +179,10 @@ export function removeFilterField(view: FilterHost): void {
 function closeFilter(view: FilterHost): void {
 	view.filter = null;
 	view.starredOnly = false;
-	if (view.tagStripMode() === 'filtering') view.litTags = NO_LIT_TAGS;
+	if (view.tagStripMode() === 'filtering') {
+		view.litTags = NO_LIT_TAGS;
+		view.tagStripExpanded = false;
+	}
 	view.filterClosed?.();
 	view.render();
 }
