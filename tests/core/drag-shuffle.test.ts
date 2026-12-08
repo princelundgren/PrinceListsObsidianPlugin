@@ -35,19 +35,19 @@ describe('carriedLinesFor', () => {
 	];
 
 	test('single item or text carries only itself', () => {
-		expect(carriedLinesFor(shown, 1, 'item', null)).toEqual([1]);
-		expect(carriedLinesFor(shown, 2, 'text', null)).toEqual([2]);
+		expect(carriedLinesFor(shown, 1, null)).toEqual([1]);
+		expect(carriedLinesFor(shown, 2, null)).toEqual([2]);
 	});
 
 	test('single heading carries itself and every shown row in its section', () => {
-		expect(carriedLinesFor(shown, 0, 'heading', null)).toEqual([0, 1, 2]);
-		expect(carriedLinesFor(shown, 4, 'heading', null)).toEqual([4, 5, 6]);
+		expect(carriedLinesFor(shown, 0, null)).toEqual([0, 1, 2]);
+		expect(carriedLinesFor(shown, 4, null)).toEqual([4, 5, 6]);
 	});
 
 	test('selection carries all selected rows plus the section of any selected heading', () => {
-		expect(carriedLinesFor(shown, 1, 'item', [5])).toEqual([1, 5]);
-		expect(carriedLinesFor(shown, 0, 'heading', [6])).toEqual([0, 1, 2, 6]);
-		expect(carriedLinesFor(shown, 6, 'item', [0])).toEqual([0, 1, 2, 6]);
+		expect(carriedLinesFor(shown, 1, [5])).toEqual([1, 5]);
+		expect(carriedLinesFor(shown, 0, [6])).toEqual([0, 1, 2, 6]);
+		expect(carriedLinesFor(shown, 6, [0])).toEqual([0, 1, 2, 6]);
 	});
 });
 

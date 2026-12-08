@@ -144,7 +144,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 		const over =
 			line === null || outside
 				? null
-				: hitOver(lift.boxes, line, current.kind, lift.others, current.x - originLeft(), y);
+				: hitOver(lift.boxes, line, lift.others, current.x - originLeft(), y);
 		lift.drop = line === null || !over ? null : aimCarried(shownRows(rowsEl), { line, kind: current.kind }, lift.others, over);
 		lift.shuffle.update(line, lift.others, lift.drop, !outside);
 	};
@@ -191,7 +191,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 		}
 		const shift = rowTop - current.row.getBoundingClientRect().top;
 		const boxes = measureBoxes(rowsEl, originLeft(), originTop(), scrollTop());
-		const shuffle = createShuffleSession(rowsEl, current.row, boxes, current.kind);
+		const shuffle = createShuffleSession(rowsEl, current.row, boxes);
 		let captured = false;
 		if (typeof rowsEl.setPointerCapture === 'function') {
 			try {

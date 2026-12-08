@@ -115,7 +115,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		});
 		const line = lift.item.line;
 		const y = current.y - lift.shift - originTop() + scrollTop();
-		const over = line === null ? null : hitOver(lift.boxes, line, lift.kind, lift.others, current.x - originLeft(), y);
+		const over = line === null ? null : hitOver(lift.boxes, line, lift.others, current.x - originLeft(), y);
 		lift.drop = line === null || !over ? null : aimCarried(shownRows(rowsEl), { line, kind: lift.kind }, lift.others, over);
 		lift.shuffle?.update(line, lift.others, lift.drop, true);
 	};
@@ -147,7 +147,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		if (line === null || !current.row.isConnected) return;
 		lift.others = carry(host, line, current.row);
 		if (!lift.others) host.endSelection();
-		if (!lift.shuffle) lift.shuffle = createShuffleSession(rowsEl, current.row, lift.boxes, lift.kind);
+		if (!lift.shuffle) lift.shuffle = createShuffleSession(rowsEl, current.row, lift.boxes);
 	};
 
 	const lift = (current: Press): void => {
@@ -172,7 +172,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 			others: null,
 			kind,
 			boxes,
-			shuffle: immediateLift ? createShuffleSession(rowsEl, current.row, boxes, kind) : null,
+			shuffle: immediateLift ? createShuffleSession(rowsEl, current.row, boxes) : null,
 			gallery: current.row.hasClass(GALLERY_TILE_CLASS),
 			scrollAtLift: scrollTop(),
 			shift,

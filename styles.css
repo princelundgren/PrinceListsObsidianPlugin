@@ -408,6 +408,7 @@ textarea.princelists-heading-field {
 .princelists-dragging,
 .princelists-dragging * {
 	cursor: grabbing;
+	-webkit-user-select: none;
 	user-select: none;
 }
 

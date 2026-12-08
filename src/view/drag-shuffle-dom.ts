@@ -15,7 +15,7 @@ export const DRAG_HIDDEN_CLASS = 'princelists-drag-hidden';
 export const DROP_SLOT_CLASS = 'princelists-drop-slot';
 export const DRAG_CANCEL_CLASS = 'princelists-drag-cancel';
 const CANCEL_PAD_PX = 12;
-const SETTLE_MS = 160;
+const SETTLE_MS = 220;
 const POST_DROP_CLEAR_MS = 250;
 const SHIFT_X = '--princelists-shift-x';
 const SHIFT_Y = '--princelists-shift-y';
@@ -89,7 +89,6 @@ export function measureBoxes(
 export function hitOver(
 	boxes: readonly MeasuredBox[],
 	draggedLine: number,
-	draggedKind: ShownRow['kind'],
 	others: readonly TrackedLine[] | null,
 	x: number,
 	y: number,
@@ -99,7 +98,6 @@ export function hitOver(
 	const carried = carriedLinesFor(
 		current.map(({ line, kind }) => ({ line, kind })),
 		draggedLine,
-		draggedKind,
 		otherLines,
 	);
 	const targetBoxes = hitBoxesFor(current, draggedLine, carried);
@@ -166,7 +164,6 @@ export function createShuffleSession(
 	rowsEl: HTMLElement,
 	liftedEl: HTMLElement,
 	boxes: readonly MeasuredBox[],
-	draggedKind: ShownRow['kind'],
 ): ShuffleSession {
 	const animated = new Set<HTMLElement>();
 	const hidden = new Set<HTMLElement>();
@@ -225,7 +222,7 @@ export function createShuffleSession(
 			const otherLines = others ? others.flatMap((row) => (row.line === null ? [] : [row.line])) : null;
 			const currentBoxes = boxes.map((box) => ({ ...box, line: lineOf(box.el) ?? box.line }));
 			const shown: ShownRow[] = currentBoxes.map(({ line, kind }) => ({ line, kind }));
-			const carried = carriedLinesFor(shown, draggedLine, draggedKind, otherLines);
+			const carried = carriedLinesFor(shown, draggedLine, otherLines);
 			syncHidden(new Set(carried), new Map(currentBoxes.map((box) => [box.line, box.el])));
 
 			const target = dropTargetOf(drop) ?? (showOriginSlot ? { line: draggedLine, above: true } : null);

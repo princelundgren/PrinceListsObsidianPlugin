@@ -63,7 +63,6 @@ const EMPTY_PLAN: ShufflePlan = { shifts: [], landing: null, showLine: false, sl
 export function carriedLinesFor(
 	shown: readonly ShownRow[],
 	draggedLine: number,
-	draggedKind: ShownRow['kind'],
 	others: readonly number[] | null,
 ): number[] {
 	const direct = new Set<number>([draggedLine, ...(others ?? [])]);
@@ -77,7 +76,7 @@ export function carriedLinesFor(
 		}
 		if (inCarriedSection || direct.has(row.line)) carried.add(row.line);
 	}
-	if (carried.size === 0 && draggedKind) carried.add(draggedLine);
+	if (carried.size === 0) carried.add(draggedLine);
 	return [...carried];
 }
 

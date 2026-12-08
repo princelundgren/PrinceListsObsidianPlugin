@@ -257,7 +257,7 @@ test('releasing a valid drop glides the lifted row into its landing slot before 
 		expect(item1.style.getPropertyValue('--princelists-shift-y')).toBe('-40px');
 		expect(host.drop).not.toHaveBeenCalled();
 
-		vi.advanceTimersByTime(160);
+		vi.advanceTimersByTime(220);
 		expect(host.drop).toHaveBeenCalledWith(0, drop);
 
 		vi.advanceTimersByTime(250);
@@ -291,7 +291,7 @@ test('aborts the delayed drop if the dragged row detaches during the settle glid
 
 		// Simulate an external redraw detaching item0 before the 150ms glide ends.
 		item0.remove();
-		vi.advanceTimersByTime(160);
+		vi.advanceTimersByTime(220);
 
 		expect(host.drop).not.toHaveBeenCalled();
 	} finally {
