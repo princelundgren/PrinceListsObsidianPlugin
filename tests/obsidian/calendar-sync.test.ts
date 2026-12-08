@@ -989,6 +989,7 @@ describe('CalendarSyncEngine', () => {
 		expect([...h.storage.keys()].filter((k) => k.startsWith('princelists-calendar-'))).toEqual([]);
 		expect(getCalendarPassword(h.app)).toBe('');
 		expect(h.secrets.get('shared-other-plugin-secret')).toBe('keep-this-value');
+		expect([...h.secrets.keys()]).toEqual(['shared-other-plugin-secret']);
 	});
 
 	test('turnOff(true) keeps all sign-in details and secrets when calendar delete fails', async () => {
