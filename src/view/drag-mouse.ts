@@ -107,7 +107,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 				? null
 				: hitOver(lift.boxes, line, current.kind, lift.others, current.x - originLeft(), y);
 		lift.drop = line === null || !over ? null : aimCarried(shownRows(rowsEl), { line, kind: current.kind }, lift.others, over);
-		lift.shuffle.update(line, lift.others, lift.drop);
+		lift.shuffle.update(line, lift.others, lift.drop, !outside);
 	};
 
 	const step = (current: MousePress, scroll: NonNullable<RowDragHost['edgeScroll']>): number =>

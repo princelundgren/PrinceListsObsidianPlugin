@@ -3,7 +3,9 @@ import './obsidian-dom';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { RowDragHost } from '../../src/view/drag-host';
 
-const { aimCarried } = vi.hoisted(() => ({ aimCarried: vi.fn() }));
+const { aimCarried } = vi.hoisted(() => ({
+	aimCarried: vi.fn<(...args: unknown[]) => unknown>(),
+}));
 
 vi.mock('../../src/view/render-list', () => ({
 	DRAGGING_CLASS: 'princelists-dragging',
@@ -205,8 +207,27 @@ test('multi-select drag excludes carried rows from hit-testing so aimCarried nev
 	// Move into original item1's y range (40..80): compacted hit-testing targets textRow (line 2), never moving line 1.
 	window.dispatchEvent(makeMousePointer('pointermove', 20, 60));
 
-	const lastCall = aimCarried.mock.calls.at(-1);
+	const calls = aimCarried.mock.calls;
+	const lastCall = calls[calls.length - 1];
 	expect(lastCall?.[3]).toEqual({ line: 2, below: false });
 	window.dispatchEvent(makeMousePointer('pointerup', 20, 60));
 	expect(host.drop).toHaveBeenCalledWith(0, drop);
+});
+
+test('hovering over the dragged row\'s own slot shows the grey box; dragging past the horizontal margin hides it', () => {
+	aimCarried.mockReturnValue(null);
+	const { rowsEl, item0 } = setUp();
+
+	item0.dispatchEvent(makeMousePointer('pointerdown', 20, 10));
+	window.dispatchEvent(makeMousePointer('pointermove', 30, 10));
+
+	const slot = rowsEl.querySelector<HTMLElement>('.princelists-drop-slot');
+	expect(slot?.classList.contains('is-visible')).toBe(true);
+	expect(slot?.style.getPropertyValue('--princelists-slot-y')).toBe('0px');
+
+	// Dragging past OFF_LIST_MARGIN_PX (48px) cancels and hides the slot.
+	window.dispatchEvent(makeMousePointer('pointermove', 400, 10));
+	expect(slot?.classList.contains('is-visible')).toBe(false);
+
+	window.dispatchEvent(makeMousePointer('pointerup', 400, 10));
 });

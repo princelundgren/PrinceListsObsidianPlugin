@@ -105,7 +105,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		const y = current.y - lift.shift - originTop() + scrollTop();
 		const over = line === null ? null : hitOver(lift.boxes, line, lift.kind, lift.others, current.x - originLeft(), y);
 		lift.drop = line === null || !over ? null : aimCarried(shownRows(rowsEl), { line, kind: lift.kind }, lift.others, over);
-		lift.shuffle?.update(line, lift.others, lift.drop);
+		lift.shuffle?.update(line, lift.others, lift.drop, true);
 	};
 
 	// Read on each move and frame: closing the card at the lift can put the keyboard away.

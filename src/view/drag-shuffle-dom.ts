@@ -110,7 +110,7 @@ export function hitInsertOver(
 
 /** Manages live-shuffle classes and CSS transform offsets for one active pointer drag. */
 export interface ShuffleSession {
-	update(draggedLine: number | null, others: readonly TrackedLine[] | null, drop: RowDrop | null): void;
+	update(draggedLine: number | null, others: readonly TrackedLine[] | null, drop: RowDrop | null, showOriginSlot?: boolean): void;
 	clear(): void;
 }
 
@@ -185,7 +185,7 @@ export function createShuffleSession(
 	};
 
 	return {
-		update(draggedLine, others, drop) {
+		update(draggedLine, others, drop, showOriginSlot = false) {
 			if (draggedLine === null) {
 				for (const el of animated) el.setCssProps({ [SHIFT_X]: '0px', [SHIFT_Y]: '0px' });
 				syncSlot(slotEl, null);
@@ -208,7 +208,20 @@ export function createShuffleSession(
 					[SHIFT_Y]: shift ? `${shift.dy}px` : '0px',
 				});
 			}
-			syncSlot(slotEl, plan.slot);
+			let slot = plan.slot ?? null;
+			if (!slot && !drop && showOriginSlot) {
+				const origin = currentBoxes.find((box) => box.line === draggedLine);
+				if (origin) {
+					slot = {
+						left: origin.left,
+						top: origin.top,
+						width: origin.right - origin.left,
+						height: origin.bottom - origin.top,
+						tile: origin.horizontal,
+					};
+				}
+			}
+			syncSlot(slotEl, slot);
 			marked = markDrop(rowsEl, marked, plan.showLine ? drop : null);
 		},
 		clear() {
