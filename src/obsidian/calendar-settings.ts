@@ -442,7 +442,7 @@ export function calendarSettingItems(
 				let clearBtn: HTMLButtonElement | null = null;
 				const syncPasswordUi = () => {
 					const hasDraft = Boolean(state.draftPassword);
-					const locked = isActionLocked(state);
+					const locked = state.busyAction === 'testing' || state.busyAction === 'saving';
 					if (inputEl) {
 						if (!hasDraft) inputEl.value = '';
 						inputEl.disabled = locked;

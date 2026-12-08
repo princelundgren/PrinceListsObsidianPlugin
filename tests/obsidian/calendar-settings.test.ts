@@ -930,6 +930,8 @@ describe('calendar settings presets and storage routing', () => {
 		expect(state.editingAccount).toBe(false);
 		expect(state.draftPassword).toBeUndefined();
 		expect(state.draftPasswordCleared).toBe(false);
+		expect(ui3.inputEl.disabled).toBe(false);
+		expect(ui3.clearBtnEl.disabled).toBe(false);
 	});
 
 	test('getCalendarPassword falls back to legacy secret when providerOverride matches active provider, and setCalendarPassword updates passwordSecretKey', () => {
