@@ -64,7 +64,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 		run?.();
 	};
 
-	const releaseLiftControls = (ending: MousePress, lift: MouseLift): void => {
+	const releasePointer = (ending: MousePress, lift: MouseLift): void => {
 		if (lift.frame !== null) rowsEl.win.cancelAnimationFrame(lift.frame);
 		if (lift.captured && typeof rowsEl.releasePointerCapture === 'function') {
 			try {
@@ -73,6 +73,9 @@ export function enableMouseDrag(host: RowDragHost): void {
 				// Pointer capture already released.
 			}
 		}
+	};
+
+	const untrackLift = (lift: MouseLift): void => {
 		host.untrack(lift.row);
 		for (const other of lift.others ?? []) host.untrack(other);
 	};
@@ -80,7 +83,8 @@ export function enableMouseDrag(host: RowDragHost): void {
 	const endLift = (ending: MousePress): void => {
 		const lift = ending.lift;
 		if (!lift) return;
-		releaseLiftControls(ending, lift);
+		releasePointer(ending, lift);
+		untrackLift(lift);
 		ending.row.removeAttribute(COUNT_ATTR);
 		lift.shuffle.clear();
 		ending.row.removeClass(LIFTED_CLASS);
@@ -248,17 +252,24 @@ export function enableMouseDrag(host: RowDragHost): void {
 			const stillThere = ending.row.isConnected;
 			press = null;
 			ending.lift = null;
-			releaseLiftControls(ending, lift);
+			releasePointer(ending, lift);
 			// Swallow only the click synthesized right after this pointerup, not later keyboard or programmatic clicks.
 			win.setTimeout(() => {
 				host.swallowNextClick = false;
 			}, 0);
-			const onDrop = line !== null && line !== undefined && drop && stillThere ? () => host.drop(line, drop) : null;
+			const onDrop =
+				line !== null && line !== undefined && drop && stillThere
+					? () => {
+							if (!ending.row.isConnected || lift.row.line !== line) return;
+							host.drop(line, drop);
+						}
+					: null;
 			let cleaned = false;
 			let flush: (() => void) | null = null;
 			const cleanup = (): void => {
 				cleaned = true;
 				if (flush && flushSettle === flush) flushSettle = null;
+				untrackLift(lift);
 				ending.row.removeAttribute(COUNT_ATTR);
 				ending.row.removeClass(LIFTED_CLASS);
 				ending.row.setCssProps({ [LIFT_OFFSET]: '', [LIFT_OFFSET_X]: '' });

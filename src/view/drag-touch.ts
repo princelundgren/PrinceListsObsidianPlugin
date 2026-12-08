@@ -73,8 +73,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		run?.();
 	};
 
-	const releaseLiftControls = (lift: Lift): void => {
-		if (lift.frame !== null) window.cancelAnimationFrame(lift.frame);
+	const untrackLift = (lift: Lift): void => {
 		host.untrack(lift.item);
 		for (const other of lift.others ?? []) host.untrack(other);
 	};
@@ -82,7 +81,8 @@ export function enableTouchDrag(host: RowDragHost): void {
 	const endLift = (ending: Press): void => {
 		const lift = ending.lift;
 		if (!lift) return;
-		releaseLiftControls(lift);
+		if (lift.frame !== null) window.cancelAnimationFrame(lift.frame);
+		untrackLift(lift);
 		ending.row.removeAttribute(COUNT_ATTR);
 		lift.shuffle?.clear();
 		ending.row.removeClass(LIFTED_CLASS);
@@ -236,14 +236,21 @@ export function enableTouchDrag(host: RowDragHost): void {
 		ending.row.removeClass(PRESSED_CLASS);
 		press = null;
 		ending.lift = null;
-		releaseLiftControls(lift);
-		// A redraw since the last move means the drop's lines may be stale.
-		const onDrop = line !== null && line !== undefined && drop && stillThere ? () => host.drop(line, drop) : null;
+		if (lift.frame !== null) window.cancelAnimationFrame(lift.frame);
+		// A redraw since the last move or during settle means the drop's lines may be stale.
+		const onDrop =
+			line !== null && line !== undefined && drop && stillThere
+				? () => {
+						if (!ending.row.isConnected || lift.item.line !== line) return;
+						host.drop(line, drop);
+					}
+				: null;
 		let cleaned = false;
 		let flush: (() => void) | null = null;
 		const cleanup = (): void => {
 			cleaned = true;
 			if (flush && flushSettle === flush) flushSettle = null;
+			untrackLift(lift);
 			ending.row.removeAttribute(COUNT_ATTR);
 			ending.row.removeClass(LIFTED_CLASS);
 			ending.row.setCssProps({ [LIFT_OFFSET]: '', [LIFT_OFFSET_X]: '' });

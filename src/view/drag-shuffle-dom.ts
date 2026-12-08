@@ -40,21 +40,28 @@ export function measureBoxes(
 	originTop: number,
 	scrollTop: number,
 ): MeasuredBox[] {
-	const gridIds = new Map<HTMLElement, number>();
+	const gridMeta = new Map<HTMLElement, { id: number; cols?: number; colGap?: number }>();
 	let nextGrid = 0;
+	const readGridMeta = (parent: HTMLElement): { id: number; cols?: number; colGap?: number } => {
+		const existing = gridMeta.get(parent);
+		if (existing) return existing;
+		let cols: number | undefined;
+		let colGap: number | undefined;
+		if (typeof rowsEl.win.getComputedStyle === 'function') {
+			const style = rowsEl.win.getComputedStyle(parent);
+			const tracks = style.gridTemplateColumns?.trim().split(/\s+/).filter(Boolean) ?? [];
+			if (tracks.length > 0 && tracks.every((t) => t.endsWith('px'))) cols = tracks.length;
+			const parsedGap = parseFloat(style.columnGap);
+			if (!Number.isNaN(parsedGap)) colGap = parsedGap;
+		}
+		const meta = { id: nextGrid++, cols, colGap };
+		gridMeta.set(parent, meta);
+		return meta;
+	};
 	return ownElements(rowsEl, `[${LINE_ATTR}]`).map((el) => {
 		const rect = el.getBoundingClientRect();
 		const horizontal = el.hasClass(GALLERY_TILE_CLASS);
-		let grid: number | null = null;
-		if (horizontal && el.parentElement) {
-			const existing = gridIds.get(el.parentElement);
-			if (existing !== undefined) {
-				grid = existing;
-			} else {
-				grid = nextGrid++;
-				gridIds.set(el.parentElement, grid);
-			}
-		}
+		const meta = horizontal && el.parentElement ? readGridMeta(el.parentElement) : null;
 		const kind: ShownRow['kind'] = el.hasClass(HEADING_CLASS)
 			? 'heading'
 			: el.hasClass(ITEM_CLASS)
@@ -71,12 +78,14 @@ export function measureBoxes(
 			top: rect.top - originTop + scrollTop,
 			bottom: rect.bottom - originTop + scrollTop,
 			horizontal,
-			grid,
+			grid: meta ? meta.id : null,
+			...(meta?.cols ? { gridCols: meta.cols } : {}),
+			...(meta?.colGap !== undefined ? { gridColGap: meta.colGap } : {}),
 		};
 	});
 }
 
-/** Hit-tests `boxes` at scroller coordinates `(x, y)`, excluding carried lines on multi-select drags. */
+/** Hit-tests `boxes` at scroller coordinates `(x, y)`, compacting carried lines on heading and multi-select drags. */
 export function hitOver(
 	boxes: readonly MeasuredBox[],
 	draggedLine: number,
@@ -86,18 +95,14 @@ export function hitOver(
 	y: number,
 ): { line: number; below: boolean } | null {
 	const current = boxes.map((box) => ({ ...box, line: lineOf(box.el) ?? box.line }));
-	const targetBoxes = others
-		? hitBoxesFor(
-				current,
-				draggedLine,
-				carriedLinesFor(
-					current.map(({ line, kind }) => ({ line, kind })),
-					draggedLine,
-					draggedKind,
-					others.flatMap((row) => (row.line === null ? [] : [row.line])),
-				),
-			)
-		: current;
+	const otherLines = others ? others.flatMap((row) => (row.line === null ? [] : [row.line])) : null;
+	const carried = carriedLinesFor(
+		current.map(({ line, kind }) => ({ line, kind })),
+		draggedLine,
+		draggedKind,
+		otherLines,
+	);
+	const targetBoxes = hitBoxesFor(current, draggedLine, carried);
 	if (targetBoxes.some((box) => box.horizontal)) return overGrid(targetBoxes, x, y);
 	return overRow(targetBoxes, y);
 }
@@ -163,7 +168,6 @@ export function createShuffleSession(
 	boxes: readonly MeasuredBox[],
 	draggedKind: ShownRow['kind'],
 ): ShuffleSession {
-	const byLine = new Map<number, HTMLElement>();
 	const animated = new Set<HTMLElement>();
 	const hidden = new Set<HTMLElement>();
 	let marked: HTMLElement | null = null;
@@ -172,7 +176,6 @@ export function createShuffleSession(
 
 	rowsEl.addClass(DRAGGING_CLASS);
 	for (const box of boxes) {
-		byLine.set(box.line, box.el);
 		if (box.el !== liftedEl) {
 			box.el.addClass(SHIFTED_CLASS);
 			box.el.setCssProps({ [SHIFT_X]: '0px', [SHIFT_Y]: '0px' });
@@ -180,7 +183,7 @@ export function createShuffleSession(
 		}
 	}
 
-	const syncHidden = (carried: ReadonlySet<number>): void => {
+	const syncHidden = (carried: ReadonlySet<number>, byLine: ReadonlyMap<number, HTMLElement>): void => {
 		for (const el of hidden) {
 			const line = lineOf(el);
 			if (line === null || !carried.has(line)) {
@@ -223,10 +226,11 @@ export function createShuffleSession(
 			const currentBoxes = boxes.map((box) => ({ ...box, line: lineOf(box.el) ?? box.line }));
 			const shown: ShownRow[] = currentBoxes.map(({ line, kind }) => ({ line, kind }));
 			const carried = carriedLinesFor(shown, draggedLine, draggedKind, otherLines);
-			syncHidden(new Set(carried));
+			syncHidden(new Set(carried), new Map(currentBoxes.map((box) => [box.line, box.el])));
 
-			const plan = computeShuffle(currentBoxes, draggedLine, carried, dropTargetOf(drop));
-			lastLanding = plan.landing;
+			const target = dropTargetOf(drop) ?? (showOriginSlot ? { line: draggedLine, above: true } : null);
+			const plan = computeShuffle(currentBoxes, draggedLine, carried, target);
+			lastLanding = drop ? plan.landing : null;
 			const shiftsByLine = new Map(plan.shifts.map((shift) => [shift.line, shift]));
 			for (const box of currentBoxes) {
 				if (box.el === liftedEl) continue;
@@ -236,20 +240,7 @@ export function createShuffleSession(
 					[SHIFT_Y]: shift ? `${shift.dy}px` : '0px',
 				});
 			}
-			let slot = plan.slot ?? null;
-			if (!slot && !drop && showOriginSlot) {
-				const origin = currentBoxes.find((box) => box.line === draggedLine);
-				if (origin) {
-					slot = {
-						left: origin.left,
-						top: origin.top,
-						width: origin.right - origin.left,
-						height: origin.bottom - origin.top,
-						tile: origin.horizontal,
-					};
-				}
-			}
-			syncSlot(slotEl, slot);
+			syncSlot(slotEl, plan.slot);
 			marked = markDrop(rowsEl, marked, plan.showLine ? drop : null);
 		},
 		settle(onDrop, onCleanup) {
@@ -260,8 +251,8 @@ export function createShuffleSession(
 				!win.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			if (!animate) {
 				clear();
-				onCleanup();
 				onDrop?.();
+				onCleanup();
 				return () => {};
 			}
 
@@ -359,8 +350,9 @@ export function createShuffleSession(
 					dropped = true;
 					if (glideTimer !== null) win.clearTimeout(glideTimer);
 					liftedEl.removeEventListener('transitionend', onTransitionEnd);
-					finishCleanup();
+					clear();
 					onDrop?.();
+					finishCleanup();
 					return;
 				}
 				finishCleanup();

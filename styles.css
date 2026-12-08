@@ -423,7 +423,7 @@ textarea.princelists-heading-field {
 	pointer-events: none;
 }
 
-/* Landing-slot highlight shown in the opened gap while dragging "+" or a speed-dial pill. */
+/* Landing-slot highlight shown in the opened gap during a live drag. */
 .princelists-drop-slot {
 	position: absolute;
 	top: 0;

@@ -235,7 +235,7 @@ export function enableNewItemDrag(
 		view.registerDomEvent(win, 'keydown', (evt) => {
 			if (button.win !== win || !press?.armed || evt.key !== 'Escape') return;
 			evt.preventDefault();
-			swallow.releaseSoon();
+			heldPointerId = press.pointerId;
 			endPress();
 		});
 		view.registerDomEvent(win, 'blur', () => {

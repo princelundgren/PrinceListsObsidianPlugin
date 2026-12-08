@@ -270,3 +270,33 @@ test('releasing a valid drop glides the lifted row into its landing slot before 
 		vi.useRealTimers();
 	}
 });
+
+test('aborts the delayed drop if the dragged row detaches during the settle glide', () => {
+	vi.useFakeTimers();
+	const hadMatchMedia = 'matchMedia' in window;
+	const descriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+	Object.defineProperty(window, 'matchMedia', {
+		configurable: true,
+		writable: true,
+		value: vi.fn(() => ({ matches: false }) as MediaQueryList),
+	});
+	try {
+		const drop = { item: { place: { after: 1 }, line: 1, above: false } };
+		aimCarried.mockReturnValue(drop);
+		const { host, item0 } = setUp();
+
+		item0.dispatchEvent(makeMousePointer('pointerdown', 20, 10));
+		window.dispatchEvent(makeMousePointer('pointermove', 35, 70));
+		window.dispatchEvent(makeMousePointer('pointerup', 35, 70));
+
+		// Simulate an external redraw detaching item0 before the 150ms glide ends.
+		item0.remove();
+		vi.advanceTimersByTime(160);
+
+		expect(host.drop).not.toHaveBeenCalled();
+	} finally {
+		if (descriptor) Object.defineProperty(window, 'matchMedia', descriptor);
+		else if (!hadMatchMedia) Reflect.deleteProperty(window, 'matchMedia');
+		vi.useRealTimers();
+	}
+});
