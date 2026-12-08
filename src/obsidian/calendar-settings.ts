@@ -441,18 +441,24 @@ export function calendarSettingItems(
 				let inputEl: HTMLInputElement | null = null;
 				let clearBtn: HTMLButtonElement | null = null;
 				const syncPasswordUi = () => {
+					const hasDraft = Boolean(state.draftPassword);
+					const locked = isActionLocked(state);
+					if (inputEl) {
+						if (!hasDraft) inputEl.value = '';
+						inputEl.disabled = locked;
+					}
+					if (clearBtn) clearBtn.disabled = locked;
 					const active = currentProvider();
 					if (active === 'google') return;
-					const hasDraft = Boolean(state.draftPassword);
 					const saved = !state.draftPasswordCleared && hasCalendarPassword(app, active);
 					setting.setDesc(USERNAME_LABELS[active].passwordDesc);
 					if (inputEl) {
-						if (!hasDraft) inputEl.value = '';
 						inputEl.placeholder = saved ? 'Saved — type to replace' : 'Paste app password';
 					}
 					if (clearBtn) clearBtn.hidden = !hasDraft && !saved;
 				};
 				const captureInput = () => {
+					if (isActionLocked(state)) return;
 					const active = currentProvider();
 					if (active === 'google') return;
 					const trimmed = inputEl?.value.trim() ?? '';
@@ -477,6 +483,7 @@ export function calendarSettingItems(
 					clearBtn = button.buttonEl;
 					clearBtn.addClass('princelists-calendar-clear');
 					button.setButtonText('Clear').onClick(() => {
+						if (isActionLocked(state)) return;
 						const active = currentProvider();
 						if (active === 'google') return;
 						state.draftPassword = undefined;
@@ -527,10 +534,9 @@ export function calendarSettingItems(
 				setting.addButton((button) => {
 					testBtn = button;
 					button.setButtonText('Test').onClick(() => {
-						runExclusive(state, () => {
-							state.flushPassword?.();
-							return runTestConnection(app, state);
-						}, 'testing');
+						if (isActionLocked(state)) return;
+						state.flushPassword?.();
+						runExclusive(state, () => runTestConnection(app, state), 'testing');
 					});
 				});
 				setting.addButton((button) => {
@@ -539,10 +545,9 @@ export function calendarSettingItems(
 						.setButtonText('Save')
 						.setCta()
 						.onClick(() => {
-							runExclusive(state, () => {
-								state.flushPassword?.();
-								return runSignInFlow(app, syncEngine, () => state.redraw?.(), state, googleAuth);
-							}, 'saving');
+							if (isActionLocked(state)) return;
+							state.flushPassword?.();
+							runExclusive(state, () => runSignInFlow(app, syncEngine, () => state.redraw?.(), state, googleAuth), 'saving');
 						});
 				});
 				syncCalDavFooter();
@@ -676,6 +681,7 @@ export async function runSignInFlow(
 	if (providerPreset === 'google') return;
 	const built = buildValidatedCalDavProvider(app, providerPreset, state);
 	if (!built) return;
+	const draftPassword = state?.editingAccount ? state.draftPassword : undefined;
 
 	await connectCalendarProvider({
 		app,
@@ -689,7 +695,7 @@ export async function runSignInFlow(
 		onConnected: () => {
 			setCalendarServerUrl(app, built.serverUrl);
 			setCalendarUsername(app, built.username);
-			if (state?.draftPassword) setCalendarPassword(app, state.draftPassword, providerPreset);
+			if (draftPassword) setCalendarPassword(app, draftPassword, providerPreset);
 			if (state) clearEditing(state);
 			refresh();
 		},

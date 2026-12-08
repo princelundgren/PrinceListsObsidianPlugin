@@ -853,6 +853,7 @@ describe('calendar settings presets and storage routing', () => {
 		// 1. Type a new password, blur, then Cancel: secret store stays untouched and field stays write-only.
 		const ui1 = renderPasswordAndFooter();
 		expect(ui1.inputEl.value).toBe('');
+		expect(ui1.clearBtnEl.hidden).toBe(false);
 		ui1.inputEl.value = 'second-app-password';
 		ui1.inputEl.dispatchEvent(new Event('change'));
 		ui1.inputEl.dispatchEvent(new Event('blur'));
@@ -860,34 +861,49 @@ describe('calendar settings presets and storage routing', () => {
 		ui1.footerButtons.find((b) => b.text === 'Cancel')?.onClick?.();
 		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
 		expect(state.editingAccount).toBe(false);
+		expect(state.draftPassword).toBeUndefined();
+		expect(state.draftPasswordCleared).toBe(false);
 
-		// 2. Clear then Cancel: secret store stays untouched, and typing + erasing after Clear does not resurrect the old secret.
+		// 2. Clear then Cancel: secret store stays untouched, Clear hides button, and typing + erasing after Clear does not resurrect the old secret.
 		state.editingAccount = true;
 		state.selectedProvider = 'icloud';
 		state.draftServerUrl = 'https://caldav.icloud.com/';
 		state.draftUsername = 'first@example.com';
 		const ui2 = renderPasswordAndFooter();
+		expect(ui2.clearBtnEl.hidden).toBe(false);
 		ui2.onClear?.();
+		expect(ui2.clearBtnEl.hidden).toBe(true);
 		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
 		expect(await runTestConnection(app, state)).toBe(false);
 		ui2.inputEl.value = 'temp';
 		ui2.inputEl.dispatchEvent(new Event('input'));
+		expect(ui2.clearBtnEl.hidden).toBe(false);
 		ui2.inputEl.value = '';
 		ui2.inputEl.dispatchEvent(new Event('input'));
+		expect(ui2.clearBtnEl.hidden).toBe(true);
 		expect(await runTestConnection(app, state)).toBe(false);
+
+		// Switching provider resets draftPassword and draftPasswordCleared and clears DOM value even when switching to Google.
+		ui2.inputEl.value = 'google-switch-secret';
+		ui2.inputEl.dispatchEvent(new Event('input'));
+		await setCalendarControlValue(app, engine, 'calendarProvider', 'google', refresh, state);
+		expect(state.draftPassword).toBeUndefined();
+		expect(state.draftPasswordCleared).toBe(false);
+		expect(ui2.inputEl.value).toBe('');
+
 		ui2.footerButtons.find((b) => b.text === 'Cancel')?.onClick?.();
 		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
 
-		// 3. Test with a typed password uses the draft password without storing it.
+		// 3. Clicking the rendered Test button flushes an un-blurred value before redraw and tests without storing it.
 		state.editingAccount = true;
 		state.selectedProvider = 'icloud';
 		state.draftServerUrl = 'https://caldav.icloud.com/';
 		state.draftUsername = 'first@example.com';
 		const ui3 = renderPasswordAndFooter();
 		ui3.inputEl.value = 'tested-app-password';
-		state.flushPassword?.();
 		mockListCalendars.mockResolvedValueOnce([]);
-		expect(await runTestConnection(app, state)).toBe(true);
+		ui3.footerButtons.find((b) => b.text === 'Test')?.onClick?.();
+		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(mockCalDavCtor).toHaveBeenLastCalledWith({
 			serverUrl: 'https://caldav.icloud.com/',
 			username: 'first@example.com',
@@ -895,21 +911,25 @@ describe('calendar settings presets and storage routing', () => {
 		});
 		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
 
-		// 4. Failed Save leaves the stored password unchanged.
+		// 4. Failed Save via rendered Save button leaves the stored password unchanged.
 		ui3.inputEl.value = 'failed-app-password';
-		state.flushPassword?.();
 		mockDiscover.mockRejectedValueOnce(new Error('Network down'));
-		await runSignInFlow(app, engine, refresh, state);
+		ui3.footerButtons.find((b) => b.text === 'Save')?.onClick?.();
+		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
 
-		// 5. Successful Save stores the draft password and clears draft state.
+		// 5. Successful Save via rendered Save button stores the snapshotted draft password and clears draft state.
 		ui3.inputEl.value = 'saved-app-password';
-		state.flushPassword?.();
 		const cal1: PrinceListsCalendar = { url: 'https://cal/princelists-1/', id: 'princelists-1', displayName: 'PL' };
 		mockListCalendars.mockResolvedValueOnce([cal1]);
-		await runSignInFlow(app, engine, refresh, state);
+		ui3.footerButtons.find((b) => b.text === 'Save')?.onClick?.();
+		expect(ui3.inputEl.disabled).toBe(true);
+		expect(ui3.clearBtnEl.disabled).toBe(true);
+		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(getCalendarPassword(app, 'icloud')).toBe('saved-app-password');
 		expect(state.editingAccount).toBe(false);
+		expect(state.draftPassword).toBeUndefined();
+		expect(state.draftPasswordCleared).toBe(false);
 	});
 
 	test('getCalendarPassword falls back to legacy secret when providerOverride matches active provider, and setCalendarPassword updates passwordSecretKey', () => {
