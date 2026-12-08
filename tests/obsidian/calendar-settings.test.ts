@@ -50,6 +50,7 @@ const mockShowCreated = vi.fn<(app: App, calendarName: string, providerName: str
 const mockDiscover = vi.fn<() => Promise<void>>();
 const mockListCalendars = vi.fn<() => Promise<PrinceListsCalendar[]>>();
 const mockCreateCalendar = vi.fn<(name: string) => Promise<PrinceListsCalendar>>();
+const mockCalDavCtor = vi.fn<(opts: { serverUrl: string; username: string; password: string }) => void>();
 
 vi.mock('../../src/view/calendar-modals', () => ({
 	askConfirmTurnOff: () => mockTurnOffChoice(),
@@ -60,6 +61,9 @@ vi.mock('../../src/view/calendar-modals', () => ({
 
 vi.mock('../../src/obsidian/caldav-client', () => ({
 	CalDavProvider: class {
+		constructor(opts: { serverUrl: string; username: string; password: string }) {
+			mockCalDavCtor(opts);
+		}
 		discover = mockDiscover;
 		listPrinceListsCalendars = mockListCalendars;
 		createCalendar = mockCreateCalendar;
@@ -130,6 +134,7 @@ beforeEach(() => {
 	mockDiscover.mockReset().mockResolvedValue(undefined);
 	mockListCalendars.mockReset().mockResolvedValue([]);
 	mockCreateCalendar.mockReset();
+	mockCalDavCtor.mockReset();
 	superGet.mockClear();
 	superSet.mockClear();
 	tabUpdate.mockClear();
@@ -776,6 +781,135 @@ describe('calendar settings presets and storage routing', () => {
 		expect(getCalendarUsername(app)).toBe('draft-user');
 		expect(cancelSignIn).toHaveBeenCalledTimes(1);
 		expect(clearTokens).toHaveBeenCalledTimes(1);
+	});
+
+	test('draft app password stays isolated on blur, Clear, Cancel, Test, and failed Save, and persists only on successful Save (#643)', async () => {
+		const app = makeApp();
+		const engine = makeEngine();
+		const refresh = vi.fn();
+		setCalendarProvider(app, 'icloud');
+		setCalendarUsername(app, 'first@example.com');
+		setCalendarPassword(app, 'first-app-password', 'icloud');
+		setCalendarEnabled(app, true);
+		setChosenCalendar(app, { url: 'https://cal/princelists-1/', id: 'princelists-1', name: 'PL' });
+
+		const state: CalendarSettingsState = {
+			editingAccount: true,
+			selectedProvider: 'icloud',
+			draftServerUrl: 'https://caldav.icloud.com/',
+			draftUsername: 'first@example.com',
+		};
+
+		const renderPasswordAndFooter = () => {
+			const items = calendarSettingItems(app, engine, refresh, state);
+			const passwordItem = items.find((i) => 'name' in i && i.name === 'App password');
+			const footerItem = items.find((i) => 'name' in i && i.name === '' && (!('visible' in i) || (typeof i.visible === 'function' ? i.visible() : i.visible !== false)));
+			const settingEl = document.createElement('div');
+			settingEl.addClass = (...cls: string[]) => settingEl.classList.add(...cls);
+			let inputEl!: HTMLInputElement;
+			let clearBtnEl!: HTMLButtonElement;
+			let onClear: (() => void) | undefined;
+			if (passwordItem && 'render' in passwordItem && passwordItem.render) {
+				passwordItem.render({
+					settingEl,
+					setDesc: () => {},
+					addText: (cb: (t: { inputEl: HTMLInputElement }) => void) => {
+						inputEl = document.createElement('input');
+						inputEl.addClass = (...cls: string[]) => inputEl.classList.add(...cls);
+						cb({ inputEl });
+					},
+					addButton: (cb: (b: unknown) => void) => {
+						clearBtnEl = document.createElement('button');
+						clearBtnEl.addClass = (...cls: string[]) => clearBtnEl.classList.add(...cls);
+						const btn = {
+							buttonEl: clearBtnEl,
+							setButtonText: () => btn,
+							onClick: (fn: () => void) => { onClear = fn; return btn; },
+						};
+						cb(btn);
+					},
+				} as never, {} as never);
+			}
+			const footerButtons: { text: string; onClick?: () => void }[] = [];
+			if (footerItem && 'render' in footerItem && footerItem.render) {
+				footerItem.render({
+					setDesc: () => {},
+					addButton: (cb: (b: unknown) => void) => {
+						const entry: { text: string; onClick?: () => void } = { text: '' };
+						const btn = {
+							setButtonText: (t: string) => { entry.text = t; return btn; },
+							setDisabled: () => btn,
+							setCta: () => btn,
+							onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
+						};
+						cb(btn);
+						footerButtons.push(entry);
+					},
+				} as never, {} as never);
+			}
+			return { inputEl, clearBtnEl, onClear, footerButtons };
+		};
+
+		// 1. Type a new password, blur, then Cancel: secret store stays untouched and field stays write-only.
+		const ui1 = renderPasswordAndFooter();
+		expect(ui1.inputEl.value).toBe('');
+		ui1.inputEl.value = 'second-app-password';
+		ui1.inputEl.dispatchEvent(new Event('change'));
+		ui1.inputEl.dispatchEvent(new Event('blur'));
+		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
+		ui1.footerButtons.find((b) => b.text === 'Cancel')?.onClick?.();
+		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
+		expect(state.editingAccount).toBe(false);
+
+		// 2. Clear then Cancel: secret store stays untouched, and typing + erasing after Clear does not resurrect the old secret.
+		state.editingAccount = true;
+		state.selectedProvider = 'icloud';
+		state.draftServerUrl = 'https://caldav.icloud.com/';
+		state.draftUsername = 'first@example.com';
+		const ui2 = renderPasswordAndFooter();
+		ui2.onClear?.();
+		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
+		expect(await runTestConnection(app, state)).toBe(false);
+		ui2.inputEl.value = 'temp';
+		ui2.inputEl.dispatchEvent(new Event('input'));
+		ui2.inputEl.value = '';
+		ui2.inputEl.dispatchEvent(new Event('input'));
+		expect(await runTestConnection(app, state)).toBe(false);
+		ui2.footerButtons.find((b) => b.text === 'Cancel')?.onClick?.();
+		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
+
+		// 3. Test with a typed password uses the draft password without storing it.
+		state.editingAccount = true;
+		state.selectedProvider = 'icloud';
+		state.draftServerUrl = 'https://caldav.icloud.com/';
+		state.draftUsername = 'first@example.com';
+		const ui3 = renderPasswordAndFooter();
+		ui3.inputEl.value = 'tested-app-password';
+		state.flushPassword?.();
+		mockListCalendars.mockResolvedValueOnce([]);
+		expect(await runTestConnection(app, state)).toBe(true);
+		expect(mockCalDavCtor).toHaveBeenLastCalledWith({
+			serverUrl: 'https://caldav.icloud.com/',
+			username: 'first@example.com',
+			password: 'tested-app-password',
+		});
+		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
+
+		// 4. Failed Save leaves the stored password unchanged.
+		ui3.inputEl.value = 'failed-app-password';
+		state.flushPassword?.();
+		mockDiscover.mockRejectedValueOnce(new Error('Network down'));
+		await runSignInFlow(app, engine, refresh, state);
+		expect(getCalendarPassword(app, 'icloud')).toBe('first-app-password');
+
+		// 5. Successful Save stores the draft password and clears draft state.
+		ui3.inputEl.value = 'saved-app-password';
+		state.flushPassword?.();
+		const cal1: PrinceListsCalendar = { url: 'https://cal/princelists-1/', id: 'princelists-1', displayName: 'PL' };
+		mockListCalendars.mockResolvedValueOnce([cal1]);
+		await runSignInFlow(app, engine, refresh, state);
+		expect(getCalendarPassword(app, 'icloud')).toBe('saved-app-password');
+		expect(state.editingAccount).toBe(false);
 	});
 
 	test('getCalendarPassword falls back to legacy secret when providerOverride matches active provider, and setCalendarPassword updates passwordSecretKey', () => {
