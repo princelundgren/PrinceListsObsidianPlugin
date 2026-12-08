@@ -52,4 +52,14 @@ describe('planHeadingTag', () => {
 		expect(planHeadingTag('---\r\nprincelists: true\r\n---\r\n## Office\r\n', 3, 3, 'addTag', 'work'))
 			.toMatchObject({ next: '---\r\nprincelists: true\r\n---\r\n## Office #work\r\n' });
 	});
+	it.each(['## $$ deals', '## <!-- later', '## <div> boxes', '## %% note'])(
+		'tags %s once and reads the tag back so a second tag changes nothing (#667)',
+		(heading) => {
+			const first = planHeadingTag(list(`${heading}\n`), 3, 3, 'addTag', 'food');
+			expect(first).toMatchObject({ kind: 'write', next: list(`${heading} #food\n`) });
+			if (first.kind !== 'write') return;
+			expect(headingEndTags(`${heading.slice(3)} #food`)).toEqual(['food']);
+			expect(planHeadingTag(first.next, 3, 3, 'addTag', 'food')).toEqual({ kind: 'none' });
+		},
+	);
 });
