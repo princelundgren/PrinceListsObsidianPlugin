@@ -281,6 +281,8 @@ function onBeforeInput(block: ListBlock, evt: InputEvent): void {
 		if (field && evt.target === field) beforeFieldInput(field, evt.inputType);
 	} else if (field && stepField(field, evt.inputType === 'historyUndo' ? 'undo' : 'redo')) {
 		evt.preventDefault();
+	} else if (evt.target !== focused) {
+		evt.preventDefault();
 	}
 }
 

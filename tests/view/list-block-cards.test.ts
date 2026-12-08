@@ -354,6 +354,36 @@ describe('block card title editing', () => {
 		expect(block.editing.text).toContain('- [ ] Feed cat');
 		expect(disk.value).toContain('- [ ] Feed cat');
 	});
+
+	test('prevents cross-field historyUndo/historyRedo beforeinput aimed at the title while another field has focus (#658)', async () => {
+		const disk = { value: LIST_TEXT };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		const app = makeApp(disk, file);
+		const container = document.body.appendChild(document.createElement('div'));
+		const block = makeBlock(container, app);
+		await flushAsync();
+
+		openBlockCard(block, 4, true);
+		const title = block.card?.el.querySelector<HTMLTextAreaElement>('.princelists-card-title');
+		expect(title).not.toBeNull();
+
+		const otherInput = block.card!.el.appendChild(document.createElement('input'));
+		otherInput.focus();
+		expect(document.activeElement).toBe(otherInput);
+
+		for (const inputType of ['historyUndo', 'historyRedo'] as const) {
+			const evt = new Event('beforeinput', { bubbles: true, cancelable: true });
+			Object.defineProperty(evt, 'inputType', { value: inputType });
+			title!.dispatchEvent(evt);
+			expect(evt.defaultPrevented, inputType).toBe(true);
+		}
+
+		// History event targeting the focused input itself is still allowed through.
+		const ownEvt = new Event('beforeinput', { bubbles: true, cancelable: true });
+		Object.defineProperty(ownEvt, 'inputType', { value: 'historyUndo' });
+		otherInput.dispatchEvent(ownEvt);
+		expect(ownEvt.defaultPrevented).toBe(false);
+	});
 });
 
 describe('block card flushes unsaved typing on every close path', () => {
