@@ -841,9 +841,13 @@ describe('calendar settings presets and storage routing', () => {
 			return shown && 'name' in item && item.name === '';
 		});
 		let footerDesc = '';
+		const classes: string[] = [];
+		const attrs: Record<string, string> = {};
 		const buttons: { text: string; disabled: boolean; onClick?: () => void }[] = [];
 		if (googleFooter && 'render' in googleFooter && googleFooter.render) {
 			googleFooter.render({
+				settingEl: { addClass: (cls: string) => { classes.push(cls); } },
+				descEl: { setAttribute: (k: string, v: string) => { attrs[k] = v; } },
 				setDesc: (d: string) => { footerDesc = d; },
 				addButton: (cb: (btn: unknown) => void) => {
 					const entry: { text: string; disabled: boolean; onClick?: () => void } = { text: '', disabled: false };
@@ -858,6 +862,8 @@ describe('calendar settings presets and storage routing', () => {
 				},
 			} as never, {} as never);
 		}
+		expect(classes).toContain('princelists-calendar-actions');
+		expect(attrs['aria-live']).toBe('polite');
 
 		const cancelBtn = buttons[0]!;
 		const signInBtn = buttons[1]!;
@@ -1092,9 +1098,13 @@ describe('calendar settings presets and storage routing', () => {
 		});
 
 		let desc = '';
+		const classes: string[] = [];
+		const attrs: Record<string, string> = {};
 		const buttons: { text: string; disabled: boolean; onClick?: () => void }[] = [];
 		if (connectedRow && 'render' in connectedRow && connectedRow.render) {
 			connectedRow.render({
+				settingEl: { addClass: (cls: string) => { classes.push(cls); } },
+				descEl: { setAttribute: (k: string, v: string) => { attrs[k] = v; } },
 				setDesc: (d: string) => { desc = d; },
 				addButton: (cb: (btn: unknown) => void) => {
 					const entry: { text: string; disabled: boolean; onClick?: () => void } = { text: '', disabled: false };
@@ -1108,6 +1118,8 @@ describe('calendar settings presets and storage routing', () => {
 				},
 			} as never, {} as never);
 		}
+		expect(classes).toContain('princelists-calendar-actions');
+		expect(attrs['aria-live']).toBe('polite');
 
 		const [syncBtn, disconnectBtn] = buttons as [{ text: string; disabled: boolean; onClick?: () => void }, { text: string; disabled: boolean; onClick?: () => void }];
 		expect(desc).toBe('Connected to Google Calendar. Syncs automatically when lists change.');
@@ -1274,9 +1286,13 @@ describe('calendar settings presets and storage routing', () => {
 		});
 
 		let desc = '';
+		const classes: string[] = [];
+		const attrs: Record<string, string> = {};
 		const buttons: { text: string; disabled: boolean; onClick?: () => void }[] = [];
 		if (caldavFooter && 'render' in caldavFooter && caldavFooter.render) {
 			caldavFooter.render({
+				settingEl: { addClass: (cls: string) => { classes.push(cls); } },
+				descEl: { setAttribute: (k: string, v: string) => { attrs[k] = v; } },
 				setDesc: (d: string) => { desc = d; },
 				addButton: (cb: (btn: unknown) => void) => {
 					const entry: { text: string; disabled: boolean; onClick?: () => void } = { text: '', disabled: false };
@@ -1291,6 +1307,8 @@ describe('calendar settings presets and storage routing', () => {
 				},
 			} as never, {} as never);
 		}
+		expect(classes).toContain('princelists-calendar-actions');
+		expect(attrs['aria-live']).toBe('polite');
 		const [cancelBtn, testBtn, saveBtn] = buttons as [
 			{ text: string; disabled: boolean; onClick?: () => void },
 			{ text: string; disabled: boolean; onClick?: () => void },
