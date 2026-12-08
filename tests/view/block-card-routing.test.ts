@@ -151,6 +151,7 @@ function setUp(compact: boolean) {
 		render,
 		swallowNextClick: false,
 		rowsMatchText: () => true,
+		register: () => {},
 		registerDomEvent: (el: EventTarget, type: string, listener: EventListener, options?: AddEventListenerOptions) =>
 			el.addEventListener(type, listener, options),
 	} as unknown as ListBlock;
