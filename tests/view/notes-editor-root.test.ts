@@ -187,4 +187,24 @@ describe('showNotesEditor CodeMirror root (#650)', () => {
 		expect(reused).toBe(first);
 		expect(reused.root).toBe(secondDoc);
 	});
+
+	test('re-registers window migration when the host reloads after unload', () => {
+		const contentEl = document.body.appendChild(document.createElement('div'));
+		const area = contentEl.appendChild(document.createElement('div'));
+		const view = makeHost(contentEl);
+
+		const first = showNotesEditor(view, makeSource(), area);
+		first.destroy();
+		for (const cb of cleanups.splice(0)) cb();
+
+		const secondArea = contentEl.appendChild(document.createElement('div'));
+		const second = showNotesEditor(view, makeSource(), secondArea);
+		editors.push(second);
+
+		const { secondWin, secondDoc } = makeSecondWindow();
+		secondDoc.body.appendChild(contentEl);
+		fireMigrated(contentEl, secondWin);
+
+		expect(second.root).toBe(secondDoc);
+	});
 });
