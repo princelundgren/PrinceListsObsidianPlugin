@@ -3,7 +3,6 @@ import { askConfirmTurnOff } from '../view/calendar-modals';
 import { CalDavProvider } from './caldav-client';
 import { connectCalendarProvider, PROVIDER_NAMES } from './calendar-connect';
 import {
-	clearCalendarPassword,
 	getCalendarPassword,
 	getCalendarProvider,
 	getCalendarServerUrl,
@@ -42,6 +41,8 @@ export interface CalendarSettingsState {
 	selectedProvider?: CalendarProviderPreset;
 	draftServerUrl?: string;
 	draftUsername?: string;
+	draftPassword?: string;
+	draftPasswordCleared?: boolean;
 	busy?: boolean;
 	busyAction?: CalendarBusyAction;
 	redraw?: () => void;
@@ -109,11 +110,21 @@ function activeDraftUsername(app: App, state?: CalendarSettingsState): string {
 	return getCalendarUsername(app);
 }
 
+function activeDraftPassword(app: App, providerPreset: CalendarProviderPreset, state?: CalendarSettingsState): string {
+	if (state?.editingAccount) {
+		if (state.draftPassword) return state.draftPassword;
+		if (state.draftPasswordCleared) return '';
+	}
+	return getCalendarPassword(app, providerPreset);
+}
+
 function beginEditing(app: App, state: CalendarSettingsState): void {
 	state.editingAccount = true;
 	state.selectedProvider = getCalendarProvider(app);
 	state.draftServerUrl = getCalendarServerUrl(app);
 	state.draftUsername = getCalendarUsername(app);
+	state.draftPassword = undefined;
+	state.draftPasswordCleared = false;
 }
 
 export function clearEditing(state: CalendarSettingsState): void {
@@ -121,6 +132,8 @@ export function clearEditing(state: CalendarSettingsState): void {
 	state.selectedProvider = undefined;
 	state.draftServerUrl = undefined;
 	state.draftUsername = undefined;
+	state.draftPassword = undefined;
+	state.draftPasswordCleared = false;
 	state.busyAction = undefined;
 }
 
@@ -247,6 +260,8 @@ export async function setCalendarControlValue(
 					state.busyAction = undefined;
 				}
 				state.selectedProvider = preset;
+				state.draftPassword = undefined;
+				state.draftPasswordCleared = false;
 				const presetUrl = PROVIDER_PRESET_URLS[preset];
 				if (presetUrl) {
 					state.draftServerUrl = presetUrl;
@@ -426,41 +441,54 @@ export function calendarSettingItems(
 				let inputEl: HTMLInputElement | null = null;
 				let clearBtn: HTMLButtonElement | null = null;
 				const syncPasswordUi = () => {
+					const hasDraft = Boolean(state.draftPassword);
+					const locked = state.busyAction === 'testing' || state.busyAction === 'saving';
+					if (inputEl) {
+						if (!hasDraft) inputEl.value = '';
+						inputEl.disabled = locked;
+					}
+					if (clearBtn) clearBtn.disabled = locked;
 					const active = currentProvider();
 					if (active === 'google') return;
-					const saved = hasCalendarPassword(app, active);
+					const saved = !state.draftPasswordCleared && hasCalendarPassword(app, active);
 					setting.setDesc(USERNAME_LABELS[active].passwordDesc);
 					if (inputEl) {
-						inputEl.value = '';
 						inputEl.placeholder = saved ? 'Saved — type to replace' : 'Paste app password';
 					}
-					if (clearBtn) clearBtn.hidden = !saved;
+					if (clearBtn) clearBtn.hidden = !hasDraft && !saved;
 				};
-				const saveInput = () => {
+				const captureInput = () => {
+					if (isActionLocked(state)) return;
 					const active = currentProvider();
 					if (active === 'google') return;
 					const trimmed = inputEl?.value.trim() ?? '';
-					if (!trimmed) return;
-					setCalendarPassword(app, trimmed, active);
-					syncPasswordUi();
+					state.draftPassword = trimmed || undefined;
+					if (clearBtn) {
+						const saved = !state.draftPasswordCleared && hasCalendarPassword(app, active);
+						clearBtn.hidden = !state.draftPassword && !saved;
+					}
 				};
-				state.flushPassword = saveInput;
+				state.flushPassword = captureInput;
 
 				setting.addText((text) => {
 					inputEl = text.inputEl;
 					inputEl.type = 'password';
 					inputEl.autocomplete = 'off';
 					inputEl.addClass('princelists-calendar-input');
-					inputEl.addEventListener('change', saveInput);
-					inputEl.addEventListener('blur', saveInput);
+					inputEl.addEventListener('input', captureInput);
+					inputEl.addEventListener('change', captureInput);
+					inputEl.addEventListener('blur', captureInput);
 				});
 				setting.addButton((button) => {
 					clearBtn = button.buttonEl;
 					clearBtn.addClass('princelists-calendar-clear');
 					button.setButtonText('Clear').onClick(() => {
+						if (isActionLocked(state)) return;
 						const active = currentProvider();
 						if (active === 'google') return;
-						clearCalendarPassword(app, active);
+						state.draftPassword = undefined;
+						state.draftPasswordCleared = true;
+						if (inputEl) inputEl.value = '';
 						syncPasswordUi();
 					});
 				});
@@ -506,10 +534,9 @@ export function calendarSettingItems(
 				setting.addButton((button) => {
 					testBtn = button;
 					button.setButtonText('Test').onClick(() => {
-						runExclusive(state, () => {
-							state.flushPassword?.();
-							return runTestConnection(app, state);
-						}, 'testing');
+						if (isActionLocked(state)) return;
+						state.flushPassword?.();
+						runExclusive(state, () => runTestConnection(app, state), 'testing');
 					});
 				});
 				setting.addButton((button) => {
@@ -518,10 +545,9 @@ export function calendarSettingItems(
 						.setButtonText('Save')
 						.setCta()
 						.onClick(() => {
-							runExclusive(state, () => {
-								state.flushPassword?.();
-								return runSignInFlow(app, syncEngine, () => state.redraw?.(), state, googleAuth);
-							}, 'saving');
+							if (isActionLocked(state)) return;
+							state.flushPassword?.();
+							runExclusive(state, () => runSignInFlow(app, syncEngine, () => state.redraw?.(), state, googleAuth), 'saving');
 						});
 				});
 				syncCalDavFooter();
@@ -608,7 +634,7 @@ function buildValidatedCalDavProvider(
 ): { provider: CalDavProvider; serverUrl: string; username: string } | null {
 	const serverUrl = PROVIDER_PRESET_URLS[providerPreset] ?? activeDraftServerUrl(app, state).trim();
 	const username = activeDraftUsername(app, state).trim();
-	const password = getCalendarPassword(app, providerPreset);
+	const password = activeDraftPassword(app, providerPreset, state);
 	if (!serverUrl || !username || !password) {
 		new Notice('Enter your server, user name, and app password first.');
 		return null;
@@ -655,6 +681,7 @@ export async function runSignInFlow(
 	if (providerPreset === 'google') return;
 	const built = buildValidatedCalDavProvider(app, providerPreset, state);
 	if (!built) return;
+	const draftPassword = state?.editingAccount ? state.draftPassword : undefined;
 
 	await connectCalendarProvider({
 		app,
@@ -668,6 +695,7 @@ export async function runSignInFlow(
 		onConnected: () => {
 			setCalendarServerUrl(app, built.serverUrl);
 			setCalendarUsername(app, built.username);
+			if (draftPassword) setCalendarPassword(app, draftPassword, providerPreset);
 			if (state) clearEditing(state);
 			refresh();
 		},
