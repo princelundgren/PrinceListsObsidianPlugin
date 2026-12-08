@@ -1268,9 +1268,11 @@ button.princelists-add-menu-item {
 }
 
 .princelists-add-menu.princelists-add-menu-dragging {
+	z-index: 3;
 	pointer-events: none;
 }
 
+.princelists-add-menu-dragging button.princelists-new-item,
 .princelists-add-menu.princelists-add-menu-dragging button.princelists-add-menu-item:not(.princelists-new-item-lifted) {
 	visibility: hidden;
 }

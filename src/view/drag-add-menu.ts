@@ -116,6 +116,7 @@ export function enableAddMenuDrag(
 		press.pill.removeClass(LIFTED_CLASS);
 		press.pill.setCssProps({ '--princelists-lift-x': '', '--princelists-lift-y': '' });
 		menuEl.removeClass(DRAGGING_MENU_CLASS);
+		view.containerEl.removeClass(DRAGGING_MENU_CLASS);
 		const wasArmed = press.armed;
 		press = null;
 		if (wasArmed) swallow.releaseSoon();
@@ -175,6 +176,7 @@ export function enableAddMenuDrag(
 		current.cancelZone = createDragCancelZone(view.containerEl);
 		current.pill.addClass(LIFTED_CLASS);
 		menuEl.addClass(DRAGGING_MENU_CLASS);
+		view.containerEl.addClass(DRAGGING_MENU_CLASS);
 		if (!current.captured && typeof current.pill.setPointerCapture === 'function') {
 			try {
 				current.pill.setPointerCapture(current.pointerId);
