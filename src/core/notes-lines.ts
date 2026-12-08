@@ -1,4 +1,4 @@
-import { Parser } from 'commonmark';
+import { parseMarkdown } from './markdown';
 import { replaceRun } from './edit-check';
 import { isBlankAt } from './edit-lines';
 import { listNoteAround, noteText, replaceListNoteRun, writesBlankAfter } from './edit-list-note';
@@ -82,7 +82,7 @@ export function saveItemNotesLines(
 function makesTitleHeading(lines: readonly Line[], item: ItemBlock, from: number, to: number, run: readonly string[]): boolean {
 	const after = lines.slice(item.titleLine, Math.max(item.endLine, to)).map((line) => line.text);
 	after.splice(from - item.titleLine, to - from, ...run);
-	return new Parser().parse(after.join('\n')).firstChild?.firstChild?.firstChild?.type === 'heading';
+	return parseMarkdown(after.join('\n')).firstChild?.firstChild?.firstChild?.type === 'heading';
 }
 
 // A lazy first line can't follow an empty line and stay in the item, so it takes the notes' indent.

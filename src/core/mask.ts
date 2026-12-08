@@ -1,4 +1,5 @@
-import { Parser, type Node } from 'commonmark';
+import type { Node } from 'commonmark';
+import { parseMarkdown } from './markdown';
 import { joinLines, type Line } from './lines';
 
 // CommonMark's fence lines. A backtick fence's info string can't hold a backtick.
@@ -30,7 +31,7 @@ export function maskBlocks(
 	const text = joinLines(masked);
 	return {
 		text,
-		unclosedStart: unclosedStart(new Parser().parse(text), masked, contentStart),
+		unclosedStart: unclosedStart(parseMarkdown(text), masked, contentStart),
 		runs: runs.map(([from, to]) => [contentStart + from, contentStart + to]),
 	};
 }
@@ -105,7 +106,7 @@ function indentedFenceStarts(content: readonly Line[], masked: readonly Line[]):
 	const starts = new Set<number>();
 	const startsWithDelimiter = (text: string) => OBSIDIAN_DELIMITERS.some((d) => text.startsWith(d));
 	if (!content.some((l) => INDENTED_FENCE.test(l.text)) || !content.some((l) => startsWithDelimiter(l.text))) return starts;
-	for (const node of childrenOf(new Parser().parse(joinLines(masked)))) {
+	for (const node of childrenOf(parseMarkdown(joinLines(masked)))) {
 		const start = node.sourcepos[0][0] - 1;
 		if (node.type === 'code_block' && node.info !== null && INDENTED_FENCE.test((masked[start] as Line).text)) starts.add(start);
 	}

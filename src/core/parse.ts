@@ -1,4 +1,5 @@
-import { Parser, type Node } from 'commonmark';
+import type { Node } from 'commonmark';
+import { parseMarkdown } from './markdown';
 import { parseItemLine } from './item-line';
 import { joinLines, type Line } from './lines';
 import { childrenOf, maskLines } from './mask';
@@ -73,7 +74,7 @@ export function documentBlocks(lines: readonly Line[], contentStart: number): Bl
 }
 
 function blocksOf(lines: readonly Line[], contentStart: number, partsOf: (doc: Node) => Iterable<Node>): Block[] {
-	const doc = new Parser().parse(joinLines(maskLines(lines, contentStart).lines));
+	const doc = parseMarkdown(joinLines(maskLines(lines, contentStart).lines));
 	return [...partsOf(doc)].map((node) => {
 		const start = contentStart + node.sourcepos[0][0] - 1;
 		const end = trimBlankEnd(lines, start + 1, Math.min(lines.length, contentStart + node.sourcepos[1][0]));
@@ -149,7 +150,7 @@ function* topLevelParts(doc: Node): Generator<Node> {
 function headingContentStart(lines: readonly Line[], start: number, end: number): number {
 	// An ATX heading is one line, and one content line leaves no room for a definition.
 	if (end - start < 3) return start;
-	const paragraph = new Parser().parse(joinLines(lines.slice(start, end - 1))).firstChild;
+	const paragraph = parseMarkdown(joinLines(lines.slice(start, end - 1))).firstChild;
 	return start + (paragraph ? paragraph.sourcepos[0][0] - 1 : 0);
 }
 
