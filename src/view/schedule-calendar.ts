@@ -28,12 +28,11 @@ export function syncScheduleCalendar(
 		updateMonthGrid(current, { chosen: state.selectedDay, today: state.today, markers: state.markers });
 		return current;
 	}
-	const language = getLanguage();
 	const grid = buildMonthGrid(slot, {
 		chosen: state.selectedDay,
 		today: state.today,
-		language,
-		firstDay: firstWeekday(language),
+		language: getLanguage(),
+		firstDay: firstWeekday(navigator.language),
 		onChoose: state.onChoose,
 		markers: state.markers,
 		showTodayButton: true,

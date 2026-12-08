@@ -45,6 +45,7 @@ const { onScheduleClick } = await import('../../src/view/schedule-click');
 const { ScheduleView } = await import('../../src/view/schedule-view');
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	vi.useRealTimers();
 	document.body.replaceChildren();
 });
@@ -108,6 +109,20 @@ test('syncScheduleCalendar mounts and updates in place', () => {
 	const updated = syncScheduleCalendar(slot, grid, { today: '2026-12-06', selectedDay: '2026-12-06', markers, onChoose: (day) => chosen.push(day) });
 	expect(updated).toBe(grid);
 	expect(slot.querySelector('[data-day="2026-12-06"]')?.getAttribute('aria-selected')).toBe('true');
+});
+
+test('syncScheduleCalendar takes the week start from navigator.language (#652)', () => {
+	const langSpy = vi.spyOn(navigator, 'language', 'get');
+
+	langSpy.mockReturnValue('en-US');
+	const usSlot = document.body.createDiv();
+	syncScheduleCalendar(usSlot, null, { today: '2026-12-06', selectedDay: null, markers: new Map(), onChoose: () => undefined });
+	expect(usSlot.querySelector('thead th')?.getAttribute('abbr')).toBe('Sunday');
+
+	langSpy.mockReturnValue('en-GB');
+	const gbSlot = document.body.createDiv();
+	syncScheduleCalendar(gbSlot, null, { today: '2026-12-06', selectedDay: null, markers: new Map(), onChoose: () => undefined });
+	expect(gbSlot.querySelector('thead th')?.getAttribute('abbr')).toBe('Monday');
 });
 
 test('handleScheduleCalendarClick handles Show all and delegates to MonthGrid', () => {
