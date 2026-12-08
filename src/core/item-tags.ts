@@ -1,6 +1,5 @@
-import { asInline } from './inline';
 import { parseItemLine, splitTail, tailFields } from './item-line';
-import { obsidianMarkdown } from './obsidian-markdown';
+import { obsidianInline } from './obsidian-markdown';
 import { splitStar } from './star';
 import { isTagBody, sameTag } from './tags';
 
@@ -26,11 +25,10 @@ export function itemTags(line: string): { tags: string[]; tailTags: string[] } {
  */
 export function inlineTags(text: string): string[] {
 	if (!text.includes('#')) return [];
-	const inline = asInline(text);
 	const found: string[] = [];
-	obsidianMarkdown.parse(inline).iterate({
+	obsidianInline.parse(text).iterate({
 		enter: (node) => {
-			if (node.name === 'Tag') found.push(inline.slice(node.from + 1, node.to));
+			if (node.name === 'Tag') found.push(text.slice(node.from + 1, node.to));
 		},
 	});
 	return distinct(found);

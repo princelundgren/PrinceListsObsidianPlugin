@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { itemTags } from '../../src/core/item-tags';
+import { inlineTags, itemTags } from '../../src/core/item-tags';
 
 describe('itemTags', () => {
 	test('reads a tag in the tail as a tag and a tail tag', () => {
@@ -36,5 +36,19 @@ describe('itemTags', () => {
 
 	test('has no tags for a line that is not an item', () => {
 		expect(itemTags('A paragraph #frozen')).toEqual({ tags: [], tailTags: [] });
+	});
+});
+
+describe('inlineTags (#667)', () => {
+	test.each([
+		['<div> #food', ['food']],
+		['$$$ dinner #food', ['food']],
+		['<!-- later #food', ['food']],
+		['%% note #food', ['food']],
+		['$$x #not$$ #food', ['food']],
+		['%% hidden #not %% #food', ['food']],
+		['<!-- hidden #not --> #food', ['food']],
+	])('%j -> %j', (text, expected) => {
+		expect(inlineTags(text)).toEqual(expected);
 	});
 });

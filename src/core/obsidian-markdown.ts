@@ -127,3 +127,23 @@ const OBSIDIAN: MarkdownConfig = {
 
 /** CommonMark and GFM, as @lezer/markdown reads them, with the inline and block syntax Obsidian adds. */
 export const obsidianMarkdown = parser.configure([GFM, OBSIDIAN]);
+
+const BLOCK_PARSERS = [
+	'LinkReference',
+	'IndentedCode',
+	'FencedCode',
+	'Blockquote',
+	'HorizontalRule',
+	'BulletList',
+	'OrderedList',
+	'ATXHeading',
+	'HTMLBlock',
+	'Table',
+	'SetextHeading',
+	'TaskList',
+	'MathBlock',
+	'CommentBlock',
+];
+
+/** The same parser with every block parser removed, for inline-only text such as titles and headings. */
+export const obsidianInline = obsidianMarkdown.configure({ remove: BLOCK_PARSERS });
