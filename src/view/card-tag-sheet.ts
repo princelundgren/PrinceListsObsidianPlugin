@@ -4,7 +4,7 @@ import { addTag, removeTag } from '../core/tag-edit';
 import { cardTagChoices } from './card-tag-choices';
 import { targetOf } from './dom';
 import { queueLineEdit } from './line-edit';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { showTagColor } from './row-marks';
 import { buildTagField } from './tag-field';
 import { TagModal } from './tag-modal';
@@ -32,7 +32,7 @@ const tagOf = new WeakMap<HTMLElement, string>();
  * it takes its own click, input and Enter handling. No field takes focus as it opens, which would
  * raise the keyboard over the tags at once.
  */
-export function openTagSheet(view: PrinceListView, restoreFocus: () => void): void {
+export function openTagSheet(view: CardHost, restoreFocus: () => void): void {
 	if (view.tagSheet || view.selected === null) return;
 	const modal = new TagModal(
 		view.app,
@@ -67,7 +67,7 @@ export function openTagSheet(view: PrinceListView, restoreFocus: () => void): vo
 }
 
 /** Closes the tag sheet, if it's open. */
-export function closeTagSheet(view: PrinceListView): void {
+export function closeTagSheet(view: CardHost): void {
 	const open = view.tagSheet;
 	if (!open) return;
 	// Cleared first, so the modal's own close, which runs onClose, finds nothing left to do.
@@ -76,7 +76,7 @@ export function closeTagSheet(view: PrinceListView): void {
 }
 
 /** Draws the sheet again from the item's line and the text in its field; call it after the line changes. */
-export function drawTagSheet(view: PrinceListView): void {
+export function drawTagSheet(view: CardHost): void {
 	const open = view.tagSheet;
 	if (!open || view.selected === null) return;
 	const { tailTags } = itemTags(view.lines()[view.selected]?.text ?? '');
@@ -97,7 +97,7 @@ export function drawTagSheet(view: PrinceListView): void {
 	}
 }
 
-function sheetClick(view: PrinceListView, target: HTMLElement): void {
+function sheetClick(view: CardHost, target: HTMLElement): void {
 	const remove = target.closest<HTMLElement>(`.${REMOVE_CLASS}`);
 	const removed = remove ? tagOf.get(remove) : undefined;
 	if (removed !== undefined) {
@@ -110,7 +110,7 @@ function sheetClick(view: PrinceListView, target: HTMLElement): void {
 }
 
 // The first match for the typed text, or the typed tag as new; nothing for empty or non-tag text.
-function addTyped(view: PrinceListView): void {
+function addTyped(view: CardHost): void {
 	const typed = view.tagSheet?.input.value ?? '';
 	const first = typed.trim() === '' ? undefined : cardTagChoices(view, typed)[0];
 	if (first) addChosen(view, first.tag);
@@ -118,7 +118,7 @@ function addTyped(view: PrinceListView): void {
 
 // Draws the choices for the emptied field now; the write, once it lands, redraws the sheet from the
 // line, moving the tag from the choices to the item's tags.
-function addChosen(view: PrinceListView, tag: string): void {
+function addChosen(view: CardHost, tag: string): void {
 	if (view.selected === null || !view.tagSheet) return;
 	queueLineEdit(view, view.selected, (text) => addTag(text, tag));
 	view.tagSheet.input.value = '';

@@ -9,11 +9,12 @@ const ATX_OPENING = /^ {0,3}#{1,6}(?=[ \t]|$)/;
 export function insertHeading(
 	lines: readonly Line[],
 	model: ListModel,
-	at: { afterItem: ItemBlock } | { afterSection: Section } | { afterText: TextBlock },
+	at: { afterItem: ItemBlock } | { afterSection: Section } | { afterText: TextBlock } | { atLine: number },
 	text: string,
 ): { lines: Line[]; headingLine: number } {
 	if (hasLineBreak(text)) throw new Error('A heading must be a single line');
-	const headingLine = 'afterItem' in at ? at.afterItem.endLine : 'afterSection' in at ? at.afterSection.endLine : at.afterText.end;
+	const headingLine =
+		'atLine' in at ? at.atLine : 'afterItem' in at ? at.afterItem.endLine : 'afterSection' in at ? at.afterSection.endLine : at.afterText.end;
 	const line = { text: text === '' ? '##' : `## ${text}`, eol: dominantEol(lines) };
 	const added = [blockKey('heading', [line.text])];
 	return { lines: replaceRun(lines, model, headingLine, headingLine, [line], { added }), headingLine };

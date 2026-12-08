@@ -148,6 +148,16 @@ describe('planHeadingInsert', () => {
 		expect(planHeadingInsert('- [ ] a\n## H\n- [ ] b\n', 0, 'top')?.next).toBe('- [ ] a\n##\n## H\n- [ ] b\n');
 		expect(planHeadingInsert('- [ ] a\n- [ ] b\n', 0, 'top')?.next).toBe('- [ ] a\n- [ ] b\n##\n');
 	});
+	test("at 'first', it goes before the first loose item (after any list note), or before the first heading", () => {
+		expect(planHeadingInsert('Note\n\n- [ ] a\n- [ ] b\n', 0, 'first')?.next).toBe('Note\n\n##\n- [ ] a\n- [ ] b\n');
+		expect(planHeadingInsert('## H\n- [ ] a\n', 0, 'first')?.next).toBe('##\n## H\n- [ ] a\n');
+		expect(planHeadingInsert('', 0, 'first')?.next).toBe('##\n');
+		expect(planHeadingInsert('Note\n', 0, 'first')?.next).toBe('Note\n##\n');
+	});
+	test('under a heading, it goes right below that heading block and takes its items', () => {
+		expect(planHeadingInsert('## H\n- [ ] a\n- [ ] b\n', 0, { underHeading: 0 })?.next).toBe('## H\n##\n- [ ] a\n- [ ] b\n');
+		expect(planHeadingInsert('H\n===\n- [ ] a\n', 0, { underHeading: 0 })?.next).toBe('H\n===\n##\n- [ ] a\n');
+	});
 	test('after a text, it goes right below the text and takes the items after it', () => {
 		const planned = planHeadingInsert('- [ ] a\n\nT\n\n- [ ] b\n', 0, { afterText: 2 });
 		expect(planned?.next).toBe('- [ ] a\n\nT\n##\n\n- [ ] b\n');

@@ -2,10 +2,10 @@ import { HOLD_MS, isInPlace, type PointerMark } from '../core/touch-drag';
 import { CARD_CLASS, isNewEmptyItem } from './card';
 import { COLLAPSE_CLASS } from './collapse';
 import { targetOf } from './dom';
-import type { PrinceListView } from './list-view';
 import { ownClosest } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, lineOf, TICK_SELECTOR } from './render-list';
 import { closeCardForSelection, drawSelection, focusList, selectOnHold } from './select';
+import type { SelectionHost } from './selection-host';
 
 // What a hold doesn't count on: the checkbox and the zone beside it, the collapse arrow, a link and a field.
 const NOT_A_HOLD_ZONE = `${TICK_SELECTOR}, .${COLLAPSE_CLASS}, a, textarea, input`;
@@ -22,8 +22,8 @@ interface MousePress extends PointerMark {
  * starts. Moving past the touch tolerance first, or the browser's drag, forgets the press. The click
  * that follows the release is swallowed. Desktop only.
  */
-export function enableMouseHold(view: PrinceListView): void {
-	const rowsEl = view.listScrollEl;
+export function enableMouseHold(view: SelectionHost): void {
+	const rowsEl = view.selectionRowsEl;
 	let press: MousePress | null = null;
 	// A hold selected the open card's item, and the card closes once the button is up.
 	let cardToClose = false;
@@ -80,7 +80,7 @@ export function enableMouseHold(view: PrinceListView): void {
 // card removes. Returns whether a card is open. The card stays open while the button is down, since
 // closing it can move the row from under the press, and Chromium cancels a drag that starts from a row
 // that moved (step one, "Dragging").
-function holdRow(view: PrinceListView, row: HTMLElement): boolean {
+function holdRow(view: SelectionHost, row: HTMLElement): boolean {
 	const line = lineOf(row);
 	if (line === null || !row.isConnected) return false;
 	view.swallowNextClick = true;

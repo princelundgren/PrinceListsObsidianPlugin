@@ -7,7 +7,7 @@ import { isWebAddress, linkTarget, pictureLook } from '../core/drawn-links';
 import { parseItemLine } from '../core/item-line';
 import { pictureLinks } from '../core/picture-links';
 import { wikiLinks } from '../core/wiki-links';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { notesLinks, type NotesLinks } from './notes-links';
 import type { DrawnBlocks } from './notes-blocks';
 import { Drawing, HIDDEN } from './notes-decorations';
@@ -30,7 +30,7 @@ const filesChanged = StateEffect.define<null>();
  * their line. Without focus, nothing shows its Markdown. Links in `sourcePath` resolve as in that note.
  * It leaves the lines of the blocks that `blocks` draws whole to it.
  */
-export function notesDrawing(view: PrinceListView, sourcePath: string, blocks: StateField<DrawnBlocks>): Extension {
+export function notesDrawing(view: CardHost, sourcePath: string, blocks: StateField<DrawnBlocks>): Extension {
 	return ViewPlugin.define((editor) => new NotesDrawing(editor, notesLinks(view, sourcePath), blocks), { decorations: (drawing) => drawing.decorations });
 }
 
@@ -38,10 +38,11 @@ export function notesDrawing(view: PrinceListView, sourcePath: string, blocks: S
  * Draws the links and pictures in the view's notes again once files stop being added, deleted,
  * renamed or resolved, since that can give a link its file or take it away. It changes no text.
  */
-export function registerFileRedraws(view: PrinceListView): void {
+export function registerFileRedraws(view: CardHost): void {
 	const redraw = debounce(
 		() => {
 			for (const editor of [view.listNoteEditor, view.card?.editor, view.textEditor?.editor]) editor?.dispatch({ effects: filesChanged.of(null) });
+			if (view.isGallery?.()) view.render();
 		},
 		100,
 		true,
@@ -102,7 +103,9 @@ function drawLineLinks(drawing: Drawing, from: number, to: number, links: NotesL
 		for (const picture of pictureLinks([line.text])) {
 			if (isCode(picture.from)) continue;
 			const look = pictureLook(line.text.slice(picture.from, picture.to));
-			drawPicture(drawing, line.from + picture.from, line.from + picture.to, links.picture(picture.linkpath, look, picture.from));
+			const picFrom = line.from + picture.from;
+			const picTo = line.from + picture.to;
+			drawPicture(drawing, picFrom, picTo, links.picture(picture.linkpath, look, picture.from, drawing.touches(picFrom, picTo)));
 		}
 		for (const wiki of wikis) {
 			spans.push({ from: line.from + wiki.from, to: line.from + wiki.to });

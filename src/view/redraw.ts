@@ -8,7 +8,9 @@ import { followCardPopover } from './card-float';
 import { fitHeight, replaceKeeping } from './dom';
 import { buildListNote, buildListTitle, refreshListNote, TITLE_ROW_CLASS } from './fields';
 import { addArchivedToggle, addStarredToggle, buildFilterField, NO_MATCH_CLASS, NO_MATCH_HINT } from './filter';
+import { GALLERY_CLASS } from './gallery-tile';
 import { ADD_KEY_NAME } from './keys';
+import { captureRowFocus, restoreRowFocus } from './row-focus';
 import { paintFind } from './list-find';
 import { buildListTags, LIST_TAG_BUTTON_CLASS, LIST_TAGS_CLASS } from './list-tags';
 import type { PrinceListView } from './list-view';
@@ -24,6 +26,7 @@ import { dropTextEditor, placeTextEditor } from './text-editor';
 export function redraw(view: PrinceListView, focusing: Element | null): void {
 	const { contentEl, listScrollEl, listSizerEl } = view;
 	const { scrollTop } = listScrollEl;
+	const rowFocus = captureRowFocus(view);
 	const kept = keptElement(view, focusing);
 	const isEmpty = hasNoItems(view);
 	const drawn = drawnRows(listSizerEl);
@@ -99,12 +102,14 @@ export function redraw(view: PrinceListView, focusing: Element | null): void {
 	}
 	for (const el of Array.from(view.blocks.keys())) if (!listSizerEl.contains(el)) view.dropBlock(el);
 	listSizerEl.toggleClass('princelists-is-empty', isEmpty);
+	listSizerEl.toggleClass(GALLERY_CLASS, Boolean(view.isGallery?.()));
 	if (view.card && kept === view.card.el) refreshCard(view, view.card);
 	if (kept && kept === view.listNoteEl) refreshListNote(view);
 	for (const field of contentEl.querySelectorAll('textarea')) fitHeight(field);
 	listScrollEl.scrollTop = scrollTop;
 	followCardPopover(view);
 	drawSelection(view);
+	restoreRowFocus(view, rowFocus);
 	paintFind(view);
 }
 
@@ -115,6 +120,10 @@ function placeCard(view: PrinceListView, kept: HTMLElement | null): (CardPlace &
 	const line = view.selected ?? card.lostAt;
 	if (line === null) {
 		dismissCard(view);
+		return null;
+	}
+	if (card.overlay?.isConnected) {
+		refreshCard(view, card);
 		return null;
 	}
 	const keeps = kept === card.el;
@@ -133,7 +142,7 @@ function placeField(view: PrinceListView, kept: HTMLElement | null): (FieldPlace
 
 function keptElement(view: PrinceListView, focusing: Element | null): HTMLElement | null {
 	const focused = focusing ?? view.contentEl.doc.activeElement;
-	if (!focused || !view.contentEl.contains(focused)) return null;
+	if (!focused || !view.listSizerEl.contains(focused)) return null;
 	// A link in the rendered note can hold focus too; only a field in the note keeps it.
 	const note = view.listNote ? view.listNoteEl : null;
 	// The tag button shows only while the title row holds focus, so a new one couldn't take it.

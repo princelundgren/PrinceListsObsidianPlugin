@@ -2,7 +2,7 @@
 
 <p align="center"><b>Todo lists for Obsidian, kept as plain Markdown notes.</b></p>
 
-![Obsidian with the Groceries list open, the items' tags above the list, two items ticked and fresh basil's notes open with a link and a checklist, beside the Schedule, which shows today's dated items from several lists](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/overview.webp)
+![Obsidian with the Groceries list open, the items' tags above the list, two items ticked and fresh basil's notes open with a link and a checklist, beside the Schedule, which shows a month calendar above overdue and today's dated items from several lists](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/overview.webp)
 
 PrinceLists turns a note into a todo list, and the Schedule shows what's coming up across all your lists.
 
@@ -50,7 +50,7 @@ Every item has notes, with full Markdown and a toolbar.
 
 Dated items from all your lists, in one sidebar.
 
-![The Schedule in the right sidebar scrolls through dated items from several lists, grouped by list, under Today, Tomorrow, Next 7 days and the start of Later](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/schedule.gif)
+![The Schedule in the right sidebar shows a month calendar above dated items from several lists and scrolls through them, grouped by list, under Overdue, Today and Upcoming](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/schedule.gif)
 
 ### Calendar sync
 
@@ -74,7 +74,7 @@ Embed a list in any note, and tick it there.
 ```
 ````
 
-![In an ordinary note, a princelists block naming Hardware store is typed between two paragraphs, with the link picked from Obsidian's suggestions, and once the cursor leaves the block the list shows in its place, with its checkboxes, a star and a New item button](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/embedded-list.gif)
+![In an ordinary note, a princelists block naming Hardware store is typed between two paragraphs, with the link picked from Obsidian's suggestions, and once the cursor leaves the block the list shows in its place, with its checkboxes, a star and a + button](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/embedded-list.gif)
 
 ### Make it yours
 
@@ -91,10 +91,11 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Sections** come from headings: drag them, or collapse one or all.
 - **A note for the list** sits under its title.
 - **Texts between items:** a paragraph among the items, such as a separator or a reminder, shows as text. Click it to edit it, drag it like an item, or add one with **New text below**.
+- **Gallery view:** switch any list between rows and a picture gallery from its pane menu or the **Toggle gallery view** command. Each item shows the first vault picture or video from its notes (or a placeholder card), and clicking a tile opens its full card in a centered dialog. The choice saves in frontmatter (`princelists-view: gallery`) so it syncs across devices.
 
 **Items**
 
-- **Add** with the floating **+**, or drag the **+** to where the item goes.
+- **Add** with the floating **+**, drag the **+** to where the item goes, or hold or right-click **+** for a menu to add an item, text, heading or new list.
 - **Drag** to reorder.
 - **Star** an item and give it a date. Once the date has passed, an item you haven't ticked shows it's late.
 - **A time on its date:** choose **Add time** from the date on an item's card, then set the time; rows and the Schedule show the time after the date, and the Schedule lists a day's items by time. **Remove time** in the right-click menus takes it off.
@@ -112,18 +113,18 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Edited like a note,** with Markdown shown only where the cursor is.
 - **Any Markdown:** links, checklists, tables and code, with a toolbar.
 - **Paste from the web** as Markdown.
-- **Pictures:** paste or drop them in.
+- **Pictures:** paste or drop them in, click to select and zoom full-screen in a lightbox, drag the corner handle to resize (`|width`), click the code button to edit the link, or right-click to **Reset size** or **Swap file…**.
 
 **Across lists**
 
-- **The Schedule** shows dated items by day and by list, or in date order with **Sort by date**. Overdue items sit under Today and show they're late. The ribbon icon opens it.
+- **The Schedule** shows a month calendar above your dated items—grouped under Overdue, Today and Upcoming, by list or in date order with **Sort by date**—so you can spot busy days and tap a day to filter to it. The ribbon icon opens it.
 - **Calendar sync (optional):** connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account under Settings → PrinceLists → Calendar sync to keep dated items in a dedicated PrinceLists calendar so your calendar app alerts you on every device, even while Obsidian is closed. Off until you connect an account.
-- **A list inside another note** can be ticked and edited there.
+- **A list inside another note** can be inserted with the **Insert embedded list** command, ticked, reordered, selected in groups, and edited in place with full item cards (notes, tags, stars, dates, reminders and repeats).
 - **Works with Tasks:** dates use the Tasks plugin's format.
 
 **Keys and devices**
 
-- **Shortcuts:** Cmd+Enter adds an item, Cmd+F filters, Cmd+Shift+A shows or hides archived items, Cmd+Z undoes. Use Ctrl on Windows and Linux.
+- **Shortcuts:** Arrow keys, Home and End move between rows, Enter opens or edits, Space ticks or collapses a heading, Shift+F10 opens the row menu, Alt+Up/Down reorders, Backspace/Delete deletes, Cmd+A selects all, Cmd+D duplicates, Cmd+Enter adds an item, Cmd+F filters, Cmd+Shift+A shows or hides archived items, and Cmd+Z undoes. Use Ctrl on Windows and Linux (Option for Alt on macOS).
 - **Right-click menus** on items, headings, texts, pictures and the list.
 - **Made for touch:** finger-sized buttons, and hold to select or drag.
 - **Fits your theme,** light or dark.

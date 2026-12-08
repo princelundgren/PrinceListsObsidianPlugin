@@ -7,6 +7,7 @@ import { whileAdding } from './add-button';
 import { addCollapseArrow } from './collapse';
 import { fitHeight } from './dom';
 import { FIELD_CLASS } from './fields';
+import { fallbackIndexForLine, focusRowOrFallback, syncRovingTabIndex } from './row-focus';
 import type { PrinceListView } from './list-view';
 import { ownElement } from './own-rows';
 import { buildHeading, HEADING_CLASS, LINE_ATTR } from './render-list';
@@ -25,7 +26,16 @@ export interface HeadingField extends HeadingFieldStart {
 
 // New heading below: an empty heading, then the field on it (spec, "Item actions").
 export function addHeading(view: PrinceListView, place: HeadingPlace): void {
-	const anchor = place === 'top' ? null : 'afterItem' in place ? place.afterItem : 'afterSection' in place ? place.afterSection : place.afterText;
+	const anchor =
+		place === 'top' || place === 'first'
+			? null
+			: 'afterItem' in place
+				? place.afterItem
+				: 'afterSection' in place
+					? place.afterSection
+					: 'underHeading' in place
+						? place.underHeading
+						: place.afterText;
 	whileAdding(view, () => {
 		enqueueAt(view, anchor, async (pending) => {
 			const added = await writePlanned(view, (text) => {
@@ -38,9 +48,12 @@ export function addHeading(view: PrinceListView, place: HeadingPlace): void {
 }
 
 function followHeadingPlace(place: HeadingPlace, line: number | null): HeadingPlace | null {
-	if (place === 'top') return place;
+	if (place === 'top' || place === 'first') return place;
 	if (line === null) return null;
-	return 'afterItem' in place ? { afterItem: line } : 'afterSection' in place ? { afterSection: line } : { afterText: line };
+	if ('afterItem' in place) return { afterItem: line };
+	if ('afterSection' in place) return { afterSection: line };
+	if ('underHeading' in place) return { underHeading: line };
+	return { afterText: line };
 }
 
 // Rename heading, and New heading below once its heading is written: a field in place of the heading
@@ -71,22 +84,22 @@ export function openHeadingField(view: PrinceListView, line: number, isNew = fal
 export function headingFieldKey(view: PrinceListView, target: HTMLElement, key: 'Enter' | 'Escape'): void {
 	const field = view.headingField;
 	if (field?.el !== target) return;
-	if (key === 'Enter') commit(view, field, true);
-	else closeField(view, field, null);
+	if (key === 'Enter') commit(view, field, true, true);
+	else closeField(view, field, null, true);
 }
 
 export function headingFieldBlur(view: PrinceListView, target: HTMLElement): void {
 	const field = view.headingField;
-	if (field?.el === target) commit(view, field, false);
+	if (field?.el === target) commit(view, field, false, false);
 }
 
-function commit(view: PrinceListView, field: HeadingField, keepIfRefused: boolean): void {
+function commit(view: PrinceListView, field: HeadingField, keepIfRefused: boolean, restoreFocus: boolean): void {
 	const name = field.el.value;
 	// Decided now, so a refused name can keep the field open; closeField plans the write again later.
 	const save = saveHeadingName(view.text, contentStartLine(view.text), field, name);
 	tell(save);
 	if (save.kind === 'refused' && keepIfRefused) return;
-	closeField(view, field, save.kind === 'write' ? name : null);
+	closeField(view, field, save.kind === 'write' ? name : null, restoreFocus);
 }
 
 function tell(save: HeadingSave): void {
@@ -97,28 +110,34 @@ function tell(save: HeadingSave): void {
 // Writes `name`, or, with none, removes a new heading again: a cancel, with no Undo (spec, "Selecting
 // and adding"). Both are worked out again on the text as it is when the write's turn comes. The heading
 // row comes back once that has landed.
-function closeField(view: PrinceListView, field: HeadingField, name: string | null): void {
+function closeField(view: PrinceListView, field: HeadingField, name: string | null, restoreFocus: boolean): void {
 	view.headingField = null;
 	if (field.el.doc.activeElement === field.el) field.el.blur();
 	if (name === null && !field.isNew) {
-		showHeading(view, field, null, false);
+		showHeading(view, field, null, false, restoreFocus);
 		view.editing.untrack(field.heading);
 		return;
 	}
 	enqueueAt(view, null, async () => {
 		try {
-			await writeField(view, field, name);
+			await writeField(view, field, name, restoreFocus);
 		} finally {
 			view.editing.untrack(field.heading);
 		}
 	});
 }
 
-async function writeField(view: PrinceListView, field: HeadingField, name: string | null): Promise<void> {
+async function writeField(view: PrinceListView, field: HeadingField, name: string | null, restoreFocus: boolean): Promise<void> {
 	if (name === null) {
+		const fallback = fallbackIndexForLine(view, field.heading.line ?? field.openedAt);
 		const removed = await writePlanned(view, (text) => planHeadingRemoval(text, contentStartLine(text), field));
-		if (removed && field.el.isConnected) field.el.remove();
-		else showHeading(view, field, null, removed !== null);
+		if (removed && field.el.isConnected) {
+			field.el.remove();
+			syncRovingTabIndex(view);
+			if (restoreFocus) restoreHeadingFocus(view, null, fallback);
+		} else {
+			showHeading(view, field, null, removed !== null, restoreFocus);
+		}
 		return;
 	}
 	let save: HeadingSave = { kind: 'none' };
@@ -127,24 +146,37 @@ async function writeField(view: PrinceListView, field: HeadingField, name: strin
 		return save.kind === 'write' ? save : null;
 	});
 	if (!written) tell(save);
-	showHeading(view, field, written?.line ?? null, written !== null);
+	showHeading(view, field, written?.line ?? null, written !== null, restoreFocus);
 }
 
 // The heading row in place of the closed field, as the text now reads. `line` is where a write left the
 // heading; otherwise it is the field's tracked line. Without one, or when a redraw has already
 // replaced the field after a write, the whole list is drawn again.
-function showHeading(view: PrinceListView, field: HeadingField, line: number | null, wrote: boolean): void {
+function showHeading(view: PrinceListView, field: HeadingField, line: number | null, wrote: boolean, restoreFocus: boolean): void {
+	const at = line ?? field.heading.line;
+	const fallback = fallbackIndexForLine(view, at ?? field.openedAt);
 	if (!field.el.isConnected) {
 		if (wrote) view.render();
+		if (restoreFocus) restoreHeadingFocus(view, at, fallback);
 		return;
 	}
 	const lines = view.lines();
-	const at = line ?? field.heading.line;
 	if (at === null || !view.parse().model.sections.some((section) => section.headingLine === at)) {
 		view.render();
+		if (restoreFocus) restoreHeadingFocus(view, at, fallback);
 		return;
 	}
 	const headingEl = buildHeading(view, view.sourcePath, { line: at, text: headingText(lines, at) }, view.blocks);
 	addCollapseArrow(headingEl, view.collapsed.lines().has(at));
 	field.el.replaceWith(headingEl);
+	syncRovingTabIndex(view);
+	if (restoreFocus) restoreHeadingFocus(view, at, fallback);
+}
+
+function restoreHeadingFocus(view: PrinceListView, line: number | null, fallback: number): void {
+	const doc = view.contentEl.doc;
+	const active = doc.activeElement;
+	const fellBack = !active || !active.isConnected || active === doc.body || active === view.listScrollEl;
+	if (!fellBack) return;
+	focusRowOrFallback(view, line, fallback, false);
 }

@@ -13,14 +13,14 @@ import { notesBoxClick } from './checklist';
 import { targetOf } from './dom';
 import { buildFormatBar } from './format';
 import { handleTyped } from './list-follow';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { NOTES_DRAWN_CHECKBOX_SELECTOR } from './notes';
 import { drawnBlocksField, NOTES_BLOCK_CLASS } from './notes-blocks';
 import { notesDrawing } from './notes-drawing';
 import { notesFind } from './notes-find';
 import { notesKeymap } from './notes-keys';
+import { clearSelectedPictures, handlePictureClick, handlePictureMouseDown, handlePicturePointerDown, pictureControlsLifecycle } from './notes-picture-controls';
 import type { NotesSource } from './notes-source';
-import { NOTES_PICTURE_CLASS } from './notes-widgets';
 import { UNSAFE_EDIT_NOTICE } from './write';
 
 export const NOTES_CODEMIRROR_CLASS = 'princelists-notes-codemirror';
@@ -39,7 +39,7 @@ const resyncs = new WeakMap<EditorView, (source: NotesSource) => void>();
  * for the editor already there, syncs it to `source`. Each change the editor makes is saved through
  * `source`, and one the list's layout can't take never lands.
  */
-export function showNotesEditor(view: PrinceListView, source: NotesSource, area: HTMLElement, barAfter?: HTMLElement): EditorView {
+export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLElement, barAfter?: HTMLElement): EditorView {
 	const dom = area.querySelector<HTMLElement>(`.${NOTES_CODEMIRROR_CLASS}`);
 	const existing = dom ? EditorView.findFromDOM(dom) : null;
 	if (existing) {
@@ -79,6 +79,7 @@ export function showNotesEditor(view: PrinceListView, source: NotesSource, area:
 				notesKeymap(),
 				blocks,
 				notesDrawing(view, view.sourcePath, blocks),
+				pictureControlsLifecycle(),
 				notesFind(),
 				placeholder(source.kind === 'text' ? 'Text' : 'Notes'),
 				EditorView.lineWrapping,
@@ -106,11 +107,13 @@ export function showNotesEditor(view: PrinceListView, source: NotesSource, area:
 					blur: (evt, editor) => {
 						// Moving to another window or app keeps the visit, and focus comes back to it.
 						if (!editor.dom.doc.hasFocus()) return;
+						clearSelectedPictures(editor);
 						// FocusEvent types it as an EventTarget; between elements it is an Element or null.
 						const related = evt.relatedTarget as Node | null;
 						current.close(related?.instanceOf(HTMLElement) ? related : null);
 						sync(editor);
 					},
+					pointerdown: (evt, editor) => handlePicturePointerDown(view, evt, editor),
 					// A drawn link follows on its click, through the view's own listener, as in Live Preview, and
 					// a box ticks on its own: the caret stays where it was, and a phone's keyboard stays down. So
 					// does a button that Obsidian's renderer draws in a block, such as a code block's copy button.
@@ -118,13 +121,14 @@ export function showNotesEditor(view: PrinceListView, source: NotesSource, area:
 					// main-button press on a list block's item doesn't come here: it is the block's
 					// (BlockWidget.ignoreEvent).
 					mousedown: (evt, editor) => {
+						if (handlePictureMouseDown(evt, editor)) return true;
 						const target = targetOf(evt);
 						if (target?.closest(`a, .${NOTES_BLOCK_CLASS} button, ${NOTES_DRAWN_CHECKBOX_SELECTOR}`)) {
 							evt.preventDefault();
 							return true;
 						}
 						// Windows opens the context menu on release, after a focus would have shown this Markdown.
-						if (evt.button !== 0 && target?.closest(`.${NOTES_BLOCK_CLASS}, .${NOTES_PICTURE_CLASS}`)) {
+						if (evt.button !== 0 && target?.closest(`.${NOTES_BLOCK_CLASS}`)) {
 							evt.preventDefault();
 							return true;
 						}
@@ -140,6 +144,7 @@ export function showNotesEditor(view: PrinceListView, source: NotesSource, area:
 					// During a visit, a tick is the editor's own change, in its history, and changes only the
 					// status, so the caret stays; outside one, it's the list's.
 					click: (evt, editor) => {
+						if (handlePictureClick(view, evt, editor)) return true;
 						const box = targetOf(evt)?.closest<HTMLInputElement>(NOTES_DRAWN_CHECKBOX_SELECTOR);
 						if (!box) return false;
 						evt.preventDefault();

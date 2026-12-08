@@ -73,6 +73,7 @@ vi.mock('../../src/view/heading-field', () => ({ addHeading: (_view: unknown, pl
 vi.mock('../../src/obsidian/switch', () => ({ editInMarkdown: (_workspace: unknown, _file: unknown, line: number) => added.push({ markdown: line }) }));
 vi.mock('../../src/view/heading-tags', () => ({ openHeadingTags: () => {} }));
 vi.mock('../../src/view/list-tags', () => ({ openListTags: () => {} }));
+vi.mock('../../src/view/row-tags', () => ({ openRowTags: () => {} }));
 vi.mock('../../src/view/filter', () => ({ addStarredOnlyItem: () => {}, toggleStarredOnly: () => {} }));
 vi.mock('../../src/view/select', () => ({ SELECTED_CLASS: 'princelists-selected', selectRow: () => {} }));
 vi.mock('../../src/obsidian/open-schedule', () => ({ openSchedule: () => {} }));

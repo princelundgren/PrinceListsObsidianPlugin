@@ -2,7 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import type { Format } from '../core/format';
 import { changeField } from './field-undo';
 import { applyFormat } from './format';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { applyNotesFormat } from './notes-keys';
 import { pastePictures } from './pictures';
 
@@ -22,7 +22,7 @@ export interface EditableText {
 	focus(): void;
 }
 
-export function notesText(view: PrinceListView, editor: EditorView): EditableText {
+export function notesText(view: CardHost, editor: EditorView): EditableText {
 	return {
 		isReadOnly: editor.state.readOnly,
 		takesLists: true,

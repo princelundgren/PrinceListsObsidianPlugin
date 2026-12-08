@@ -135,6 +135,11 @@ test('styles.css keeps a reminder time 4 px after its day on rows and Schedule l
 	expect(rule).toContain('margin-inline-start: calc(var(--size-4-1) - var(--size-4-2));');
 });
 
+test('styles.css resets the reminder negative margin inside 4 px gallery badges', () => {
+	const rule = styles.match(/\.princelists-gallery-badge \.princelists-when \+ \.princelists-reminder \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('margin-inline-start: 0;');
+});
+
 // A text-only date button in the card's footer must match the icon buttons' height instead of
 // shrinking to its line height.
 test('styles.css gives every card footer button the icon buttons\' min-height', () => {
@@ -160,4 +165,21 @@ test('styles.css outlines tags inside rendered notes in the theme\'s border colo
 	expect(rule).toContain('--tag-border-color-hover: var(--background-modifier-border-hover);');
 	expect(rule).toContain('--tag-padding-x: calc(var(--princelists-tag-padding-x) - var(--border-width));');
 	expect(rule).toContain('--tag-padding-y: calc(var(--princelists-tag-padding-y) - var(--border-width));');
+});
+
+test('styles.css raises gallery modal above view overlays, clears mobile bottom bar, and uses logical close position', () => {
+	expect(styles).toMatch(/\.princelists-content\.princelists-gallery-modal-open \{\n\tz-index: 3;\n\}/);
+	const overlay = styles.match(/\.princelists-gallery-overlay \{([^}]*)\}/)?.[1];
+	expect(overlay).toContain('padding-bottom: calc(var(--size-4-6) + var(--view-bottom-spacing, 0px));');
+	const phoneOverlay = styles.match(/\.princelists-is-phone \.princelists-gallery-overlay \{([^}]*)\}/)?.[1];
+	expect(phoneOverlay).toContain('padding-bottom: calc(var(--size-4-3) + var(--view-bottom-spacing, 0px));');
+	const closeBtn = styles.match(/\nbutton\.princelists-gallery-overlay-close \{([^}]*)\}/)?.[1];
+	expect(closeBtn).toContain('inset-inline-end: var(--size-4-4);');
+	const lifted = styles.match(/\n\.princelists-lifted \{([^}]*)\}/)?.[1];
+	expect(lifted).toContain('z-index: 3;');
+});
+
+test('styles.css keeps mobile image overlay buttons at zero padding past Obsidian tablet button padding', () => {
+	const btn = styles.match(/\.princelists-is-mobile button\.princelists-notes-picture-btn \{([^}]*)\}/)?.[1];
+	expect(btn).toContain('padding: 0;');
 });

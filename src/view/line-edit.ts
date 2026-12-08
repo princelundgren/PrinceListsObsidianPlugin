@@ -3,11 +3,11 @@ import { splitLines } from '../core/lines';
 import { planItemLineEdit } from '../core/list-actions';
 import { removeWhen } from '../core/repeat-line';
 import { contentStartLine } from '../obsidian/marker';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, writePlanned } from './write';
 
 // A change to one item's title line, such as a star, on the view's write queue.
-export function queueLineEdit(view: PrinceListView, titleLine: number, change: (line: string) => string, afterWrite?: () => void): void {
+export function queueLineEdit(view: CardHost, titleLine: number, change: (line: string) => string, afterWrite?: () => void): void {
 	enqueueAt(view, titleLine, async (pending) => {
 		const written = await writePlanned(view, (text) =>
 			pending?.line == null ? null : planItemLineEdit(text, contentStartLine(text), pending.line, change),
@@ -31,7 +31,7 @@ export interface DraftBase {
 // core refusing the line, a failed write, or typing refusing it twice), whether or not that said so,
 // so the draft isn't lost to it.
 export function queueDraftEdit(
-	view: PrinceListView,
+	view: CardHost,
 	titleLine: number,
 	base: DraftBase,
 	change: (line: string) => string,
@@ -61,7 +61,7 @@ export function queueDraftEdit(
 export const REPEAT_REMOVED_NOTICE = 'The repeat was removed with the date.';
 
 // Clearing an item's date, which also ends a repeat left with no date to repeat from.
-export function queueRemoveWhen(view: PrinceListView, titleLine: number, afterWrite?: () => void): void {
+export function queueRemoveWhen(view: CardHost, titleLine: number, afterWrite?: () => void): void {
 	// Set by the last planning run of `change`, and read only after that write succeeded.
 	let repeatRemoved = false;
 	queueLineEdit(

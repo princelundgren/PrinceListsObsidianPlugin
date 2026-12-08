@@ -55,8 +55,14 @@ Object.assign(element, {
 	toggleClass(this: Element, cls: string, on: boolean) {
 		this.classList.toggle(cls, on);
 	},
+	getText(this: Element) {
+		return this.textContent ?? '';
+	},
 	setText(this: Element, text: string) {
 		this.textContent = text;
+	},
+	appendText(this: Element, text: string) {
+		this.appendChild(document.createTextNode(text));
 	},
 	setCssProps(this: HTMLElement, props: Record<string, string>) {
 		for (const [name, value] of Object.entries(props)) this.style.setProperty(name, value);
@@ -70,6 +76,9 @@ Object.assign(element, {
 	createSpan(this: HTMLElement, info?: ElInfo) {
 		return make('span', info, this);
 	},
+	onWindowMigrated() {
+		return () => undefined;
+	},
 });
 Object.assign(Node.prototype, {
 	instanceOf(this: Node, type: abstract new () => Node) {
@@ -82,4 +91,5 @@ Object.defineProperty(Event.prototype, 'targetNode', { configurable: true, get(t
 Object.assign(globalThis, {
 	createDiv: (info?: ElInfo) => make('div', info),
 	createEl: (tag: keyof HTMLElementTagNameMap, info?: ElInfo) => make(tag, info),
+	createSpan: (info?: ElInfo) => make('span', info),
 });

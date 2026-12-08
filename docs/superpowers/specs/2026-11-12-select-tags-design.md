@@ -134,7 +134,7 @@ tag field, `addTag` and `removeTag`). Their rules hold unless this design says o
 - **Renaming a tag across the list.**
 - **The list's own tags:** Tag list… in the list's menu
   ([tag from menus](2026-11-16-tag-from-menus-design.md)).
-- **The Schedule and lists inside other notes:** selecting is only in the list view (owner).
+- **The Schedule and compact nested lists:** selecting is in the list view and top-level embedded lists (owner).
 
 ## What it changes elsewhere
 

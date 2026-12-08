@@ -1,4 +1,16 @@
+import type { ThemeColor } from './theme-color';
 import { utcOf, utcTime } from './when';
+
+export interface MonthGridMarker {
+	readonly count: number;
+	readonly hasOpen: boolean;
+	readonly color: ThemeColor;
+}
+
+/** Spoken count appended to a calendar day's `aria-label`. */
+export function dayCellCountLabel(count: number): string {
+	return count === 1 ? '1 item' : `${count} items`;
+}
 
 /** ISO weekday: 1 is Monday, 7 is Sunday. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;

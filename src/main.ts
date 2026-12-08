@@ -28,6 +28,7 @@ import {
 } from './obsidian/calendar-store';
 import { CalendarSyncEngine } from './obsidian/calendar-sync';
 import { createList, openNewList } from './obsidian/create-list';
+import { openInsertEmbeddedList } from './obsidian/insert-embedded-list';
 import {
 	GOOGLE_AUTH_PROTOCOL_ACTION,
 	GoogleAuthFlow,
@@ -42,6 +43,7 @@ import { openAsList, openAsMarkdown, registerAutoSwitch } from './obsidian/switc
 import { canTurnIntoList, turnIntoList } from './obsidian/turn-into-list';
 import { canTurnIntoNote, turnIntoNote } from './obsidian/turn-into-note';
 import { openFilter } from './view/filter';
+import { toggleGalleryView } from './view/gallery-toggle';
 import { ListBlock } from './view/list-block';
 import { syncAddButtons, syncButtons } from './view/list-buttons';
 import { PrinceListView } from './view/list-view';
@@ -127,7 +129,15 @@ export default class PrinceListsPlugin extends Plugin {
 		});
 		this.registerView(
 			VIEW_TYPE_LIST,
-			(leaf) => new PrinceListView(leaf, this.archiveDelay, this.overdueLook, () => this.settings, (path) => void this.calendarSync.syncFile(path)),
+			(leaf) =>
+				new PrinceListView(
+					leaf,
+					this.archiveDelay,
+					this.overdueLook,
+					() => this.settings,
+					(path) => void this.calendarSync.syncFile(path),
+					() => void this.newList(() => this.folderForNewLists()),
+				),
 		);
 		this.registerView(VIEW_TYPE_SCHEDULE, (leaf) =>
 			new ScheduleView(leaf, this.archiveDelay, this.overdueLook, () => this.settings.tagStrip, {
@@ -160,6 +170,16 @@ export default class PrinceListsPlugin extends Plugin {
 			name: 'Open schedule',
 			callback: () => void openSchedule(this.app.workspace),
 		});
+		this.addCommand({
+			id: 'toggle-gallery-view',
+			name: 'Toggle gallery view',
+			checkCallback: (checking) => {
+				const view = this.app.workspace.getActiveViewOfType(PrinceListView);
+				if (!view || !isListText(view.text)) return false;
+				if (!checking) toggleGalleryView(view);
+				return true;
+			},
+		});
 		this.addRibbonIcon(SCHEDULE_ICON, 'Open schedule', () => void openSchedule(this.app.workspace));
 		this.registerEvent(
 			this.app.workspace.on('file-menu', (menu, file) => {
@@ -188,6 +208,13 @@ export default class PrinceListsPlugin extends Plugin {
 				}
 			}),
 		);
+		this.addCommand({
+			id: 'insert-embedded-list',
+			name: 'Insert embedded list',
+			editorCallback: (editor, ctx) => {
+				openInsertEmbeddedList(this.app, editor, ctx.file?.path ?? '');
+			},
+		});
 		this.addCommand({
 			id: 'turn-into-list',
 			name: 'Turn into list',

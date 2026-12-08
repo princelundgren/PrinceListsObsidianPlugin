@@ -21,7 +21,6 @@ vi.mock('../../src/view/line-edit', () => ({
 	queueLineEdit: (_view: unknown, _line: number, change: (text: string) => string) => calls.push(change(TIMED)),
 	queueRemoveWhen: () => {},
 }));
-vi.mock('../../src/view/row-tags', () => ({ openRowTags: (_view: unknown, line: number) => calls.push(`open row tags ${line}`) }));
 vi.mock('../../src/view/tick', () => ({ queueTickAt: () => {} }));
 
 const { itemQuickMenu } = await import('../../src/view/item-quick-menu');
@@ -49,7 +48,7 @@ function choose(title: string, text = '- [ ] a'): string[] {
 	};
 	const view = { lines: () => [{ text }] } as unknown as PrinceListView;
 	const item = { titleLine: 0 } as ItemBlock;
-	itemQuickMenu(view, item, {} as HTMLElement, { line: 0 }, menu as unknown as Menu);
+	itemQuickMenu(view, item, {} as HTMLElement, { line: 0 }, menu as unknown as Menu, (line) => calls.push(`open row tags ${line}`));
 	clicks.get(title)?.();
 	return [...clicks.keys()];
 }

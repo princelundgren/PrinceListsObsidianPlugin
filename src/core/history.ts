@@ -136,7 +136,7 @@ function unmarked(edit: OwnEdit): OwnEdit {
 }
 
 // The edit that takes `after` back to `before`, the text `edit` started from.
-function inverse(edit: OwnEdit, after: string, before: string): OwnEdit {
+export function inverse(edit: OwnEdit, after: string, before: string): OwnEdit {
 	if (edit.kind === 'move') return moveEdit(movedBack(edit, after));
 	const kind = edit.kind === 'insert' ? 'delete' : edit.kind === 'delete' ? 'insert' : 'change';
 	return ownEdit(edit.start, after, before, kind);

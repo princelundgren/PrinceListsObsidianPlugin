@@ -1,0 +1,250 @@
+// @vitest-environment jsdom
+import './obsidian-dom';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import type { App, TFile } from 'obsidian';
+import type { ArchiveDelay } from '../../src/obsidian/archive-delay';
+import type { OverdueLook } from '../../src/obsidian/overdue-look';
+
+const { applyNotesFormat, openItemInListTab } = vi.hoisted(() => ({
+	applyNotesFormat: vi.fn(),
+	openItemInListTab: vi.fn(),
+}));
+
+vi.mock('obsidian', () => ({
+	Platform: { isDesktop: true, isMobile: false, isPhone: false },
+	getLinkpath: (link: string) => link,
+	getLanguage: () => 'en',
+	setIcon: () => {},
+	setTooltip: () => {},
+	debounce: (fn: () => void) => Object.assign(fn, { cancel: () => {} }),
+	Keymap: { isModifier: () => false },
+	Notice: class {},
+	Menu: class {},
+	Modal: class {},
+	AbstractInputSuggest: class {},
+	FuzzySuggestModal: class {},
+	ItemView: class {},
+	Component: class {
+		register() {}
+		registerEvent() {}
+		registerDomEvent(el: EventTarget, type: string, listener: EventListener, options?: AddEventListenerOptions) {
+			el.addEventListener(type, listener, options);
+		}
+		addChild<T>(c: T): T {
+			return c;
+		}
+		removeChild<T>(c: T): T {
+			return c;
+		}
+	},
+	MarkdownRenderChild: class {
+		constructor(public containerEl: HTMLElement) {}
+		register() {}
+		registerEvent() {}
+		registerDomEvent(el: EventTarget, type: string, listener: EventListener, options?: AddEventListenerOptions) {
+			el.addEventListener(type, listener, options);
+		}
+		addChild<T>(c: T): T {
+			return c;
+		}
+		removeChild<T>(c: T): T {
+			return c;
+		}
+	},
+	getFrontMatterInfo: (text: string) => {
+		const m = /^---\n([\s\S]*?)\n---\n?/.exec(text);
+		if (!m) return { exists: false, from: 0, to: 0, contentStart: 0, frontmatter: '' };
+		return { exists: true, from: 4, to: 4 + (m[1]?.length ?? 0), contentStart: m[0].length, frontmatter: m[1] ?? '' };
+	},
+	parseYaml: (yaml: string) => (yaml.includes('princelists: true') ? { princelists: true } : {}),
+	parseFrontMatterTags: () => [],
+}));
+
+vi.mock('../../src/view/notes', () => ({
+	renderInline: () => null,
+	renderNotes: () => null,
+	handleLinkClick: () => false,
+	handleLinkMenu: () => false,
+	NOTES_CHECKBOX_SELECTOR: '.princelists-card-notes input[type="checkbox"]',
+	NOTES_DRAWN_CHECKBOX_SELECTOR: '.princelists-notes-checkbox',
+}));
+vi.mock('../../src/view/notes-editor', () => ({
+	showNotesEditor: () => null,
+	lockNotesEditor: () => {},
+}));
+vi.mock('../../src/view/notes-keys', () => ({ applyNotesFormat }));
+vi.mock('../../src/view/open-item', () => ({ openItemInListTab }));
+vi.mock('../../src/obsidian/calendar-store', () => ({ isCalendarEnabled: () => false }));
+
+const { ListBlock } = await import('../../src/view/list-block');
+const { drawBlockContent } = await import('../../src/view/block-draw');
+const { handleBlockCardClick, syncOpenBlockCard } = await import('../../src/view/block-card');
+
+const LIST_TEXT = '---\nprincelists: true\n---\n- [ ] Buy milk\n- [ ] Walk dog\n';
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	document.body.replaceChildren();
+});
+
+function makeApp(diskText: { value: string }, file: TFile, processImpl?: (f: TFile, fn: (data: string) => string) => Promise<string>) {
+	return {
+		vault: {
+			on: () => ({}),
+			cachedRead: vi.fn(async () => diskText.value),
+			read: vi.fn(async () => diskText.value),
+			process: vi.fn(
+				processImpl ??
+					(async (_f: TFile, fn: (data: string) => string) => {
+						diskText.value = fn(diskText.value);
+						return diskText.value;
+					}),
+			),
+		},
+		metadataCache: {
+			on: () => ({}),
+			getFirstLinkpathDest: () => file,
+		},
+		workspace: {
+			on: () => ({}),
+		},
+	} as unknown as App;
+}
+
+function makeBlock(container: HTMLElement, app: App) {
+	const archiveDelay = { ms: 24 * 60 * 60 * 1000, onChange: () => ({}) } as unknown as ArchiveDelay;
+	const overdueLook = {
+		style: { label: 'relative', overdueColor: 'none', todayColor: 'none', upcomingColor: 'none', starColor: 'none', tagColor: 'none', defaultReminderTime: '09:00' },
+		onChange: () => ({}),
+	} as unknown as OverdueLook;
+	const block = new ListBlock(app, container, '[[Groceries]]', 'Note.md', archiveDelay, overdueLook);
+	block.onload();
+	return block;
+}
+
+describe('ListBlock compact mode detection', () => {
+	test('top-level block is not compact, while blocks inside .princelists-content or .princelists-block are compact', () => {
+		const disk = { value: LIST_TEXT };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		const app = makeApp(disk, file);
+
+		const topContainer = document.body.appendChild(document.createElement('div'));
+		const topBlock = makeBlock(topContainer, app);
+		expect(topBlock.compact).toBe(false);
+
+		const listViewEl = document.body.appendChild(document.createElement('div'));
+		listViewEl.classList.add('princelists-content');
+		const inListView = makeBlock(listViewEl.appendChild(document.createElement('div')), app);
+		expect(inListView.compact).toBe(true);
+
+		const nestedContainer = topBlock.contentEl.appendChild(document.createElement('div'));
+		const inTopBlock = makeBlock(nestedContainer, app);
+		expect(inTopBlock.compact).toBe(true);
+	});
+});
+
+describe('ListBlock.save() serialization', () => {
+	test('serializes overlapping saves so newer typing is not dropped', async () => {
+		const disk = { value: LIST_TEXT };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		let releaseFirst!: () => void;
+		let callCount = 0;
+		const app = makeApp(disk, file, async (_f, fn) => {
+			callCount++;
+			if (callCount === 1) {
+				await new Promise<void>((resolve) => {
+					releaseFirst = resolve;
+				});
+			}
+			disk.value = fn(disk.value);
+			return disk.value;
+		});
+
+		const container = document.body.appendChild(document.createElement('div'));
+		const block = makeBlock(container, app);
+		await Promise.resolve();
+		await Promise.resolve();
+
+		block.editing.text = LIST_TEXT.replace('Buy milk', 'Buy oat milk');
+		const firstSave = block.save();
+		await Promise.resolve();
+		block.editing.text = LIST_TEXT.replace('Buy milk', 'Buy oat milk and eggs');
+		const secondSave = block.save();
+
+		releaseFirst();
+		await Promise.all([firstSave, secondSave]);
+
+		expect(disk.value).toContain('Buy oat milk and eggs');
+	});
+});
+
+describe('drawBlockContent focus preservation & nested isolation', () => {
+	test('keeps openCard.el mounted and focused across redraws', async () => {
+		const disk = { value: LIST_TEXT };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		const app = makeApp(disk, file);
+		const container = document.body.appendChild(document.createElement('div'));
+		const block = makeBlock(container, app);
+		await Promise.resolve();
+		await Promise.resolve();
+
+		const cardEl = document.createElement('li');
+		cardEl.classList.add('princelists-item', 'princelists-card');
+		const checkbox = cardEl.appendChild(document.createElement('input'));
+		checkbox.type = 'checkbox';
+		checkbox.classList.add('princelists-checkbox');
+		const titleInput = cardEl.appendChild(document.createElement('textarea'));
+		titleInput.classList.add('princelists-card-title');
+		block.editing.open(3);
+		block.card = { el: cardEl, editor: null, inserted: null, lostAt: null };
+		block.rowsEl.append(cardEl);
+		titleInput.focus();
+		expect(document.activeElement).toBe(titleInput);
+
+		drawBlockContent(block, block.contentEl, file, null, [
+			{ heading: null, collapsed: false, rows: [{ kind: 'item', titleLine: 3, title: 'Buy milk', label: 'Buy milk', done: false, archived: false, starred: false, when: null, tags: [], tailTags: [], repeats: false, reminder: null }] },
+		]);
+
+		expect(block.contentEl.contains(cardEl)).toBe(true);
+		expect(document.activeElement).toBe(titleInput);
+	});
+
+	test('ignores clicks originating inside a nested .princelists-block', () => {
+		const disk = { value: LIST_TEXT };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		const app = makeApp(disk, file);
+		const container = document.body.appendChild(document.createElement('div'));
+		const block = makeBlock(container, app);
+
+		const cardEl = block.contentEl.appendChild(document.createElement('li'));
+		cardEl.classList.add('princelists-item', 'princelists-card');
+		block.card = { el: cardEl, editor: null, inserted: null, lostAt: null };
+
+		const nestedBlock = cardEl.appendChild(document.createElement('div'));
+		nestedBlock.classList.add('princelists-block');
+		const nestedCheckbox = nestedBlock.appendChild(document.createElement('input'));
+		nestedCheckbox.type = 'checkbox';
+		nestedCheckbox.classList.add('princelists-checkbox');
+
+		const handled = handleBlockCardClick(block, new MouseEvent('click', { bubbles: true }), nestedCheckbox);
+		expect(handled).toBe(false);
+	});
+
+	test('syncOpenBlockCard closes an earlier block card in the same document', () => {
+		const disk = { value: LIST_TEXT };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		const app = makeApp(disk, file);
+
+		const blockA = makeBlock(document.body.appendChild(document.createElement('div')), app);
+		const blockB = makeBlock(document.body.appendChild(document.createElement('div')), app);
+
+		blockA.card = { el: document.createElement('li'), editor: null, inserted: null, lostAt: null };
+		syncOpenBlockCard(blockA);
+		expect(blockA.card).not.toBeNull();
+
+		blockB.card = { el: document.createElement('li'), editor: null, inserted: null, lostAt: null };
+		syncOpenBlockCard(blockB);
+		expect(blockA.card).toBeNull();
+		expect(blockB.card).not.toBeNull();
+	});
+});

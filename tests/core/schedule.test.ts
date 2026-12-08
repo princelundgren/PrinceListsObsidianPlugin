@@ -101,19 +101,14 @@ describe('unarchived', () => {
 
 describe('scheduleGroup', () => {
 	test.each([
-		['2026-10-20', 'today'],
+		['2026-10-20', 'overdue'],
+		['2026-10-26', 'overdue'],
 		['2026-10-27', 'today'],
-		['2026-10-28', 'tomorrow'],
-		['2026-10-29', 'week'],
-		['2026-11-03', 'week'],
-		['2026-11-04', 'later'],
-		['2026-12-31', 'later'],
+		['2026-10-28', 'upcoming'],
+		['2026-11-03', 'upcoming'],
+		['2026-12-31', 'upcoming'],
 	])('%s from 2026-10-27 is %s', (day, group) => {
 		expect(scheduleGroup(day, '2026-10-27')).toBe(group);
-	});
-	test('counts seven days across a month end', () => {
-		expect(scheduleGroup('2026-11-07', '2026-10-31')).toBe('week');
-		expect(scheduleGroup('2026-11-08', '2026-10-31')).toBe('later');
 	});
 });
 
@@ -140,8 +135,9 @@ describe('groupSchedule', () => {
 		const items = [item('Home', 2, '2026-10-27'), item('Groceries', 5, '2026-10-29'), item('Home', 1, '2026-10-27'), item('Groceries', 9, '2026-10-27'), item('Home', 0, '2026-10-26')];
 		const groups = groupSchedule(items, '2026-10-27', DEFAULT_REMINDER_TIME);
 		expect(groups.map(({ group, items }) => [group, items.map((i) => i.title)])).toEqual([
-			['today', ['Home 0', 'Groceries 9', 'Home 1', 'Home 2']],
-			['week', ['Groceries 5']],
+			['overdue', ['Home 0']],
+			['today', ['Groceries 9', 'Home 1', 'Home 2']],
+			['upcoming', ['Groceries 5']],
 		]);
 	});
 });
@@ -168,7 +164,7 @@ describe('byList', () => {
 
 	test('splits by list, the lists by name, each keeping its items in the order given', () => {
 		const items = groupSchedule(
-			[item('Work.md', 'Book the room', '2026-10-27'), item('Groceries.md', 'Milk', '2026-10-27'), item('Work.md', 'Send the report', '2026-10-26')],
+			[item('Work.md', 'Book the room', '2026-10-29'), item('Groceries.md', 'Milk', '2026-10-28'), item('Work.md', 'Send the report', '2026-10-28')],
 			'2026-10-27',
 			DEFAULT_REMINDER_TIME,
 		)[0]!.items;
@@ -278,25 +274,55 @@ describe('shownSchedule', () => {
 			items.map((i) => i.title),
 		]);
 
-	test('a collapsed group shows only its heading while nothing filters', () => {
-		expect(shown('', ['tomorrow'])).toEqual([
+	test('a collapsed group shows only its heading while nothing filters, keeping its item count', () => {
+		expect(shown('', ['upcoming'])).toEqual([
 			['today', false, ['Call Ann']],
-			['tomorrow', true, []],
+			['upcoming', true, []],
+		]);
+		const groups = shownSchedule(items, '2026-10-27', { find: null, starredOnly: false, lit: NO_LIT_TAGS }, new Set<ScheduleGroup>(['upcoming']), DEFAULT_REMINDER_TIME);
+		expect(groups.map(({ group, count }) => [group, count])).toEqual([
+			['today', 1],
+			['upcoming', 2],
 		]);
 	});
 
-	test('while filtering, only matches show, collapsed groups included, and a group without one goes', () => {
-		expect(shown('call', ['tomorrow'])).toEqual([
-			['today', false, ['Call Ann']],
-			['tomorrow', true, ['Call Bo']],
+	test('always keeps today and upcoming when unfiltered and dated items exist, hiding overdue when empty', () => {
+		const onlyUpcoming = [item('Call Bo', '2026-10-28')];
+		expect(
+			shownSchedule(onlyUpcoming, '2026-10-27', { find: null, starredOnly: false, lit: NO_LIT_TAGS }, new Set(), DEFAULT_REMINDER_TIME).map(
+				({ group, collapsed, items }) => [group, collapsed, items.map((i) => i.title)],
+			),
+		).toEqual([
+			['today', false, []],
+			['upcoming', false, ['Call Bo']],
 		]);
-		expect(shown('shop', [])).toEqual([['tomorrow', false, ['Shop']]]);
+
+		const onlyOverdue = [item('Late', '2026-10-25')];
+		expect(
+			shownSchedule(onlyOverdue, '2026-10-27', { find: null, starredOnly: false, lit: NO_LIT_TAGS }, new Set(), DEFAULT_REMINDER_TIME).map(
+				({ group, collapsed, items }) => [group, collapsed, items.map((i) => i.title)],
+			),
+		).toEqual([
+			['overdue', false, ['Late']],
+			['today', false, []],
+			['upcoming', false, []],
+		]);
+
+		expect(shownSchedule([], '2026-10-27', { find: null, starredOnly: false, lit: NO_LIT_TAGS }, new Set(), DEFAULT_REMINDER_TIME)).toEqual([]);
+	});
+
+	test('while filtering, only matches show, collapsed groups included, and a group without one goes', () => {
+		expect(shown('call', ['upcoming'])).toEqual([
+			['today', false, ['Call Ann']],
+			['upcoming', true, ['Call Bo']],
+		]);
+		expect(shown('shop', [])).toEqual([['upcoming', false, ['Shop']]]);
 		expect(shown('nothing like it', [])).toEqual([]);
 	});
 
 	test('starred only shows only starred items, collapsed groups included, and a group without one goes', () => {
-		expect(shown('', ['tomorrow'], true)).toEqual([['tomorrow', true, ['Call Bo']]]);
-		expect(shown('call', [], true)).toEqual([['tomorrow', false, ['Call Bo']]]);
+		expect(shown('', ['upcoming'], true)).toEqual([['upcoming', true, ['Call Bo']]]);
+		expect(shown('call', [], true)).toEqual([['upcoming', false, ['Call Bo']]]);
 		expect(shown('shop', [], true)).toEqual([]);
 	});
 

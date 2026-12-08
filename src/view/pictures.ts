@@ -4,7 +4,7 @@ import { pastedData, pasteSource } from '../core/clipboard';
 import { pictureName } from '../core/picture';
 import type { Card } from './card';
 import { targetOf } from './dom';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { addNotesBlock, NOTES_CODEMIRROR_CLASS } from './notes-editor';
 
 const REFUSED_NOTICE = "Obsidian can't show that kind of picture, so it wasn't added.";
@@ -12,7 +12,7 @@ const FAILED_NOTICE = "Couldn't add the picture.";
 const OUTSIDE_VAULT_NOTICE = "Pictures can't be added to a list outside the vault.";
 const EMPTY_DROP_NOTICE = 'No picture came with that drop. Paste it instead.';
 
-export function registerPictureEvents(view: PrinceListView): void {
+export function registerPictureEvents(view: CardHost): void {
 	const { contentEl } = view;
 	// A picture dragged from a rendered note starts a drag here; a file from another app doesn't.
 	let dragFromPage = false;
@@ -37,14 +37,14 @@ function measureNotesEditors(contentEl: HTMLElement): void {
 	for (const editorEl of contentEl.findAll(`.${NOTES_CODEMIRROR_CLASS}`)) EditorView.findFromDOM(editorEl)?.requestMeasure();
 }
 
-function onPaste(view: PrinceListView, evt: ClipboardEvent): void {
+function onPaste(view: CardHost, evt: ClipboardEvent): void {
 	const data = evt.clipboardData;
 	if (!data || pasteSource(pastedData(data), 'markdown') !== 'pictures') return;
 	if (pastePictures(view, Array.from(data.files))) evt.preventDefault();
 }
 
 /** Starts adding the pictures among `files` to the notes at the caret, as a paste. False when the notes don't take them: none is a picture, or no card's notes have focus. */
-export function pastePictures(view: PrinceListView, files: File[]): boolean {
+export function pastePictures(view: CardHost, files: File[]): boolean {
 	const card = view.card;
 	// A paste goes where focus is, so it is in the notes while their editor has it.
 	if (!card || card.lostAt !== null || !card.editor?.hasFocus) return false;
@@ -54,7 +54,7 @@ export function pastePictures(view: PrinceListView, files: File[]): boolean {
 	return true;
 }
 
-function onDragOver(view: PrinceListView, evt: DragEvent): void {
+function onDragOver(view: CardHost, evt: DragEvent): void {
 	if (!inOpenCard(view, evt) || !mayHoldPicture(evt)) return;
 	evt.preventDefault();
 	// Obsidian's own listener would make it a move, which a photo from another app refuses.
@@ -62,7 +62,7 @@ function onDragOver(view: PrinceListView, evt: DragEvent): void {
 	evt.stopPropagation();
 }
 
-function onDrop(view: PrinceListView, evt: DragEvent): void {
+function onDrop(view: CardHost, evt: DragEvent): void {
 	const card = view.card;
 	if (!card || !inOpenCard(view, evt) || !mayHoldPicture(evt)) return;
 	evt.preventDefault();
@@ -86,7 +86,7 @@ function droppedLine(editor: EditorView, evt: DragEvent): number {
 	return doc.lineAt(pos ?? doc.length).number - 1;
 }
 
-function inOpenCard(view: PrinceListView, evt: DragEvent): boolean {
+function inOpenCard(view: CardHost, evt: DragEvent): boolean {
 	const target = targetOf(evt);
 	return !!target && view.card?.lostAt === null && view.card.el.contains(target);
 }
@@ -99,7 +99,7 @@ function mayHoldPicture(evt: DragEvent): boolean {
 }
 
 // The pictures go in a block of their own below the notes' line `lineOf` gives once they're saved.
-async function addPictures(view: PrinceListView, card: Card, files: File[], pasted: boolean, lineOf: (editor: EditorView) => number): Promise<void> {
+async function addPictures(view: CardHost, card: Card, files: File[], pasted: boolean, lineOf: (editor: EditorView) => number): Promise<void> {
 	const list = view.file;
 	if (!list) return;
 	// A note outside the vault has no parent (observed in 1.14.4), and its picture links can't resolve.

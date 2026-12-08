@@ -42,7 +42,7 @@ function openSheet() {
 
 // The write the last edit queued, as the view lands it: the line changes, and the redraw follows.
 function land(view: PrinceListView): void {
-	const [line, edit] = edits.at(-1) as [number, (text: string) => string];
+	const [line, edit] = edits[edits.length - 1] as [number, (text: string) => string];
 	lines[line] = { text: edit(lines[line]!.text) };
 	drawTagSheet(view);
 }

@@ -3,7 +3,7 @@ import { planNotesLineTick } from '../core/checklist';
 import type { TrackedLine } from '../core/editing';
 import type { PlannedLineEdit } from '../core/list-actions';
 import { contentStartLine } from '../obsidian/marker';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import type { NotesSource } from './notes-source';
 import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, writePlanned } from './write';
 
@@ -13,7 +13,7 @@ import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, writePlanned } from './write';
  * is what the editor holds, which is the notes as parsed while it hasn't focus; when it isn't, its
  * lines aren't the file's, and nothing is written.
  */
-export function notesBoxClick(view: PrinceListView, source: NotesSource, shown: string, index: number): void {
+export function notesBoxClick(view: CardHost, source: NotesSource, shown: string, index: number): void {
 	const notes = source.read();
 	const titleLine = source.kind === 'item' ? view.selected : null;
 	const line = (notes?.start ?? 0) + index;
@@ -31,7 +31,7 @@ export function notesBoxClick(view: PrinceListView, source: NotesSource, shown: 
 }
 
 // The tick waits its turn behind the list's other writes, with the item at `titleLine` tracked.
-function queueBoxTick(view: PrinceListView, titleLine: number | null, plan: (text: string, pending: TrackedLine | null) => PlannedLineEdit | null): void {
+function queueBoxTick(view: CardHost, titleLine: number | null, plan: (text: string, pending: TrackedLine | null) => PlannedLineEdit | null): void {
 	const seen = view.outsideChanges;
 	enqueueAt(view, titleLine, async (pending) => {
 		let planned = true;

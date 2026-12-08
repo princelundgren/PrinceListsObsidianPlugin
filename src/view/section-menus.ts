@@ -1,5 +1,5 @@
 import { Notice, type Menu } from 'obsidian';
-import { SCHEDULE_ICON } from '../constants';
+import { NEW_ITEM_ICON, SCHEDULE_ICON } from '../constants';
 import { collapseChoices } from '../core/collapsed';
 import type { TrackedLine } from '../core/editing';
 import { endOfSection, itemPlaceLine, sectionLastLine } from '../core/list-actions';
@@ -28,7 +28,7 @@ export function headingMenu(view: PrinceListView, model: ListModel, section: Sec
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New item')
-			.setIcon('list-plus')
+			.setIcon(NEW_ITEM_ICON)
 			.onClick(atLine(anchor, (line) => addItem(view, { firstUnder: line }))),
 	);
 	menu.addItem((entry) =>
@@ -83,7 +83,7 @@ export function listMenu(view: PrinceListView, model: ListModel, section: Sectio
 	menu.addItem((entry) =>
 		entry
 			.setTitle('New item')
-			.setIcon('list-plus')
+			.setIcon(NEW_ITEM_ICON)
 			.onClick(atAnchor(itemAnchor, (line) => {
 				const place = followPlace(itemPlace, line);
 				if (place) addItem(view, place);

@@ -1,16 +1,18 @@
 import type { EditorView } from '@codemirror/view';
 import { getLinkpath, Menu, Notice, type TFile } from 'obsidian';
 import { drawnBlocks } from '../core/drawn-blocks';
+import { pictureLook, setPictureSize } from '../core/drawn-links';
 import { UnsafeEditError } from '../core/edit-check';
 import type { PlannedLineEdit } from '../core/list-actions';
-import { pictureLinks, planPictureRemove, type PictureLink, type PictureLinkAt } from '../core/picture-links';
+import { pictureLinks, planPictureRemove, planPictureReplace, type PictureLink, type PictureLinkAt } from '../core/picture-links';
 import { contentStartLine } from '../obsidian/marker';
 import type { Card } from './card';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 import { showViewMenu } from './menu-press';
 import { NOTES_BLOCK_CLASS } from './notes-blocks';
-import { cardNotesSource, listNoteSource, type NotesSource } from './notes-source';
+import { cardNotesSource, type NotesSource } from './notes-source';
 import { drawnPictureColumn, NOTES_PICTURE_CLASS } from './notes-widgets';
+import { openPictureSwapModal } from './picture-swap-modal';
 import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, writePlanned } from './write';
 
 // Obsidian draws `![[…]]` and `![…](…)` pictures from the vault alike, with the link in `src`.
@@ -20,18 +22,33 @@ const EMBEDDED_NOTE = '.markdown-embed';
 /**
  * For the view's contextmenu listener, on desktop only. True when the right-click was on a picture
  * drawn in the open card's notes or the list note, which then shows the picture's menu, as Obsidian's
- * own image menu does (step two's spec, "Right-click menus"): Copy image and Remove image, Obsidian's
- * link menu, then Delete image. Remove and Delete show only while the picture's link is found.
+ * own image menu does (step two's spec, "Right-click menus"): Copy image, Swap file…, Remove image,
+ * Reset size (when sized), Obsidian's link menu, then Delete image. Swap, Remove, Reset and Delete
+ * show only while the picture's link is found.
  */
-export function showPictureMenu(view: PrinceListView, evt: MouseEvent, target: HTMLElement): boolean {
+export function showPictureMenu(view: CardHost, evt: MouseEvent, target: HTMLElement): boolean {
 	const found = cardPicture(view, target) ?? listNotePicture(view, target);
 	if (!found) return false;
 	const { linktext, removable } = found;
 	evt.preventDefault();
 	const file = view.app.metadataCache.getFirstLinkpathDest(getLinkpath(linktext), view.sourcePath);
 	const menu = new Menu();
+	const rawLink = removable ? removable.link.lineText.slice(removable.link.from, removable.link.to) : null;
+	const hasSize = rawLink !== null && pictureLook(rawLink).size !== null;
 	if (file) menu.addItem((item) => item.setTitle('Copy image').setIcon('copy').setSection('image').onClick(() => copyPicture(view, file)));
-	if (removable) menu.addItem((item) => item.setTitle('Remove image').setIcon('image-minus').setSection('image').onClick(() => removeLink(view, removable)));
+	if (removable) {
+		menu.addItem((item) => item.setTitle('Swap file…').setIcon('arrow-left-right').setSection('image').onClick(() => swapPicture(view, removable)));
+		menu.addItem((item) => item.setTitle('Remove image').setIcon('image-minus').setSection('image').onClick(() => removeLink(view, removable)));
+	}
+	if (removable && rawLink !== null && hasSize) {
+		menu.addItem((item) =>
+			item
+				.setTitle('Reset size')
+				.setIcon('rotate-ccw')
+				.setSection('image')
+				.onClick(() => replaceLink(view, removable, setPictureSize(rawLink, null))),
+		);
+	}
 	// It returns a boolean whose meaning isn't documented, so it isn't used.
 	view.app.workspace.handleLinkContextMenu(menu, linktext, view.sourcePath);
 	if (file && removable) {
@@ -62,19 +79,20 @@ interface MenuPicture {
 	removable: RemovableLink | null;
 }
 
-function cardPicture(view: PrinceListView, target: HTMLElement): MenuPicture | null {
+function cardPicture(view: CardHost, target: HTMLElement): MenuPicture | null {
 	const card = view.card;
 	return card?.editor ? editorPicture(view, card.editor, cardNotesSource(view, card), card, target) : null;
 }
 
-function listNotePicture(view: PrinceListView, target: HTMLElement): MenuPicture | null {
+function listNotePicture(view: CardHost, target: HTMLElement): MenuPicture | null {
 	const editor = view.listNoteEditor;
-	return editor ? editorPicture(view, editor, listNoteSource(view), null, target) : null;
+	const source = view.listNoteSource?.();
+	return editor && source ? editorPicture(view, editor, source, null, target) : null;
 }
 
 // A picture a notes editor drew, or Obsidian's renderer drew in one of its blocks: in the open card's
 // notes, `card`, or in the list note, with `card` null.
-function editorPicture(view: PrinceListView, editor: EditorView, source: NotesSource, card: Card | null, target: HTMLElement): MenuPicture | null {
+function editorPicture(view: CardHost, editor: EditorView, source: NotesSource, card: Card | null, target: HTMLElement): MenuPicture | null {
 	const picture = target.closest<HTMLElement>(`${PICTURE}, .${NOTES_PICTURE_CLASS}`);
 	// A picture in an embedded note belongs to that note.
 	if (!picture || !editor.contentDOM.contains(picture) || picture.closest(EMBEDDED_NOTE)) return null;
@@ -112,7 +130,7 @@ function editorLink(editor: EditorView, picture: HTMLElement): PictureLink | nul
 
 // The link's file line and columns, while the editor shows the notes as `source` reads them: the
 // editor leaves off each line's indent, which moves the columns by its length.
-function fileLink(view: PrinceListView, source: NotesSource, editor: EditorView, link: PictureLink): PictureLinkAt | null {
+function fileLink(view: CardHost, source: NotesSource, editor: EditorView, link: PictureLink): PictureLinkAt | null {
 	const visitStart = source.visitStart();
 	const notes = visitStart === null ? source.read() : { markdown: source.visitText(), start: visitStart };
 	if (!notes || notes.markdown !== editor.state.doc.toString()) return null;
@@ -128,7 +146,7 @@ function fileLink(view: PrinceListView, source: NotesSource, editor: EditorView,
 // The removal, planned on `text` for the item now at `titleLine`, which its own edits may have moved.
 // null when the list changed elsewhere since the menu opened, and taking out the wrong link is worse
 // than none.
-function planRemove(view: PrinceListView, removable: RemovableLink, text: string, titleLine: number | null): PlannedLineEdit | null {
+function planRemove(view: CardHost, removable: RemovableLink, text: string, titleLine: number | null): PlannedLineEdit | null {
 	const { link, isListNote, card, seen } = removable;
 	if (view.outsideChanges !== seen) return null;
 	if (isListNote) return planPictureRemove(text, contentStartLine(text), 'listNote', link);
@@ -137,7 +155,7 @@ function planRemove(view: PrinceListView, removable: RemovableLink, text: string
 	return planPictureRemove(text, contentStartLine(text), titleLine, at);
 }
 
-function canRemove(view: PrinceListView, removable: RemovableLink): boolean {
+function canRemove(view: CardHost, removable: RemovableLink): boolean {
 	try {
 		return planRemove(view, removable, view.text, view.selected) !== null;
 	} catch (error) {
@@ -147,7 +165,7 @@ function canRemove(view: PrinceListView, removable: RemovableLink): boolean {
 }
 
 // As a tick in the notes: it waits on the view's queue, and a card's line follows its item.
-function removeLink(view: PrinceListView, removable: RemovableLink): void {
+function removeLink(view: CardHost, removable: RemovableLink): void {
 	const titleLine = removable.isListNote ? null : view.selected;
 	enqueueAt(view, titleLine, async (pending) => {
 		let planned = true;
@@ -161,18 +179,57 @@ function removeLink(view: PrinceListView, removable: RemovableLink): void {
 	});
 }
 
+function planReplace(view: CardHost, removable: RemovableLink, text: string, titleLine: number | null, replacement: string): PlannedLineEdit | null {
+	const { link, isListNote, card, seen } = removable;
+	if (view.outsideChanges !== seen) return null;
+	if (isListNote) return planPictureReplace(text, contentStartLine(text), 'listNote', link, replacement);
+	if (view.card !== card || titleLine === null || removable.titleLine === null) return null;
+	const at = { ...link, line: link.line + titleLine - removable.titleLine };
+	return planPictureReplace(text, contentStartLine(text), titleLine, at, replacement);
+}
+
+function replaceLink(view: CardHost, removable: RemovableLink, replacement: string): void {
+	const titleLine = removable.isListNote ? null : view.selected;
+	enqueueAt(view, titleLine, async (pending) => {
+		let planned = true;
+		const written = await writePlanned(view, (text) => {
+			const plan = planReplace(view, removable, text, pending?.line ?? null, replacement);
+			planned = plan !== null;
+			return plan;
+		});
+		if (!planned) new Notice(CHANGED_ELSEWHERE_NOTICE);
+		else if (written) view.render();
+	});
+}
+
+function swapPicture(view: CardHost, removable: RemovableLink): void {
+	openPictureSwapModal(view, (chosen) => {
+		const link = '!' + view.app.fileManager.generateMarkdownLink(chosen, view.sourcePath);
+		replaceLink(view, removable, link);
+	});
+}
+
 // Obsidian's own prompt moves the file to the trash once confirmed (observed, not documented). The file
 // goes only while the link can go too, and the link after it, so a cancel leaves both.
-async function deletePicture(view: PrinceListView, removable: RemovableLink, file: TFile): Promise<void> {
+async function deletePicture(view: CardHost, removable: RemovableLink, file: TFile): Promise<void> {
 	if (!canRemove(view, removable)) {
 		new Notice(CHANGED_ELSEWHERE_NOTICE);
 		return;
 	}
-	if (await view.app.fileManager.promptForDeletion(file)) removeLink(view, removable);
+	if (view.openModals !== undefined) view.openModals++;
+	let deleted = false;
+	try {
+		deleted = await view.app.fileManager.promptForDeletion(file);
+	} catch (error) {
+		console.error(error);
+	} finally {
+		if (view.openModals !== undefined) view.openModals = Math.max(0, view.openModals - 1);
+	}
+	if (deleted) removeLink(view, removable);
 }
 
 // The clipboard takes pictures as PNG only, so any other format is drawn into one first.
-function copyPicture(view: PrinceListView, file: TFile): void {
+function copyPicture(view: CardHost, file: TFile): void {
 	const png = view.app.vault.readBinary(file).then((data) => asPng(new Blob([data], { type: mimeType(file.extension) })));
 	navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]).catch((error: unknown) => {
 		console.error(error);

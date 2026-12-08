@@ -4,7 +4,7 @@ import { guardedWrite, planAndWrite, type WriteResult } from '../core/action-wri
 import type { TrackedLine } from '../core/editing';
 import { RepeatingItemError, UnsafeEditError } from '../core/edit-items';
 import { applyOwnText } from './list-follow';
-import type { PrinceListView } from './list-view';
+import type { CardHost } from './card-host';
 
 export const UNSAFE_EDIT_NOTICE = "This list's layout can't take that change. Make it in Markdown instead.";
 export const CHANGED_ELSEWHERE_NOTICE = 'This list changed elsewhere. Try again.';
@@ -37,7 +37,7 @@ export function showLostTypingNotice(win: Window, typed: string): void {
 // undo or a redo. A write that fails says so, and the view reads the file again if it still holds the
 // text it took; the caller doesn't run it again.
 export async function writeAction(
-	view: PrinceListView,
+	view: CardHost,
 	next: string,
 	expected = view.text,
 	refusedNotice: string | null = CHANGED_ELSEWHERE_NOTICE,
@@ -53,10 +53,13 @@ export async function writeAction(
 			save: () => view.save(),
 			process: (fn) => view.app.vault.process(file, fn),
 			sameFile: () => view.file === file,
-			took: (text) => applyOwnText(view, text, edit),
+			took: (text) => {
+				view.onOwnWrite?.(text);
+				applyOwnText(view, text, edit);
+			},
 			reread: async () => {
 				const text = await view.app.vault.read(file);
-				if (!view.viewClosed && view.file === file) view.setViewData(text, false);
+				if (!view.viewClosed && view.file === file) view.rereadText(text);
 			},
 		},
 		next,
@@ -75,7 +78,7 @@ export async function writeAction(
 // and outside changes while it waits. With another file in the view, or none, the action is moot and
 // nothing runs. A line an outside change took shows the notice, as a silent drop would look like a
 // lost tap.
-export function enqueueAt(view: PrinceListView, line: number | null, task: (pending: TrackedLine | null) => Promise<void>): void {
+export function enqueueAt(view: CardHost, line: number | null, task: (pending: TrackedLine | null) => Promise<void>): void {
 	const file = view.file;
 	if (!file) return;
 	const pending = line === null ? null : view.editing.track(line);
@@ -95,7 +98,7 @@ export function enqueueAt(view: PrinceListView, line: number | null, task: (pend
 
 // planAndWrite, for the file the view shows now.
 export function writePlanned<T extends { next: string; edit: OwnEdit }>(
-	view: PrinceListView,
+	view: CardHost,
 	plan: (text: string) => T | null,
 ): Promise<T | null> {
 	const file = view.file;

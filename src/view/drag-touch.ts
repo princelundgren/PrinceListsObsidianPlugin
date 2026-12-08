@@ -1,10 +1,11 @@
 import type { ShownRow } from '../core/drop';
 import type { TrackedLine } from '../core/editing';
-import { edgeStep, HOLD_MS, MOVE_TOLERANCE_PX, overRow, type RowBox } from '../core/touch-drag';
+import { edgeStep, HOLD_MS, MOVE_TOLERANCE_PX, overGrid, overRow, type GridBox, type RowBox } from '../core/touch-drag';
 import { CARD_CLASS } from './card';
 import { COLLAPSE_CLASS } from './collapse';
 import { targetOf } from './dom';
 import { carry, COUNT_ATTR, liftInPlace, type RowDragHost } from './drag-host';
+import { GALLERY_TILE_CLASS } from './gallery-tile';
 import { aimCarried, markDrop, shownRows, type RowDrop } from './move';
 import { ownClosest, ownElements } from './own-rows';
 import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, LINE_ATTR, lineOf, TEXT_CLASS } from './render-list';
@@ -13,6 +14,7 @@ const LIFTED_CLASS = 'princelists-lifted';
 // From the finger going down until the hold, a scroll or the release, so the hold shows from its start.
 const PRESSED_CLASS = 'princelists-pressed';
 const LIFT_OFFSET = '--princelists-lift';
+const LIFT_OFFSET_X = '--princelists-lift-x';
 
 interface Lift {
 	/** The dragged item's title line, heading's line or text's first, as the drawn rows number it; null once it can't drop. */
@@ -20,8 +22,10 @@ interface Lift {
 	/** The other selected rows a dragged selection carries, as `item` is tracked, empty for one; null for a row that isn't selected, and until armed. */
 	others: TrackedLine[] | null;
 	kind: ShownRow['kind'];
-	/** Every row, heading and text with its extent at the lift, in the scroller's content coordinates, or from rowsEl's top without one. */
-	boxes: { el: HTMLElement; top: number; bottom: number }[];
+	/** Every row, heading and text with its 2D extent at the lift, in the scroller's content coordinates. */
+	boxes: { el: HTMLElement; left: number; right: number; top: number; bottom: number; horizontal: boolean }[];
+	/** Whether the dragged element is a gallery tile that should translate along X as well as Y. */
+	gallery: boolean;
 	scrollAtLift: number;
 	/** How far the finger sits below the row's own slot, because the scroller couldn't absorb all of a closed card's shift. */
 	shift: number;
@@ -58,6 +62,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 	const scrollEl = edgeScroll?.scrollEl ?? null;
 	const scrollTop = (): number => scrollEl?.scrollTop ?? 0;
 	const originTop = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().top;
+	const originLeft = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().left;
 	let press: Press | null = null;
 
 	const endLift = (ending: Press): void => {
@@ -69,6 +74,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		ending.row.removeAttribute(COUNT_ATTR);
 		markDrop(rowsEl, lift.marked, null);
 		ending.row.removeClass(LIFTED_CLASS);
+		ending.row.setCssProps({ [LIFT_OFFSET_X]: '' });
 		ending.lift = null;
 	};
 
@@ -90,11 +96,33 @@ export function enableTouchDrag(host: RowDragHost): void {
 			return;
 		}
 		const scrolled = scrollTop() - lift.scrollAtLift;
-		current.row.setCssProps({ [LIFT_OFFSET]: `${current.y - current.startY + scrolled}px` });
+		current.row.setCssProps({
+			[LIFT_OFFSET]: `${current.y - current.startY + scrolled}px`,
+			[LIFT_OFFSET_X]: lift.gallery ? `${current.x - current.startX}px` : '0px',
+		});
 		const line = lift.item.line;
-		const boxes: RowBox[] = lift.boxes.map(({ el, top, bottom }) => ({ line: lineOf(el) as number, top, bottom }));
 		const y = current.y - lift.shift - originTop() + scrollTop();
-		const over = line === null ? null : overRow(boxes, y);
+		const hasGrid = lift.boxes.some((box) => box.horizontal);
+		const over =
+			line === null
+				? null
+				: hasGrid
+					? overGrid(
+							lift.boxes.map(({ el, left, right, top, bottom, horizontal }): GridBox => ({
+								line: lineOf(el) as number,
+								left,
+								right,
+								top,
+								bottom,
+								horizontal,
+							})),
+							current.x - originLeft(),
+							y,
+						)
+					: overRow(
+							lift.boxes.map(({ el, top, bottom }): RowBox => ({ line: lineOf(el) as number, top, bottom })),
+							y,
+						);
 		lift.drop = line === null || !over ? null : aimCarried(shownRows(rowsEl), { line, kind: lift.kind }, lift.others, over);
 		lift.marked = markDrop(rowsEl, lift.marked, lift.drop);
 	};
@@ -144,11 +172,33 @@ export function enableTouchDrag(host: RowDragHost): void {
 		if (!current.row.isConnected || line === null) return;
 		const shift = rowTop - current.row.getBoundingClientRect().top;
 		const top = originTop();
+		const left = originLeft();
 		const boxes = ownElements(rowsEl, `[${LINE_ATTR}]`).map((el) => {
 			const rect = el.getBoundingClientRect();
-			return { el, top: rect.top - top + scrollTop(), bottom: rect.bottom - top + scrollTop() };
+			return {
+				el,
+				left: rect.left - left,
+				right: rect.right - left,
+				top: rect.top - top + scrollTop(),
+				bottom: rect.bottom - top + scrollTop(),
+				horizontal: el.hasClass(GALLERY_TILE_CLASS),
+			};
 		});
-		current.lift = { item: host.track(line), others: null, kind, boxes, scrollAtLift: scrollTop(), shift, drop: null, marked: null, frame: null, fromX: current.x, fromY: current.y, armed: false };
+		current.lift = {
+			item: host.track(line),
+			others: null,
+			kind,
+			boxes,
+			gallery: current.row.hasClass(GALLERY_TILE_CLASS),
+			scrollAtLift: scrollTop(),
+			shift,
+			drop: null,
+			marked: null,
+			frame: null,
+			fromX: current.x,
+			fromY: current.y,
+			armed: false,
+		};
 		// A row the hold selected shows as selected, and lifts once the finger moves it (arm).
 		if (!host.selectsOnHold || kind === 'text') current.row.addClass(LIFTED_CLASS);
 		// So a redraw detaches it, which ends the drag.

@@ -1,4 +1,5 @@
-import { Parser, type Node } from 'commonmark';
+import type { Node } from 'commonmark';
+import { parseMarkdown } from './markdown';
 import { notesAtMargin, plainNotesLines, untickChecklist } from './checklist';
 import { tableStart } from './drawn-blocks';
 import { moveEdit } from './follow';
@@ -96,7 +97,7 @@ function copyOf(original: readonly Line[], item: ItemBlock, eol: '\n' | '\r\n'):
 function blockEnds(lines: readonly Line[], item: ItemBlock): Set<number> {
 	const notes = notesAtMargin(lines, item);
 	const ends = new Set<number>();
-	const walker = new Parser().parse(maskBlocks(notes, 0).text).walker();
+	const walker = parseMarkdown(maskBlocks(notes, 0).text).walker();
 	for (let step = walker.next(); step; step = walker.next()) {
 		const { node, entering } = step;
 		if (!entering || (node.type !== 'paragraph' && node.type !== 'heading')) continue;

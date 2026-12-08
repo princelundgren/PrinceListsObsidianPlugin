@@ -4,6 +4,7 @@ import { contentStartLine } from '../obsidian/marker';
 import { expandLanded } from './collapse';
 import { showUndoNotice } from './delete';
 import type { PrinceListView } from './list-view';
+import type { SelectionHost } from './selection-host';
 import { undoNow } from './undo';
 import { CHANGED_ELSEWHERE_NOTICE, writePlanned } from './write';
 
@@ -31,7 +32,7 @@ export function offerGroupUndo(view: PrinceListView, message: string, before: st
  * the edits too, opens, and the view draws it and offers `message(written)` with an Undo button.
  */
 export function queueGroupAction<T extends PlannedGroupEdit>(
-	view: PrinceListView,
+	view: SelectionHost,
 	rows: readonly number[],
 	plan: (text: string, contentStart: number, rows: readonly number[]) => T | null,
 	message: (written: T) => string,
@@ -59,11 +60,11 @@ export function queueGroupAction<T extends PlannedGroupEdit>(
 				const lines = linesNow();
 				return lines && plan(text, contentStartLine(text), lines);
 			});
-			if (!written) return;
+			if (!written || view.viewClosed || view.file !== file) return;
 			expandLanded(view, landing);
 			// Obsidian's echo of the write returns early in setViewData, so the view draws the change.
 			view.render();
-			offerGroupUndo(view, message(written), before, written.next);
+			view.offerGroupUndo(message(written), before, written.next, written.edit);
 		} finally {
 			for (const row of tracked) view.editing.untrack(row);
 			if (landing) view.editing.untrack(landing);

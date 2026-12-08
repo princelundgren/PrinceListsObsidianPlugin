@@ -5,6 +5,7 @@ import type { NotesChange } from '../core/notes-lines';
 import type { NotesVisit } from '../core/notes-visit';
 import { itemAt, textBlockAt } from '../core/parse';
 import type { Card } from './card';
+import type { CardHost } from './card-host';
 import { closeListNote, visitListNote, warnListNote } from './fields';
 import type { PrinceListView } from './list-view';
 import { closeTextEditor, warnText } from './text-editor';
@@ -30,7 +31,7 @@ export interface NotesSource {
 	indentUnit(): string;
 }
 
-export function cardNotesSource(view: PrinceListView, card: Card): NotesSource {
+export function cardNotesSource(view: CardHost, card: Card): NotesSource {
 	return {
 		kind: 'item',
 		read: () => {
@@ -85,7 +86,7 @@ export function listNoteSource(view: PrinceListView): NotesSource {
  * (closeTextEditor). Focus leaving the view keeps the visit, as moving to another window does: Add
  * link's search box takes it, and gives it back to put the link in.
  */
-export function textSource(view: PrinceListView, at: TrackedLine): NotesSource {
+export function textSource(view: CardHost, at: TrackedLine): NotesSource {
 	return {
 		kind: 'text',
 		read: () => {
@@ -117,7 +118,7 @@ export function textSource(view: PrinceListView, at: TrackedLine): NotesSource {
 }
 
 // A new text waiting for its first save: nothing yet, at the line it goes before.
-function newText(view: PrinceListView): { markdown: string; start: number } | null {
+function newText(view: CardHost): { markdown: string; start: number } | null {
 	const start = view.editing.newTextLine();
 	return start === null ? null : { markdown: '', start };
 }

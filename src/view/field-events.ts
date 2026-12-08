@@ -1,6 +1,7 @@
 import { Keymap } from 'obsidian';
 import { addItem, addItemBelowCard, hasNoItems } from './add-button';
 import { CARD_TITLE_CLASS, cardTitleBlur, cardTitleInput, closeCard, dismissCard } from './card';
+import { isInCardOverlay } from './card-host';
 import { escapeRepeatPopover, closeRepeatPopover, isInRepeatPopover, repeatInput, saveRepeat } from './card-repeat';
 import { closeTagField, escapeTagField } from './card-tags';
 import { dateSelectorChange, dateSelectorFocusOut, escapeDateSelector, isDateSelectorTime, isInDateSelector, writeDateSelectorTime } from './date-selector';
@@ -8,10 +9,12 @@ import { beginListTitle, commitListTitle, keepOneLine, TITLE_CLASS } from './fie
 import { filterKeyDown } from './filter';
 import { afterFieldInput, beforeFieldInput, endFieldHistory, startFieldHistory, stepField } from './field-undo';
 import { HEADING_FIELD_CLASS, headingFieldBlur, headingFieldKey } from './heading-field';
+import { handleRowKeyDown } from './keyboard-nav';
+import { fallbackIndexForLine, focusRowOrFallback, NAV_ROW_SELECTOR, syncRovingTabIndex } from './row-focus';
 import type { PrinceListView } from './list-view';
 import { monthGridKeyDown } from './month-grid';
 import { eventInDrawnListBlock } from './notes-blocks';
-import { pathUnder } from './own-rows';
+import { ownClosest, pathUnder } from './own-rows';
 import { closeTextEditor } from './text-editor';
 
 export function onChange(view: PrinceListView, evt: Event): void {
@@ -54,6 +57,12 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 	if (evt.isComposing || !target?.instanceOf(HTMLElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
 	const grid = view.datePopover?.controls.grid;
 	if (grid?.el.contains(target) && monthGridKeyDown(grid, evt)) return;
+	if (evt.key === 'Tab' && !evt.defaultPrevented && view.card?.overlay?.isConnected) {
+		if (trapOverlayTab(view.card.overlay, target, evt.shiftKey)) {
+			evt.preventDefault();
+			return;
+		}
+	}
 	if (evt.key === 'Escape') {
 		if (target === view.filterField?.inputEl) {
 			filterKeyDown(view, evt);
@@ -66,12 +75,18 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 		} else if (isInDateSelector(view, target)) {
 			evt.preventDefault();
 			escapeDateSelector(view);
-		} else if (view.card?.el.contains(target)) {
+		} else if (isInCardOverlay(view.card, target) || view.card?.overlay?.isConnected) {
 			evt.preventDefault();
+			const line = view.selected;
+			const fallback = fallbackIndexForLine(view, line);
 			closeCard(view);
+			focusRowOrFallback(view, line, fallback, false);
 		} else if (view.textEditor?.el.contains(target)) {
 			evt.preventDefault();
+			const line = view.textEditor.at?.line ?? null;
+			const fallback = fallbackIndexForLine(view, line);
 			closeTextEditor(view, null);
+			focusRowOrFallback(view, line, fallback, false);
 		} else if (target.hasClass(HEADING_FIELD_CLASS)) {
 			evt.preventDefault();
 			headingFieldKey(view, target, 'Escape');
@@ -92,8 +107,14 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 			writeDateSelectorTime(view);
 		} else if (target.hasClass(CARD_TITLE_CLASS)) {
 			evt.preventDefault();
-			if (evt.shiftKey) addItemBelowCard(view);
-			else closeCard(view);
+			if (evt.shiftKey) {
+				addItemBelowCard(view);
+			} else {
+				const line = view.selected;
+				const fallback = fallbackIndexForLine(view, line);
+				closeCard(view);
+				focusRowOrFallback(view, line, fallback, false);
+			}
 		} else if (target.hasClass(HEADING_FIELD_CLASS)) {
 			evt.preventDefault();
 			headingFieldKey(view, target, 'Enter');
@@ -103,7 +124,11 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 			// Renames, and the first item waits for that on the write queue.
 			target.blur();
 			if (firstItem) addItem(view, 'first');
+		} else {
+			handleRowKeyDown(view, evt);
 		}
+	} else {
+		handleRowKeyDown(view, evt);
 	}
 }
 
@@ -111,7 +136,12 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 // its own, the view's beforeinput, input and focusout listeners leave it be.
 export function onFocusIn(view: PrinceListView, evt: FocusEvent): void {
 	const target = evt.targetNode;
-	if (!target?.instanceOf(HTMLTextAreaElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
+	if (!target?.instanceOf(HTMLElement) || eventInDrawnListBlock(view.contentEl, evt)) return;
+	if (!target.instanceOf(HTMLTextAreaElement)) {
+		const row = ownClosest(view.listScrollEl, target, NAV_ROW_SELECTOR);
+		if (row) syncRovingTabIndex(view, row);
+		return;
+	}
 	if (view.card?.el.contains(target)) startFieldHistory(target);
 	if (target.hasClass(CARD_TITLE_CLASS) && view.card?.el.contains(target)) view.editing.focusTitle();
 	else if (target.hasClass(TITLE_CLASS)) beginListTitle(view, target);
@@ -144,4 +174,45 @@ export function onFocusOut(view: PrinceListView, evt: FocusEvent): void {
 	dateSelectorFocusOut(view, target, focusing);
 	// A card whose item an outside change took closes once focus leaves it.
 	if (card && inCard && card.lostAt !== null && !card.el.contains(focusing)) dismissCard(view);
+}
+
+const OVERLAY_FOCUSABLE_SELECTOR = [
+	'a[href]',
+	'button:not([disabled])',
+	'input:not([disabled]):not([type="hidden"])',
+	'select:not([disabled])',
+	'textarea:not([disabled])',
+	'[contenteditable="true"]',
+	'[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+// Keeps Tab / Shift+Tab cycling within the open gallery modal dialog.
+function trapOverlayTab(overlay: HTMLElement, target: HTMLElement, shift: boolean): boolean {
+	const win = overlay.win;
+	const focusable = Array.from(overlay.querySelectorAll<HTMLElement>(OVERLAY_FOCUSABLE_SELECTOR)).filter((el) =>
+		isVisibleInOverlay(el, overlay, win),
+	);
+	if (focusable.length === 0) return false;
+	const first = focusable[0]!;
+	const last = focusable[focusable.length - 1]!;
+	const inside = overlay.contains(target);
+	if (shift) {
+		if (!inside || target === first || !focusable.includes(target)) {
+			last.focus();
+			return true;
+		}
+	} else if (!inside || target === last) {
+		first.focus();
+		return true;
+	}
+	return false;
+}
+
+function isVisibleInOverlay(el: HTMLElement, overlay: HTMLElement, win: Window): boolean {
+	if (el.tabIndex < 0 || el.closest('[hidden], [inert]')) return false;
+	if (win.getComputedStyle(el).visibility === 'hidden') return false;
+	for (let cur: HTMLElement | null = el; cur && cur !== overlay; cur = cur.parentElement) {
+		if (win.getComputedStyle(cur).display === 'none') return false;
+	}
+	return true;
 }

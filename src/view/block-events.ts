@@ -1,16 +1,36 @@
-import { getLanguage, Notice, Platform } from 'obsidian';
+import { getLanguage, Keymap, Notice, Platform } from 'obsidian';
 import { toggleItem } from '../core/edit-items';
 import { joinLines, splitLines } from '../core/lines';
 import { itemAt, parseList } from '../core/parse';
 import { backDayMessage } from '../core/when';
 import { contentStartLine } from '../obsidian/marker';
+import { addBlockCardItem, blockRowElement, closeBlockCard, handleBlockCardClick, openBlockCard } from './block-card';
+import { commitBlockHeadingField } from './block-heading';
+import { handleBlockCardContextMenu, openBlockItemInList, showBlockAddMenu, showBlockHeadingMenu, showBlockRowMenu, showBlockTextMenu } from './block-menu';
 import { pressCanLift } from './block-drag';
-import { addBlockItem, addBlockItemBelow, BLOCK_FIELD_CLASS, BLOCK_TRASH_CLASS, closeBlockField, deleteBlockItem, openBlockField, showBlockItemMenu } from './block-fields';
+import { closeCard } from './card';
+import { COLLAPSE_CLASS } from './collapse';
+import {
+	addBlockItem,
+	addBlockItemBelow,
+	BLOCK_FIELD_CLASS,
+	BLOCK_OPEN_CLASS,
+	BLOCK_TRASH_CLASS,
+	closeBlockField,
+	deleteBlockItem,
+	openBlockField,
+	showBlockItemMenu,
+} from './block-fields';
 import { targetOf } from './dom';
 import type { ListBlock } from './list-block';
-import { handleLinkClick, handleLinkMenu } from './notes';
-import { ITEM_CLASS, lineOf, TICK_SELECTOR } from './render-list';
-import { CHANGED_ELSEWHERE_NOTICE, tryEdit } from './write';
+import { showViewMenu } from './menu-press';
+import { handleLinkClick, handleLinkMenu, NOTES_CHECKBOX_SELECTOR } from './notes';
+import { eventInNestedBlock, isInNestedBlock } from './own-rows';
+import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS, TICK_SELECTOR } from './render-list';
+import { clearSelection, onSelectClick } from './select';
+import { closeTextEditor, openTextEditor } from './text-editor';
+import { queueTick as queueCardTick } from './tick';
+import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE, tryEdit } from './write';
 
 export const NEW_ITEM_CLASS = 'princelists-block-new-item';
 
@@ -25,9 +45,9 @@ export function registerBlockEvents(block: ListBlock, rootEl: HTMLElement, noteP
 	block.registerDomEvent(rootEl, 'mousedown', (evt) => onMouseDown(block, rootEl, evt));
 	block.registerDomEvent(rootEl.doc, 'mouseup', (evt) => onMouseUp(block, rootEl, evt));
 	block.registerDomEvent(rootEl, 'dragend', () => onDragEnd(block));
-	// The trash button doesn't take focus, so the field stays open until the click deletes.
+	// The trash and open-in-list buttons don't take focus, so the field stays open until the click acts.
 	block.registerDomEvent(rootEl, 'pointerdown', (evt) => {
-		if (targetOf(evt)?.closest(`.${BLOCK_TRASH_CLASS}`)) evt.preventDefault();
+		if (targetOf(evt)?.closest(`.${BLOCK_TRASH_CLASS}, .${BLOCK_OPEN_CLASS}`)) evt.preventDefault();
 	});
 	if (Platform.isDesktop) block.registerDomEvent(rootEl, 'contextmenu', (evt) => onContextMenu(block, notePath, evt));
 }
@@ -41,14 +61,149 @@ function rowLine(block: ListBlock, target: Element): number | null {
 function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 	const target = targetOf(evt);
 	if (!target) return;
+	if (eventInNestedBlock(block.contentEl, evt) || isInNestedBlock(block.contentEl, target)) {
+		if (!block.compact) evt.stopPropagation();
+		return;
+	}
+	if (!block.compact) {
+		const arrow = target.closest<HTMLElement>(`.${COLLAPSE_CLASS}`);
+		if (arrow) {
+			const heading = arrow.closest(`.${HEADING_CLASS}`);
+			const line = heading ? lineOf(heading) : null;
+			if (line !== null) {
+				evt.stopPropagation();
+				block.collapsed.toggle(line);
+				block.render();
+			}
+			return;
+		}
+		if (block.headingField?.el.contains(target)) {
+			evt.stopPropagation();
+			return;
+		}
+		const headerLink = target.closest<HTMLAnchorElement>('.princelists-block-header > a.internal-link');
+		if (headerLink && block.file) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			const file = block.file;
+			const newLeaf = Keymap.isModEvent(evt);
+			commitBlockHeadingField(block);
+			if (block.card) closeCard(block);
+			closeTextEditor(block, null);
+			void block.enqueue(async () => {
+				try {
+					await block.save();
+				} catch (error) {
+					console.error(error);
+					new Notice(SAVE_FAILED_NOTICE);
+					return;
+				}
+				if (!block.viewClosed && block.file === file) {
+					await block.app.workspace.openLinkText(file.path, notePath, newLeaf);
+				}
+			});
+			return;
+		}
+		if (handleLinkClick(block.app, block.file?.path ?? notePath, evt, target)) {
+			evt.stopPropagation();
+			return;
+		}
+		const wasSelecting = block.selecting;
+		if (onSelectClick(block, evt, target)) {
+			evt.stopPropagation();
+			return;
+		}
+		if (handleBlockCardClick(block, evt, target)) return;
+		if (target.closest(NOTES_CHECKBOX_SELECTOR)) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			return;
+		}
+		// Match the list view: while a card is open, another row's checkbox ticks without closing the card;
+		// another row's tick zone or title only closes the card.
+		const tickTarget = target.closest(TICK_SELECTOR);
+		if (tickTarget && (!block.card || tickTarget.matches(`.${CHECKBOX_CLASS}`))) {
+			const row = blockRowElement(block, tickTarget);
+			if (row) {
+				evt.preventDefault();
+				evt.stopPropagation();
+				queueCardTick(block, row.rowEl);
+			}
+			return;
+		}
+		if (target.closest(`.${NEW_ITEM_CLASS}`)) {
+			evt.stopPropagation();
+			addBlockCardItem(block, 'first');
+			return;
+		}
+		if (block.card) {
+			evt.stopPropagation();
+			closeBlockCard(block);
+			return;
+		}
+		const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
+		if (textEl && block.rowsMatchText()) {
+			evt.stopPropagation();
+			clearSelection(block);
+			commitBlockHeadingField(block);
+			openTextEditor(block, textEl);
+			return;
+		}
+		if (block.textEditor && !block.textEditor.el.contains(target)) {
+			evt.stopPropagation();
+			closeTextEditor(block, null);
+			return;
+		}
+		const row = blockRowElement(block, target);
+		if (row) {
+			evt.stopPropagation();
+			// On desktop typing goes straight into the title; on mobile a tap doesn't raise the keyboard.
+			openBlockCard(block, row.line, !Platform.isMobile);
+			return;
+		}
+		if (Platform.isMobile) {
+			const heading = target.closest<HTMLElement>(`.${HEADING_CLASS}`);
+			if (heading && block.rowsMatchText()) {
+				evt.stopPropagation();
+				showBlockHeadingMenu(block, evt, heading);
+				return;
+			}
+		}
+		if (wasSelecting && !block.selecting) evt.stopPropagation();
+		return;
+	}
 	if (block.field && !target.closest(`.${BLOCK_FIELD_CLASS}`)) closeBlockField(block, true);
-	if (handleLinkClick(block.app, block.file?.path ?? notePath, evt, target)) return;
+	const compactHeaderLink = target.closest<HTMLAnchorElement>('.princelists-block-header > a.internal-link');
+	if (compactHeaderLink && block.file) {
+		evt.preventDefault();
+		evt.stopPropagation();
+		const file = block.file;
+		const newLeaf = Keymap.isModEvent(evt);
+		void block.enqueue(async () => {
+			if (!block.viewClosed && block.file === file) {
+				await block.app.workspace.openLinkText(file.path, notePath, newLeaf);
+			}
+		});
+		return;
+	}
+	if (handleLinkClick(block.app, block.file?.path ?? notePath, evt, target)) {
+		evt.stopPropagation();
+		return;
+	}
 	if (target.closest(`.${NEW_ITEM_CLASS}`)) {
 		addBlockItem(block, 'first');
 		return;
 	}
 	// The field's own line: rows aren't drawn again while it's open, so theirs may be out of date.
 	const fieldLine = block.field?.line.line;
+	if (target.closest(`.${BLOCK_OPEN_CLASS}`)) {
+		if (fieldLine !== null && fieldLine !== undefined) {
+			const closingEmptySelf = Boolean(block.field?.inserted && block.field.el.value.trim() === '');
+			closeBlockField(block, true);
+			openBlockItemInList(block, fieldLine, closingEmptySelf);
+		}
+		return;
+	}
 	if (target.closest(`.${BLOCK_TRASH_CLASS}`)) {
 		if (fieldLine !== null && fieldLine !== undefined) deleteBlockItem(block, fieldLine);
 		return;
@@ -107,10 +262,45 @@ function onFocusOut(block: ListBlock, evt: FocusEvent): void {
 	if (block.field && evt.target === block.field.el && !block.field.pressed) closeBlockField(block, true);
 }
 
-// On desktop only: mobile has the field's trash button.
+// On desktop only: mobile uses the card's buttons or compact field buttons.
 function onContextMenu(block: ListBlock, notePath: string, evt: MouseEvent): void {
 	const target = targetOf(evt);
-	if (!target || handleLinkMenu(block.app, block.file?.path ?? notePath, evt, target)) return;
+	if (!target) return;
+	if (eventInNestedBlock(block.contentEl, evt) || isInNestedBlock(block.contentEl, target)) {
+		if (!block.compact) evt.stopPropagation();
+		return;
+	}
+	if (!block.compact) {
+		if (handleBlockCardContextMenu(block, evt, target)) return;
+		if (target.closest(`.${NEW_ITEM_CLASS}`)) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			showBlockAddMenu(block, evt);
+			return;
+		}
+		const row = blockRowElement(block, target);
+		if (row) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			showBlockRowMenu(block, evt, row.rowEl, row.line);
+			return;
+		}
+		const heading = target.closest<HTMLElement>(`.${HEADING_CLASS}`);
+		if (heading && block.rowsMatchText()) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			showBlockHeadingMenu(block, evt, heading);
+			return;
+		}
+		const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
+		if (textEl && block.rowsMatchText()) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			showBlockTextMenu(block, evt, textEl);
+		}
+		return;
+	}
+	if (handleLinkMenu(block.app, block.file?.path ?? notePath, evt, target, (menu, show) => showViewMenu(block, menu, show))) return;
 	const line = rowLine(block, target);
 	if (line === null) return;
 	evt.preventDefault();
