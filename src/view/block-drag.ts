@@ -15,6 +15,7 @@ import { targetOf } from './dom';
 import type { RowDragHost } from './drag-host';
 import { enableMouseDrag } from './drag-mouse';
 import { enableTouchDrag } from './drag-touch';
+import { GALLERY_IMG_CLASS } from './gallery-tile';
 import type { ListBlock } from './list-block';
 import { queueGroupMove, shownRows } from './move';
 import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
@@ -126,7 +127,8 @@ export function pressCanLift(rootEl: HTMLElement, evt: MouseEvent): boolean {
 	if (!row || row.hasClass(CARD_CLASS)) return false;
 	const target = targetOf(evt);
 	if (!target || target.closest(`${TICK_SELECTOR}, textarea, input, button`)) return false;
-	if (!row.hasClass(TEXT_CLASS) && target.closest('a, img')) return false;
+	const media = target.closest<HTMLElement>('a, img');
+	if (!row.hasClass(TEXT_CLASS) && media && !media.hasClass(GALLERY_IMG_CLASS)) return false;
 	return true;
 }
 

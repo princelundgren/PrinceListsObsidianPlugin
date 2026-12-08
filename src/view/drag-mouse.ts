@@ -58,10 +58,19 @@ export function enableMouseDrag(host: RowDragHost): void {
 	let press: MousePress | null = null;
 	let flushSettle: (() => void) | null = null;
 	let cancelledPointerId: number | null = null;
+	let swallowTimer: number | null = null;
+
+	const cancelClickSwallowTimer = (): void => {
+		if (swallowTimer === null) return;
+		rowsEl.win.clearTimeout(swallowTimer);
+		swallowTimer = null;
+	};
 
 	const releaseClickSwallow = (): void => {
 		// Swallow only the click synthesized right after this pointer gesture, not later keyboard or programmatic clicks.
-		rowsEl.win.setTimeout(() => {
+		cancelClickSwallowTimer();
+		swallowTimer = rowsEl.win.setTimeout(() => {
+			swallowTimer = null;
 			host.swallowNextClick = false;
 		}, 0);
 	};
@@ -207,6 +216,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 		};
 		current.row.addClass(LIFTED_CLASS);
 		forgetDrawn(current.row);
+		cancelClickSwallowTimer();
 		host.swallowNextClick = true;
 	};
 
@@ -354,5 +364,8 @@ export function enableMouseDrag(host: RowDragHost): void {
 		}
 	});
 
-	component.register(endPress);
+	component.register(() => {
+		cancelClickSwallowTimer();
+		endPress();
+	});
 }
