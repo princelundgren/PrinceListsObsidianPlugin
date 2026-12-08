@@ -19,7 +19,6 @@ import { openPictureModal } from './picture-modal';
 const MIN_PICTURE_WIDTH = 48;
 const DRAG_THRESHOLD = 3;
 
-const swallowEditors = new WeakSet<EditorView>();
 const outsideDeselectors = new WeakMap<EditorView, () => void>();
 const activeDrags = new WeakMap<EditorView, () => void>();
 
@@ -62,8 +61,8 @@ export function handlePictureMouseDown(evt: MouseEvent, editor: EditorView): boo
  * the Markdown source, a first click selects the picture, and a second click opens the lightbox.
  */
 export function handlePictureClick(view: CardHost, evt: MouseEvent, editor: EditorView): boolean {
-	if (swallowEditors.has(editor)) {
-		swallowEditors.delete(editor);
+	if (view.swallowNextClick) {
+		view.swallowNextClick = false;
 		evt.preventDefault();
 		return true;
 	}
@@ -91,7 +90,7 @@ export function handlePictureClick(view: CardHost, evt: MouseEvent, editor: Edit
 }
 
 /** Handles `pointerdown` on a drawn picture's corner resize handle, writing `|width` on release. */
-export function handlePicturePointerDown(evt: PointerEvent, editor: EditorView): boolean {
+export function handlePicturePointerDown(view: CardHost, evt: PointerEvent, editor: EditorView): boolean {
 	if ((evt.isPrimary !== undefined && !evt.isPrimary) || evt.button !== 0 || editor.state.readOnly) return false;
 	const target = targetOf(evt);
 	if (!target?.closest(`.${NOTES_PICTURE_RESIZE_CLASS}`)) return false;
@@ -117,6 +116,7 @@ export function handlePicturePointerDown(evt: PointerEvent, editor: EditorView):
 	let currentWidth = Math.round(startWidth);
 	let moved = false;
 	const win = picture.win;
+	const dir = win.getComputedStyle(picture).direction === 'rtl' ? -1 : 1;
 
 	const restore = (): void => {
 		if (origWidth === null) img.removeAttribute('width');
@@ -159,7 +159,7 @@ export function handlePicturePointerDown(evt: PointerEvent, editor: EditorView):
 			picture.addClass(NOTES_PICTURE_RESIZING_CLASS);
 			picture.addClass(NOTES_PICTURE_SIZED_CLASS);
 		}
-		currentWidth = Math.round(Math.max(MIN_PICTURE_WIDTH, Math.min(maxWidth, startWidth + (moveEvt.clientX - startX))));
+		currentWidth = Math.round(Math.max(MIN_PICTURE_WIDTH, Math.min(maxWidth, startWidth + dir * (moveEvt.clientX - startX))));
 		img.setAttr('width', String(currentWidth));
 		img.removeAttribute('height');
 	};
@@ -167,8 +167,10 @@ export function handlePicturePointerDown(evt: PointerEvent, editor: EditorView):
 	const onUp = (upEvt: PointerEvent): void => {
 		if (upEvt.pointerId !== pointerId) return;
 		stop();
-		swallowEditors.add(editor);
-		win.setTimeout(() => swallowEditors.delete(editor), 0);
+		view.swallowNextClick = true;
+		win.setTimeout(() => {
+			view.swallowNextClick = false;
+		}, 0);
 		if (moved && currentWidth !== Math.round(startWidth)) {
 			const span = pictureDocSpan(editor, picture);
 			if (span) {
