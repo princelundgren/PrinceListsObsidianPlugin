@@ -308,7 +308,9 @@ function onChange(block: ListBlock, evt: Event): void {
 function onFocusIn(block: ListBlock, evt: FocusEvent): void {
 	if (eventInNestedBlock(block.contentEl, evt)) return;
 	const target = evt.targetNode;
-	if (target?.instanceOf(HTMLTextAreaElement) && target.hasClass(CARD_TITLE_CLASS)) startFieldHistory(target);
+	if (!target?.instanceOf(HTMLTextAreaElement) || !block.card?.el.contains(target)) return;
+	startFieldHistory(target);
+	if (target.hasClass(CARD_TITLE_CLASS)) block.editing.focusTitle();
 }
 
 function onFocusOut(block: ListBlock, evt: FocusEvent): void {
@@ -319,9 +321,9 @@ function onFocusOut(block: ListBlock, evt: FocusEvent): void {
 	if (!block.card) return;
 	const related = evt.relatedTarget as Node | null;
 	const focusing = related?.instanceOf(HTMLElement) ? related : null;
-	if (target.instanceOf(HTMLTextAreaElement) && target.hasClass(CARD_TITLE_CLASS)) {
+	if (target.instanceOf(HTMLTextAreaElement) && block.card.el.contains(target)) {
 		endFieldHistory(target);
-		cardTitleBlur(block, target);
+		if (target.hasClass(CARD_TITLE_CLASS)) cardTitleBlur(block, target);
 	}
 	if (block.tagField?.input === target && !block.tagField.el.contains(focusing)) closeTagField(block);
 	dateSelectorFocusOut(block, target, focusing);

@@ -76,9 +76,18 @@ vi.mock('../../src/view/notes-keys', () => ({ applyNotesFormat }));
 vi.mock('../../src/view/open-item', () => ({ openItemInListTab }));
 vi.mock('../../src/obsidian/calendar-store', () => ({ isCalendarEnabled: () => false }));
 
+vi.stubGlobal(
+	'ResizeObserver',
+	class {
+		observe() {}
+		unobserve() {}
+		disconnect() {}
+	},
+);
+
 const { ListBlock } = await import('../../src/view/list-block');
 const { drawBlockContent } = await import('../../src/view/block-draw');
-const { handleBlockCardClick, syncOpenBlockCard } = await import('../../src/view/block-card');
+const { addBlockCardItem, closeBlockCard, handleBlockCardClick, openBlockCard, syncOpenBlockCard } = await import('../../src/view/block-card');
 
 const LIST_TEXT = '---\nprincelists: true\n---\n- [ ] Buy milk\n- [ ] Walk dog\n';
 
@@ -246,5 +255,84 @@ describe('drawBlockContent focus preservation & nested isolation', () => {
 		syncOpenBlockCard(blockB);
 		expect(blockA.card).toBeNull();
 		expect(blockB.card).not.toBeNull();
+	});
+});
+
+async function flushAsync(): Promise<void> {
+	for (let i = 0; i < 6; i++) await Promise.resolve();
+	await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+describe('block card title editing', () => {
+	test('typing in an open card title updates the text, survives blur, and saves to the file', async () => {
+		const disk = { value: LIST_TEXT };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		const app = makeApp(disk, file);
+		const container = document.body.appendChild(document.createElement('div'));
+		const block = makeBlock(container, app);
+		await flushAsync();
+
+		openBlockCard(block, 4, true);
+		const title = block.card?.el.querySelector<HTMLTextAreaElement>('.princelists-card-title');
+		expect(title).not.toBeNull();
+		expect(document.activeElement).toBe(title);
+
+		title!.value = 'Walk dog twice';
+		title!.dispatchEvent(new Event('input', { bubbles: true }));
+		expect(block.editing.text).toContain('- [ ] Walk dog twice');
+
+		title!.blur();
+		expect(title!.value).toBe('Walk dog twice');
+
+		closeBlockCard(block);
+		await flushAsync();
+		expect(disk.value).toContain('- [ ] Walk dog twice');
+	});
+
+	test('typing after focusing the title of a card opened without focusTitle saves to the file', async () => {
+		const disk = { value: LIST_TEXT };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		const app = makeApp(disk, file);
+		const container = document.body.appendChild(document.createElement('div'));
+		const block = makeBlock(container, app);
+		await flushAsync();
+
+		openBlockCard(block, 4, false);
+		const title = block.card?.el.querySelector<HTMLTextAreaElement>('.princelists-card-title');
+		expect(title).not.toBeNull();
+
+		title!.focus();
+		title!.value = 'Walk dog now';
+		title!.dispatchEvent(new Event('input', { bubbles: true }));
+		closeBlockCard(block);
+		await flushAsync();
+
+		expect(block.editing.text).toContain('- [ ] Walk dog now');
+		expect(disk.value).toContain('- [ ] Walk dog now');
+	});
+
+	test('a new item from + keeps its typed title when the card closes on Enter', async () => {
+		const disk = { value: LIST_TEXT };
+		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
+		const app = makeApp(disk, file);
+		const container = document.body.appendChild(document.createElement('div'));
+		const block = makeBlock(container, app);
+		await flushAsync();
+
+		addBlockCardItem(block, 'first');
+		await flushAsync();
+
+		const title = block.card?.el.querySelector<HTMLTextAreaElement>('.princelists-card-title');
+		expect(title).not.toBeNull();
+		expect(document.activeElement).toBe(title);
+
+		title!.value = 'Feed cat';
+		title!.dispatchEvent(new Event('input', { bubbles: true }));
+		title!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+		await flushAsync();
+
+		expect(block.card).toBeNull();
+		expect(block.editing.text).toContain('- [ ] Feed cat');
+		expect(disk.value).toContain('- [ ] Feed cat');
 	});
 });
