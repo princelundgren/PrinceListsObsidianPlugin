@@ -2766,7 +2766,7 @@ button.princelists-collapse {
    with the list icon in the checkboxes' column. A click opens the list. */
 .princelists-schedule-list-heading {
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	column-gap: var(--size-4-2);
 	margin: var(--size-4-3) calc(-1 * var(--size-4-2)) 0;
 	padding: var(--size-2-1) var(--size-4-2);

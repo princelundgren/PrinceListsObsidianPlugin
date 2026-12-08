@@ -131,19 +131,18 @@ export function clampTagStrip(strip: HTMLElement, expanded: boolean): void {
 		const nextCutoff = tops[COLLAPSED_ROWS - 1];
 		if (tops.length <= COLLAPSED_ROWS || nextCutoff === undefined) {
 			restoreOrder(strip);
-			return;
+		} else {
+			maxMid = nextCutoff + ROW_TOLERANCE_PX;
 		}
-		maxMid = nextCutoff + ROW_TOLERANCE_PX;
 	}
 	const unlit = Array.from(strip.querySelectorAll<HTMLElement>(`.${STRIP_TAG_CLASS}:not(.is-lit)`));
-	const visibleUnlit: HTMLElement[] = [];
+	const overflowIndex = unlit.findIndex((button) => midpointOf(button) > maxMid);
+	const visibleUnlit = overflowIndex === -1 ? [...unlit] : unlit.slice(0, overflowIndex);
 	let hiddenCount = 0;
-	for (const button of unlit) {
-		if (midpointOf(button) > maxMid) {
+	if (overflowIndex !== -1) {
+		for (const button of unlit.slice(overflowIndex)) {
 			button.addClass(TAG_HIDDEN_CLASS);
 			hiddenCount++;
-		} else {
-			visibleUnlit.push(button);
 		}
 	}
 	const toggle = insertToggle(strip, clear, `+${hiddenCount} more`, false);
