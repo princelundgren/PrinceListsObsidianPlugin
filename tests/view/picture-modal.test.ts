@@ -103,4 +103,24 @@ describe('picture modals', () => {
 		expect(view.openModals).toBe(0);
 		expect(activeModals.size).toBe(0);
 	});
+
+	test('openPictureSwapModal sets emptyStateText only when the vault has no images', () => {
+		const emptyView = {
+			app: { vault: { getFiles: () => [] } } as unknown as App,
+			openModals: 0,
+			activeModals: new Set(),
+		} as unknown as CardHost;
+		openPictureSwapModal(emptyView, vi.fn());
+		const emptyModal = openedModals[0] as { emptyStateText?: string };
+		expect(emptyModal.emptyStateText).toBe('No images in this vault.');
+
+		const nonEmptyView = {
+			app: { vault: { getFiles: () => [{ path: 'a.png', extension: 'png', stat: { mtime: 1 } }] } } as unknown as App,
+			openModals: 0,
+			activeModals: new Set(),
+		} as unknown as CardHost;
+		openPictureSwapModal(nonEmptyView, vi.fn());
+		const nonEmptyModal = openedModals[1] as { emptyStateText?: string };
+		expect(nonEmptyModal.emptyStateText).toBeUndefined();
+	});
 });

@@ -168,6 +168,9 @@ export function handlePicturePointerDown(view: CardHost, evt: PointerEvent, edit
 		if (upEvt.pointerId !== pointerId) return;
 		stop();
 		view.swallowNextClick = true;
+		win.setTimeout(() => {
+			view.swallowNextClick = false;
+		}, 0);
 		if (moved && currentWidth !== Math.round(startWidth)) {
 			const span = pictureDocSpan(editor, picture);
 			if (span) {

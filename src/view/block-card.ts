@@ -333,6 +333,7 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 		evt.stopPropagation();
 		return;
 	}
+	if (block.openModals > 0) return;
 	if (blockHeadingKeyDown(block, evt)) return;
 	const target = evt.targetNode;
 	if (block.textEditor && target?.instanceOf(HTMLElement) && block.textEditor.el.contains(target)) {
@@ -380,7 +381,6 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 		return;
 	}
 	if (!target?.instanceOf(HTMLElement) || !block.card.el.contains(target)) return;
-	if (block.openModals > 0) return;
 	// Prevent Live Preview from intercepting keys (including IME composition) while interacting with an open card,
 	// except ArrowUp/ArrowDown/Enter in the desktop tag field where AbstractInputSuggest's keymap scope handles them.
 	const inTagField = target === block.tagField?.input;

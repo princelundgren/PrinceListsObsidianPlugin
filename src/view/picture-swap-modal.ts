@@ -23,11 +23,11 @@ class PictureSwapModal extends FuzzySuggestModal<TFile> {
 	) {
 		super(app);
 		this.setPlaceholder('Choose an image');
-		this.emptyStateText = 'No images in this vault.';
 		this.files = app.vault
 			.getFiles()
 			.filter((file) => PICTURE_EXTENSIONS.includes(file.extension.toLowerCase()))
 			.sort((a, b) => b.stat.mtime - a.stat.mtime);
+		if (this.files.length === 0) this.emptyStateText = 'No images in this vault.';
 	}
 
 	override onClose(): void {

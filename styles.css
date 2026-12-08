@@ -807,7 +807,8 @@ button.princelists-notes-picture-btn svg {
 	z-index: 2;
 }
 
-[dir="rtl"] .princelists-notes-picture-resize {
+[dir="rtl"] .princelists-notes-picture-resize,
+.mod-rtl .princelists-notes-picture-resize {
 	cursor: nesw-resize;
 }
 
@@ -854,6 +855,11 @@ button.princelists-notes-picture-btn svg {
 	inset-inline-end: calc(env(safe-area-inset-right, 0px) + var(--size-4-3));
 	color: var(--text-on-accent);
 	z-index: 3;
+}
+
+[dir="rtl"] .modal.princelists-picture-modal .modal-close-button,
+.mod-rtl .modal.princelists-picture-modal .modal-close-button {
+	inset-inline-end: calc(env(safe-area-inset-left, 0px) + var(--size-4-3));
 }
 
 .modal.princelists-picture-modal > .modal-content {
