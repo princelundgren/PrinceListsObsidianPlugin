@@ -139,6 +139,12 @@ describe('changeMessage', () => {
 		expect(changeMessage('tick', { changed: 3, skipped: 1 })).toBe("3 items ticked. 1 item that can't repeat skipped.");
 		expect(changeMessage('tick', { changed: 3, skipped: 2 })).toBe("3 items ticked. 2 items that can't repeat skipped.");
 	});
+
+	test('adds the repeats removed with Remove date (#664)', () => {
+		expect(changeMessage('removeDate', { changed: 2, skipped: 0, repeatsRemoved: 1 })).toBe('Date removed from 2 items. 1 repeat removed with it.');
+		expect(changeMessage('removeDate', { changed: 2, skipped: 0, repeatsRemoved: 2 })).toBe('Date removed from 2 items. 2 repeats removed with it.');
+		expect(changeMessage('removeDate', { changed: 2, skipped: 0, repeatsRemoved: 0 })).toBe('Date removed from 2 items.');
+	});
 });
 
 test('names the tag and how many items the write changed', () => {

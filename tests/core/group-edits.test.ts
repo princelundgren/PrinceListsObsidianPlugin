@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { ListEditing } from '../../src/core/editing';
 import { followLine } from '../../src/core/follow';
-import { commonTime, commonWhen, countPhrase, groupState, headingChoices, planGroupDelete, planGroupLineEdit, planGroupTick } from '../../src/core/group-edits';
+import { commonTime, commonWhen, countPhrase, groupState, headingChoices, planGroupDelete, planGroupLineEdit, planGroupRemoveDate, planGroupTick } from '../../src/core/group-edits';
 import { EditHistory } from '../../src/core/history';
 import { tickLine } from '../../src/core/item-line';
 import { splitLines } from '../../src/core/lines';
@@ -235,5 +235,19 @@ describe('commonTime', () => {
 
 	test('leaves headings out', () => {
 		expect(commonTime('# Week\n' + text, 0, [0, 1], '09:00')).toEqual({ kind: 'same', time: '18:00' });
+	});
+});
+
+describe('planGroupRemoveDate', () => {
+	test('counts repeats removed alongside their last date and leaves repeats with another date (#664)', () => {
+		const text =
+			FRONT +
+			'- [ ] a 🔁 every week ⏳ 2026-12-01\n' +
+			'- [ ] b ⏳ 2026-12-02\n' +
+			'- [ ] c 🔁 every day 📅 2026-12-03 ⏳ 2026-12-02\n';
+		const plan = planGroupRemoveDate(text, contentStartOf(splitLines(text)), [3, 4, 5]);
+		expect(plan?.changed).toBe(3);
+		expect(plan?.repeatsRemoved).toBe(1);
+		expect(body(plan?.next)).toBe('- [ ] a\n- [ ] b\n- [ ] c 🔁 every day 📅 2026-12-03\n');
 	});
 });
