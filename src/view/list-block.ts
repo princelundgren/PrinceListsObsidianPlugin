@@ -264,6 +264,10 @@ export class ListBlock extends MarkdownRenderChild implements CardHost, Selectio
 		}
 	}
 
+	onCardClose(): void {
+		if (!this.compact) this.flushSave();
+	}
+
 	onRowPutBack(): void {
 		this.drawnText = this.editing.text;
 		this.drawnRows = this.file && this.message() === null ? rowsKey(this.file, this.overdueStyle(), this.shownSections()) : null;

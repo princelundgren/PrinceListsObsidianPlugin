@@ -72,6 +72,7 @@ export interface CardHost extends Component, RowHost {
 	isGallery?(): boolean;
 	popoverBounds?(): { top: number; right: number; bottom: number; left: number };
 	onCardChange?(): void;
+	onCardClose?(): void;
 	onRowPutBack?(): void;
 	onOwnWrite?(text: string): void;
 	listNoteSource?(): NotesSource;

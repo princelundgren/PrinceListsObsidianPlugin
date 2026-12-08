@@ -128,6 +128,7 @@ export function closeCard(view: CardHost): void {
 	}
 	// After the card's element goes, so a field of its that had focus no longer counts.
 	view.onCardChange?.();
+	view.onCardClose?.();
 }
 
 // Puts the card's item back as a row, or leaves it out where it no longer shows.
