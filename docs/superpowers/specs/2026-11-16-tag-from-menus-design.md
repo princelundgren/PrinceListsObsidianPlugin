@@ -128,7 +128,9 @@ A heading has one way: its tags are in its text, so the tag goes in the text.
   the last tag takes out the key and its lines **(call)**, so the list is as it was before it had
   tags.
 - **A value written as `#work` or quoted** counts as `work`, as the reading does, and is removed
-  as written. A new tag is written plain, without `#` or quotes **(call)**.
+  as written. A new tag is written plain, without `#` or quotes **(call)**, except a tag YAML would
+  read as a non-string (`true`, `false`, `null`, numbers such as `1e5`, `0x10`, `-1`) or `-`, which
+  is written double-quoted (`"true"`) so YAML reads it back as text.
 - **A × removes every spelling of the tag (call),** as for a heading: `tags: [work, Work]` shows
   one chip, and its × takes out both entries in one edit.
 - **Refused (owner),** with a message such as "The list's tags can't be changed here. Use Show
