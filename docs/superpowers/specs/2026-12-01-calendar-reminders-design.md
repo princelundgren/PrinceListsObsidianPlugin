@@ -356,11 +356,12 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   allowed in it (`supported-calendar-component-set` VEVENT). The `princelists-` prefix is how
   PrinceLists recognizes its calendars, since a display name can be renamed in any calendar app.
   The random id also goes into every event's ID.
-- **Each device finds the calendar at sign-in (owner, 2026-12-04).** Sign-in lists the account's
+- **Each device finds the calendar at sign-in (owner, 2026-12-08).** Sign-in lists the account's
   `princelists-` calendars: when 0 exist, PrinceLists creates one automatically and shows its name
-  once in a **Calendar created** popup; when 1 exists, it connects automatically; when more than 1
-  already exist, the user picks among the existing ones (never creating an extra calendar). Two
-  devices signing in at the same moment can still make two calendars (edge 29).
+  once in a **Calendar created** popup; when 1 or more already exist, the user chooses an existing
+  calendar or creates a new calendar for this vault (showing **Calendar created** when created), so
+  a second vault on the same account can get its own calendar instead of joining the first vault's.
+  Two devices signing in at the same moment can still make two calendars (edge 29).
 - **Events, not to-dos (call).** A to-do (`VTODO`) lands in an app's task list or nowhere,
   depending on the app; the alert the user asked for is an event's.
 

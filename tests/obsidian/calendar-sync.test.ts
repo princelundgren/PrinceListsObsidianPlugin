@@ -31,7 +31,7 @@ import { CalendarSyncEngine } from '../../src/obsidian/calendar-sync';
 import { GOOGLE_REFRESH_TOKEN_SECRET_ID, type GoogleTokenManager } from '../../src/obsidian/google-auth';
 
 vi.mock('../../src/view/calendar-modals', () => ({
-	askChooseCalendar: vi.fn(async () => null),
+	askChooseCalendar: vi.fn(async (_app: unknown, calendars: { url: string; id: string; displayName: string }[]) => calendars[0] ?? null),
 	askFirstSignInDiff: vi.fn(async () => 'send'),
 	askConfirmTurnOff: vi.fn(async () => 'cancel'),
 	showCalendarCreated: vi.fn(async () => {}),

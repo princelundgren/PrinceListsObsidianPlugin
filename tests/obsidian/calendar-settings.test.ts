@@ -45,7 +45,7 @@ import { DEFAULT_SETTINGS, PrinceListsSettingTab } from '../../src/obsidian/sett
 import type { OverdueLook } from '../../src/obsidian/overdue-look';
 
 const mockTurnOffChoice = vi.fn<() => Promise<'delete' | 'keep' | 'cancel'>>();
-const mockChooseCalendar = vi.fn<(app: App, calendars: PrinceListsCalendar[]) => Promise<PrinceListsCalendar | null>>();
+const mockChooseCalendar = vi.fn<(app: App, calendars: PrinceListsCalendar[]) => Promise<PrinceListsCalendar | 'create' | null>>();
 const mockShowCreated = vi.fn<(app: App, calendarName: string, providerName: string) => Promise<void>>();
 const mockDiscover = vi.fn<() => Promise<void>>();
 const mockListCalendars = vi.fn<() => Promise<PrinceListsCalendar[]>>();
@@ -129,7 +129,7 @@ function makeEngine(turnOffResult = true): CalendarSyncEngine {
 
 beforeEach(() => {
 	mockTurnOffChoice.mockReset();
-	mockChooseCalendar.mockReset();
+	mockChooseCalendar.mockReset().mockImplementation(async (_app, calendars) => calendars[0] ?? null);
 	mockShowCreated.mockReset().mockResolvedValue(undefined);
 	mockDiscover.mockReset().mockResolvedValue(undefined);
 	mockListCalendars.mockReset().mockResolvedValue([]);
@@ -291,15 +291,16 @@ describe('calendar settings presets and storage routing', () => {
 		expect(hasCalendarPassword(app)).toBe(false);
 	});
 
-	test('sign-in auto-creates when 0 calendars exist (with created popup), auto-connects when 1 exists, and only picks existing when >1 exist', async () => {
+	test('sign-in auto-creates when 0 calendars exist and prompts to pick or create a new calendar when 1 or more exist (#644)', async () => {
 		const app = makeApp();
 		setCalendarUsername(app, 'alice@example.com');
 		setCalendarPassword(app, 'app-secret');
 		const engine = makeEngine();
 		const refresh = vi.fn();
 
-		const cal1: PrinceListsCalendar = { url: 'https://cal/princelists-1/', id: 'princelists-1', displayName: 'PrinceLists – Demo' };
-		const cal2: PrinceListsCalendar = { url: 'https://cal/princelists-2/', id: 'princelists-2', displayName: 'PrinceLists – Other' };
+		const cal1: PrinceListsCalendar = { url: 'https://cal/princelists-1/', id: 'princelists-1', displayName: 'PrinceLists – Work' };
+		const cal2: PrinceListsCalendar = { url: 'https://cal/princelists-2/', id: 'princelists-2', displayName: 'PrinceLists – Home' };
+		const cal3: PrinceListsCalendar = { url: 'https://cal/princelists-3/', id: 'princelists-3', displayName: 'PrinceLists – Demo' };
 
 		// 0 existing -> enables sync, creates one automatically, and shows the Calendar created popup.
 		mockListCalendars.mockResolvedValueOnce([]);
@@ -308,20 +309,50 @@ describe('calendar settings presets and storage routing', () => {
 		expect(isCalendarEnabled(app)).toBe(true);
 		expect(mockCreateCalendar).toHaveBeenCalledTimes(1);
 		expect(mockChooseCalendar).not.toHaveBeenCalled();
-		expect(mockShowCreated).toHaveBeenCalledWith(app, 'PrinceLists – Demo', 'Apple iCloud Calendar');
+		expect(mockShowCreated).toHaveBeenCalledWith(app, 'PrinceLists – Work', 'Apple iCloud Calendar');
 		expect(getChosenCalendar(app)?.id).toBe('princelists-1');
 
-		// 1 existing -> connects directly without creating another, opening picker, or showing created popup.
+		// 1 existing -> asks the user; picking existing connects without creating another or showing created popup.
 		mockCreateCalendar.mockClear();
 		mockShowCreated.mockClear();
 		mockListCalendars.mockResolvedValueOnce([cal1]);
+		mockChooseCalendar.mockResolvedValueOnce(cal1);
 		await runSignInFlow(app, engine, refresh);
 		expect(mockCreateCalendar).not.toHaveBeenCalled();
-		expect(mockChooseCalendar).not.toHaveBeenCalled();
+		expect(mockChooseCalendar).toHaveBeenCalledWith(app, [cal1]);
 		expect(mockShowCreated).not.toHaveBeenCalled();
 		expect(getChosenCalendar(app)?.id).toBe('princelists-1');
 
-		// >1 existing -> picks among existing only, never creates a new calendar.
+		// 1 existing -> choosing 'create' creates a new calendar for this vault and shows Calendar created popup.
+		mockCreateCalendar.mockClear();
+		mockShowCreated.mockClear();
+		mockChooseCalendar.mockClear();
+		mockListCalendars.mockResolvedValueOnce([cal1]);
+		mockChooseCalendar.mockResolvedValueOnce('create');
+		mockCreateCalendar.mockResolvedValueOnce(cal3);
+		await runSignInFlow(app, engine, refresh);
+		expect(mockChooseCalendar).toHaveBeenCalledWith(app, [cal1]);
+		expect(mockCreateCalendar).toHaveBeenCalledWith('PrinceLists – Demo');
+		expect(mockShowCreated).toHaveBeenCalledWith(app, 'PrinceLists – Demo', 'Apple iCloud Calendar');
+		expect(getChosenCalendar(app)?.id).toBe('princelists-3');
+
+		// 1 existing -> canceling leaves the chosen calendar unchanged and does not create one.
+		mockCreateCalendar.mockClear();
+		mockShowCreated.mockClear();
+		mockChooseCalendar.mockClear();
+		refresh.mockClear();
+		mockListCalendars.mockResolvedValueOnce([cal1]);
+		mockChooseCalendar.mockResolvedValueOnce(null);
+		await runSignInFlow(app, engine, refresh);
+		expect(mockCreateCalendar).not.toHaveBeenCalled();
+		expect(mockShowCreated).not.toHaveBeenCalled();
+		expect(refresh).not.toHaveBeenCalled();
+		expect(getChosenCalendar(app)?.id).toBe('princelists-3');
+
+		// >1 existing -> picks among existing or creates a new calendar for this vault.
+		mockCreateCalendar.mockClear();
+		mockShowCreated.mockClear();
+		mockChooseCalendar.mockClear();
 		mockListCalendars.mockResolvedValueOnce([cal1, cal2]);
 		mockChooseCalendar.mockResolvedValueOnce(cal2);
 		await runSignInFlow(app, engine, refresh);
@@ -329,6 +360,14 @@ describe('calendar settings presets and storage routing', () => {
 		expect(mockChooseCalendar).toHaveBeenCalledWith(app, [cal1, cal2]);
 		expect(mockShowCreated).not.toHaveBeenCalled();
 		expect(getChosenCalendar(app)?.id).toBe('princelists-2');
+
+		mockListCalendars.mockResolvedValueOnce([cal1, cal2]);
+		mockChooseCalendar.mockResolvedValueOnce('create');
+		mockCreateCalendar.mockResolvedValueOnce(cal3);
+		await runSignInFlow(app, engine, refresh);
+		expect(mockCreateCalendar).toHaveBeenCalledWith('PrinceLists – Demo');
+		expect(mockShowCreated).toHaveBeenCalledWith(app, 'PrinceLists – Demo', 'Apple iCloud Calendar');
+		expect(getChosenCalendar(app)?.id).toBe('princelists-3');
 	});
 
 	test('test connection verifies credentials read-only without creating a calendar or enabling sync', async () => {
