@@ -700,9 +700,10 @@ The block fields this section described are gone.
 - **The heading menu gains "Edit in Markdown",** with the caret at the end of the heading's line,
   on desktop and on mobile, and Collapse or Expand all headings ("Collapsing a heading").
 - **Right-clicking the list's background on desktop** opens the list menu: New item, New text,
-  New heading, Tag list…, Edit in Markdown, Show archived items, Show starred only, Collapse or Expand all headings, and
-  Open schedule. The background is anywhere a click lands on no row, heading, field, link or notes
-  editor: the list note is its editor, and gets no list menu ([notes in one
+  New heading, Tag list…, Show archived items, Show starred only, Collapse or Expand all headings,
+  Open schedule, and Edit in Markdown at the bottom after a separator (owner, 2026-12-08). The
+  background is anywhere a click lands on no row, heading, field, link or notes editor: the list
+  note is its editor, and gets no list menu ([notes in one
   editor](2026-10-29-notes-in-one-editor-design.md), "Keys and touch").
   - New item, New text and New heading go at the end of the section the click is in: under the
     nearest heading above it, or in the part before the first heading **(owner)**. New item goes
