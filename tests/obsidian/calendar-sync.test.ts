@@ -4,20 +4,31 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App, TFile } from 'obsidian';
 import type { ServerEventSummary } from '../../src/core/calendar-diff';
 import type { DesiredEvent } from '../../src/core/calendar-items';
-import { connectCalendarProvider } from '../../src/obsidian/calendar-connect';
+import { connectCalendarProvider, disconnectGoogleAccount } from '../../src/obsidian/calendar-connect';
 import { CalendarRequestError, type CalendarProvider } from '../../src/obsidian/calendar-provider';
 import {
+	getCalendarPassword,
+	getCalendarProvider,
+	getCalendarServerUrl,
 	getCalendarTimeZone,
+	getCalendarUsername,
 	getChosenCalendar,
+	getGoogleRefreshToken,
 	isCalendarEnabled,
 	loadCalendarRecord,
 	saveCalendarRecord,
+	secretIdForProvider,
 	setCalendarEnabled,
+	setCalendarPassword,
+	setCalendarPasswordKey,
 	setCalendarProvider,
+	setCalendarServerUrl,
 	setCalendarTimeZone,
+	setCalendarUsername,
 	setChosenCalendar,
 } from '../../src/obsidian/calendar-store';
 import { CalendarSyncEngine } from '../../src/obsidian/calendar-sync';
+import { GOOGLE_REFRESH_TOKEN_SECRET_ID, type GoogleTokenManager } from '../../src/obsidian/google-auth';
 
 vi.mock('../../src/view/calendar-modals', () => ({
 	askChooseCalendar: vi.fn(async () => null),
@@ -62,6 +73,7 @@ interface Harness {
 	readPaths: string[];
 	unindexed: Set<string>;
 	storage: Map<string, unknown>;
+	secrets: Map<string, string>;
 	failStorageWrites: boolean;
 	notices: string[];
 	provider: CalendarProvider & {
@@ -85,6 +97,7 @@ async function createHarness(options?: {
 	const readPaths: string[] = [];
 	const unindexed = new Set<string>();
 	const storage = new Map<string, unknown>();
+	const secrets = new Map<string, string>();
 	const notices: string[] = [];
 
 	const harness: Harness = {
@@ -93,6 +106,7 @@ async function createHarness(options?: {
 		readPaths,
 		unindexed,
 		storage,
+		secrets,
 		failStorageWrites: false,
 		notices,
 		defaultHour: '09:00',
@@ -166,7 +180,11 @@ async function createHarness(options?: {
 			if (data === null) storage.delete(key);
 			else storage.set(key, structuredClone(data));
 		},
-		secretStorage: { getSecret: () => 'secret' },
+		secretStorage: {
+			getSecret: (id: string) => secrets.get(id) ?? null,
+			setSecret: (id: string, value: string) => { secrets.set(id, value); },
+			listSecrets: () => [...secrets.keys()],
+		},
 		vault: {
 			getName: () => 'TestVault',
 			getAbstractFileByPath: (path: string) => (files.has(path) ? makeFile(path) : null),
@@ -901,5 +919,98 @@ describe('CalendarSyncEngine', () => {
 
 		expect(h.readPaths.sort()).toEqual(['New/List.md', 'New/Unindexed.md']);
 		expect(h.provider.events.size).toBe(2);
+	});
+
+	for (const provider of ['icloud', 'custom', 'google'] as const) {
+		for (const deleteCalendar of [false, true]) {
+			test(`turnOff(${deleteCalendar}) for ${provider} removes all calendar local storage keys and empties all PrinceLists secrets`, async () => {
+				const revokeFn = vi.fn(async () => true);
+				let tokenDuringTurnOff: string | null = null;
+				const h = await createHarness({
+					onTurnOff: async (opts) => {
+						if (opts.provider !== 'google') return;
+						tokenDuringTurnOff = getGoogleRefreshToken(h.app);
+						await disconnectGoogleAccount({
+							app: h.app,
+							tokenManager: { clear: () => {} } as unknown as GoogleTokenManager,
+							deleteCalendar: opts.deleteCalendar,
+							revokeFn,
+						});
+					},
+				});
+				setCalendarProvider(h.app, provider);
+				if (provider === 'custom') setCalendarServerUrl(h.app, 'https://dav.example.com/');
+				if (provider !== 'google') {
+					setCalendarUsername(h.app, 'someone@example.com');
+					setCalendarPassword(h.app, 'active-secret', provider);
+				} else {
+					setCalendarTimeZone(h.app, 'Europe/Stockholm');
+				}
+				// Simulate secrets typed for other services during editing and an old Google token.
+				setCalendarPassword(h.app, 'fastmail-secret', 'fastmail');
+				setCalendarPassword(h.app, 'nextcloud-secret', 'nextcloud');
+				h.secrets.set(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'google-refresh-token');
+
+				const ok = await h.engine.turnOff(deleteCalendar);
+				expect(ok).toBe(true);
+				if (provider === 'google') {
+					expect(tokenDuringTurnOff).toBe('google-refresh-token');
+				}
+				expect(revokeFn).toHaveBeenCalledTimes(provider === 'google' && deleteCalendar ? 1 : 0);
+				if (provider === 'google' && deleteCalendar) {
+					expect(revokeFn).toHaveBeenCalledWith('google-refresh-token');
+				}
+				expect([...h.storage.keys()].filter((k) => k.startsWith('princelists-calendar-'))).toEqual([]);
+				for (const caldav of ['icloud', 'fastmail', 'nextcloud', 'custom'] as const) {
+					expect(h.secrets.get(secretIdForProvider(caldav)) ?? '').toBe('');
+					expect(getCalendarPassword(h.app, caldav)).toBe('');
+				}
+				expect(h.secrets.get(GOOGLE_REFRESH_TOKEN_SECRET_ID) ?? '').toBe('');
+				expect(getGoogleRefreshToken(h.app)).toBeNull();
+				expect(isCalendarEnabled(h.app)).toBe(false);
+				expect(getChosenCalendar(h.app)).toBeNull();
+				expect(loadCalendarRecord(h.app)).toBeNull();
+				expect(getCalendarUsername(h.app)).toBe('');
+				expect(getCalendarServerUrl(h.app)).toBe('');
+				expect(getCalendarProvider(h.app)).toBe('icloud');
+			});
+		}
+	}
+
+	test('turnOff empties a legacy secret pointer value and does not create empty secrets for unused providers', async () => {
+		const h = await createHarness();
+		setCalendarProvider(h.app, 'icloud');
+		setCalendarUsername(h.app, 'someone@example.com');
+		setCalendarPasswordKey(h.app, 'legacy-custom-secret');
+		h.secrets.set('legacy-custom-secret', 'legacy-secret-value');
+
+		expect(getCalendarPassword(h.app)).toBe('legacy-secret-value');
+		expect(await h.engine.turnOff(false)).toBe(true);
+		expect([...h.storage.keys()].filter((k) => k.startsWith('princelists-calendar-'))).toEqual([]);
+		expect(getCalendarPassword(h.app)).toBe('');
+		expect(h.secrets.get('legacy-custom-secret')).toBe('');
+		expect([...h.secrets.keys()]).toEqual(['legacy-custom-secret']);
+	});
+
+	test('turnOff(true) keeps all sign-in details and secrets when calendar delete fails', async () => {
+		const h = await createHarness();
+		setCalendarProvider(h.app, 'custom');
+		setCalendarServerUrl(h.app, 'https://dav.example.com/');
+		setCalendarUsername(h.app, 'someone@example.com');
+		setCalendarPassword(h.app, 'custom-secret', 'custom');
+		setCalendarPassword(h.app, 'icloud-secret', 'icloud');
+		h.secrets.set(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'google-refresh-token');
+		h.provider.failDeleteCalendar = true;
+
+		expect(await h.engine.turnOff(true)).toBe(false);
+		expect(isCalendarEnabled(h.app)).toBe(true);
+		expect(getCalendarProvider(h.app)).toBe('custom');
+		expect(getCalendarServerUrl(h.app)).toBe('https://dav.example.com/');
+		expect(getCalendarUsername(h.app)).toBe('someone@example.com');
+		expect(getCalendarPassword(h.app, 'custom')).toBe('custom-secret');
+		expect(getCalendarPassword(h.app, 'icloud')).toBe('icloud-secret');
+		expect(getGoogleRefreshToken(h.app)).toBe('google-refresh-token');
+		expect(getChosenCalendar(h.app)).not.toBeNull();
+		expect(loadCalendarRecord(h.app)).not.toBeNull();
 	});
 });

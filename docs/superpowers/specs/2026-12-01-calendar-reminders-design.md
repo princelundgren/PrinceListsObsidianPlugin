@@ -335,9 +335,12 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   confirmation modal), **Edit account**, and **Disconnect** **(owner, 2026-12-04)**.
 - **Where they're kept (call):** the default hour in `data.json`, as the other settings are, since
   every device should alert at the same hour. The enabled flag, the provider, the server, the user
-  name, the chosen calendar and the per-provider secret key are kept on each device with
+  name, the chosen calendar, the record and the per-provider secret key are kept on each device with
   `app.saveLocalStorage` (1.8.7, per vault), so each device connects on its own and the user name
-  stays out of the vault.
+  stays out of the vault. **Disconnect** removes all of those local storage keys and empties every
+  PrinceLists calendar secret on the device (every CalDAV service's password, Google's refresh
+  token, and any legacy secret referenced by `princelists-calendar-password-secret`), for both
+  **Keep calendar** and **Delete calendar** **(owner, 2026-12-08)**.
 - **The password never goes in `data.json` (owner).** `data.json` lives in the vault and syncs and
   backs up with it. Obsidian's guide "Store secrets" says the secret store is "local storage, keyed
   to the specific vault", so each device signs in once. The guide also says secrets are shared
@@ -484,7 +487,7 @@ the file asks for what the record holds, the check sends nothing.
 | A reminder, item or list changed in PrinceLists' view | the view's own write | that file, at once |
 | A list's text changed while Obsidian is open: edited in Markdown, or brought in by Obsidian Sync, iCloud Drive, Syncthing and the like | the metadata cache's `changed`, which comes once the file is indexed, with its text (whether other sync tools' writes reach it: risk 3) | that file |
 | A list made, restored, renamed, moved or deleted, or turned into a note or back, or a folder of lists renamed | Vault `create`, `rename` and `delete`, registered in `onLayoutReady` so loading the vault doesn't fire `create` for every file, and `changed` for the frontmatter | that file; for a folder, every list in it at the new path and every path in the record under the old one |
-| Anything changed while Obsidian was closed or the calendar was off | `onLayoutReady`, or the calendar turned on | every list in the vault and in the record; a file the metadata cache hasn't indexed yet waits for its `changed` |
+| Anything changed while Obsidian was closed | `onLayoutReady` | every list in the vault and in the record; a file the metadata cache hasn't indexed yet waits for its `changed` |
 | A phone app coming back from the background, or a desktop window restored | `visibilitychange` with `visibilityState` `visible`, plus `window` `focus` and `pageshow` sharing one debounced catch-up (on iOS `visibilitychange` didn't fire on Home-screen background and return; `focus` and `pageshow` on iOS return are unverified), through `registerDomEvent` | every list, as at start |
 | Another calendar chosen at sign-in | the setting | a first sign-in to that calendar |
 | The default hour changed in Settings | the setting | every list, as edge 24 says |
@@ -521,17 +524,17 @@ Each one gets a test in the plan.
     sends nothing; when Sync brings A's copy, B's delete finds the event already gone.
 12. **A list deleted on A while B is closed, or a new list made on A before Sync brings it to B:** B
     sends nothing for it until Sync brings the change, and then only the difference.
-13. **A list deleted in a file manager, by git, or while the calendar was off:** it's in the record
+13. **A list deleted in a file manager or by git while Obsidian is closed:** it's in the record
     and gone from the vault, so the next start check deletes its events.
 14. **A list renamed and renamed back, or restored from `.trash` or a backup:** the file at that path
     asks for events the record doesn't hold, so the check creates them.
 15. **A check cut off partway, a request that answers late, a delete or rename made offline:** the
     record holds those events in doubt, so the next check reads them and finishes the job.
-16. **A device offline, or signed out after signing in,** sends nothing; its changes go out from it
-    once it reaches the calendar, or from another device once Sync brings them there. A device that
-    never signed in has no record, so its changes go out from another device, or from it at its
-    first sign-in when the user chooses to send its reminders. **Accepted (call):** an item ticked
-    on such a device still alerts until then.
+16. **A device offline** sends nothing; its changes go out from it once it reaches the calendar, or
+    from another device once Sync brings them there. A device that never signed in, or that signed
+    out after signing in, has no record, so its changes go out from another device, or from it at
+    its next sign-in when the user chooses to send its reminders. **Accepted (call):** an item
+    ticked on such a device still alerts until then.
 17. **Accepted (owner, 2026-12-01): a change made on a copy Sync hasn't caught up yet.** If B moves
     the reminder of an item A has already ticked, B's update brings the event back. It goes again
     when Sync merges the two copies and B's check sees the tick. The same holds for any change two
@@ -556,12 +559,14 @@ Each one gets a test in the plan.
     event its record holds at the default hour to the new hour, comparing their times in full this
     once **(call)**; other devices leave them, by edge case 23.
 25. **Turning the calendar off:** PrinceLists offers to delete its calendar, and that request runs
-    before the toggle takes effect; after it, no request is made. If the delete fails, the toggle
-    stays on and a notice says so, so the user can try again or turn it off keeping the calendar.
-    The offer says the calendar is
-    this vault's on every device, and that declining keeps it, its events going on alerting, ticked
-    items included, which is accepted **(call)**. Turning it on again checks every list against the
-    record kept meanwhile.
+    before the disconnect takes effect; after it, no request is made. If the delete fails, Calendar
+    sync stays on with all sign-in details intact and a notice says so, so the user can try again or
+    disconnect keeping the calendar. Once the disconnect succeeds, PrinceLists removes all calendar
+    local storage keys and empties every PrinceLists calendar secret on the device, for both **Keep
+    calendar** and **Delete calendar**, as if newly installed **(owner, 2026-12-08)**. The offer
+    says the calendar is this vault's on every device, and that declining keeps it, its events going
+    on alerting, ticked items included, which is accepted **(call)**. Connecting again after **Keep
+    calendar** is a first sign-in to a calendar that already exists **(owner, 2026-12-08)**.
 26. **PrinceLists turned off or uninstalled with the calendar on:** it can't tell this from Obsidian
     quitting, so the calendar stays and its events go on alerting. Accepted **(call)**: the README
     says to turn the calendar off first.

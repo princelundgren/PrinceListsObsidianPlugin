@@ -23,6 +23,9 @@ const KEY = {
 } as const;
 
 const VALID_PROVIDERS: readonly CalendarProviderPreset[] = ['icloud', 'google', 'fastmail', 'nextcloud', 'custom'];
+const CALDAV_PROVIDERS = VALID_PROVIDERS.filter(
+	(provider): provider is Exclude<CalendarProviderPreset, 'google'> => provider !== 'google',
+);
 
 export function isCalendarEnabled(app: App): boolean {
 	return app.loadLocalStorage(KEY.enabled) === true;
@@ -186,5 +189,29 @@ export function saveCalendarRecord(app: App, record: CalendarRecord | null): boo
 		return true;
 	} catch {
 		return false;
+	}
+}
+
+/**
+ * Removes every calendar key from local storage and empties every PrinceLists calendar secret
+ * (each CalDAV service's password, Google's refresh token, and any legacy secret referenced
+ * by `princelists-calendar-password-secret`).
+ */
+export function clearCalendarStorage(app: App): void {
+	const legacy: unknown = app.loadLocalStorage(KEY.passwordSecretKey);
+	if (typeof legacy === 'string' && legacy !== '' && app.secretStorage.getSecret(legacy)) {
+		app.secretStorage.setSecret(legacy, '');
+	}
+	for (const key of Object.values(KEY)) {
+		app.saveLocalStorage(key, null);
+	}
+	for (const provider of CALDAV_PROVIDERS) {
+		const id = secretIdForProvider(provider);
+		if (app.secretStorage.getSecret(id)) {
+			app.secretStorage.setSecret(id, '');
+		}
+	}
+	if (app.secretStorage.getSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID)) {
+		clearGoogleRefreshToken(app);
 	}
 }
