@@ -239,7 +239,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		if (lift.frame !== null) window.cancelAnimationFrame(lift.frame);
 		// A redraw since the last move or during settle means the drop's lines may be stale.
 		const onDrop =
-			line !== null && line !== undefined && drop && stillThere
+			line !== null && drop && stillThere
 				? () => {
 						if (!ending.row.isConnected || lift.item.line !== line) return;
 						host.drop(line, drop);

@@ -215,6 +215,8 @@ export function createShuffleSession(
 			if (draggedLine === null) {
 				lastLanding = null;
 				for (const el of animated) el.setCssProps({ [SHIFT_X]: '0px', [SHIFT_Y]: '0px' });
+				for (const el of hidden) el.removeClass(DRAG_HIDDEN_CLASS);
+				hidden.clear();
 				syncSlot(slotEl, null);
 				marked = markDrop(rowsEl, marked, null);
 				return;

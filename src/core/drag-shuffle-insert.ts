@@ -26,8 +26,6 @@ export function computeInsertShuffle(
 	if (!sample) return EMPTY_PLAN;
 	const insertHeight = sample.bottom - sample.top;
 	const { marginTop, marginBottom } = verticalMargins(boxes);
-	const insertMarginTop = 0;
-	const insertMarginBottom = 0;
 
 	let cursorY = (boxes[0] as ShuffleBox).top;
 	let placedAny = false;
@@ -36,10 +34,10 @@ export function computeInsertShuffle(
 	const shifts: RowShift[] = [];
 
 	const placeSlot = (): void => {
-		const spacing = placedAny ? Math.max(prevMarginBottom, insertMarginTop) : 0;
+		const spacing = placedAny ? prevMarginBottom : 0;
 		slotTop = cursorY + spacing;
 		cursorY = slotTop + insertHeight;
-		prevMarginBottom = insertMarginBottom;
+		prevMarginBottom = 0;
 		placedAny = true;
 	};
 

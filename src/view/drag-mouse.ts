@@ -289,7 +289,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 			releasePointer(ending, lift);
 			releaseClickSwallow();
 			const onDrop =
-				line !== null && line !== undefined && drop && stillThere
+				line !== null && drop && stillThere
 					? () => {
 							if (!ending.row.isConnected || lift.row.line !== line) return;
 							host.drop(line, drop);
