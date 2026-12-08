@@ -150,7 +150,10 @@ this met on 2026-10-30 **(owner)**.
   show-archived toggle, which the icon replaced in the header (step one, "Done and archived").
 - **The field is Obsidian's own search field (owner, 2026-11-07),** whose clear button shows once
   it holds text and empties it as deleting the text does, keeping focus in it. Like Obsidian's own,
-  it shows a magnifying glass and reads "Search..." (owner, 2026-11-07).
+  it shows a magnifying glass and reads "Search..." (owner, 2026-11-07). On wide panes the field caps
+  at 320 px and sits beside labeled outline pill toggles ("Starred" and "Archived") matching the tag
+  strip; on narrow panes (480 px and below) the field fills the row and the toggles collapse to
+  icon-only pills (owner, 2026-12-08).
 - **As you type, items the text doesn't find hide.** The match is by words, with Obsidian's
   `prepareSimpleSearch` (owner, 2026-11-27): each word typed appears as written, in any order, so
   "oat mi" and "milk oat" find "Oat milk", and "mlk" finds nothing. Letters in order with gaps, as
