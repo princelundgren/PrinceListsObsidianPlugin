@@ -233,4 +233,14 @@ describe('FieldHistory', () => {
 			expect(history.undo(at('にほん'))).toBeNull();
 		}
 	});
+
+	test('drops a composition that commits the same text as a replaced selection (#659)', () => {
+		const history = new FieldHistory();
+		const selected: FieldState = { value: '日本', start: 0, end: 2 };
+		history.changed(selected, at('に'), 'insertCompositionText');
+		history.changed(at('に'), at('にほん'), 'insertCompositionText');
+		history.changed(at('にほん'), at(''), 'deleteCompositionText');
+		history.changed(at(''), at('日本'), 'insertFromComposition');
+		expect(history.undo(at('日本'))).toBeNull();
+	});
 });

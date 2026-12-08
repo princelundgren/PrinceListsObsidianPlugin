@@ -35,35 +35,37 @@ export class FieldHistory {
 
 	changed(before: FieldState, after: FieldState, kind: string): void {
 		this.pending = null;
+		const isComposition = COMPOSITION.has(kind);
+		const runKind = isComposition ? 'composition' : kind;
+		const joins = this.last !== null && this.last.kind === runKind && RUNS.has(runKind) && sameState(this.last.after, before);
 		if (before.value === after.value) {
-			if (this.last?.kind === 'composition' && COMPOSITION.has(kind) && sameState(this.last.after, before)) {
-				const top = this.undoSteps[this.undoSteps.length - 1];
-				if (top && sameState(top, after)) {
-					this.undoSteps.pop();
-					this.last = null;
-					return;
-				}
-				this.last = kind === 'insertFromComposition' ? null : { kind: 'composition', after };
+			if (joins && isComposition) {
+				this.continueComposition(after, kind);
 			} else if (kind === 'insertFromComposition') {
 				this.last = null;
 			}
 			return;
 		}
 		this.redoSteps.length = 0;
-		const runKind = COMPOSITION.has(kind) ? 'composition' : kind;
-		const joins = this.last !== null && this.last.kind === runKind && RUNS.has(runKind) && sameState(this.last.after, before);
 		if (!joins) {
 			this.undoSteps.push(before);
 			if (this.undoSteps.length > HISTORY_LIMIT) this.undoSteps.shift();
-		} else if (runKind === 'composition') {
-			const top = this.undoSteps[this.undoSteps.length - 1];
-			if (top && sameState(top, after)) {
-				this.undoSteps.pop();
-				this.last = null;
-				return;
-			}
+		} else if (isComposition) {
+			this.continueComposition(after, kind);
+			return;
 		}
 		this.last = kind === 'insertFromComposition' ? null : { kind: runKind, after };
+	}
+
+	private continueComposition(after: FieldState, kind: string): void {
+		const top = this.undoSteps[this.undoSteps.length - 1];
+		const returned = top !== undefined && (kind === 'insertFromComposition' ? top.value === after.value : sameState(top, after));
+		if (returned) {
+			this.undoSteps.pop();
+			this.last = null;
+			return;
+		}
+		this.last = kind === 'insertFromComposition' ? null : { kind: 'composition', after };
 	}
 
 	/** The state to restore, or null when there is nothing to undo. */
