@@ -85,8 +85,11 @@ export function placesBelow(shown: readonly ShownRow[], selected: readonly numbe
 	return { item: { firstUnder: row.line }, text: { underHeading: row.line }, heading: { afterSection: row.line } };
 }
 
-/** The Undo message for `change` on `written.changed` items, naming the items a tick skipped because they can't repeat. */
-export function changeMessage(change: GroupChange, written: Pick<PlannedGroupChange, 'changed' | 'skipped'>): string {
+/**
+ * The Undo message for `change` on `written.changed` items, naming items a tick skipped because
+ * they can't repeat, or repeats removed alongside their date.
+ */
+export function changeMessage(change: GroupChange, written: Pick<PlannedGroupChange, 'changed' | 'skipped' | 'repeatsRemoved'>): string {
 	const items = countPhrase(written.changed, 0);
 	const said = {
 		tick: `${items} ticked.`,
@@ -98,8 +101,14 @@ export function changeMessage(change: GroupChange, written: Pick<PlannedGroupCha
 		removeDate: `Date removed from ${items}.`,
 		removeTime: `Time removed from ${items}.`,
 	}[change];
-	if (written.skipped === 0) return said;
-	return `${said} ${written.skipped} ${written.skipped === 1 ? 'item' : 'items'} that can't repeat skipped.`;
+	if (written.skipped > 0) {
+		return `${said} ${written.skipped} ${written.skipped === 1 ? 'item' : 'items'} that can't repeat skipped.`;
+	}
+	const repeats = written.repeatsRemoved ?? 0;
+	if (repeats > 0) {
+		return `${said} ${repeats} ${repeats === 1 ? 'repeat' : 'repeats'} removed with it.`;
+	}
+	return said;
 }
 
 /** What a tag entry changed, for its Undo message. */
