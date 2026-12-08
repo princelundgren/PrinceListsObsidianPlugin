@@ -43,6 +43,19 @@ Full-width text block above the first gallery grid.
 
 	Tests done dimming on a gallery tile.
 
+## Video and animated GIF cards #media
+
+- [ ] Vault video card with play badge ⭐ ⏳ 2026-10-29 #video
+
+	![[kettlebell-swing.mp4]]
+
+	Tests vault `.mp4` poster preview, centered play badge, and non-autoplay scrolling.
+- [ ] Animated GIF card #gif
+
+	![[party-sparkle.gif]]
+
+	Tests animated `.gif` playback in a gallery tile.
+
 ## Placeholders and edge cases #edge
 
 - [ ] Placeholder card with no photo ⭐ ⏳ 2026-10-31 #placeholder
