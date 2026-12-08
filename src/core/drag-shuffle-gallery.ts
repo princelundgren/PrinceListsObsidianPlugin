@@ -133,7 +133,7 @@ function computeGalleryBandShuffle(
 	const marginTop = bands.map((band, idx) => (idx === 0 ? 0 : Math.max(0, band.top - (bands[idx - 1] as VerticalBand).bottom)));
 	const fullWidthBox =
 		dragged.grid !== null
-			? (boxes.find((box) => box.kind === 'heading' && carried.has(box.line)) ??
+			? (boxes.find((box) => box.grid === null && carried.has(box.line)) ??
 				boxes.find((box) => box.grid === null) ??
 				null)
 			: dragged;
@@ -240,8 +240,8 @@ export function computeGalleryShuffle(
 	carried: ReadonlySet<number>,
 	gap: number,
 ): ShufflePlan {
-	const carriesHeading = boxes.some((box) => box.kind === 'heading' && carried.has(box.line));
-	if (dragged.grid === null || carriesHeading) {
+	const carriesBand = boxes.some((box) => box.grid === null && carried.has(box.line));
+	if (dragged.grid === null || carriesBand) {
 		return computeGalleryBandShuffle(boxes, dragged, carried, gap);
 	}
 
@@ -348,8 +348,8 @@ export function hitGalleryBoxes<T extends ShuffleBox>(
 	const sampleTile = (dragged && dragged.grid !== null ? dragged : null) ?? boxes.find((box) => box.grid !== null);
 	if (!sampleTile) return boxes.filter((box) => !carried.has(box.line));
 
-	const carriesHeading = boxes.some((box) => box.kind === 'heading' && carried.has(box.line));
-	if (carriesHeading || dragged?.grid === null) {
+	const carriesBand = boxes.some((box) => box.grid === null && carried.has(box.line));
+	if (carriesBand || dragged?.grid === null) {
 		return hitGalleryBands(boxes, draggedLine, carried);
 	}
 
@@ -456,12 +456,29 @@ function hitGalleryBands<T extends ShuffleBox>(
 	const sampleTile = boxes.find((box) => box.grid !== null);
 	const metrics = sampleTile ? inferGalleryMetrics(boxes, sampleTile) : null;
 	const fullWidthBox =
-		boxes.find((box) => box.kind === 'heading' && carried.has(box.line)) ??
+		boxes.find((box) => box.grid === null && carried.has(box.line)) ??
 		boxes.find((box) => box.line === draggedLine);
 	const marginTop = bands.map((band, idx) => (idx === 0 ? 0 : Math.max(0, band.top - (bands[idx - 1] as TypedBand).bottom)));
 	let cursorY = (bands[0] as TypedBand).top;
 	let placedAny = false;
 	const result: T[] = [];
+	const pushGrid = (tiles: readonly T[], top: number): number => {
+		const m = metrics!;
+		const cols = Math.max(1, m.colLefts.length);
+		for (let k = 0; k < tiles.length; k++) {
+			const tile = tiles[k] as T;
+			const pos = gridPosition(m.colLefts, top, m.rowStep, k);
+			result.push({
+				...tile,
+				left: pos.left,
+				right: pos.left + m.tileW,
+				top: pos.top,
+				bottom: pos.top + m.tileH,
+			});
+		}
+		const rows = Math.max(1, Math.ceil(tiles.length / cols));
+		return top + (rows - 1) * m.rowStep + m.tileH;
+	};
 	for (let i = 0; i < bands.length; i++) {
 		const band = bands[i] as TypedBand;
 		if (band.carried && !band.isDragged) continue;
@@ -477,21 +494,20 @@ function hitGalleryBands<T extends ShuffleBox>(
 			continue;
 		}
 		if (band.boxes[0]?.grid !== null && band.boxes.some((tile) => carried.has(tile.line)) && metrics) {
-			const remaining = band.boxes.filter((tile) => !carried.has(tile.line));
-			const cols = Math.max(1, metrics.colLefts.length);
-			for (let k = 0; k < remaining.length; k++) {
-				const tile = remaining[k] as T;
-				const pos = gridPosition(metrics.colLefts, newTop, metrics.rowStep, k);
-				result.push({
-					...tile,
-					left: pos.left,
-					right: pos.left + metrics.tileW,
-					top: pos.top,
-					bottom: pos.top + metrics.tileH,
-				});
+			if (band.isDragged && fullWidthBox) {
+				const draggedIdx = band.boxes.findIndex((tile) => tile.line === draggedLine);
+				const leading = band.boxes.slice(0, draggedIdx).filter((tile) => !carried.has(tile.line));
+				const trailing = band.boxes.slice(draggedIdx + 1).filter((tile) => !carried.has(tile.line));
+				let y = newTop;
+				if (leading.length > 0) y = pushGrid(leading, y) + EMPTY_SECTION_GAP_PX;
+				y += fullWidthBox.bottom - fullWidthBox.top;
+				if (trailing.length > 0) y = pushGrid(trailing, y + EMPTY_SECTION_GAP_PX);
+				cursorY = y;
+				placedAny = true;
+				continue;
 			}
-			const rows = Math.max(1, Math.ceil(remaining.length / cols));
-			cursorY = newTop + (rows - 1) * metrics.rowStep + metrics.tileH;
+			const remaining = band.boxes.filter((tile) => !carried.has(tile.line));
+			cursorY = pushGrid(remaining, newTop);
 			placedAny = true;
 			continue;
 		}

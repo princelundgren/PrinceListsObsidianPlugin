@@ -279,7 +279,7 @@ export function createShuffleSession(
 				if (glideTimer !== null) win.clearTimeout(glideTimer);
 				glideTimer = null;
 				liftedEl.removeEventListener('transitionend', onTransitionEnd);
-				if (!onDrop) {
+				if (!onDrop || !liftedEl.isConnected) {
 					finishCleanup();
 					return;
 				}

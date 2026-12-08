@@ -408,6 +408,7 @@ textarea.princelists-heading-field {
 .princelists-dragging,
 .princelists-dragging * {
 	cursor: grabbing;
+	user-select: none;
 }
 
 /* Surrounding rows smoothly shuffle out of the way to open the landing slot. */

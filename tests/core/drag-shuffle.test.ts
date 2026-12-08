@@ -299,6 +299,27 @@ describe('computeShuffle in 2D gallery grids', () => {
 			{ line: 4, left: 0, top: 150, bottom: 180 },
 		]);
 	});
+
+	test('collapses carried text rows and aligns hit boxes when dragging a tile in a partial grid', () => {
+		const boxes = [
+			row(0, 'heading', 0, 30),
+			row(1, 'text', 38, 68),
+			tile(2, 0, 0, 76),
+			tile(3, 0, 110, 76),
+			row(4, 'heading', 192, 222),
+		];
+		// Dragging tile 2 with carried text 1 routes through band shuffle, collapsing text 1's gap.
+		const plan = computeShuffle(boxes, 2, [1, 2], { line: 4, above: false });
+		expect(plan.slot).toEqual({ left: 0, top: 192, width: 300, height: 30, tile: false });
+
+		const hit = hitBoxesFor(boxes, 2, [1, 2]);
+		// Grid 0 splits around dragged tile 2: trailing tile 3 starts below the 30px band slot + 8px gap.
+		expect(hit.map(({ line, top, bottom }) => ({ line, top, bottom }))).toEqual([
+			{ line: 0, top: 0, bottom: 30 },
+			{ line: 3, top: 76, bottom: 176 },
+			{ line: 4, top: 192, bottom: 222 },
+		]);
+	});
 });
 
 describe('hitBoxesFor', () => {

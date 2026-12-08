@@ -217,8 +217,11 @@ export function enableMouseDrag(host: RowDragHost): void {
 		// A press anywhere on a text drags it (text design, "At a glance"), so a link or picture in it
 		// stops being draggable before a drag can start. One in a row's title drags as itself.
 		const text = target && ownClosest(rowsEl, target, `.${TEXT_CLASS}`);
-		const own = text && target.closest<HTMLElement>('a, img');
-		if (own && text.contains(own)) own.draggable = false;
+		if (text) {
+			for (let el = target.closest<HTMLElement>('a, img'); el && text.contains(el); el = el.parentElement?.closest<HTMLElement>('a, img') ?? null) {
+				el.draggable = false;
+			}
+		}
 
 		if (!evt.isPrimary || evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
 		endPress();
