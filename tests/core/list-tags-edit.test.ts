@@ -85,6 +85,9 @@ test.each([
 	'tags: null\n',
 	'tags: [a, true]\n',
 	'tags:\n  - 123\n',
+	'tags:\n  - -\n',
+	'tags: -\n',
+	'tags:\n  - - work\n',
 	'tags:\n  - work\n    - x\n',
 	'tags:\n- a\n  - b\n',
 ])('a tags property written as %j is unreadable', (lines) => {

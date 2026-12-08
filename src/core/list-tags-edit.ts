@@ -161,7 +161,7 @@ function readEntry(scalar: string): Entry | null {
 	if (quote === '"' || quote === "'") {
 		body = raw.slice(1, -1);
 		if (raw.length < 2 || !raw.endsWith(quote) || body.includes(quote) || body.includes('\\')) return null;
-	} else if (/:(\s|$)/.test(raw) || isYamlNonString(raw)) {
+	} else if (/^-(?:\s|$)/.test(raw) || /:(\s|$)/.test(raw) || isYamlNonString(raw)) {
 		return null;
 	}
 	const tag = body.startsWith('#') ? body.slice(1) : body;
