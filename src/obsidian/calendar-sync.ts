@@ -64,6 +64,7 @@ export class CalendarSyncEngine {
 	private retryTimer: number | null = null;
 	private retryAttempt = 0;
 	private outageNotified = false;
+	private storageFailureNotified = false;
 	private halted: 'unauthorized' | 'calendar-missing' | null = null;
 	private disposed = false;
 
@@ -81,6 +82,7 @@ export class CalendarSyncEngine {
 	resetHalt(): void {
 		this.halted = null;
 		this.outageNotified = false;
+		this.storageFailureNotified = false;
 		this.retryAttempt = 0;
 		this.clearRetryTimer();
 	}
@@ -218,6 +220,7 @@ export class CalendarSyncEngine {
 			forceDefaultHour,
 			inFlight: this.inFlight,
 			onRefused: (summary) => this.notify(`Calendar server refused reminder "${summary}".`),
+			onDeleteRefused: (summary) => this.notifyDeleteRefused(summary),
 			onError: (err) => this.handleError(err),
 			onWriteAheadFailure: () => { this.failWriteAhead(); },
 			onInDoubt: () => this.scheduleRetry(),
@@ -467,6 +470,7 @@ export class CalendarSyncEngine {
 				forceDefaultHour,
 				inFlight: this.inFlight,
 				onRefused: (summary) => this.notify(`Calendar server refused reminder "${summary}".`),
+				onDeleteRefused: (summary) => this.notifyDeleteRefused(summary),
 				onError: (err) => this.handleError(err),
 				onWriteAheadFailure: () => { this.failWriteAhead(); },
 				onInDoubt: () => this.scheduleRetry(),
@@ -480,14 +484,27 @@ export class CalendarSyncEngine {
 		}
 		if (!hasAnyInDoubt(record) && !this.pendingFullReconcile && (didNetworkWork || isFullCheck)) {
 			this.outageNotified = false;
+			this.storageFailureNotified = false;
 			this.retryAttempt = 0;
 			this.clearRetryTimer();
 		}
 		return true;
 	}
 
+	private notifyDeleteRefused(summary: string | null): void {
+		this.notify(
+			summary
+				? `Calendar server refused to remove reminder "${summary}".`
+				: 'Calendar server refused to remove a reminder.',
+		);
+	}
+
 	private failWriteAhead(): false {
-		this.handleError(new CalendarRequestError('transient', "Couldn't save calendar sync state to local storage."));
+		if (!this.storageFailureNotified) {
+			this.storageFailureNotified = true;
+			this.notify("Couldn't save calendar sync state to local storage.");
+		}
+		this.scheduleRetry();
 		return false;
 	}
 
