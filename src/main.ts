@@ -126,6 +126,7 @@ export default class PrinceListsPlugin extends Plugin {
 				authFlow: this.googleAuthFlow,
 				tokenManager: this.googleTokenManager,
 				params,
+				onPhase: (phase) => this.settingTab.setCalendarPhase(phase),
 				onConnected: () => this.settingTab.notifyCalendarConnected(),
 			});
 		});

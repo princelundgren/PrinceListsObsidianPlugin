@@ -330,9 +330,12 @@ AGENTS.md's dependency rule: this design names both packages, and the plan's tas
   `<input type="password">` backed per service by `app.secretStorage` (`princelists-caldav-<provider>`,
   never read back into the DOM and never using `SettingSecretControl`'s manual ID picker; **owner,
   2026-12-04**), and a **Cancel / Test / Save** footer. Once connected, credentials collapse behind
-  one **Calendar sync** row (`Connected to <provider>.`, omitting the calendar's cached display name
-  so renames in Apple Calendar never go stale) with **Sync now** (runs immediately with no
-  confirmation modal), **Edit account**, and **Disconnect** **(owner, 2026-12-04)**.
+  one **Calendar sync** row (`Connected to <provider>. Syncs automatically when lists change.`,
+  omitting the calendar's cached display name so renames in Apple Calendar never go stale) with
+  **Manual sync** (runs immediately with no confirmation modal) and **Disconnect** **(owner,
+  2026-12-08; replaces Sync now and Edit account)**. Async actions (**Test**, **Save**, **Manual
+  sync**, and **Disconnect**) disable their buttons and show live status text while in flight
+  **(owner, 2026-12-08)**.
 - **Where they're kept (call):** the default hour in `data.json`, as the other settings are, since
   every device should alert at the same hour. The enabled flag, the provider, the server, the user
   name, the chosen calendar, the record and the per-provider secret key are kept on each device with
@@ -542,7 +545,7 @@ Each one gets a test in the plan.
 18. **The password is rejected (401):** one notice that says so, and no more tries until the
     sign-in changes.
 19. **The calendar was deleted in the calendar app:** checks stop, and one notice asks the user to
-    choose or create a calendar in the settings **(call)**. Creating it again unasked could give
+    disconnect and reconnect in the settings **(call)**. Creating it again unasked could give
     two devices two calendars.
 20. **No network, a 429, any 5xx (507 included), or a request that hangs:** nothing is lost; the check retries
     (Requests). One notice per outage, not one per try.

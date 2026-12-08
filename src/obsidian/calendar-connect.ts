@@ -44,6 +44,7 @@ export interface ConnectProviderOptions {
 	provider: CalendarProvider;
 	providerPreset: CalendarProviderPreset;
 	onClearGoogle?: () => void;
+	onPhase?: (phase: 'connecting' | 'syncing') => void;
 	onConnected?: () => void;
 	onRollback?: () => void;
 	notify?: (message: string) => void;
@@ -101,6 +102,7 @@ export async function connectCalendarProvider(options: ConnectProviderOptions): 
 			if (isCalendarEnabled(app)) void syncEngine.syncAll();
 		};
 		let applied = false;
+		options.onPhase?.('syncing');
 		try {
 			applied = await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
 		} catch (err) {
@@ -156,6 +158,7 @@ export interface GoogleCallbackOptions {
 	tokenManager: GoogleTokenManager;
 	params: Record<string, string>;
 	providerFactory?: () => CalendarProvider;
+	onPhase?: (phase: 'connecting' | 'syncing' | 'idle') => void;
 	onConnected?: () => void;
 	notify?: (message: string) => void;
 }
@@ -167,55 +170,69 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 	const wasConnectedToGoogle = isCalendarEnabled(app) && getCalendarProvider(app) === 'google';
 	const previousRefreshToken = getGoogleRefreshToken(app);
 
-	if (!params.error && params.code && authFlow.matchesPendingState(params.state)) {
-		notify('Signing in to Google Calendar…');
-	}
-
-	const result = await authFlow.handleCallback(params);
-	if (!result.ok) {
-		if (result.reason === 'unexpected' || result.reason === 'state-mismatch') return false;
-		if (result.reason === 'cancelled') {
-			notify('Google Calendar sign-in was canceled.');
-		} else if (result.reason === 'missing-scopes') {
-			notify('Google Calendar sign-in needs calendar permissions to sync. Please try again and approve both permissions.');
-		} else if (result.reason === 'expired') {
-			notify('Google Calendar sign-in expired. Please start sign-in again in PrinceLists settings.');
-		} else {
-			notify('Google Calendar sign-in failed. Please try again.');
+	const matchedPending = !params.error && Boolean(params.code) && authFlow.matchesPendingState(params.state);
+	let enteredPhase = false;
+	let connected = false;
+	try {
+		if (matchedPending) {
+			enteredPhase = true;
+			options.onPhase?.('connecting');
+			notify('Signing in to Google Calendar…');
 		}
-		return false;
-	}
 
-	let rolledBack = false;
-	const rollbackGoogleTokens = (): void => {
-		if (rolledBack) return;
-		rolledBack = true;
-		tokenManager.clear();
-		if (wasConnectedToGoogle && previousRefreshToken) {
-			app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, previousRefreshToken);
-		} else {
-			// Intentional: if sign-in fails or the user cancels calendar selection, don't leave an unused token behind.
-			clearGoogleRefreshToken(app);
-			if (!wasConnectedToGoogle) {
-				setCalendarTimeZone(app, null);
+		const result = await authFlow.handleCallback(params);
+		if (!result.ok) {
+			if (result.reason === 'unexpected' || result.reason === 'state-mismatch') return false;
+			enteredPhase = true;
+			if (result.reason === 'cancelled') {
+				notify('Google Calendar sign-in was canceled.');
+			} else if (result.reason === 'missing-scopes') {
+				notify('Google Calendar sign-in needs calendar permissions to sync. Please try again and approve both permissions.');
+			} else if (result.reason === 'expired') {
+				notify('Google Calendar sign-in expired. Please start sign-in again in PrinceLists settings.');
+			} else {
+				notify('Google Calendar sign-in failed. Please try again.');
 			}
+			return false;
 		}
-	};
 
-	const provider = options.providerFactory ? options.providerFactory() : createGoogleProvider(app, tokenManager);
-	const connected = await connectCalendarProvider({
-		app,
-		syncEngine,
-		provider,
-		providerPreset: 'google',
-		onConnected: options.onConnected,
-		onRollback: rollbackGoogleTokens,
-		notify,
-	});
-	if (!connected) {
-		rollbackGoogleTokens();
+		let rolledBack = false;
+		const rollbackGoogleTokens = (): void => {
+			if (rolledBack) return;
+			rolledBack = true;
+			tokenManager.clear();
+			if (wasConnectedToGoogle && previousRefreshToken) {
+				app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, previousRefreshToken);
+			} else {
+				// Intentional: if sign-in fails or the user cancels calendar selection, don't leave an unused token behind.
+				clearGoogleRefreshToken(app);
+				if (!wasConnectedToGoogle) {
+					setCalendarTimeZone(app, null);
+				}
+			}
+		};
+
+		enteredPhase = true;
+		const provider = options.providerFactory ? options.providerFactory() : createGoogleProvider(app, tokenManager);
+		connected = await connectCalendarProvider({
+			app,
+			syncEngine,
+			provider,
+			providerPreset: 'google',
+			onPhase: (phase) => options.onPhase?.(phase),
+			onConnected: options.onConnected,
+			onRollback: rollbackGoogleTokens,
+			notify,
+		});
+		if (!connected) {
+			rollbackGoogleTokens();
+		}
+		return connected;
+	} finally {
+		if (enteredPhase && !connected) {
+			options.onPhase?.('idle');
+		}
 	}
-	return connected;
 }
 
 export interface DisconnectGoogleOptions {

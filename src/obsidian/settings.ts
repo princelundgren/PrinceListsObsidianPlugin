@@ -138,10 +138,30 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 	}
 
 	override hide(): void {
-		clearEditing(this.calendarState);
+		if (!this.calendarState.busyAction) clearEditing(this.calendarState);
 		this.calendarState.redraw = undefined;
 		this.calendarState.flushPassword = undefined;
 		super.hide();
+	}
+
+	/** Updates live Calendar sync progress text/buttons during out-of-band Google OAuth steps. */
+	setCalendarPhase(phase: 'connecting' | 'syncing' | 'idle'): void {
+		if (phase === 'idle') {
+			if (
+				this.calendarState.busyAction === 'waiting-google'
+				|| this.calendarState.busyAction === 'connecting-google'
+				|| this.calendarState.busyAction === 'syncing-google'
+			) {
+				this.calendarState.busyAction = undefined;
+			}
+		} else {
+			this.calendarState.editingAccount = true;
+			this.calendarState.selectedProvider = 'google';
+			this.calendarState.busyAction = phase === 'connecting' ? 'connecting-google' : 'syncing-google';
+		}
+		if (!this.containerEl.isConnected) return;
+		if (this.calendarState.redraw) this.calendarState.redraw();
+		else this.update();
 	}
 
 	/** Refreshes the Calendar sync section after an out-of-band Google OAuth callback completes. */
@@ -159,7 +179,9 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 
 	override async setControlValue(key: string, value: unknown): Promise<void> {
 		if (isCalendarControlKey(key)) {
-			await setCalendarControlValue(this.app, this.calendarSync, key, value, () => this.update(), this.calendarState);
+			await setCalendarControlValue(this.app, this.calendarSync, key, value, () => {
+				if (this.containerEl.isConnected) this.update();
+			}, this.calendarState);
 			return;
 		}
 		await super.setControlValue(key, value);
@@ -230,7 +252,9 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 							options: withDefaultOption(Object.fromEntries(REMINDER_TIMES.map((time) => [time, formatTime(time, getLanguage())])), DEFAULT_SETTINGS.defaultReminderTime),
 						},
 					},
-					...calendarSettingItems(this.app, this.calendarSync, () => this.update(), this.calendarState, this.googleAuth),
+					...calendarSettingItems(this.app, this.calendarSync, () => {
+						if (this.containerEl.isConnected) this.update();
+					}, this.calendarState, this.googleAuth),
 				],
 			},
 			{

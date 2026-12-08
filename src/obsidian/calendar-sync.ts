@@ -504,15 +504,15 @@ export class CalendarSyncEngine {
 			this.halted = 'unauthorized';
 			this.clearRetryTimer();
 			const message = getCalendarProvider(this.app) === 'google'
-				? 'Google Calendar sign-in expired. Sign in again in PrinceLists settings.'
-				: 'Calendar sync sign-in was rejected. Check your app password in PrinceLists settings.';
+				? 'Google Calendar sign-in expired. Disconnect and reconnect in PrinceLists settings.'
+				: 'Calendar sync sign-in was rejected. Disconnect and reconnect in PrinceLists settings.';
 			this.notify(message);
 			return;
 		}
 		if (err instanceof CalendarRequestError && err.kind === 'calendar-missing') {
 			this.halted = 'calendar-missing';
 			this.clearRetryTimer();
-			this.notify("PrinceLists' calendar was deleted. Choose or create a calendar in PrinceLists settings.");
+			this.notify("PrinceLists' calendar was deleted. Disconnect and reconnect in PrinceLists settings.");
 			return;
 		}
 		if (!this.outageNotified) {

@@ -199,14 +199,25 @@ describe('calendar settings presets and storage routing', () => {
 
 		const connectedRow = visibleItems().find((i) => 'name' in i && i.name === 'Calendar sync');
 		let renderedDesc = '';
+		const connectedButtons: string[] = [];
 		if (connectedRow && 'render' in connectedRow && connectedRow.render) {
 			connectedRow.render({
 				setDesc: (d: string) => { renderedDesc = d; },
-				addButton: () => ({ setButtonText: () => ({ onClick: () => {} }) }),
+				addButton: (cb: (btn: unknown) => void) => {
+					const entry = { text: '' };
+					const btn = {
+						setButtonText: (t: string) => { entry.text = t; return btn; },
+						setDisabled: () => btn,
+						onClick: () => btn,
+					};
+					cb(btn);
+					connectedButtons.push(entry.text);
+				},
 			} as never, {} as never);
 		}
-		expect(renderedDesc).toBe('Connected to Custom CalDAV server.');
+		expect(renderedDesc).toBe('Connected to Custom CalDAV server. Syncs automatically when lists change.');
 		expect(renderedDesc).not.toContain('PrinceLists – Demo');
+		expect(connectedButtons).toEqual(['Manual sync', 'Disconnect']);
 	});
 
 	test('routes calendar keys to local storage without touching data.json via super', async () => {
@@ -240,7 +251,7 @@ describe('calendar settings presets and storage routing', () => {
 		const turnOff = vi.fn(async () => false);
 		const engine = { ...makeEngine(false), turnOff } as unknown as CalendarSyncEngine;
 		const refresh = vi.fn();
-		const state = { editingAccount: false };
+		const state: CalendarSettingsState = { editingAccount: false };
 
 		mockTurnOffChoice.mockResolvedValueOnce('cancel');
 		await setCalendarControlValue(app, engine, 'calendarEnabled', false, refresh, state);
@@ -251,7 +262,8 @@ describe('calendar settings presets and storage routing', () => {
 		await setCalendarControlValue(app, engine, 'calendarEnabled', false, refresh, state);
 		expect(turnOff).toHaveBeenCalledWith(true);
 		expect(isCalendarEnabled(app)).toBe(true);
-		expect(refresh).toHaveBeenCalledTimes(2);
+		expect(state.busyAction).toBeUndefined();
+		expect(refresh).toHaveBeenCalledTimes(3);
 	});
 
 	test('stores separate write-only secrets per provider without manual IDs', async () => {
@@ -362,13 +374,15 @@ describe('calendar settings presets and storage routing', () => {
 		});
 		expect(visibleFooters).toHaveLength(1);
 		const footer = visibleFooters[0];
-		const buttons: { text: string; onClick?: () => void }[] = [];
+		const buttons: { text: string; disabled: boolean; onClick?: () => void }[] = [];
 		if (footer && 'render' in footer && footer.render) {
 			footer.render({
+				setDesc: () => {},
 				addButton: (cb: (btn: unknown) => void) => {
-					const entry: { text: string; onClick?: () => void } = { text: '' };
+					const entry: { text: string; disabled: boolean; onClick?: () => void } = { text: '', disabled: false };
 					const btn = {
 						setButtonText: (t: string) => { entry.text = t; return btn; },
+						setDisabled: (d: boolean) => { entry.disabled = d; return btn; },
 						setCta: () => btn,
 						onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
 					};
@@ -719,14 +733,16 @@ describe('calendar settings presets and storage routing', () => {
 			return shown && 'name' in item && item.name === '';
 		});
 		expect(visibleFooters).toHaveLength(1);
-		const buttons: { text: string; onClick?: () => void }[] = [];
+		const buttons: { text: string; disabled: boolean; onClick?: () => void }[] = [];
 		const footer = visibleFooters[0];
 		if (footer && 'render' in footer && footer.render) {
 			footer.render({
+				setDesc: () => {},
 				addButton: (cb: (btn: unknown) => void) => {
-					const entry: { text: string; onClick?: () => void } = { text: '' };
+					const entry: { text: string; disabled: boolean; onClick?: () => void } = { text: '', disabled: false };
 					const btn = {
 						setButtonText: (t: string) => { entry.text = t; return btn; },
+						setDisabled: (d: boolean) => { entry.disabled = d; return btn; },
 						setCta: () => btn,
 						onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
 					};
@@ -824,13 +840,20 @@ describe('calendar settings presets and storage routing', () => {
 			const shown = typeof vis === 'function' ? vis() : vis !== false;
 			return shown && 'name' in item && item.name === '';
 		});
-		const buttons: { text: string; onClick?: () => void }[] = [];
+		let footerDesc = '';
+		const classes: string[] = [];
+		const attrs: Record<string, string> = {};
+		const buttons: { text: string; disabled: boolean; onClick?: () => void }[] = [];
 		if (googleFooter && 'render' in googleFooter && googleFooter.render) {
 			googleFooter.render({
+				settingEl: { addClass: (cls: string) => { classes.push(cls); } },
+				descEl: { setAttribute: (k: string, v: string) => { attrs[k] = v; } },
+				setDesc: (d: string) => { footerDesc = d; },
 				addButton: (cb: (btn: unknown) => void) => {
-					const entry: { text: string; onClick?: () => void } = { text: '' };
+					const entry: { text: string; disabled: boolean; onClick?: () => void } = { text: '', disabled: false };
 					const btn = {
 						setButtonText: (t: string) => { entry.text = t; return btn; },
+						setDisabled: (d: boolean) => { entry.disabled = d; return btn; },
 						setCta: () => btn,
 						onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
 					};
@@ -839,10 +862,13 @@ describe('calendar settings presets and storage routing', () => {
 				},
 			} as never, {} as never);
 		}
+		expect(classes).toContain('princelists-calendar-actions');
+		expect(attrs['aria-live']).toBe('polite');
 
-		const signInBtn = buttons.find((b) => b.text === 'Sign in with Google');
-		signInBtn?.onClick?.();
-		signInBtn?.onClick?.();
+		const cancelBtn = buttons[0]!;
+		const signInBtn = buttons[1]!;
+		signInBtn.onClick?.();
+		signInBtn.onClick?.();
 		expect(startSignIn).toHaveBeenCalledTimes(1);
 
 		resolveSignIn();
@@ -850,13 +876,20 @@ describe('calendar settings presets and storage routing', () => {
 		await Promise.resolve();
 		await Promise.resolve();
 
-		signInBtn?.onClick?.();
-		expect(startSignIn).toHaveBeenCalledTimes(2);
-		resolveSignIn();
-		await Promise.resolve();
+		// Once browser opened, enters waiting-google: Sign in disabled, Cancel stays enabled, extra clicks ignored.
+		expect(state.busyAction).toBe('waiting-google');
+		expect(footerDesc).toBe('Waiting for Google sign-in in your browser…');
+		expect(signInBtn.text).toBe('Waiting for Google…');
+		expect(signInBtn.disabled).toBe(true);
+		expect(cancelBtn.disabled).toBe(false);
 
-		buttons.find((b) => b.text === 'Cancel')?.onClick?.();
+		signInBtn.onClick?.();
+		expect(startSignIn).toHaveBeenCalledTimes(1);
+
+		cancelBtn.onClick?.();
 		expect(cancelSignIn).toHaveBeenCalledTimes(1);
+		expect(state.busyAction).toBeUndefined();
+		expect(state.editingAccount).toBe(false);
 	});
 
 	test('connectCalendarProvider awaits pauseAndDrain before resetHalt and applyFirstSignIn', async () => {
@@ -1036,5 +1069,297 @@ describe('calendar settings presets and storage routing', () => {
 		expect(getCalendarControlValue(app, 'calendarUsername', state)).toBe('');
 		expect(hasCalendarPassword(app, 'custom')).toBe(false);
 		expect(hasCalendarPassword(app, 'icloud')).toBe(false);
+	});
+
+	test('connected row disables buttons and shows live status during Manual sync and Disconnect', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'google');
+		setCalendarEnabled(app, true);
+		setChosenCalendar(app, { url: 'https://www.googleapis.com/calendar/v3/calendars/c1', id: 'princelists-1', name: 'PL' });
+
+		let releaseSync!: () => void;
+		let releaseTurnOff!: () => void;
+		const engine = makeEngine();
+		engine.sendAllAgain = vi.fn(() => new Promise<void>((resolve) => { releaseSync = resolve; }));
+		engine.turnOff = vi.fn(() => new Promise<boolean>((resolve) => {
+			releaseTurnOff = () => {
+				setCalendarEnabled(app, false);
+				setChosenCalendar(app, null);
+				resolve(true);
+			};
+		}));
+
+		const refresh = vi.fn();
+		const state: CalendarSettingsState = { editingAccount: false };
+		const items = calendarSettingItems(app, engine, refresh, state);
+		const connectedRow = items.find((item) => {
+			const vis = 'visible' in item ? item.visible : undefined;
+			return (typeof vis === 'function' ? vis() : vis !== false) && 'name' in item && item.name === 'Calendar sync';
+		});
+
+		let desc = '';
+		const classes: string[] = [];
+		const attrs: Record<string, string> = {};
+		const buttons: { text: string; disabled: boolean; onClick?: () => void }[] = [];
+		if (connectedRow && 'render' in connectedRow && connectedRow.render) {
+			connectedRow.render({
+				settingEl: { addClass: (cls: string) => { classes.push(cls); } },
+				descEl: { setAttribute: (k: string, v: string) => { attrs[k] = v; } },
+				setDesc: (d: string) => { desc = d; },
+				addButton: (cb: (btn: unknown) => void) => {
+					const entry: { text: string; disabled: boolean; onClick?: () => void } = { text: '', disabled: false };
+					const btn = {
+						setButtonText: (t: string) => { entry.text = t; return btn; },
+						setDisabled: (d: boolean) => { entry.disabled = d; return btn; },
+						onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
+					};
+					cb(btn);
+					buttons.push(entry);
+				},
+			} as never, {} as never);
+		}
+		expect(classes).toContain('princelists-calendar-actions');
+		expect(attrs['aria-live']).toBe('polite');
+
+		const [syncBtn, disconnectBtn] = buttons as [{ text: string; disabled: boolean; onClick?: () => void }, { text: string; disabled: boolean; onClick?: () => void }];
+		expect(desc).toBe('Connected to Google Calendar. Syncs automatically when lists change.');
+		expect(syncBtn.text).toBe('Manual sync');
+		expect(disconnectBtn.text).toBe('Disconnect');
+
+		// Manual sync locks both buttons and updates copy.
+		syncBtn.onClick?.();
+		expect(desc).toBe('Syncing reminders with Google Calendar…');
+		expect(syncBtn.text).toBe('Syncing…');
+		expect(syncBtn.disabled).toBe(true);
+		expect(disconnectBtn.disabled).toBe(true);
+
+		releaseSync();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(desc).toBe('Connected to Google Calendar. Syncs automatically when lists change.');
+		expect(syncBtn.text).toBe('Manual sync');
+		expect(syncBtn.disabled).toBe(false);
+		expect(disconnectBtn.disabled).toBe(false);
+
+		// Disconnect locks both buttons and shows Disconnecting… while turnOff runs.
+		mockTurnOffChoice.mockResolvedValueOnce('delete');
+		disconnectBtn.onClick?.();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(desc).toBe('Disconnecting from Google Calendar…');
+		expect(disconnectBtn.text).toBe('Disconnecting…');
+		expect(syncBtn.disabled).toBe(true);
+		expect(disconnectBtn.disabled).toBe(true);
+
+		releaseTurnOff();
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(state.busyAction).toBeUndefined();
+	});
+
+	test('completeGoogleAuthCallback reports connecting -> syncing phases and idle on failure, and tab preserves active phase across hide', async () => {
+		const app = makeApp();
+		const engine = makeEngine();
+		const phases: string[] = [];
+		const tokenManager = { clear: vi.fn() } as unknown as GoogleTokenManager;
+		const authFlow = {
+			matchesPendingState: vi.fn(() => true),
+			handleCallback: vi.fn(async () => {
+				app.secretStorage.setSecret(GOOGLE_REFRESH_TOKEN_SECRET_ID, 'rt-live');
+				return { ok: true as const };
+			}),
+		} as unknown as GoogleAuthFlow;
+		const googleProvider = {
+			discover: vi.fn(async () => {}),
+			listPrinceListsCalendars: vi.fn(async () => [
+				{ url: 'https://www.googleapis.com/calendar/v3/calendars/cal1', id: 'princelists-0123456789abcdef', displayName: 'PL' },
+			]),
+			createCalendar: vi.fn(),
+			deleteCalendar: vi.fn(),
+			calendarExists: vi.fn(),
+			listEvents: vi.fn(async () => []),
+			createEvent: vi.fn(),
+			updateEvent: vi.fn(),
+			deleteEvent: vi.fn(),
+		};
+
+		const host = { settings: { ...DEFAULT_SETTINGS }, settingChanged: vi.fn() } as unknown as Plugin & {
+			settings: typeof DEFAULT_SETTINGS;
+			settingChanged: () => void;
+		};
+		const tab = new PrinceListsSettingTab(app, host, {} as OverdueLook, engine);
+		document.body.appendChild(tab.containerEl);
+		try {
+			tab.setCalendarPhase('connecting');
+			tab.hide();
+			// Reopening while connecting keeps editingAccount & google selected.
+			expect(tab.getControlValue('calendarProvider')).toBe('google');
+
+			const ok = await completeGoogleAuthCallback({
+				app,
+				syncEngine: engine,
+				authFlow,
+				tokenManager,
+				params: { code: 'abc', state: 'xyz' },
+				providerFactory: () => googleProvider,
+				onPhase: (phase) => {
+					phases.push(phase);
+					tab.setCalendarPhase(phase);
+				},
+				onConnected: () => tab.notifyCalendarConnected(),
+			});
+			expect(ok).toBe(true);
+			expect(phases).toEqual(['connecting', 'syncing']);
+
+			// Failure path transitions back to idle and clears busyAction.
+			const failPhases: string[] = [];
+			setCalendarProvider(app, 'icloud');
+			tab.setCalendarPhase('connecting');
+			const failFlow = {
+				matchesPendingState: vi.fn(() => true),
+				handleCallback: vi.fn(async () => ({ ok: false as const, reason: 'cancelled' as const, error: 'access_denied' })),
+			} as unknown as GoogleAuthFlow;
+			const failed = await completeGoogleAuthCallback({
+				app,
+				syncEngine: engine,
+				authFlow: failFlow,
+				tokenManager,
+				params: { error: 'access_denied', state: 'xyz' },
+				onPhase: (phase) => {
+					failPhases.push(phase);
+					tab.setCalendarPhase(phase);
+				},
+			});
+			expect(failed).toBe(false);
+			expect(failPhases).toEqual(['idle']);
+			tab.hide();
+			expect(tab.getControlValue('calendarProvider')).toBe('icloud');
+
+			// Unexpected rejection still transitions back to idle via try/finally.
+			const throwPhases: string[] = [];
+			const throwingFlow = {
+				matchesPendingState: vi.fn(() => true),
+				handleCallback: vi.fn(async () => { throw new Error('boom'); }),
+			} as unknown as GoogleAuthFlow;
+			await expect(completeGoogleAuthCallback({
+				app,
+				syncEngine: engine,
+				authFlow: throwingFlow,
+				tokenManager,
+				params: { code: 'abc', state: 'xyz' },
+				onPhase: (phase) => {
+					throwPhases.push(phase);
+					tab.setCalendarPhase(phase);
+				},
+			})).rejects.toThrow('boom');
+			expect(throwPhases).toEqual(['connecting', 'idle']);
+			tab.hide();
+			expect(tab.getControlValue('calendarProvider')).toBe('icloud');
+		} finally {
+			tab.containerEl.remove();
+		}
+	});
+
+	test('CalDAV Test and Save disable buttons with status text, and provider switch cancels waiting-google or ignores while locked', async () => {
+		const app = makeApp();
+		setCalendarProvider(app, 'icloud');
+		setCalendarUsername(app, 'alice@example.com');
+		setCalendarPassword(app, 'icloud-secret', 'icloud');
+
+		const engine = makeEngine();
+		const refresh = vi.fn();
+		const cancelSignIn = vi.fn();
+		const state: CalendarSettingsState = {
+			editingAccount: true,
+			selectedProvider: 'icloud',
+			draftUsername: 'alice@example.com',
+		};
+		const items = calendarSettingItems(app, engine, refresh, state, {
+			startSignIn: vi.fn(async () => {}),
+			cancelSignIn,
+			clearTokens: vi.fn(),
+		});
+		const caldavFooter = items.find((item) => {
+			const vis = 'visible' in item ? item.visible : undefined;
+			return (typeof vis === 'function' ? vis() : vis !== false) && 'name' in item && item.name === '';
+		});
+
+		let desc = '';
+		const classes: string[] = [];
+		const attrs: Record<string, string> = {};
+		const buttons: { text: string; disabled: boolean; onClick?: () => void }[] = [];
+		if (caldavFooter && 'render' in caldavFooter && caldavFooter.render) {
+			caldavFooter.render({
+				settingEl: { addClass: (cls: string) => { classes.push(cls); } },
+				descEl: { setAttribute: (k: string, v: string) => { attrs[k] = v; } },
+				setDesc: (d: string) => { desc = d; },
+				addButton: (cb: (btn: unknown) => void) => {
+					const entry: { text: string; disabled: boolean; onClick?: () => void } = { text: '', disabled: false };
+					const btn = {
+						setButtonText: (t: string) => { entry.text = t; return btn; },
+						setDisabled: (d: boolean) => { entry.disabled = d; return btn; },
+						setCta: () => btn,
+						onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
+					};
+					cb(btn);
+					buttons.push(entry);
+				},
+			} as never, {} as never);
+		}
+		expect(classes).toContain('princelists-calendar-actions');
+		expect(attrs['aria-live']).toBe('polite');
+		const [cancelBtn, testBtn, saveBtn] = buttons as [
+			{ text: string; disabled: boolean; onClick?: () => void },
+			{ text: string; disabled: boolean; onClick?: () => void },
+			{ text: string; disabled: boolean; onClick?: () => void },
+		];
+
+		// Test locks all three buttons and shows Testing….
+		let releaseDiscover!: () => void;
+		mockDiscover.mockImplementationOnce(() => new Promise<void>((resolve) => { releaseDiscover = resolve; }));
+		mockListCalendars.mockResolvedValueOnce([]);
+		testBtn.onClick?.();
+		expect(desc).toBe('Testing connection…');
+		expect(testBtn.text).toBe('Testing…');
+		expect(cancelBtn.disabled).toBe(true);
+		expect(testBtn.disabled).toBe(true);
+		expect(saveBtn.disabled).toBe(true);
+
+		// Provider switch is ignored while locked.
+		await setCalendarControlValue(app, engine, 'calendarProvider', 'google', refresh, state);
+		expect(state.selectedProvider).toBe('icloud');
+
+		releaseDiscover();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(desc).toBe('');
+		expect(testBtn.text).toBe('Test');
+		expect(testBtn.disabled).toBe(false);
+
+		// Save locks all three buttons and shows Saving….
+		let releaseSaveDiscover!: () => void;
+		mockDiscover.mockImplementationOnce(() => new Promise<void>((resolve) => { releaseSaveDiscover = resolve; }));
+		mockListCalendars.mockResolvedValueOnce([{ id: 'https://caldav.icloud.com/cal', url: 'https://caldav.icloud.com/cal', displayName: 'PrinceLists' }]);
+		saveBtn.onClick?.();
+		expect(desc).toBe('Connecting and syncing reminders…');
+		expect(saveBtn.text).toBe('Saving…');
+		expect(cancelBtn.disabled).toBe(true);
+		expect(testBtn.disabled).toBe(true);
+		expect(saveBtn.disabled).toBe(true);
+		releaseSaveDiscover();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(state.busyAction).toBeUndefined();
+		expect(saveBtn.text).toBe('Save');
+		expect(saveBtn.disabled).toBe(false);
+
+		// Switching away from Google while waiting-google cancels sign-in and clears busyAction.
+		cancelSignIn.mockClear();
+		state.editingAccount = true;
+		state.selectedProvider = 'google';
+		state.busyAction = 'waiting-google';
+		await setCalendarControlValue(app, engine, 'calendarProvider', 'icloud', refresh, state);
+		expect(cancelSignIn).toHaveBeenCalledTimes(1);
+		expect(state.selectedProvider).toBe('icloud');
+		expect(state.busyAction).toBeUndefined();
 	});
 });

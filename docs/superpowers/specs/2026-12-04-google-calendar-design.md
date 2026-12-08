@@ -252,10 +252,14 @@ talking directly to `https://www.googleapis.com/calendar/v3` through `createRequ
   username, `App password`, `Test`, `Save`) are gated on `selectedProvider !== 'google'`.
 - When **Google Calendar** is selected during setup, the setup footer shows **Cancel** and
   **Sign in with Google** (CTA). No **Test** button is needed because OAuth sign-in verifies the
-  account immediately.
+  account immediately. Clicking **Sign in with Google** disables it and transitions the footer
+  through live status text (`Waiting for Google sign-in in your browser…` with **Cancel** enabled,
+  then `Signing in to Google Calendar…` and `Syncing reminders with Google Calendar…` with both
+  buttons disabled while the callback and initial sync run) **(owner, 2026-12-08)**.
 - Once connected, the compact **Calendar sync** row works identically to CalDAV:
-  `Connected to Google Calendar.` (never showing the calendar's cached display name) with
-  **Sync now**, **Edit account**, and **Disconnect**.
+  `Connected to Google Calendar. Syncs automatically when lists change.` (never showing the
+  calendar's cached display name) with **Manual sync** and **Disconnect** (both disabled with live
+  status text while syncing or disconnecting) **(owner, 2026-12-08)**.
 - Existing CalDAV-only copy in `calendar-sync.ts` and `calendar-settings.ts` (such as the `401`
   "Check your app password" notice and the disconnected row description) becomes provider-aware or
   provider-neutral.
