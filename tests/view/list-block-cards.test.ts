@@ -385,7 +385,9 @@ describe('block card title editing', () => {
 		otherInput.dispatchEvent(ownEvt);
 		expect(ownEvt.defaultPrevented).toBe(false);
 	});
+});
 
+describe('block heading editing', () => {
 	test('pasting a heading name with a line break flattens to one line and saves on Enter (#662)', async () => {
 		const disk = { value: `${LIST_TEXT}\n## Later\n- [ ] Call mom\n` };
 		const file = { path: 'Groceries.md', basename: 'Groceries', extension: 'md', parent: { path: '' } } as unknown as TFile;
@@ -396,7 +398,7 @@ describe('block card title editing', () => {
 
 		openBlockHeadingField(block, 6);
 		const field = block.headingField?.el;
-		expect(field).not.toBeNull();
+		expect(field).toBeDefined();
 
 		field!.value = 'Later\n- [ ] sneaked in';
 		field!.dispatchEvent(new Event('input', { bubbles: true }));
