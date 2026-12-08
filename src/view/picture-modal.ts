@@ -19,6 +19,8 @@ export function openPictureModal(view: CardHost, src: string, title: string): vo
 }
 
 class PictureLightboxModal extends Modal {
+	private previousFocus: Element | null = null;
+
 	constructor(
 		app: App,
 		private readonly src: string,
@@ -29,7 +31,10 @@ class PictureLightboxModal extends Modal {
 	}
 
 	override onOpen(): void {
+		this.previousFocus = this.modalEl.doc.activeElement;
 		this.modalEl.addClass(PICTURE_MODAL_CLASS);
+		this.modalEl.setAttr('tabindex', '-1');
+		this.modalEl.setAttr('aria-label', this.title || 'Image preview');
 		this.contentEl.empty();
 		const header = this.contentEl.createDiv({ cls: PICTURE_MODAL_HEADER_CLASS });
 		header.createSpan({ cls: PICTURE_MODAL_TITLE_CLASS, text: this.title });
@@ -42,10 +47,16 @@ class PictureLightboxModal extends Modal {
 		this.contentEl.addEventListener('click', (evt) => {
 			if (evt.target === stage || evt.target === header) this.close();
 		});
+		this.modalEl.focus({ preventScroll: true });
 	}
 
 	override onClose(): void {
 		this.contentEl.empty();
 		this.onClosed();
+		const previous = this.previousFocus;
+		this.previousFocus = null;
+		if (previous?.instanceOf(HTMLElement) && previous.isConnected) {
+			previous.focus({ preventScroll: true });
+		}
 	}
 }

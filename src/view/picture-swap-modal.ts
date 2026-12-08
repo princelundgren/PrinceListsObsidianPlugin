@@ -27,6 +27,7 @@ class PictureSwapModal extends FuzzySuggestModal<TFile> {
 			.getFiles()
 			.filter((file) => PICTURE_EXTENSIONS.includes(file.extension.toLowerCase()))
 			.sort((a, b) => b.stat.mtime - a.stat.mtime);
+		if (this.files.length === 0) this.emptyStateText = 'No images in this vault.';
 	}
 
 	override onClose(): void {

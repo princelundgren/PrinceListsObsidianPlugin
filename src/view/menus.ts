@@ -120,6 +120,7 @@ export function openRowMenuAt(view: PrinceListView, rowEl: HTMLElement): boolean
 // A right-click on desktop: a row's, a heading's or a text's menu, else the list's. A field and the
 // notes have a menu of their own, and the list note gets none of the list's.
 export function showContextMenu(view: PrinceListView, evt: MouseEvent, target: HTMLElement): void {
+	if (view.card?.overlay?.contains(target) && !view.card.el.contains(target)) return;
 	if (target.closest(`textarea, input:not([type="checkbox"]), .${NOTES_CODEMIRROR_CLASS}, .${NOTE_CLASS}`)) return;
 	const rowMenu = menuAt(view, target);
 	const menu = rowMenu ?? backgroundMenu(view, evt);

@@ -43,7 +43,9 @@ describe('picture modals', () => {
 		document.body.empty();
 	});
 
-	test('openPictureModal tracks openModals/activeModals and closes on backdrop click but not image click', () => {
+	test('openPictureModal tracks openModals/activeModals, moves and restores focus, and closes on backdrop click', () => {
+		const trigger = document.body.createEl('button');
+		trigger.focus();
 		const activeModals = new Set<{ close(): void }>();
 		const view = { app: {} as App, openModals: 0, activeModals } as unknown as CardHost;
 
@@ -53,6 +55,7 @@ describe('picture modals', () => {
 
 		const modal = openedModals[0] as { modalEl: HTMLElement; contentEl: HTMLElement; closed: boolean };
 		expect(modal.modalEl.hasClass(PICTURE_MODAL_CLASS)).toBe(true);
+		expect(document.activeElement).toBe(modal.modalEl);
 		const img = modal.contentEl.querySelector('img')!;
 		const stage = img.parentElement!;
 
@@ -63,6 +66,7 @@ describe('picture modals', () => {
 		expect(modal.closed).toBe(true);
 		expect(view.openModals).toBe(0);
 		expect(activeModals.size).toBe(0);
+		expect(document.activeElement).toBe(trigger);
 	});
 
 	test('openPictureSwapModal filters to vault pictures sorted by newest mtime and tracks openModals', () => {
@@ -98,5 +102,25 @@ describe('picture modals', () => {
 		modal.onClose();
 		expect(view.openModals).toBe(0);
 		expect(activeModals.size).toBe(0);
+	});
+
+	test('openPictureSwapModal sets emptyStateText only when the vault has no images', () => {
+		const emptyView = {
+			app: { vault: { getFiles: () => [] } } as unknown as App,
+			openModals: 0,
+			activeModals: new Set(),
+		} as unknown as CardHost;
+		openPictureSwapModal(emptyView, vi.fn());
+		const emptyModal = openedModals[0] as { emptyStateText?: string };
+		expect(emptyModal.emptyStateText).toBe('No images in this vault.');
+
+		const nonEmptyView = {
+			app: { vault: { getFiles: () => [{ path: 'a.png', extension: 'png', stat: { mtime: 1 } }] } } as unknown as App,
+			openModals: 0,
+			activeModals: new Set(),
+		} as unknown as CardHost;
+		openPictureSwapModal(nonEmptyView, vi.fn());
+		const nonEmptyModal = openedModals[1] as { emptyStateText?: string };
+		expect(nonEmptyModal.emptyStateText).toBeUndefined();
 	});
 });

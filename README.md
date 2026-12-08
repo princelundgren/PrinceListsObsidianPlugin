@@ -91,7 +91,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Sections** come from headings: drag them, or collapse one or all.
 - **A note for the list** sits under its title.
 - **Texts between items:** a paragraph among the items, such as a separator or a reminder, shows as text. Click it to edit it, drag it like an item, or add one with **New text below**.
-- **Gallery view:** switch any list between rows and a picture gallery from its pane menu or the **Toggle gallery view** command. Each item shows the first vault picture from its notes (or a placeholder card), and clicking a tile opens its full card in a centered dialog. The choice saves in frontmatter (`princelists-view: gallery`) so it syncs across devices.
+- **Gallery view:** switch any list between rows and a picture gallery from its pane menu or the **Toggle gallery view** command. Each item shows the first vault picture or video from its notes (or a placeholder card), and clicking a tile opens its full card in a centered dialog. The choice saves in frontmatter (`princelists-view: gallery`) so it syncs across devices.
 
 **Items**
 
@@ -113,7 +113,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Edited like a note,** with Markdown shown only where the cursor is.
 - **Any Markdown:** links, checklists, tables and code, with a toolbar.
 - **Paste from the web** as Markdown.
-- **Pictures:** paste or drop them in.
+- **Pictures:** paste or drop them in, click to select and zoom full-screen in a lightbox, drag the corner handle to resize (`|width`), click the code button to edit the link, or right-click to **Reset size** or **Swap file…**.
 
 **Across lists**
 
