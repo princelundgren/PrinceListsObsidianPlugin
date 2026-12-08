@@ -1,4 +1,5 @@
-import { Parser, type Node } from 'commonmark';
+import type { Node } from 'commonmark';
+import { parseMarkdown } from './markdown';
 import type { LineRange } from './follow';
 import { splitLines } from './lines';
 import { maskBlocks } from './mask';
@@ -33,7 +34,7 @@ const TABLE_DELIMITER = /^\s*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$/;
  */
 export function drawnBlocks(markdown: string): DrawnBlock[] {
 	const lines = splitLines(markdown);
-	return [...blocksIn(new Parser().parse(maskBlocks(lines, 0).text), lines.map((line) => line.text))];
+	return [...blocksIn(parseMarkdown(maskBlocks(lines, 0).text), lines.map((line) => line.text))];
 }
 
 /**
@@ -44,7 +45,7 @@ export function commentBlocks(markdown: string): LineRange[] {
 	const lines = splitLines(markdown);
 	const texts = lines.map((line) => line.text);
 	const found: LineRange[] = [];
-	const walker = new Parser().parse(maskBlocks(lines, 0).text).walker();
+	const walker = parseMarkdown(maskBlocks(lines, 0).text).walker();
 	for (let step = walker.next(); step; step = walker.next()) {
 		const { node, entering } = step;
 		if (!entering || node.type !== 'html_block') continue;
