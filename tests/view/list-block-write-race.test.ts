@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import './obsidian-dom';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App, TFile } from 'obsidian';
 import type { ArchiveDelay } from '../../src/obsidian/archive-delay';
 import type { OverdueLook } from '../../src/obsidian/overdue-look';
@@ -33,12 +33,21 @@ vi.mock('obsidian', () => ({
 		}
 	},
 	MarkdownRenderChild: class {
+		private cleanups: Array<() => void> = [];
 		constructor(public containerEl: HTMLElement) {}
-		register() {}
+		register(cb: () => void) {
+			this.cleanups.push(cb);
+		}
 		registerEvent() {}
 		registerDomEvent(el: EventTarget, type: string, listener: EventListener, options?: AddEventListenerOptions) {
 			el.addEventListener(type, listener, options);
+			this.cleanups.push(() => el.removeEventListener(type, listener, options));
 		}
+		unload() {
+			this.onunload();
+			for (const cb of this.cleanups.splice(0)) cb();
+		}
+		onunload() {}
 		addChild<T>(c: T): T {
 			return c;
 		}
@@ -72,9 +81,16 @@ const { ListBlock } = await import('../../src/view/list-block');
 
 const LIST_TEXT = '---\nprincelists: true\n---\n- [ ] A\n- [ ] B\n- [ ] C\n- [ ] D\n';
 
+let activeBlock: InstanceType<typeof ListBlock> | null = null;
+
 beforeEach(() => {
 	vi.clearAllMocks();
 	document.body.replaceChildren();
+});
+
+afterEach(() => {
+	activeBlock?.unload();
+	activeBlock = null;
 });
 
 async function flushAsync(): Promise<void> {
@@ -145,6 +161,7 @@ function setupBlock() {
 	} as unknown as OverdueLook;
 	const container = document.body.appendChild(document.createElement('div'));
 	const block = new ListBlock(app, container, '[[Groceries]]', 'Note.md', archiveDelay, overdueLook);
+	activeBlock = block;
 	block.onload();
 	return {
 		block,
@@ -152,7 +169,9 @@ function setupBlock() {
 		holdNextWrite: () => {
 			holdNextProcess = true;
 		},
+		isWriteHeld: () => releaseProcess !== null,
 		releaseHeldWrite: () => {
+			expect(releaseProcess).not.toBeNull();
 			releaseProcess?.();
 			releaseProcess = null;
 		},
@@ -161,13 +180,14 @@ function setupBlock() {
 
 describe('ListBlock row actions while a drop write is in flight (#657)', () => {
 	test('ticking B while dragging A below C is still being written ticks B, not C', async () => {
-		const { block, disk, holdNextWrite, releaseHeldWrite } = setupBlock();
+		const { block, disk, holdNextWrite, isWriteHeld, releaseHeldWrite } = setupBlock();
 		await flushAsync();
 
 		const [rowA, rowB, rowC] = layoutRows(block.rowsEl);
 		holdNextWrite();
 		dragBelow(rowA!, rowC!);
 		await flushAsync();
+		expect(isWriteHeld()).toBe(true);
 
 		// The drop write ran its callback (text is now B, C, A, D) but has not resolved yet.
 		const checkboxB = rowB!.querySelector<HTMLInputElement>('.princelists-checkbox');
@@ -176,18 +196,19 @@ describe('ListBlock row actions while a drop write is in flight (#657)', () => {
 		releaseHeldWrite();
 		await flushAsync();
 
-		expect(disk.value).toMatch(/^- \[x\] B/m);
-		expect(disk.value).toMatch(/^- \[ \] C$/m);
+		const itemLines = disk.value.split('\n').filter((line) => line.startsWith('- ['));
+		expect(itemLines).toEqual([expect.stringMatching(/^- \[x\] B/), '- [ ] C', '- [ ] A', '- [ ] D']);
 	});
 
 	test('dragging B below D while dragging A below C is still being written moves B, not C', async () => {
-		const { block, disk, holdNextWrite, releaseHeldWrite } = setupBlock();
+		const { block, disk, holdNextWrite, isWriteHeld, releaseHeldWrite } = setupBlock();
 		await flushAsync();
 
 		const [rowA, rowB, rowC, rowD] = layoutRows(block.rowsEl);
 		holdNextWrite();
 		dragBelow(rowA!, rowC!);
 		await flushAsync();
+		expect(isWriteHeld()).toBe(true);
 
 		// Start a second drag on the row still displaying B before the first write resolves.
 		dragBelow(rowB!, rowD!);
