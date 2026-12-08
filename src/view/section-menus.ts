@@ -108,12 +108,6 @@ export function listMenu(view: PrinceListView, model: ListModel, section: Sectio
 	menu.addItem((entry) => entry.setTitle('Tag list…').setIcon('tag').onClick(() => openListTags(view)));
 	menu.addItem((entry) =>
 		entry
-			.setTitle('Edit in Markdown')
-			.setIcon('file-text')
-			.onClick(atLine(lastLine, (line) => editItemInMarkdown(view, line))),
-	);
-	menu.addItem((entry) =>
-		entry
 			.setTitle('Show archived items')
 			.setIcon('archive')
 			.setChecked(view.showArchived)
@@ -127,6 +121,13 @@ export function listMenu(view: PrinceListView, model: ListModel, section: Sectio
 			.setTitle('Open schedule')
 			.setIcon(SCHEDULE_ICON)
 			.onClick(() => void openSchedule(view.app.workspace)),
+	);
+	menu.addSeparator();
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Edit in Markdown')
+			.setIcon('file-text')
+			.onClick(atLine(lastLine, (line) => editItemInMarkdown(view, line))),
 	);
 }
 
