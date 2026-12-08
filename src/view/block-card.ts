@@ -62,10 +62,12 @@ import { ITEM_CLASS, lineOf, TICK_SELECTOR } from './render-list';
 import { clearSelection, extendSelection, keepTextUnselected } from './select';
 import { closeTextEditor } from './text-editor';
 import { queueTick } from './tick';
+import { onElementWindow } from './window-return';
 import { writePlanned } from './write';
 
 // At most one top-level embedded list holds an open card per document, so popovers and focus never fight.
 const openCardByDoc = new WeakMap<Document, ListBlock>();
+const openCardDoc = new WeakMap<ListBlock, Document>();
 
 /** Registers card, popover, menu, picture and outside-click listeners for a top-level embedded list. */
 export function registerBlockCardEvents(block: ListBlock, rootEl: HTMLElement): void {
@@ -105,19 +107,41 @@ export function registerBlockCardEvents(block: ListBlock, rootEl: HTMLElement): 
 	block.registerDomEvent(rootEl, 'focusin', (evt) => onFocusIn(block, evt));
 	block.registerDomEvent(rootEl, 'focusout', (evt) => onFocusOut(block, evt));
 	block.registerDomEvent(rootEl, 'keydown', (evt) => onKeyDown(block, evt));
-	block.registerDomEvent(rootEl.doc, 'pointerdown', (evt) => onDocPointerDown(block, evt), { capture: true });
-	block.registerDomEvent(rootEl.win, 'resize', () => refloatCardPopover(block));
+	onElementWindow(block, rootEl, (win) => {
+		block.registerDomEvent(
+			win.document,
+			'pointerdown',
+			(evt) => {
+				if (rootEl.win === win) onDocPointerDown(block, evt);
+			},
+			{ capture: true },
+		);
+		block.registerDomEvent(win, 'resize', () => {
+			if (rootEl.win === win) refloatCardPopover(block);
+		});
+	});
+	block.register(
+		rootEl.onWindowMigrated(() => {
+			if (block.card) syncOpenBlockCard(block);
+		}),
+	);
 }
 
 /** Keeps one open card per document across every path that opens, closes or dismisses a card. */
 export function syncOpenBlockCard(block: ListBlock): void {
+	const prevDoc = openCardDoc.get(block);
 	const doc = block.contentEl.doc;
+	if (prevDoc && prevDoc !== doc && openCardByDoc.get(prevDoc) === block) {
+		openCardByDoc.delete(prevDoc);
+	}
 	if (block.card) {
 		const other = openCardByDoc.get(doc);
 		if (other && other !== block) closeBlockCard(other);
 		openCardByDoc.set(doc, block);
-	} else if (openCardByDoc.get(doc) === block) {
-		openCardByDoc.delete(doc);
+		openCardDoc.set(block, doc);
+	} else {
+		if (openCardByDoc.get(doc) === block) openCardByDoc.delete(doc);
+		openCardDoc.delete(block);
 	}
 }
 
@@ -133,6 +157,9 @@ export function closeBlockCard(block: ListBlock): void {
 }
 
 export function clearOpenBlockCard(block: ListBlock): void {
+	const prevDoc = openCardDoc.get(block);
+	if (prevDoc && openCardByDoc.get(prevDoc) === block) openCardByDoc.delete(prevDoc);
+	openCardDoc.delete(block);
 	const doc = block.contentEl.doc;
 	if (openCardByDoc.get(doc) === block) openCardByDoc.delete(doc);
 }

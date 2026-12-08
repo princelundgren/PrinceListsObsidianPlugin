@@ -30,6 +30,7 @@ import { CHECKBOX_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS, TICK_SEL
 import { clearSelection, onSelectClick } from './select';
 import { closeTextEditor, openTextEditor } from './text-editor';
 import { queueTick as queueCardTick } from './tick';
+import { onElementWindow } from './window-return';
 import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE, tryEdit } from './write';
 
 export const NEW_ITEM_CLASS = 'princelists-block-new-item';
@@ -43,7 +44,11 @@ export function registerBlockEvents(block: ListBlock, rootEl: HTMLElement, noteP
 	block.registerDomEvent(rootEl, 'keydown', (evt) => onKeyDown(block, evt));
 	block.registerDomEvent(rootEl, 'focusout', (evt) => onFocusOut(block, evt));
 	block.registerDomEvent(rootEl, 'mousedown', (evt) => onMouseDown(block, rootEl, evt));
-	block.registerDomEvent(rootEl.doc, 'mouseup', (evt) => onMouseUp(block, rootEl, evt));
+	onElementWindow(block, rootEl, (win) => {
+		block.registerDomEvent(win.document, 'mouseup', (evt) => {
+			if (rootEl.win === win) onMouseUp(block, rootEl, evt);
+		});
+	});
 	block.registerDomEvent(rootEl, 'dragend', () => onDragEnd(block));
 	// The trash and open-in-list buttons don't take focus, so the field stays open until the click acts.
 	block.registerDomEvent(rootEl, 'pointerdown', (evt) => {
