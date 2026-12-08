@@ -28,14 +28,25 @@ export const CALENDAR_CONTROL_KEYS = new Set([
 	'calendarUsername',
 ]);
 
+export type CalendarBusyAction =
+	| 'waiting-google'
+	| 'connecting-google'
+	| 'syncing-google'
+	| 'testing'
+	| 'saving'
+	| 'sync'
+	| 'disconnect';
+
 export interface CalendarSettingsState {
 	editingAccount: boolean;
 	selectedProvider?: CalendarProviderPreset;
 	draftServerUrl?: string;
 	draftUsername?: string;
 	busy?: boolean;
+	busyAction?: CalendarBusyAction;
 	redraw?: () => void;
 	flushPassword?: () => void;
+	cancelGoogleSignIn?: () => void;
 }
 
 export interface GoogleSettingsAuth {
@@ -110,17 +121,41 @@ export function clearEditing(state: CalendarSettingsState): void {
 	state.selectedProvider = undefined;
 	state.draftServerUrl = undefined;
 	state.draftUsername = undefined;
+	state.busyAction = undefined;
 }
 
-function runExclusive(state: CalendarSettingsState, task: () => Promise<unknown>): void {
-	if (state.busy) return;
+function setBusyAction(state: CalendarSettingsState | undefined, action: CalendarBusyAction | undefined, refresh?: () => void): void {
+	if (!state) return;
+	state.busyAction = action;
+	if (state.redraw) state.redraw();
+	else refresh?.();
+}
+
+function isActionLocked(state: CalendarSettingsState): boolean {
+	return Boolean(state.busy || (state.busyAction !== undefined && state.busyAction !== 'waiting-google'));
+}
+
+function runExclusive(
+	state: CalendarSettingsState,
+	task: () => Promise<unknown>,
+	action?: CalendarBusyAction,
+): void {
+	if (isActionLocked(state)) return;
 	state.busy = true;
+	if (action !== undefined) {
+		state.busyAction = action;
+		state.redraw?.();
+	}
 	let promise: Promise<unknown>;
 	try {
 		promise = task();
 	} catch (err: unknown) {
 		console.error('PrinceLists: calendar settings action failed', err);
 		state.busy = false;
+		if (action !== undefined) {
+			state.busyAction = undefined;
+			state.redraw?.();
+		}
 		return;
 	}
 	void promise
@@ -129,6 +164,10 @@ function runExclusive(state: CalendarSettingsState, task: () => Promise<unknown>
 		})
 		.finally(() => {
 			state.busy = false;
+			if (action !== undefined && state.busyAction === action) {
+				state.busyAction = undefined;
+				state.redraw?.();
+			}
 		});
 }
 
@@ -158,7 +197,10 @@ export async function setCalendarControlValue(
 	switch (key) {
 		case 'calendarEnabled': {
 			const next = value === true;
-			const doRefresh = state?.redraw ?? refresh;
+			const doRefresh = () => {
+				if (state?.redraw) state.redraw();
+				else refresh();
+			};
 			if (next) {
 				setCalendarEnabled(app, true);
 				doRefresh();
@@ -167,9 +209,14 @@ export async function setCalendarControlValue(
 			}
 			const chosen = getChosenCalendar(app);
 			if (!chosen) {
-				await syncEngine.turnOff(false);
-				if (state) clearEditing(state);
-				doRefresh();
+				setBusyAction(state, 'disconnect', refresh);
+				try {
+					await syncEngine.turnOff(false);
+					if (state) clearEditing(state);
+				} finally {
+					if (state?.busyAction === 'disconnect') state.busyAction = undefined;
+					doRefresh();
+				}
 				return;
 			}
 			const choice = await askConfirmTurnOff(app, { isGoogle: getCalendarProvider(app) === 'google' });
@@ -177,14 +224,28 @@ export async function setCalendarControlValue(
 				doRefresh();
 				return;
 			}
-			const ok = await syncEngine.turnOff(choice === 'delete');
-			if (ok && state) clearEditing(state);
-			doRefresh();
+			setBusyAction(state, 'disconnect', refresh);
+			try {
+				const ok = await syncEngine.turnOff(choice === 'delete');
+				if (ok && state) clearEditing(state);
+			} finally {
+				if (state?.busyAction === 'disconnect') state.busyAction = undefined;
+				doRefresh();
+			}
 			return;
 		}
 		case 'calendarProvider': {
+			if (state && isActionLocked(state)) {
+				if (state.redraw) state.redraw();
+				else refresh();
+				return;
+			}
 			const preset = value as CalendarProviderPreset;
 			if (state?.editingAccount) {
+				if (state.busyAction === 'waiting-google' && preset !== 'google') {
+					state.cancelGoogleSignIn?.();
+					state.busyAction = undefined;
+				}
 				state.selectedProvider = preset;
 				const presetUrl = PROVIDER_PRESET_URLS[preset];
 				if (presetUrl) {
@@ -242,6 +303,7 @@ export function calendarSettingItems(
 		refresh();
 	};
 	state.redraw = notifyRefresh;
+	state.cancelGoogleSignIn = googleAuth?.cancelSignIn;
 
 	const usernameItems: SettingGroupItem[] = (Object.keys(USERNAME_LABELS) as CalDavProviderPreset[]).map((preset) => {
 		const copy = USERNAME_LABELS[preset];
@@ -286,28 +348,39 @@ export function calendarSettingItems(
 			aliases: ['Reminders', 'Calendar alerts', 'Notifications'],
 			visible: showConnected,
 			render: (setting) => {
+				let syncBtn: { setButtonText(t: string): unknown; setDisabled(d: boolean): unknown } | null = null;
+				let disconnectBtn: { setButtonText(t: string): unknown; setDisabled(d: boolean): unknown } | null = null;
 				const syncStatus = () => {
 					const provider = getCalendarProvider(app);
-					setting.setDesc(`Connected to ${PROVIDER_NAMES[provider]}.`);
+					const name = PROVIDER_NAMES[provider];
+					const action = state.busyAction;
+					if (action === 'sync') {
+						setting.setDesc(`Syncing reminders with ${name}…`);
+					} else if (action === 'disconnect') {
+						setting.setDesc(`Disconnecting from ${name}…`);
+					} else {
+						setting.setDesc(`Connected to ${name}. Syncs automatically when lists change.`);
+					}
+					const locked = action === 'sync' || action === 'disconnect';
+					syncBtn?.setButtonText(action === 'sync' ? 'Syncing…' : 'Manual sync');
+					syncBtn?.setDisabled(locked);
+					disconnectBtn?.setButtonText(action === 'disconnect' ? 'Disconnecting…' : 'Disconnect');
+					disconnectBtn?.setDisabled(locked);
 				};
-				syncStatus();
-				redraws.push(syncStatus);
-				setting.addButton((button) =>
-					button.setButtonText('Sync now').onClick(() => {
-						void syncEngine.sendAllAgain();
-					}),
-				);
-				setting.addButton((button) =>
-					button.setButtonText('Edit account').onClick(() => {
-						beginEditing(app, state);
-						notifyRefresh();
-					}),
-				);
-				setting.addButton((button) =>
+				setting.addButton((button) => {
+					syncBtn = button;
+					button.setButtonText('Manual sync').onClick(() => {
+						runExclusive(state, () => syncEngine.sendAllAgain(), 'sync');
+					});
+				});
+				setting.addButton((button) => {
+					disconnectBtn = button;
 					button.setButtonText('Disconnect').onClick(() => {
 						runExclusive(state, () => setCalendarControlValue(app, syncEngine, 'calendarEnabled', false, refresh, state));
-					}),
-				);
+					});
+				});
+				syncStatus();
+				redraws.push(syncStatus);
 			},
 		},
 		{
@@ -398,33 +471,57 @@ export function calendarSettingItems(
 			desc: '',
 			visible: showCalDavSetup,
 			render: (setting) => {
-				setting.addButton((button) =>
+				let cancelBtn: { setDisabled(d: boolean): unknown } | null = null;
+				let testBtn: { setButtonText(t: string): unknown; setDisabled(d: boolean): unknown } | null = null;
+				let saveBtn: { setButtonText(t: string): unknown; setDisabled(d: boolean): unknown } | null = null;
+				const syncCalDavFooter = () => {
+					const action = state.busyAction;
+					const locked = action === 'testing' || action === 'saving';
+					setting.setDesc(
+						action === 'testing'
+							? 'Testing connection…'
+							: action === 'saving'
+								? 'Connecting and syncing reminders…'
+								: '',
+					);
+					cancelBtn?.setDisabled(locked);
+					testBtn?.setButtonText(action === 'testing' ? 'Testing…' : 'Test');
+					testBtn?.setDisabled(locked);
+					saveBtn?.setButtonText(action === 'saving' ? 'Saving…' : 'Save');
+					saveBtn?.setDisabled(locked);
+				};
+				setting.addButton((button) => {
+					cancelBtn = button;
 					button.setButtonText('Cancel').onClick(() => {
-						if (state.busy) return;
+						if (isActionLocked(state)) return;
 						googleAuth?.cancelSignIn?.();
 						clearEditing(state);
 						notifyRefresh();
-					}),
-				);
-				setting.addButton((button) =>
+					});
+				});
+				setting.addButton((button) => {
+					testBtn = button;
 					button.setButtonText('Test').onClick(() => {
 						runExclusive(state, () => {
 							state.flushPassword?.();
 							return runTestConnection(app, state);
-						});
-					}),
-				);
-				setting.addButton((button) =>
+						}, 'testing');
+					});
+				});
+				setting.addButton((button) => {
+					saveBtn = button;
 					button
 						.setButtonText('Save')
 						.setCta()
 						.onClick(() => {
 							runExclusive(state, () => {
 								state.flushPassword?.();
-								return runSignInFlow(app, syncEngine, notifyRefresh, state, googleAuth);
-							});
-						}),
-				);
+								return runSignInFlow(app, syncEngine, () => state.redraw?.(), state, googleAuth);
+							}, 'saving');
+						});
+				});
+				syncCalDavFooter();
+				redraws.push(syncCalDavFooter);
 			},
 		},
 		{
@@ -432,27 +529,67 @@ export function calendarSettingItems(
 			desc: '',
 			visible: () => showSetup() && currentProvider() === 'google',
 			render: (setting) => {
-				setting.addButton((button) =>
+				let cancelBtn: { setDisabled(d: boolean): unknown } | null = null;
+				let signInBtn: { setButtonText(t: string): unknown; setDisabled(d: boolean): unknown } | null = null;
+				const syncGoogleFooter = () => {
+					const action = state.busyAction;
+					const inFlight = action === 'connecting-google' || action === 'syncing-google';
+					const waiting = action === 'waiting-google';
+					setting.setDesc(
+						waiting
+							? 'Waiting for Google sign-in in your browser…'
+							: action === 'connecting-google'
+								? 'Signing in to Google Calendar…'
+								: action === 'syncing-google'
+									? 'Syncing reminders with Google Calendar…'
+									: '',
+					);
+					cancelBtn?.setDisabled(inFlight);
+					signInBtn?.setButtonText(
+						waiting
+							? 'Waiting for Google…'
+							: action === 'connecting-google'
+								? 'Signing in…'
+								: action === 'syncing-google'
+									? 'Syncing…'
+									: 'Sign in with Google',
+					);
+					signInBtn?.setDisabled(waiting || inFlight);
+				};
+				setting.addButton((button) => {
+					cancelBtn = button;
 					button.setButtonText('Cancel').onClick(() => {
+						if (isActionLocked(state)) return;
 						googleAuth?.cancelSignIn?.();
 						clearEditing(state);
 						notifyRefresh();
-					}),
-				);
-				setting.addButton((button) =>
+					});
+				});
+				setting.addButton((button) => {
+					signInBtn = button;
 					button
 						.setButtonText('Sign in with Google')
 						.setCta()
 						.onClick(() => {
-							if (!googleAuth) return;
-							runExclusive(state, () =>
-								googleAuth.startSignIn().catch((err: unknown) => {
+							if (!googleAuth || state.busyAction === 'waiting-google') return;
+							runExclusive(state, async () => {
+								state.busyAction = 'waiting-google';
+								state.redraw?.();
+								try {
+									await googleAuth.startSignIn();
+								} catch (err: unknown) {
+									if (state.busyAction === 'waiting-google') {
+										state.busyAction = undefined;
+										state.redraw?.();
+									}
 									const msg = err instanceof Error ? err.message : 'Could not start Google sign-in.';
 									new Notice(msg);
-								}),
-							);
-						}),
-				);
+								}
+							});
+						});
+				});
+				syncGoogleFooter();
+				redraws.push(syncGoogleFooter);
 			},
 		},
 	];

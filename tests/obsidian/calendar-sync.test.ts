@@ -447,7 +447,7 @@ describe('CalendarSyncEngine', () => {
 		h2.files.set('Lists/Home.md', listText('- [ ] Item ⏳ 2026-12-05'));
 		h2.provider.nextError = new CalendarRequestError('unauthorized', '401');
 		await h2.engine.syncFile('Lists/Home.md');
-		expect(h2.notices).toEqual(['Google Calendar sign-in expired. Sign in again in PrinceLists settings.']);
+		expect(h2.notices).toEqual(['Google Calendar sign-in expired. Disconnect and reconnect in PrinceLists settings.']);
 	});
 
 	test('editing a non-list note does not cancel outage retry timer for inDoubt events', async () => {

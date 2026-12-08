@@ -44,6 +44,7 @@ export interface ConnectProviderOptions {
 	provider: CalendarProvider;
 	providerPreset: CalendarProviderPreset;
 	onClearGoogle?: () => void;
+	onPhase?: (phase: 'connecting' | 'syncing') => void;
 	onConnected?: () => void;
 	onRollback?: () => void;
 	notify?: (message: string) => void;
@@ -101,6 +102,7 @@ export async function connectCalendarProvider(options: ConnectProviderOptions): 
 			if (isCalendarEnabled(app)) void syncEngine.syncAll();
 		};
 		let applied = false;
+		options.onPhase?.('syncing');
 		try {
 			applied = await syncEngine.applyFirstSignIn(mode, inspection, provider, chosenCalendar);
 		} catch (err) {
@@ -156,6 +158,7 @@ export interface GoogleCallbackOptions {
 	tokenManager: GoogleTokenManager;
 	params: Record<string, string>;
 	providerFactory?: () => CalendarProvider;
+	onPhase?: (phase: 'connecting' | 'syncing' | 'idle') => void;
 	onConnected?: () => void;
 	notify?: (message: string) => void;
 }
@@ -167,13 +170,16 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 	const wasConnectedToGoogle = isCalendarEnabled(app) && getCalendarProvider(app) === 'google';
 	const previousRefreshToken = getGoogleRefreshToken(app);
 
-	if (!params.error && params.code && authFlow.matchesPendingState(params.state)) {
+	const matchedPending = !params.error && Boolean(params.code) && authFlow.matchesPendingState(params.state);
+	if (matchedPending) {
+		options.onPhase?.('connecting');
 		notify('Signing in to Google Calendar…');
 	}
 
 	const result = await authFlow.handleCallback(params);
 	if (!result.ok) {
 		if (result.reason === 'unexpected' || result.reason === 'state-mismatch') return false;
+		options.onPhase?.('idle');
 		if (result.reason === 'cancelled') {
 			notify('Google Calendar sign-in was canceled.');
 		} else if (result.reason === 'missing-scopes') {
@@ -208,12 +214,14 @@ export async function completeGoogleAuthCallback(options: GoogleCallbackOptions)
 		syncEngine,
 		provider,
 		providerPreset: 'google',
+		onPhase: (phase) => options.onPhase?.(phase),
 		onConnected: options.onConnected,
 		onRollback: rollbackGoogleTokens,
 		notify,
 	});
 	if (!connected) {
 		rollbackGoogleTokens();
+		options.onPhase?.('idle');
 	}
 	return connected;
 }
