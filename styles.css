@@ -3239,6 +3239,13 @@ button.princelists-calendar-clear[hidden] {
 	display: none;
 }
 
+/* Obsidian's button:hover and button.mod-cta:hover rules still match disabled buttons; suppress
+   hover styling on disabled Calendar sync action buttons. */
+.princelists-calendar-actions button:disabled {
+	cursor: default;
+	pointer-events: none;
+}
+
 .princelists-card-reminder-note {
 	margin-top: var(--size-4-1);
 	color: var(--text-muted);
