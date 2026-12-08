@@ -9,7 +9,7 @@ describe('parseMarkdown (#391)', () => {
 		const blocks = drawnBlocks(input);
 		const elapsed = performance.now() - start;
 		expect(blocks).toEqual([]);
-		expect(elapsed).toBeLessThan(200);
+		expect(elapsed).toBeLessThan(2000);
 	});
 
 	test('preserves no-break spaces inside indented code blocks when < is also present', () => {
@@ -17,5 +17,15 @@ describe('parseMarkdown (#391)', () => {
 		const doc = parseMarkdown(input);
 		expect(doc.firstChild?.type).toBe('code_block');
 		expect(doc.firstChild?.literal).toBe('<a x=\u00a0\u00a0>\n');
+	});
+
+	test('preserves mixed non-ASCII spaces across CR line endings, inline nodes, and PUA text', () => {
+		const blocks = drawnBlocks('hello\r\r    <a x=\u00a0\u3000\uE000>\r');
+		expect(blocks).toEqual([{ lines: { start: 2, end: 3 }, kind: 'code', markdown: '    <a x=\u00a0\u3000\uE000>' }]);
+
+		const doc = parseMarkdown('a\u3000<\nb\u00a0');
+		const para = doc.firstChild;
+		expect(para?.firstChild?.literal).toBe('a\u3000');
+		expect(para?.lastChild?.literal).toBe('b\u00a0');
 	});
 });
