@@ -98,14 +98,17 @@ async function flushAsync(): Promise<void> {
 	await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function makeDragEvent(type: string, dataTransfer: Record<string, unknown>, clientY = 0): Event {
-	const evt = new MouseEvent(type, { bubbles: true, cancelable: true, clientY });
-	Object.defineProperty(evt, 'dataTransfer', { value: dataTransfer });
+function makePointerEvent(type: string, clientX: number, clientY: number): Event {
+	const evt = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX, clientY });
+	Object.defineProperty(evt, 'pointerType', { value: 'mouse' });
+	Object.defineProperty(evt, 'isPrimary', { value: true });
+	Object.defineProperty(evt, 'pointerId', { value: 1 });
 	return evt;
 }
 
 function layoutRows(rowsEl: HTMLElement): HTMLElement[] {
 	const rows = Array.from(rowsEl.querySelectorAll<HTMLElement>('.princelists-item'));
+	rowsEl.getBoundingClientRect = () => ({ top: 0, bottom: rows.length * 30, left: 0, right: 200, width: 200, height: rows.length * 30, x: 0, y: 0, toJSON: () => ({}) });
 	rows.forEach((row, index) => {
 		const top = index * 30;
 		row.getBoundingClientRect = () => ({ top, bottom: top + 30, left: 0, right: 200, width: 200, height: 30, x: 0, y: top, toJSON: () => ({}) });
@@ -114,20 +117,11 @@ function layoutRows(rowsEl: HTMLElement): HTMLElement[] {
 }
 
 function dragBelow(source: HTMLElement, target: HTMLElement): void {
-	const types: string[] = [];
-	const dataTransfer = {
-		types,
-		effectAllowed: '',
-		dropEffect: '',
-		setData: (type: string) => {
-			if (!types.includes(type)) types.push(type);
-		},
-	};
+	const sourceRect = source.getBoundingClientRect();
 	const targetBottom = target.getBoundingClientRect().bottom;
-	source.dispatchEvent(makeDragEvent('dragstart', dataTransfer));
-	target.dispatchEvent(makeDragEvent('dragover', dataTransfer, targetBottom - 2));
-	target.dispatchEvent(makeDragEvent('drop', dataTransfer, targetBottom - 2));
-	source.dispatchEvent(makeDragEvent('dragend', dataTransfer));
+	source.dispatchEvent(makePointerEvent('pointerdown', 20, sourceRect.top + 10));
+	window.dispatchEvent(makePointerEvent('pointermove', 20, targetBottom - 2));
+	window.dispatchEvent(makePointerEvent('pointerup', 20, targetBottom - 2));
 }
 
 function setupBlock() {

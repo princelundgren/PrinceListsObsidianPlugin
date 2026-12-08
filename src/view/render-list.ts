@@ -30,12 +30,10 @@ export const ITEM_TITLE_CLASS = 'princelists-item-title';
 // Rows drag with the mouse on desktop only (enableMouseDrag). On mobile, a hold on a row is kept
 // for the touch drag (1b).
 export const ROWS_DRAG = Platform.isDesktop;
+export const DRAGGING_CLASS = 'princelists-dragging';
 
-// A view or block that draws rows. `readonly` only stops buildRow writing the flags: a host may
-// change them between draws.
+// A view or block that draws rows.
 export interface RowHost extends MarkdownHost {
-	readonly dragsRows: boolean;
-	readonly dragsHeadings: boolean;
 	overdueStyle(): OverdueStyle;
 }
 
@@ -201,7 +199,6 @@ export function buildHeading(
 	blocks: Map<HTMLElement, Component>,
 ): HTMLElement {
 	const el = createDiv({ cls: HEADING_CLASS, attr: { role: 'heading', 'aria-level': 2, [LINE_ATTR]: heading.line } });
-	if (ROWS_DRAG && host.dragsHeadings) el.draggable = true;
 	record(blocks, el, renderInline(host, sourcePath, el, heading.text));
 	return el;
 }
@@ -217,7 +214,6 @@ function drawnCount(sections: SectionRows[]): number {
 
 export function buildRow(host: RowHost, sourcePath: string, row: ItemRow, blocks: Map<HTMLElement, Component>): HTMLLIElement {
 	const rowEl = createEl('li', { cls: ITEM_CLASS, attr: { [LINE_ATTR]: row.titleLine } });
-	if (ROWS_DRAG && host.dragsRows) rowEl.draggable = true;
 	addTickZone(rowEl);
 	addHiddenLabel(rowEl.createEl('input', { cls: CHECKBOX_CLASS, type: 'checkbox' }), row.label);
 	const titleAndTags = rowEl.createDiv({ cls: TITLE_AND_TAGS_CLASS });
@@ -237,7 +233,6 @@ export function buildRow(host: RowHost, sourcePath: string, row: ItemRow, blocks
  */
 export function buildText(host: RowHost, sourcePath: string, row: TextRow, blocks: Map<HTMLElement, Component>): HTMLElement {
 	const el = createDiv({ cls: TEXT_CLASS, attr: { [LINE_ATTR]: row.start } });
-	if (ROWS_DRAG && host.dragsRows) el.draggable = true;
 	record(blocks, el, renderNotes(host, sourcePath, el, row.text));
 	return el;
 }

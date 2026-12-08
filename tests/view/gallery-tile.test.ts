@@ -166,7 +166,6 @@ describe('markDropLine in gallery mode', () => {
 describe('buildGalleryTile', () => {
 	const host = {
 		app: {} as App,
-		dragsRows: true,
 		overdueStyle: () => ({ mode: 'accent', defaultReminderTime: '09:00' }),
 	} as unknown as RowHost;
 

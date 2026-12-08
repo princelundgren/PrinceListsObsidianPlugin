@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import './obsidian-dom';
-import { makeDragEvents, makeMockView, pointerEvent } from './add-menu-helpers';
+import { makeMockView, pointerEvent } from './add-menu-helpers';
 
 const state = vi.hoisted(() => ({
 	isMobile: false,
@@ -43,9 +43,22 @@ vi.mock('../../src/view/write', () => ({
 
 const { buildNewItemButton } = await import('../../src/view/add-button');
 const { ADD_HOLD_MS } = await import('../../src/view/add-menu');
+const { ADD_KIND_ATTR } = await import('../../src/view/drag-add-menu');
 const { LINE_ATTR } = await import('../../src/view/render-list');
 
 const makeView = (md: string) => makeMockView(buildNewItemButton, md, null, () => undefined);
+
+const rect = (top: number, height = 40, width = 200): DOMRect => ({
+	left: 0,
+	right: width,
+	top,
+	bottom: top + height,
+	width,
+	height,
+	x: 0,
+	y: top,
+	toJSON: () => ({}),
+});
 
 describe('floating + speed-dial pill drag-to-place', () => {
 	let cleanup: (() => void) | null = null;
@@ -64,106 +77,103 @@ describe('floating + speed-dial pill drag-to-place', () => {
 		vi.useRealTimers();
 	});
 
-	test('desktop drag of New heading, New text and New item drops at the aimed row; New list is not draggable', () => {
+	test('desktop pointer drag of New heading, New text and New item shuffles rows and drops at the aimed row; New list is not draggable', () => {
 		const ctx = makeView('## Section\n- [ ] One\n- [ ] Two\n');
 		cleanup = ctx.cleanup;
-		const row = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
-		row.getBoundingClientRect = () => ({ left: 0, right: 200, top: 0, bottom: 40, width: 200, height: 40, x: 0, y: 0, toJSON: () => ({}) });
+		ctx.view.listScrollEl.getBoundingClientRect = () => rect(0, 200);
+		const row1 = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
+		row1.getBoundingClientRect = () => rect(0, 40);
+		const row2 = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '2' } });
+		row2.getBoundingClientRect = () => rect(40, 40);
 		const menuEl = ctx.view.containerEl.querySelector<HTMLElement>('.princelists-add-menu')!;
 
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		const pills = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item'));
-		expect(pills.find((el) => el.textContent === 'New list')!.draggable).toBe(false);
-		expect(pills.find((el) => el.textContent === 'New heading')!.draggable).toBe(true);
-		expect(pills.find((el) => el.textContent === 'New text')!.draggable).toBe(true);
+		expect(pills.find((el) => el.textContent === 'New list')!.getAttribute(ADD_KIND_ATTR)).toBeNull();
+		expect(pills.find((el) => el.textContent === 'New heading')!.getAttribute(ADD_KIND_ATTR)).toBe('heading');
+		expect(pills.find((el) => el.textContent === 'New text')!.getAttribute(ADD_KIND_ATTR)).toBe('text');
 
-		const { dragData, dragEvent } = makeDragEvents();
-		pills.find((el) => el.textContent === 'New heading')!.dispatchEvent(dragEvent('dragstart'));
-		vi.runAllTimers();
-		expect(menuEl.hasClass('princelists-add-menu-mouse-dragging')).toBe(true);
-		row.dispatchEvent(dragEvent('dragover', 30));
-		expect(row.hasClass('princelists-drop-below')).toBe(true);
-		row.dispatchEvent(dragEvent('drop', 30));
+		const headingPill = pills.find((el) => el.textContent === 'New heading')!;
+		headingPill.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', pointerId: 1, clientX: 180, clientY: 160 }));
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 80, clientY: 30 }));
+		expect(headingPill.hasClass('princelists-new-item-lifted')).toBe(true);
+		expect(menuEl.hasClass('princelists-add-menu-dragging')).toBe(true);
+		expect(row2.style.getPropertyValue('--princelists-shift-y')).toBe('40px');
+		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'mouse', pointerId: 1, clientX: 80, clientY: 30 }));
 		expect(state.addedHeadings).toEqual([{ afterItem: 1 }]);
-		expect(row.hasClass('princelists-drop-below')).toBe(false);
+		expect(row2.style.getPropertyValue('--princelists-shift-y')).toBe('');
 		expect(menuEl.hidden).toBe(true);
-		expect(menuEl.hasClass('princelists-add-menu-mouse-dragging')).toBe(false);
+		expect(menuEl.hasClass('princelists-add-menu-dragging')).toBe(false);
 
-		dragData.clear();
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-		Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item'))
-			.find((el) => el.textContent === 'New text')!
-			.dispatchEvent(dragEvent('dragstart'));
-		vi.runAllTimers();
-		row.dispatchEvent(dragEvent('dragover', 30));
-		row.dispatchEvent(dragEvent('drop', 30));
+		const textPill = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item')).find((el) => el.textContent === 'New text')!;
+		textPill.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', pointerId: 2, clientX: 180, clientY: 160 }));
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 2, clientX: 80, clientY: 30 }));
+		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'mouse', pointerId: 2, clientX: 80, clientY: 30 }));
 		expect(state.openedTexts).toEqual([{ afterItem: 1 }]);
 
-		dragData.clear();
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-		Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item'))
-			.find((el) => el.textContent === 'New item')!
-			.dispatchEvent(dragEvent('dragstart'));
-		vi.runAllTimers();
-		row.dispatchEvent(dragEvent('dragover', 30));
-		row.dispatchEvent(dragEvent('drop', 30));
+		const itemPill = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item')).find((el) => el.textContent === 'New item')!;
+		itemPill.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', pointerId: 3, clientX: 180, clientY: 160 }));
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 3, clientX: 80, clientY: 30 }));
+		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'mouse', pointerId: 3, clientX: 80, clientY: 30 }));
 		expect(state.addedItems).toEqual([1]);
 	});
 
 	test('closing the menu with Escape during an active desktop drag cancels drag state', () => {
-		const ctx = makeView('## Section\n- [ ] One\n');
+		const ctx = makeView('## Section\n- [ ] One\n- [ ] Two\n');
 		cleanup = ctx.cleanup;
-		const row = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
-		row.getBoundingClientRect = () => ({ left: 0, right: 200, top: 0, bottom: 40, width: 200, height: 40, x: 0, y: 0, toJSON: () => ({}) });
+		ctx.view.listScrollEl.getBoundingClientRect = () => rect(0, 200);
+		const row1 = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
+		row1.getBoundingClientRect = () => rect(0, 40);
+		const row2 = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '2' } });
+		row2.getBoundingClientRect = () => rect(40, 40);
 		const menuEl = ctx.view.containerEl.querySelector<HTMLElement>('.princelists-add-menu')!;
 
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		const headingPill = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item')).find((el) => el.textContent === 'New heading')!;
-		const { dragEvent } = makeDragEvents();
 
-		headingPill.dispatchEvent(dragEvent('dragstart'));
-		vi.runAllTimers();
-		row.dispatchEvent(dragEvent('dragover', 30));
-		expect(menuEl.hasClass('princelists-add-menu-mouse-dragging')).toBe(true);
-		expect(row.hasClass('princelists-drop-below')).toBe(true);
+		headingPill.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', pointerId: 1, clientX: 180, clientY: 160 }));
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 80, clientY: 30 }));
+		expect(menuEl.hasClass('princelists-add-menu-dragging')).toBe(true);
+		expect(row2.style.getPropertyValue('--princelists-shift-y')).toBe('40px');
 
 		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 		expect(menuEl.hidden).toBe(true);
-		expect(menuEl.hasClass('princelists-add-menu-mouse-dragging')).toBe(false);
-		expect(row.hasClass('princelists-drop-below')).toBe(false);
+		expect(menuEl.hasClass('princelists-add-menu-dragging')).toBe(false);
+		expect(row2.style.getPropertyValue('--princelists-shift-y')).toBe('');
 	});
 
-	test('desktop drag clears aim off rows and drops onto an empty list', () => {
+	test('desktop drag clears aim off list and drops onto an empty list', () => {
 		const ctx = makeView('## Section\n- [ ] One\n');
 		cleanup = ctx.cleanup;
+		ctx.view.listScrollEl.getBoundingClientRect = () => rect(0, 200);
 		const row = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
-		row.getBoundingClientRect = () => ({ left: 0, right: 200, top: 0, bottom: 40, width: 200, height: 40, x: 0, y: 0, toJSON: () => ({}) });
+		row.getBoundingClientRect = () => rect(0, 40);
 		const menuEl = ctx.view.containerEl.querySelector<HTMLElement>('.princelists-add-menu')!;
 
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		const headingPill = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item')).find((el) => el.textContent === 'New heading')!;
-		const { dragData, dragEvent } = makeDragEvents();
 
-		headingPill.dispatchEvent(dragEvent('dragstart'));
-		vi.runAllTimers();
-		row.dispatchEvent(dragEvent('dragover', 30));
-		expect(row.hasClass('princelists-drop-below')).toBe(true);
+		headingPill.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', pointerId: 1, clientX: 180, clientY: 160 }));
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 80, clientY: 30 }));
+		const slot = ctx.view.listScrollEl.querySelector<HTMLElement>('.princelists-drop-slot');
+		expect(slot?.hasClass('is-visible')).toBe(true);
 
-		ctx.view.listScrollEl.dispatchEvent(dragEvent('dragover', 100));
-		expect(row.hasClass('princelists-drop-below')).toBe(false);
-		ctx.view.listScrollEl.dispatchEvent(dragEvent('drop', 100));
+		// Dragging outside the list bounds clears aim and adds nothing on release.
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 250, clientY: 100 }));
+		expect(slot?.hasClass('is-visible')).toBe(false);
+		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'mouse', pointerId: 1, clientX: 250, clientY: 100 }));
+		expect(ctx.view.listScrollEl.querySelector('.princelists-drop-slot')).toBeNull();
 		expect(state.addedHeadings).toEqual([]);
 
 		// Dropping onto an empty list (no shown rows) inserts at top.
 		row.remove();
-		dragData.clear();
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-		Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item'))
-			.find((el) => el.textContent === 'New heading')!
-			.dispatchEvent(dragEvent('dragstart'));
-		vi.runAllTimers();
-		ctx.view.listScrollEl.dispatchEvent(dragEvent('dragover', 10));
-		ctx.view.listScrollEl.dispatchEvent(dragEvent('drop', 10));
+		const emptyHeadingPill = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item')).find((el) => el.textContent === 'New heading')!;
+		emptyHeadingPill.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', pointerId: 2, clientX: 180, clientY: 160 }));
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 2, clientX: 80, clientY: 20 }));
+		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'mouse', pointerId: 2, clientX: 80, clientY: 20 }));
 		expect(state.addedHeadings).toEqual(['top']);
 	});
 
@@ -172,11 +182,11 @@ describe('floating + speed-dial pill drag-to-place', () => {
 		const ctx = makeView('## Section\n- [ ] One\n');
 		cleanup = ctx.cleanup;
 		ctx.button.setPointerCapture = () => undefined;
-		ctx.view.listScrollEl.getBoundingClientRect = () => ({ left: 0, right: 300, top: 0, bottom: 200, width: 300, height: 200, x: 0, y: 0, toJSON: () => ({}) });
+		ctx.view.listScrollEl.getBoundingClientRect = () => rect(0, 200, 300);
 		const headingRow = ctx.view.listScrollEl.createDiv({ cls: 'princelists-heading', attr: { [LINE_ATTR]: '0' } });
-		headingRow.getBoundingClientRect = () => ({ left: 0, right: 300, top: 0, bottom: 40, width: 300, height: 40, x: 0, y: 0, toJSON: () => ({}) });
+		headingRow.getBoundingClientRect = () => rect(0, 40, 300);
 		const row = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
-		row.getBoundingClientRect = () => ({ left: 0, right: 300, top: 40, bottom: 80, width: 300, height: 40, x: 0, y: 40, toJSON: () => ({}) });
+		row.getBoundingClientRect = () => rect(40, 40, 300);
 
 		ctx.button.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'touch', pointerId: 1, clientX: 250, clientY: 180 }));
 		vi.advanceTimersByTime(ADD_HOLD_MS);
@@ -187,23 +197,72 @@ describe('floating + speed-dial pill drag-to-place', () => {
 
 		// Canceling a touch drag keeps the menu open and swallows a trailing synthetic click.
 		headingPill.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'touch', pointerId: 2, clientX: 220, clientY: 120 }));
-		headingPill.dispatchEvent(pointerEvent('pointermove', { pointerType: 'touch', pointerId: 2, clientX: 100, clientY: 70 }));
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'touch', pointerId: 2, clientX: 100, clientY: 70 }));
 		expect(headingPill.hasClass('princelists-new-item-lifted')).toBe(true);
 		expect(menuEl.hasClass('princelists-add-menu-dragging')).toBe(true);
-		expect(row.hasClass('princelists-drop-below')).toBe(true);
-		headingPill.dispatchEvent(pointerEvent('pointercancel', { pointerType: 'touch', pointerId: 2 }));
+		expect(ctx.view.listScrollEl.querySelector('.princelists-drop-slot')?.hasClass('is-visible')).toBe(true);
+		window.dispatchEvent(pointerEvent('pointercancel', { pointerType: 'touch', pointerId: 2 }));
 		headingPill.click();
 		expect(menuEl.hidden).toBe(false);
 		expect(headingPill.hasClass('princelists-new-item-lifted')).toBe(false);
-		expect(row.hasClass('princelists-drop-below')).toBe(false);
+		expect(ctx.view.listScrollEl.querySelector('.princelists-drop-slot')).toBeNull();
 		expect(state.addedHeadings).toEqual([]);
 
 		// Completing a touch drag re-aims on pointerup and ignores any trailing click.
 		headingPill.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'touch', pointerId: 3, clientX: 220, clientY: 120 }));
-		headingPill.dispatchEvent(pointerEvent('pointermove', { pointerType: 'touch', pointerId: 3, clientX: 100, clientY: 70 }));
-		headingPill.dispatchEvent(pointerEvent('pointerup', { pointerType: 'touch', pointerId: 3, clientX: 100, clientY: 45 }));
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'touch', pointerId: 3, clientX: 100, clientY: 70 }));
+		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'touch', pointerId: 3, clientX: 100, clientY: 45 }));
 		headingPill.click();
 		expect(menuEl.hidden).toBe(true);
 		expect(state.addedHeadings).toEqual([{ underHeading: 0 }]);
+	});
+
+	test('dropping the dragged "+" over the bottom-right cancel zone cancels without creating an item', () => {
+		const ctx = makeView('## Section\n- [ ] One\n');
+		cleanup = ctx.cleanup;
+		ctx.view.listScrollEl.getBoundingClientRect = () => rect(0, 200, 300);
+		const row = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
+		row.getBoundingClientRect = () => rect(0, 40, 300);
+
+		ctx.button.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', pointerId: 1, clientX: 260, clientY: 170 }));
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 100, clientY: 20 }));
+
+		const cancelEl = ctx.view.containerEl.querySelector<HTMLElement>('.princelists-drag-cancel');
+		expect(cancelEl).not.toBeNull();
+		cancelEl!.getBoundingClientRect = () => ({ left: 240, right: 288, top: 140, bottom: 188, width: 48, height: 48, x: 240, y: 140, toJSON: () => ({}) });
+		const slot = ctx.view.listScrollEl.querySelector<HTMLElement>('.princelists-drop-slot');
+		expect(slot?.hasClass('is-visible')).toBe(true);
+
+		// Move back into the bottom-right "×" cancel zone.
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 260, clientY: 165 }));
+		expect(cancelEl!.hasClass('is-active')).toBe(true);
+		expect(slot?.hasClass('is-visible')).toBe(false);
+
+		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'mouse', pointerId: 1, clientX: 260, clientY: 165 }));
+		expect(ctx.view.containerEl.querySelector('.princelists-drag-cancel')).toBeNull();
+		expect(state.addedItems).toEqual([]);
+	});
+
+	test('desktop hold on "+" opens the speed-dial menu and moving the mouse afterward does not start a "+" drag', () => {
+		const ctx = makeView('## Section\n- [ ] One\n');
+		cleanup = ctx.cleanup;
+		ctx.view.listScrollEl.getBoundingClientRect = () => rect(0, 200, 300);
+		const row = ctx.view.listScrollEl.createDiv({ cls: 'princelists-item', attr: { [LINE_ATTR]: '1' } });
+		row.getBoundingClientRect = () => rect(0, 40, 300);
+
+		ctx.button.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', pointerId: 1, clientX: 260, clientY: 170 }));
+		vi.advanceTimersByTime(ADD_HOLD_MS);
+
+		const menuEl = ctx.view.containerEl.querySelector<HTMLElement>('.princelists-add-menu')!;
+		expect(menuEl.hidden).toBe(false);
+
+		// Sliding the pointer up toward a speed-dial pill before releasing must not lift "+" or open a cancel zone.
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 260, clientY: 120 }));
+		expect(ctx.button.hasClass('princelists-new-item-lifted')).toBe(false);
+		expect(ctx.view.containerEl.querySelector('.princelists-drag-cancel')).toBeNull();
+		expect(ctx.view.listScrollEl.querySelector('.princelists-drop-slot')).toBeNull();
+
+		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'mouse', pointerId: 1, clientX: 260, clientY: 120 }));
+		expect(state.addedItems).toEqual([]);
 	});
 });

@@ -15,7 +15,7 @@ import { fitHeight } from './dom';
 import { FIELD_CLASS } from './fields';
 import type { ListBlock } from './list-block';
 import { showViewMenu } from './menu-press';
-import { ITEM_CLASS, LINE_ATTR, ROWS_DRAG, TITLE_AND_TAGS_CLASS } from './render-list';
+import { ITEM_CLASS, LINE_ATTR, TITLE_AND_TAGS_CLASS } from './render-list';
 import { CHANGED_ELSEWHERE_NOTICE, showLostTypingNotice, tryEdit } from './write';
 
 export const BLOCK_OPEN_CLASS = 'princelists-block-open';
@@ -51,10 +51,6 @@ export function openBlockField(block: ListBlock, titleLine: number, inserted: In
 	const trash = wrapper.createEl('button', { cls: BLOCK_TRASH_CLASS, attr: { 'aria-label': 'Delete item' } });
 	setIcon(trash, 'trash-2');
 	titleEl.replaceWith(wrapper);
-	// The field is inside its row, so a press in it selects text instead of dragging; the next draw
-	// makes the row draggable again.
-	const rowEl = wrapper.closest<HTMLElement>(`.${ITEM_CLASS}`);
-	if (rowEl) rowEl.draggable = false;
 	block.field = { line: block.editing.track(titleLine), el, opened: el.value, titleEl, inserted, pressed: false };
 	fitHeight(el);
 	el.focus();
@@ -68,8 +64,6 @@ export function closeBlockField(block: ListBlock, save: boolean): void {
 	block.field = null;
 	const typed = joinTypedLines(field.el.value);
 	field.el.parentElement?.replaceWith(field.titleEl);
-	const rowEl = field.titleEl.closest<HTMLElement>(`.${ITEM_CLASS}`);
-	if (rowEl) rowEl.draggable = ROWS_DRAG;
 	void block.enqueue(async () => {
 		try {
 			const line = field.line.line;

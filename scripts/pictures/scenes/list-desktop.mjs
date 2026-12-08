@@ -2,7 +2,7 @@
 // and the item it adds there gets a title, a day, a star and notes with a short list.
 import { checkboxOf, rowOf, titleOf } from '../listing.mjs';
 import { boundsOf, drawnMouse, hover, middleOf, paneClip, pressEnter, pressEscape, pressKey, setFolders, showAlone, sleep, type, undoingChanges } from '../page.mjs';
-import { pictureOf, pointer } from '../pointer.mjs';
+import { pointer } from '../pointer.mjs';
 import { recordGif } from '../record.mjs';
 
 const TICKED = ['renew the car insurance', 'return the library books'];
@@ -49,24 +49,25 @@ async function tickMoveAndAdd(session) {
 		await sleep(700);
 	}
 
-	// The row's picture stops short of the floating + where the + lies over its end.
-	const plusOnRow = await boundsOf(session, '.princelists-new-item');
-	const movedRow = await rowOf(session, MOVED);
-	const overlaps = plusOnRow.y < movedRow.y + movedRow.height && plusOnRow.y + plusOnRow.height > movedRow.y;
-	const movedBounds = overlaps ? { ...movedRow, width: plusOnRow.x - movedRow.x - 8 } : movedRow;
 	const movedTitle = await titleOf(session, MOVED);
 	await mouse.glide(movedTitle.x + 40, movedTitle.y + movedTitle.height / 2);
 	await sleep(200);
 	const below = await rowOf(session, MOVED_BELOW);
-	await mouse.drag(movedTitle.x + 40, below.y + below.height * 0.75, { ms: 1000, pictureBounds: movedBounds });
+	await mouse.press();
+	await sleep(120);
+	await mouse.glide(movedTitle.x + 40, below.y + below.height * 0.75, 1000);
+	await sleep(300);
+	await mouse.release();
 	await sleep(1000);
 
-	// Taken before the drag, whose start hides the +, while the pointer is elsewhere.
-	const plusPicture = await pictureOf(session, await boundsOf(session, '.princelists-new-item'), true);
 	await glideTo('.princelists-new-item');
 	await sleep(200);
 	const target = await rowOf(session, ADDED_BELOW);
-	await mouse.drag(target.x + target.width / 2, target.y + target.height * 0.75, { ms: 1100, picture: plusPicture });
+	await mouse.press();
+	await sleep(120);
+	await mouse.glide(target.x + target.width / 2, target.y + target.height * 0.75, 1100);
+	await sleep(300);
+	await mouse.release();
 	await sleep(600);
 	await type(session, ITEM);
 	await sleep(300);
