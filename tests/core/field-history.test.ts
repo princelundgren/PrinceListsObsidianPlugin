@@ -177,13 +177,41 @@ describe('FieldHistory', () => {
 	});
 
 	test('preserves earlier steps and starts a fresh step after a canceled composition (#659)', () => {
+		const undone = new FieldHistory();
+		undone.changed(at(''), at('a'), 'insertText');
+		undone.changed(at('a'), at('aに'), 'insertCompositionText');
+		undone.changed(at('aに'), at('a'), 'deleteCompositionText');
+		expect(undone.undo(at('a'))).toEqual(at(''));
+		expect(undone.undo(at(''))).toBeNull();
+
+		const typed = new FieldHistory();
+		typed.changed(at(''), at('a'), 'insertText');
+		typed.changed(at('a'), at('aに'), 'insertCompositionText');
+		typed.changed(at('aに'), at('a'), 'deleteCompositionText');
+		typed.changed(at('a'), at('ab'), 'insertText');
+		expect(typed.undo(at('ab'))).toEqual(at('a'));
+		expect(typed.undo(at('a'))).toEqual(at(''));
+		expect(typed.undo(at(''))).toBeNull();
+
+		const recomposed = new FieldHistory();
+		recomposed.changed(at(''), at('a'), 'insertText');
+		recomposed.changed(at('a'), at('aに'), 'insertCompositionText');
+		recomposed.changed(at('aに'), at('a'), 'deleteCompositionText');
+		recomposed.changed(at('a'), at('aほ'), 'insertCompositionText');
+		expect(recomposed.undo(at('aほ'))).toEqual(at('a'));
+		expect(recomposed.undo(at('a'))).toEqual(at(''));
+		expect(recomposed.undo(at(''))).toBeNull();
+	});
+
+	test('keeps selection-only composition updates linked to the same step (#659)', () => {
 		const history = new FieldHistory();
-		history.changed(at(''), at('a'), 'insertText');
-		history.changed(at('a'), at('aに'), 'insertCompositionText');
-		history.changed(at('aに'), at('a'), 'deleteCompositionText');
-		history.changed(at('a'), at('a日本'), 'insertFromComposition');
-		expect(history.undo(at('a日本'))).toEqual(at('a'));
-		expect(history.undo(at('a'))).toEqual(at(''));
+		const highlighted: FieldState = { value: 'にほん', start: 0, end: 3 };
+		history.changed(at(''), at('にほん'), 'insertCompositionText');
+		history.changed(at('にほん'), highlighted, 'insertCompositionText');
+		history.changed(highlighted, at(''), 'deleteCompositionText');
+		history.changed(at(''), at('日本'), 'insertFromComposition');
+		expect(history.undo(at('日本'))).toEqual(at(''));
+		expect(history.undo(at(''))).toBeNull();
 	});
 
 	test('closes the composition run on a no-op insertFromComposition (#659)', () => {
