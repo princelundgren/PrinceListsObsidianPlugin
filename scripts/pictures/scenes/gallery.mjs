@@ -6,14 +6,19 @@ import { hover, setFolders, showAlone, sleep, still } from '../page.mjs';
 async function waitForGalleryImages(session) {
 	await session.evaluate(`(async () => {
 		const imgs = [...document.querySelectorAll('.princelists-gallery-img')];
-		await Promise.all(imgs.map((img) => {
-			if (img.complete && img.naturalWidth > 0) return img.decode?.().catch(() => {});
-			return new Promise((resolve) => {
-				const done = () => resolve();
-				img.addEventListener('load', done, { once: true });
-				img.addEventListener('error', done, { once: true });
-				setTimeout(done, 4000);
-			});
+		await Promise.all(imgs.map(async (img) => {
+			if (!img.complete) {
+				await new Promise((resolve) => {
+					const timer = setTimeout(resolve, 4000);
+					const done = () => {
+						clearTimeout(timer);
+						resolve();
+					};
+					img.addEventListener('load', done, { once: true });
+					img.addEventListener('error', done, { once: true });
+				});
+			}
+			if (img.complete && img.naturalWidth > 0) await img.decode?.().catch(() => {});
 		}));
 	})()`);
 }
