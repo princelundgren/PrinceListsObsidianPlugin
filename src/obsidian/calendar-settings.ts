@@ -333,7 +333,7 @@ export function calendarSettingItems(
 						.setPlaceholder(copy.placeholder)
 						.setValue(activeDraftUsername(app, state))
 						.onChange((val) => { state.draftUsername = val; });
-					redraws.push(() => text.setValue(activeDraftUsername(app, state)));
+					redraws.push(() => { text.setValue(activeDraftUsername(app, state)); });
 				});
 			},
 		};
@@ -427,7 +427,7 @@ export function calendarSettingItems(
 						.setPlaceholder('https://caldav.example.com/')
 						.setValue(activeDraftServerUrl(app, state))
 						.onChange((val) => { state.draftServerUrl = val; });
-					redraws.push(() => text.setValue(activeDraftServerUrl(app, state)));
+					redraws.push(() => { text.setValue(activeDraftServerUrl(app, state)); });
 				});
 			},
 		},
