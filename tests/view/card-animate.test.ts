@@ -257,6 +257,7 @@ describe('captureCardClose and animateRowClose', () => {
 		expect(snapshot?.height).toBe(176);
 
 		const row = document.body.createEl('li', { cls: 'princelists-item' });
+		row.style.setProperty('background-color', 'rgb(20, 20, 20)');
 		stubHeight(row, 34);
 		const rowAnims = stubAnimate(row);
 
@@ -267,6 +268,7 @@ describe('captureCardClose and animateRowClose', () => {
 		expect(rowAnims[0]?.options).toEqual({ duration: CARD_CLOSE_DURATION_MS, easing: CARD_EASING });
 		expect(rowAnims[0]?.keyframes[0]?.height).toBe('176px');
 		expect(rowAnims[0]?.keyframes[1]?.height).toBe('34px');
+		expect(rowAnims[0]?.keyframes[1]?.backgroundColor).toBe('rgb(20, 20, 20)');
 
 		rowAnims[0]?.resolve();
 		await Promise.resolve();
