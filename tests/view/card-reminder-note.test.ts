@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './obsidian-dom';
 import { describe, expect, test } from 'vitest';
 import {
 	buildCardReminderNote,
