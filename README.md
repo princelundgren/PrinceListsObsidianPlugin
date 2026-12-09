@@ -14,6 +14,12 @@ Tick, drag and add items right where they go.
 
 ![In a todo list in Obsidian, two items are ticked and one is dragged up, then the floating + is dragged into the list, and the item it adds there gets a title, a day, a star and notes with a short list](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/list-desktop.gif)
 
+### Sections and text
+
+Hold or right-click **+** to add headings and text anywhere in a list, then drag them into place.
+
+![In a todo list, holding the floating + opens the add menu to create a Weekend heading, which is dragged up below Work, then New text is dragged under Weekend for a short note, and + is dragged twice to add two items under it](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/sections-and-text.gif)
+
 ### Gallery view
 
 Switch any list to a picture gallery, with each tile showing the first photo or video from its notes.
