@@ -46,7 +46,7 @@ export function onSelectClick(view: SelectionHost, evt: MouseEvent, target: HTML
 	// A card a row's own menu opened while selecting: the click only closes it (step one, "Selecting and adding").
 	if (view.selecting && view.card && !toggles && !ranges) {
 		evt.preventDefault();
-		closeCard(view);
+		closeCard(view, { animate: false });
 		focusList(view);
 		return true;
 	}
@@ -225,7 +225,7 @@ export function focusListWhenActive(view: PrinceListView): void {
 export function closeCardForSelection(view: SelectionHost): number | null {
 	if (!view.card) return null;
 	const line = view.selected;
-	closeCard(view);
+	closeCard(view, { animate: false });
 	return line;
 }
 

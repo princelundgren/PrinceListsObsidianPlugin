@@ -106,7 +106,7 @@ export class PictureWidget extends WidgetType {
 
 	toDOM(): HTMLElement {
 		const wrapper = createSpan({ cls: NOTES_PICTURE_CLASS });
-		wrapper.createEl('img', { cls: NOTES_PICTURE_IMG_CLASS, attr: { draggable: 'false' } });
+		wrapper.createEl('img', { cls: NOTES_PICTURE_IMG_CLASS, attr: { draggable: 'false', decoding: 'async' } });
 		const tools = wrapper.createSpan({ cls: NOTES_PICTURE_TOOLS_CLASS });
 		const zoom = tools.createEl('button', {
 			cls: [NOTES_PICTURE_BTN_CLASS, NOTES_PICTURE_ZOOM_CLASS],

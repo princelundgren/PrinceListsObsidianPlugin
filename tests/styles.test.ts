@@ -183,3 +183,22 @@ test('styles.css keeps mobile image overlay buttons at zero padding past Obsidia
 	const btn = styles.match(/\.princelists-is-mobile button\.princelists-notes-picture-btn \{([^}]*)\}/)?.[1];
 	expect(btn).toContain('padding: 0;');
 });
+
+test('styles.css clips animating cards, aligns closing rows, and animates gallery modal entry/exit with reduced-motion opt-out', () => {
+	const animating = styles.match(/\.princelists-item\.princelists-card\.princelists-card-animating \{([^}]*)\}/)?.[1];
+	expect(animating).toContain('box-sizing: border-box;');
+	expect(animating).toContain('overflow: clip;');
+	expect(styles).toContain('.princelists-item.princelists-card.princelists-card-holding,\n.princelists-block ul.princelists-items > li.princelists-item.princelists-card.princelists-card-holding {');
+	expect(styles).toContain('.princelists-item.princelists-card.princelists-card-holding .princelists-card-notes,');
+	const closing = styles.match(/\.princelists-item\.princelists-row-closing \{([^}]*)\}/)?.[1];
+	expect(closing).toContain('--princelists-reach: var(--size-4-2);');
+	expect(closing).toContain('overflow: clip;');
+	expect(styles).toContain('@starting-style {\n\t.princelists-gallery-overlay {');
+	expect(styles).toContain('@starting-style {\n\t.princelists-gallery-dialog {');
+	expect(styles).toContain('.princelists-gallery-overlay[data-closing] {');
+	expect(styles).toContain('.princelists-gallery-overlay[data-closing] .princelists-gallery-dialog {');
+	const dialog = styles.match(/\n\.princelists-gallery-dialog \{([^}]*)\}/)?.[1];
+	expect(dialog).toContain('transform: none;');
+	expect(styles).toContain('.princelists-gallery-overlay.princelists-no-card-animations,\n.princelists-gallery-overlay.princelists-no-card-animations .princelists-gallery-dialog {\n\ttransition: none;\n}');
+	expect(styles).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\n\t\.princelists-gallery-overlay,\n\t\.princelists-gallery-dialog \{\n\t\ttransition: none;\n\t\}\n\}/);
+});
