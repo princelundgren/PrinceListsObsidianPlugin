@@ -140,7 +140,7 @@ describe('animateCardOpen', () => {
 
 		expect(card.hasClass(CARD_ANIMATING_CLASS)).toBe(true);
 		expect(card.hasClass(CARD_HOLDING_CLASS)).toBe(true);
-		expect(card.style.getPropertyValue('height')).toBe('36px');
+		expect(card.style.getPropertyValue('--princelists-card-hold-height')).toBe('36px');
 		expect(cardAnims).toHaveLength(0);
 
 		currentHeight = 320;
@@ -149,7 +149,7 @@ describe('animateCardOpen', () => {
 		await Promise.resolve();
 
 		expect(card.hasClass(CARD_HOLDING_CLASS)).toBe(false);
-		expect(card.style.getPropertyValue('height')).toBe('');
+		expect(card.style.getPropertyValue('--princelists-card-hold-height')).toBe('');
 		expect(cardAnims).toHaveLength(1);
 		expect(cardAnims[0]?.keyframes[0]?.height).toBe('36px');
 		expect(cardAnims[0]?.keyframes[1]?.height).toBe('320px');
@@ -157,6 +157,47 @@ describe('animateCardOpen', () => {
 		cardAnims[0]?.resolve();
 		await Promise.resolve();
 		expect(card.hasClass(CARD_ANIMATING_CLASS)).toBe(false);
+	});
+
+	it('waits for img.decode() to settle and expands even when decode() rejects', async () => {
+		stubReducedMotion(false);
+		const resolveCard = document.body.createEl('li', { cls: 'princelists-item princelists-card' });
+		const resolveImg = resolveCard.createEl('img', { attr: { src: 'app://local/ok.jpg' } });
+		Object.defineProperty(resolveImg, 'complete', { configurable: true, value: false });
+		let resolveDecode!: () => void;
+		resolveImg.decode = () => new Promise<void>((res) => {
+			resolveDecode = res;
+		});
+		stubHeight(resolveCard, 220);
+		const resolveAnims = stubAnimate(resolveCard);
+
+		animateCardOpen(resolveCard, 36);
+		resolveImg.dispatchEvent(new Event('load'));
+		await Promise.resolve();
+		expect(resolveAnims).toHaveLength(0);
+		resolveDecode();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(resolveAnims).toHaveLength(1);
+
+		const rejectCard = document.body.createEl('li', { cls: 'princelists-item princelists-card' });
+		const rejectImg = rejectCard.createEl('img', { attr: { src: 'app://local/corrupt.jpg' } });
+		Object.defineProperty(rejectImg, 'complete', { configurable: true, value: false });
+		let rejectDecode!: () => void;
+		rejectImg.decode = () => new Promise<void>((_, rej) => {
+			rejectDecode = rej;
+		});
+		stubHeight(rejectCard, 220);
+		const rejectAnims = stubAnimate(rejectCard);
+
+		animateCardOpen(rejectCard, 36);
+		rejectImg.dispatchEvent(new Event('load'));
+		await Promise.resolve();
+		expect(rejectAnims).toHaveLength(0);
+		rejectDecode();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(rejectAnims).toHaveLength(1);
 	});
 
 	it('does not stall on broken already-complete images and times out slow images cleanly', async () => {
@@ -198,7 +239,7 @@ describe('animateCardOpen', () => {
 			await Promise.resolve();
 			expect(detachedAnims).toHaveLength(0);
 			expect(detachedCard.hasClass(CARD_ANIMATING_CLASS)).toBe(false);
-			expect(detachedCard.style.getPropertyValue('height')).toBe('');
+			expect(detachedCard.style.getPropertyValue('--princelists-card-hold-height')).toBe('');
 		} finally {
 			vi.useRealTimers();
 		}
@@ -269,14 +310,17 @@ describe('gallery modal close helpers', () => {
 
 		freezeGalleryNotesHeight(card);
 
-		expect(notes.style.getPropertyValue('min-height')).toBe('92px');
+		expect(notes.style.getPropertyValue('--princelists-notes-frozen-height')).toBe('92px');
 	});
 
-	it('marks overlay closing and waits for overlay and dialog transitions before removing it', async () => {
+	it('blurs focused descendants, sets inert and aria-hidden, and waits for overlay and dialog transitions before removing', async () => {
 		stubReducedMotion(false);
 		const container = document.body.createDiv({ cls: 'princelists-gallery-modal-open' });
 		const overlay = container.createDiv({ cls: 'princelists-gallery-overlay' });
 		const dialog = overlay.createDiv({ cls: 'princelists-gallery-dialog' });
+		const title = dialog.createEl('textarea', { cls: 'princelists-card-title' });
+		title.focus();
+		expect(document.activeElement).toBe(title);
 
 		let resolveOverlay!: () => void;
 		let resolveDialog!: () => void;
@@ -291,6 +335,8 @@ describe('gallery modal close helpers', () => {
 
 		animateGalleryOverlayClose(overlay);
 
+		expect(document.activeElement).not.toBe(title);
+		expect(overlay.hasAttribute('inert')).toBe(true);
 		expect(overlay.getAttribute('aria-hidden')).toBe('true');
 		expect(overlay.hasAttribute('data-closing')).toBe(true);
 		expect(overlay.isConnected).toBe(true);

@@ -7,6 +7,8 @@ export const CARD_CLOSE_DURATION_MS = 140;
 export const CARD_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
 const GALLERY_EXIT_FAILSAFE_MS = 300;
 const IMAGE_WAIT_MS = 80;
+const HOLD_HEIGHT_PROP = '--princelists-card-hold-height';
+const NOTES_FROZEN_HEIGHT_PROP = '--princelists-notes-frozen-height';
 const REVEAL_SELECTORS = ['.princelists-card-notes', '.princelists-card-tools', '.princelists-card-reminder-note'];
 
 export interface CardCloseSnapshot {
@@ -79,7 +81,7 @@ function waitForImages(win: Window, images: readonly HTMLImageElement[], timeout
 
 function clearHoldStyles(cardEl: HTMLElement): void {
 	cardEl.removeClass(CARD_HOLDING_CLASS);
-	cardEl.setCssProps({ height: '' });
+	cardEl.setCssProps({ [HOLD_HEIGHT_PROP]: '' });
 }
 
 function runCardOpenAnimation(cardEl: HTMLElement, fromHeight: number): void {
@@ -144,7 +146,7 @@ export function animateCardOpen(cardEl: HTMLElement, fromHeight: number): void {
 	const style = cardEl.win.getComputedStyle(cardEl);
 	const holdHeight = fromHeight > 0 ? fromHeight : cardHeaderHeight(cardEl, style);
 	cardEl.addClass(CARD_ANIMATING_CLASS, CARD_HOLDING_CLASS);
-	if (holdHeight > 0) cardEl.setCssProps({ height: `${holdHeight}px` });
+	if (holdHeight > 0) cardEl.setCssProps({ [HOLD_HEIGHT_PROP]: `${holdHeight}px` });
 	void waitForImages(cardEl.win, pending, IMAGE_WAIT_MS).then(() => {
 		runCardOpenAnimation(cardEl, fromHeight);
 	});
@@ -172,6 +174,7 @@ export function animateRowClose(rowEl: HTMLElement, from: CardCloseSnapshot | nu
 
 	const style = rowEl.win.getComputedStyle(rowEl);
 	const toMarginBottom = style.marginBottom || '0px';
+	const toBackgroundColor = style.backgroundColor || 'transparent';
 
 	rowEl.addClass(ROW_CLOSING_CLASS);
 	const cleanup = (): void => {
@@ -188,7 +191,7 @@ export function animateRowClose(rowEl: HTMLElement, from: CardCloseSnapshot | nu
 			{
 				height: `${toHeight}px`,
 				marginBottom: toMarginBottom,
-				backgroundColor: 'transparent',
+				backgroundColor: toBackgroundColor,
 				boxShadow: 'none',
 			},
 		],
@@ -202,7 +205,7 @@ export function freezeGalleryNotesHeight(cardEl: HTMLElement): void {
 	const notes = cardEl.querySelector<HTMLElement>('.princelists-card-notes');
 	if (!notes) return;
 	const height = notes.getBoundingClientRect().height;
-	if (height > 0) notes.setCssProps({ 'min-height': `${height}px` });
+	if (height > 0) notes.setCssProps({ [NOTES_FROZEN_HEIGHT_PROP]: `${height}px` });
 }
 
 function syncGalleryModalOpenClass(contentEl: HTMLElement | null): void {
@@ -237,6 +240,11 @@ export function animateGalleryOverlayClose(overlay: HTMLElement): void {
 		syncGalleryModalOpenClass(parent);
 		return;
 	}
+	const active = overlay.ownerDocument.activeElement;
+	if (active && overlay.contains(active) && 'blur' in active && typeof (active as HTMLElement).blur === 'function') {
+		(active as HTMLElement).blur();
+	}
+	overlay.setAttribute('inert', '');
 	overlay.setAttribute('aria-hidden', 'true');
 	overlay.setAttribute('data-closing', '');
 

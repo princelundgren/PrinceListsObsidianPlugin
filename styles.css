@@ -532,12 +532,12 @@ textarea.princelists-heading-field {
    internally scroll the card when the title textarea takes focus while height is expanding). */
 .princelists-item.princelists-card.princelists-card-animating {
 	box-sizing: border-box;
-	overflow: hidden;
 	overflow: clip;
 }
 
 .princelists-item.princelists-card.princelists-card-holding,
 .princelists-block ul.princelists-items > li.princelists-item.princelists-card.princelists-card-holding {
+	height: var(--princelists-card-hold-height, auto);
 	margin-bottom: 0;
 	border-color: transparent;
 	box-shadow: none;
@@ -552,7 +552,6 @@ textarea.princelists-heading-field {
 .princelists-item.princelists-row-closing {
 	--princelists-reach: var(--size-4-2);
 	box-sizing: border-box;
-	overflow: hidden;
 	overflow: clip;
 	border-radius: var(--radius-m);
 }
@@ -3976,6 +3975,10 @@ button.princelists-calendar-clear[hidden] {
 	opacity: 0;
 	transform: scale(0.96) translateY(6px);
 	transition-duration: 140ms;
+}
+
+.princelists-gallery-overlay[data-closing] .princelists-card-notes {
+	min-height: var(--princelists-notes-frozen-height, 0);
 }
 
 .princelists-gallery-overlay.princelists-no-card-animations,

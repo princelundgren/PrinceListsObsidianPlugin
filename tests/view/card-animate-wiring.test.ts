@@ -63,8 +63,8 @@ import {
 import type { CardHost } from '../../src/view/card-host';
 import { ITEM_CLASS, LINE_ATTR } from '../../src/view/render-list';
 
-function makeHost(options: { animateCards?: boolean; gallery?: boolean } = {}) {
-	const text = '- [ ] First item\n';
+function makeHost(options: { animateCards?: boolean; gallery?: boolean; text?: string; file?: CardHost['file'] } = {}) {
+	const text = options.text ?? '- [ ] First item\n';
 	const editing = new ListEditing(() => 0);
 	editing.text = text;
 	const contentEl = document.body.createDiv();
@@ -93,7 +93,7 @@ function makeHost(options: { animateCards?: boolean; gallery?: boolean } = {}) {
 			},
 		},
 		blocks: new Map(),
-		enqueue: (task: () => Promise<void>) => task(),
+		enqueue: () => Promise.resolve(),
 		text,
 		get selected() {
 			return editing.selected;
@@ -101,7 +101,7 @@ function makeHost(options: { animateCards?: boolean; gallery?: boolean } = {}) {
 		sourcePath: 'List.md',
 		filter: null,
 		textEditor: null,
-		file: null,
+		file: options.file ?? null,
 		card: null,
 		tagField: null,
 		tagSheet: null,
@@ -204,5 +204,29 @@ describe('card animation wiring and animateCards setting', () => {
 		expect(animateMocks.clearClosingGalleryOverlays).toHaveBeenCalledWith(galleryOn.contentEl);
 		expect(animateMocks.removeGalleryOverlay).toHaveBeenCalledTimes(1);
 		expect(galleryOn.contentEl.hasClass(GALLERY_MODAL_OPEN_CLASS)).toBe(false);
+	});
+
+	it('handles animation paths when closing a newly inserted empty item', () => {
+		const inserted = { textBefore: '', textAfter: '- [ ] \n', edit: { kind: 'insert' as const, at: 0, count: 1 } };
+		const file = {} as CardHost['file'];
+
+		const inline = makeHost({ animateCards: true, text: '- [ ] \n', file });
+		openCard(inline.host, 0, true, inserted);
+		closeCard(inline.host);
+		expect(animateMocks.captureCardClose).not.toHaveBeenCalled();
+
+		vi.clearAllMocks();
+		const galleryOn = makeHost({ animateCards: true, gallery: true, text: '- [ ] \n', file });
+		openCard(galleryOn.host, 0, true, inserted);
+		closeCard(galleryOn.host);
+		expect(animateMocks.animateGalleryOverlayClose).toHaveBeenCalledTimes(1);
+		expect(animateMocks.removeGalleryOverlay).not.toHaveBeenCalled();
+
+		vi.clearAllMocks();
+		const galleryOff = makeHost({ animateCards: false, gallery: true, text: '- [ ] \n', file });
+		openCard(galleryOff.host, 0, true, inserted);
+		closeCard(galleryOff.host);
+		expect(animateMocks.animateGalleryOverlayClose).not.toHaveBeenCalled();
+		expect(animateMocks.removeGalleryOverlay).toHaveBeenCalledTimes(1);
 	});
 });
