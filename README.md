@@ -14,6 +14,12 @@ Tick, drag and add items right where they go.
 
 ![In a todo list in Obsidian, two items are ticked and one is dragged up, then the floating + is dragged into the list, and the item it adds there gets a title, a day, a star and notes with a short list](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/list-desktop.gif)
 
+### Gallery view
+
+Switch any list to a picture gallery, with each tile showing the first photo or video from its notes.
+
+![The Weeknight dinners list in gallery view beside the file explorer, showing recipe photo tiles under This week and Ideas headings with dates, stars, tags and a placeholder card](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/gallery.webp)
+
 ### Make a list
 
 From the ribbon, a folder, or a note you already have.
@@ -104,7 +110,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Select several** by holding an item, or with Cmd+click and Shift+click, to move, date, tick, tag, star, duplicate or delete them at once.
 - **Tick and forget:** ticked items hide after a day, or the time you choose.
 - **Find** items by title, notes or date, with the words it finds colored, and show only starred items, or archived ones too.
-- **Filter by tag** from the strip above the list, or show the items with **No tag**.
+- **Filter by tag** from the strip above the list, or show the items with **No tag**. Long strips fold to two rows with **+N more**.
 - **Duplicate** an item with its notes.
 - **Delete** with Undo.
 
@@ -128,7 +134,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Right-click menus** on items, headings, texts, pictures and the list.
 - **Made for touch:** finger-sized buttons, and hold to select or drag.
 - **Fits your theme,** light or dark.
-- **Settings,** in Lists, Schedule, Calendar sync and Appearance sections, with a preview of the colors and each dropdown's default marked: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag color, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, the default time for date-only reminders, and optional calendar sync.
+- **Settings,** in Lists, Schedule, Calendar sync and Appearance sections, with a preview of the colors and each dropdown's default marked: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag color, card animations, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, the default time for date-only reminders, and optional calendar sync.
 
 ## Quick start
 
