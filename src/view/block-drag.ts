@@ -57,7 +57,7 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 				cardItem = line === null ? null : block.editing.track(line);
 				commitBlockHeadingField(block);
 				closeTextEditor(block, null);
-				closeBlockCard(block);
+				closeBlockCard(block, { animate: false });
 			}
 		},
 		// drawIfChanged waits while a drag holds the rows, so the field closed at the lift can't end it;

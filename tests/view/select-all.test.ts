@@ -115,7 +115,7 @@ describe('selectAllShown', () => {
 		});
 
 		expect(selectAllShown(view, false)).toBe(true);
-		expect(mocks.closeCard).toHaveBeenCalledWith(view);
+		expect(mocks.closeCard).toHaveBeenCalledWith(view, { animate: false });
 		expect(view.selection.lines()).toEqual([3]);
 	});
 

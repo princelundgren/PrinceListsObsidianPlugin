@@ -528,6 +528,34 @@ textarea.princelists-heading-field {
 	outline: none;
 }
 
+/* Clip overflowing card content without creating a scroll container (overflow: hidden lets iOS WebKit
+   internally scroll the card when the title textarea takes focus while height is expanding). */
+.princelists-item.princelists-card.princelists-card-animating {
+	box-sizing: border-box;
+	overflow: clip;
+}
+
+.princelists-item.princelists-card.princelists-card-holding,
+.princelists-block ul.princelists-items > li.princelists-item.princelists-card.princelists-card-holding {
+	height: var(--princelists-card-hold-height, auto);
+	margin-bottom: 0;
+	border-color: transparent;
+	box-shadow: none;
+}
+
+.princelists-item.princelists-card.princelists-card-holding .princelists-card-notes,
+.princelists-item.princelists-card.princelists-card-holding .princelists-card-tools,
+.princelists-item.princelists-card.princelists-card-holding .princelists-card-reminder-note {
+	opacity: 0;
+}
+
+.princelists-item.princelists-row-closing {
+	--princelists-reach: var(--size-4-2);
+	box-sizing: border-box;
+	overflow: clip;
+	border-radius: var(--radius-m);
+}
+
 .princelists-card-body {
 	display: flex;
 	flex: 1;
@@ -3898,6 +3926,20 @@ button.princelists-calendar-clear[hidden] {
 	justify-content: center;
 	padding: var(--size-4-6);
 	padding-bottom: calc(var(--size-4-6) + var(--view-bottom-spacing, 0px));
+	opacity: 1;
+	transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@starting-style {
+	.princelists-gallery-overlay {
+		opacity: 0;
+	}
+}
+
+.princelists-gallery-overlay[data-closing] {
+	opacity: 0;
+	pointer-events: none;
+	transition-duration: 140ms;
 }
 
 .princelists-is-phone .princelists-gallery-overlay {
@@ -3915,6 +3957,40 @@ button.princelists-calendar-clear[hidden] {
 	border-radius: var(--radius-l);
 	box-shadow: var(--shadow-l);
 	padding: var(--size-4-5);
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 160ms cubic-bezier(0.2, 0, 0, 1),
+		transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@starting-style {
+	.princelists-gallery-dialog {
+		opacity: 0;
+		transform: scale(0.96) translateY(6px);
+	}
+}
+
+.princelists-gallery-overlay[data-closing] .princelists-gallery-dialog {
+	opacity: 0;
+	transform: scale(0.96) translateY(6px);
+	transition-duration: 140ms;
+}
+
+.princelists-gallery-overlay[data-closing] .princelists-card-notes {
+	min-height: var(--princelists-notes-frozen-height, 0);
+}
+
+.princelists-gallery-overlay.princelists-no-card-animations,
+.princelists-gallery-overlay.princelists-no-card-animations .princelists-gallery-dialog {
+	transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.princelists-gallery-overlay,
+	.princelists-gallery-dialog {
+		transition: none;
+	}
 }
 
 .princelists-gallery-dialog:focus {

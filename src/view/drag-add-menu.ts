@@ -76,7 +76,7 @@ export function applyDrop(view: PrinceListView, aimed: AddDrop): void {
 	} else if (aimed.kind === 'text') {
 		openNewText(view, aimed.drop.place);
 	} else {
-		closeCard(view);
+		closeCard(view, { animate: false });
 		addHeading(view, aimed.drop.place);
 	}
 }
@@ -99,8 +99,15 @@ export function enableAddMenuDrag(
 	const originLeft = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().left;
 	const swallow = clickSwallower();
 	let press: PillPress | null = null;
+	let cancelCommit: (() => void) | null = null;
 
-	const endPress = (): void => {
+	const clearPendingCommit = (): void => {
+		cancelCommit?.();
+		cancelCommit = null;
+	};
+
+	const endPress = (keepShuffle = false): void => {
+		if (!keepShuffle) clearPendingCommit();
 		if (!press) return;
 		if (press.frame !== null) menuEl.win.cancelAnimationFrame(press.frame);
 		if (press.captured && typeof press.pill.releasePointerCapture === 'function') {
@@ -110,7 +117,7 @@ export function enableAddMenuDrag(
 				// Pointer capture already released.
 			}
 		}
-		press.shuffle?.clear();
+		if (!keepShuffle) press.shuffle?.clear();
 		press.cancelZone?.remove();
 		if (press.menuLabel !== null) menuEl.setAttribute('aria-label', press.menuLabel);
 		press.pill.removeClass(LIFTED_CLASS);
@@ -170,7 +177,7 @@ export function enableAddMenuDrag(
 			setTooltip(menuEl, '');
 			menuEl.removeAttribute('aria-label');
 		}
-		closeCard(view);
+		closeCard(view, { animate: false });
 		current.boxes = measureBoxes(rowsEl, originLeft(), originTop(), scrollTop());
 		current.shuffle = createInsertShuffleSession(rowsEl, current.boxes, current.kind);
 		current.cancelZone = createDragCancelZone(view.containerEl);
@@ -246,10 +253,18 @@ export function enableAddMenuDrag(
 			const armed = press.armed;
 			if (armed) update(press);
 			const dropped = armed ? press.drop : null;
-			endPress();
+			const shuffle = dropped ? press.shuffle : null;
+			endPress(Boolean(shuffle));
 			if (armed) {
 				closeMenu();
-				if (dropped) applyDrop(view, dropped);
+				if (dropped) {
+					if (shuffle) {
+						clearPendingCommit();
+						cancelCommit = shuffle.commit(() => applyDrop(view, dropped));
+					} else {
+						applyDrop(view, dropped);
+					}
+				}
 			}
 		});
 		view.registerDomEvent(win, 'pointercancel', (evt) => {

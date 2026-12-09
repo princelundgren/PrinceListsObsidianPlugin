@@ -63,11 +63,18 @@ export function enableNewItemDrag(
 	const originLeft = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().left;
 	const swallow = clickSwallower();
 	let press: Press | null = null;
+	let cancelCommit: (() => void) | null = null;
 	// The pointerId of a touch hold that opened the menu, until its pointerup/pointercancel,
 	// so lostpointercapture or secondary fingers do not clear the click guard early.
 	let heldPointerId: number | null = null;
 
-	const endPress = (): void => {
+	const clearPendingCommit = (): void => {
+		cancelCommit?.();
+		cancelCommit = null;
+	};
+
+	const endPress = (keepShuffle = false): void => {
+		if (!keepShuffle) clearPendingCommit();
 		if (!press) return;
 		if (press.holdTimer !== null) window.clearTimeout(press.holdTimer);
 		if (press.frame !== null) button.win.cancelAnimationFrame(press.frame);
@@ -78,7 +85,7 @@ export function enableNewItemDrag(
 				// Pointer capture already released.
 			}
 		}
-		press.shuffle?.clear();
+		if (!keepShuffle) press.shuffle?.clear();
 		press.cancelZone?.remove();
 		if (press.tooltip !== null) setTooltip(button, press.tooltip);
 		button.removeClass(LIFTED_CLASS);
@@ -136,7 +143,7 @@ export function enableNewItemDrag(
 		swallow.set();
 		current.tooltip = button.getAttribute('aria-label');
 		if (current.tooltip) setTooltip(button, '');
-		closeCard(view);
+		closeCard(view, { animate: false });
 		current.boxes = measureBoxes(rowsEl, originLeft(), originTop(), scrollTop());
 		current.shuffle = createInsertShuffleSession(rowsEl, current.boxes, 'item');
 		current.cancelZone = createDragCancelZone(view.containerEl);
@@ -233,8 +240,16 @@ export function enableNewItemDrag(
 				update(press);
 			}
 			const place = wasArmed ? press.place : null;
-			endPress();
-			if (place) addAt(place);
+			const shuffle = place ? press.shuffle : null;
+			endPress(Boolean(shuffle));
+			if (place) {
+				if (shuffle) {
+					clearPendingCommit();
+					cancelCommit = shuffle.commit(() => addAt(place));
+				} else {
+					addAt(place);
+				}
+			}
 		});
 		view.registerDomEvent(win, 'pointercancel', (evt) => {
 			if (button.win !== win) return;

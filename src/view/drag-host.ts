@@ -66,7 +66,7 @@ export function listDragHost(view: PrinceListView): RowDragHost {
 			forgetCardItem();
 			const line = Platform.isMobile && view.card ? view.selected : null;
 			cardItem = line === null ? null : view.editing.track(line);
-			closeCard(view);
+			closeCard(view, { animate: false });
 		},
 		track: (line) => view.editing.track(line),
 		untrack: (tracked) => view.editing.untrack(tracked),

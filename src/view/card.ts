@@ -10,6 +10,17 @@ import { itemAt } from '../core/parse';
 import { contentStartLine } from '../obsidian/marker';
 import { isCalendarEnabled } from '../obsidian/calendar-store';
 import type { CardHost } from './card-host';
+import {
+	animateCardOpen,
+	animateGalleryOverlayClose,
+	animateRowClose,
+	captureCardClose,
+	clearClosingGalleryOverlays,
+	freezeGalleryNotesHeight,
+	GALLERY_MODAL_OPEN_CLASS,
+	removeGalleryOverlay,
+	type CardCloseSnapshot,
+} from './card-animate';
 import { buildCardReminderNote, reminderStatusNote, showCardReminderNote } from './card-reminder-note';
 import { buildRepeatButton, closeRepeatPopover, isInRepeatPopover, showRepeatButton } from './card-repeat';
 import { closeTagSheet, drawTagSheet } from './card-tag-sheet';
@@ -37,7 +48,8 @@ export const CARD_ACTIONS_CLASS = 'princelists-card-actions';
 export const CARD_STAR_CLASS = 'princelists-card-star';
 export const GALLERY_OVERLAY_CLASS = 'princelists-gallery-overlay';
 export const GALLERY_OVERLAY_CLOSE_CLASS = 'princelists-gallery-overlay-close';
-export const GALLERY_MODAL_OPEN_CLASS = 'princelists-gallery-modal-open';
+export { GALLERY_MODAL_OPEN_CLASS };
+export const NO_CARD_ANIMATIONS_CLASS = 'princelists-no-card-animations';
 const GALLERY_DIALOG_CLASS = 'princelists-gallery-dialog';
 const GALLERY_DIALOG_LIST_CLASS = 'princelists-gallery-dialog-list';
 
@@ -56,6 +68,10 @@ export interface Card {
 	overlay?: HTMLElement | null;
 }
 
+function shouldAnimateCards(view: CardHost): boolean {
+	return view.overdueLook?.style.animateCards !== false;
+}
+
 // Opens the item at `titleLine` in place of its row, closing any open card first. The cursor goes at
 // the end of the title only when `focusTitle` is set, so a tap on a row doesn't open the on-screen
 // keyboard; the card itself takes focus otherwise, so Escape reaches it. A card opened on an item its
@@ -65,9 +81,12 @@ export function openCard(view: CardHost, titleLine: number, focusTitle = false, 
 	view.editing.open(titleLine);
 	const card: Card = { el: createCardElement(), editor: null, inserted: inserted ?? null, lostAt: null, overlay: null };
 	view.card = card;
+	const animate = shouldAnimateCards(view);
+	let fromHeight = 0;
 	if (view.isGallery?.()) {
+		clearClosingGalleryOverlays(view.contentEl);
 		const overlay = view.contentEl.createDiv({
-			cls: GALLERY_OVERLAY_CLASS,
+			cls: animate ? GALLERY_OVERLAY_CLASS : [GALLERY_OVERLAY_CLASS, NO_CARD_ANIMATIONS_CLASS],
 			attr: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Edit item' },
 		});
 		const dialog = overlay.createDiv({ cls: GALLERY_DIALOG_CLASS, attr: { tabindex: '-1' } });
@@ -80,12 +99,14 @@ export function openCard(view: CardHost, titleLine: number, focusTitle = false, 
 		list.append(card.el);
 		card.overlay = overlay;
 		setGalleryModalInert(view.contentEl, overlay, true);
-		refreshCard(view, card);
+		if (inserted) view.render();
+		else refreshCard(view, card);
 		if (card.editor) showNotesFind(card.editor, findOf(view.filter ?? ''));
 	} else {
 		// A new item has no row yet, nor does one that is hidden, so the view draws the card in its place.
 		const row = ownElement(view.contentEl, `.${ITEM_CLASS}:not(.${CARD_CLASS})[${LINE_ATTR}="${titleLine}"]`);
 		if (row) {
+			fromHeight = row.getBoundingClientRect().height;
 			refreshCard(view, card);
 			view.dropBlock(row);
 			const rowTitle = ownElement(row, `.${ITEM_TITLE_CLASS}`);
@@ -100,6 +121,7 @@ export function openCard(view: CardHost, titleLine: number, focusTitle = false, 
 	if (tools) watchCardTagLine(view, tools);
 	const title = card.el.querySelector<HTMLTextAreaElement>(`.${CARD_TITLE_CLASS}`);
 	if (title) fitHeight(title);
+	if (!card.overlay && animate) animateCardOpen(card.el, fromHeight);
 	if (focusTitle) {
 		// A new item's card scrolls into view; any other is scrolled by whoever opened it, if at all.
 		title?.focus({ preventScroll: !inserted });
@@ -111,20 +133,28 @@ export function openCard(view: CardHost, titleLine: number, focusTitle = false, 
 // The user closed the card in the view, in one of the ways the spec lists ("Selecting and adding"). An
 // empty item the card created goes again, through the view's write queue, so an action queued after
 // this one sees the list without it.
-export function closeCard(view: CardHost): void {
+export function closeCard(view: CardHost, options?: { animate?: boolean }): void {
 	const card = view.card;
 	if (!card) return;
+	const animate = (options?.animate ?? true) && shouldAnimateCards(view);
 	const line = view.editing.selected;
-	endCard(view, card);
 	const file = view.file;
-	if (card.inserted && line !== null && file && isEmptyAt(view, line)) {
-		card.overlay?.remove();
-		card.el.remove();
+	const removingEmpty = Boolean(card.inserted && line !== null && file && isEmptyAt(view, line));
+	const closeSnapshot = animate && !removingEmpty && !card.overlay && !view.isGallery?.() ? captureCardClose(card.el) : null;
+	if (animate && card.overlay) freezeGalleryNotesHeight(card.el);
+	endCard(view, card);
+	if (removingEmpty && line !== null && file && card.inserted) {
+		if (animate && card.overlay) {
+			animateGalleryOverlayClose(card.overlay);
+		} else {
+			removeGalleryOverlay(card.overlay);
+			card.el.remove();
+		}
 		const pending = view.editing.track(line);
 		const inserted = card.inserted;
 		void view.enqueue(() => removeEmptyItem(view, file, pending, inserted));
 	} else {
-		putRowBack(view, card, line);
+		putRowBack(view, card, line, closeSnapshot, animate);
 	}
 	// After the card's element goes, so a field of its that had focus no longer counts.
 	view.onCardChange?.();
@@ -132,10 +162,14 @@ export function closeCard(view: CardHost): void {
 }
 
 // Puts the card's item back as a row, or leaves it out where it no longer shows.
-function putRowBack(view: CardHost, card: Card, line: number | null): void {
+function putRowBack(view: CardHost, card: Card, line: number | null, closeSnapshot: CardCloseSnapshot | null, animate: boolean): void {
 	if (card.overlay || view.isGallery?.()) {
-		card.overlay?.remove();
-		card.el.remove();
+		if (animate && card.overlay) {
+			animateGalleryOverlayClose(card.overlay);
+		} else {
+			removeGalleryOverlay(card.overlay);
+			card.el.remove();
+		}
 		view.render();
 		return;
 	}
@@ -145,6 +179,7 @@ function putRowBack(view: CardHost, card: Card, line: number | null): void {
 		card.el.replaceWith(rowEl);
 		const title = ownElement(rowEl, `.${ITEM_TITLE_CLASS}`);
 		if (title) view.findPaint?.paint(title, findOf(view.filter ?? ''));
+		animateRowClose(rowEl, closeSnapshot);
 		view.onRowPutBack?.();
 	} else {
 		card.el.remove();
@@ -167,10 +202,11 @@ export function focusCardTitle(view: CardHost): void {
 
 // Closes it without removing anything: its item is gone, or the view is about to draw from scratch.
 export function dismissCard(view: CardHost): void {
+	clearClosingGalleryOverlays(view.contentEl);
 	const card = view.card;
 	if (!card) return;
 	endCard(view, card);
-	card.overlay?.remove();
+	removeGalleryOverlay(card.overlay);
 	card.el.remove();
 	view.onCardChange?.();
 }
@@ -283,9 +319,10 @@ function endCard(view: CardHost, card: Card): void {
 }
 
 // Raises `contentEl` above sibling view overlays (+ button, selection bar) and marks background
-// content inert while a gallery modal dialog is open.
+// content inert while a gallery modal dialog is open. On close, `inert` clears immediately while
+// `GALLERY_MODAL_OPEN_CLASS` stays until the closing overlay is removed from the DOM.
 function setGalleryModalInert(contentEl: HTMLElement, overlay: HTMLElement, open: boolean): void {
-	contentEl.toggleClass(GALLERY_MODAL_OPEN_CLASS, open);
+	if (open) contentEl.addClass(GALLERY_MODAL_OPEN_CLASS);
 	for (const child of Array.from(contentEl.children)) {
 		if (child === overlay) continue;
 		if (open) child.setAttribute('inert', '');

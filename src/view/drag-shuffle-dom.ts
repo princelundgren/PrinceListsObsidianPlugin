@@ -363,6 +363,8 @@ export function createShuffleSession(
 /** Manages live-shuffle classes and CSS transform offsets while dragging a new item, text or heading. */
 export interface InsertShuffleSession {
 	update(target: DropTarget | null): void;
+	/** Holds the drop slot and row shifts across the async insert until `rowsEl` mutates or a failsafe timeout fires. Returns a cancel function. */
+	commit(onCommit: () => void): () => void;
 	clear(): void;
 }
 
@@ -382,6 +384,17 @@ export function createInsertShuffleSession(
 		animated.add(box.el);
 	}
 
+	const clear = (): void => {
+		rowsEl.removeClass(DRAGGING_CLASS);
+		slotEl.remove();
+		for (const el of animated) {
+			el.removeClass(SHIFTED_CLASS);
+			el.setCssProps({ [SHIFT_X]: '', [SHIFT_Y]: '' });
+		}
+		animated.clear();
+		marked = markDropLine(rowsEl, marked, null);
+	};
+
 	return {
 		update(target) {
 			const currentBoxes = boxes.map((box) => ({ ...box, line: lineOf(box.el) ?? box.line }));
@@ -397,16 +410,29 @@ export function createInsertShuffleSession(
 			syncSlot(slotEl, plan.slot);
 			marked = markDropLine(rowsEl, marked, plan.showLine ? target : null);
 		},
-		clear() {
-			rowsEl.removeClass(DRAGGING_CLASS);
-			slotEl.remove();
-			for (const el of animated) {
-				el.removeClass(SHIFTED_CLASS);
-				el.setCssProps({ [SHIFT_X]: '', [SHIFT_Y]: '' });
+		commit(onCommit) {
+			const win = rowsEl.win;
+			let done = false;
+			let timer: number | null = null;
+			let observer: MutationObserver | null = null;
+			const finish = (): void => {
+				if (done) return;
+				done = true;
+				if (timer !== null) win.clearTimeout(timer);
+				timer = null;
+				observer?.disconnect();
+				observer = null;
+				clear();
+			};
+			if (typeof MutationObserver === 'function') {
+				observer = new MutationObserver(() => finish());
+				observer.observe(rowsEl, { childList: true, subtree: true });
 			}
-			animated.clear();
-			marked = markDropLine(rowsEl, marked, null);
+			timer = win.setTimeout(finish, POST_DROP_CLEAR_MS);
+			onCommit();
+			return finish;
 		},
+		clear,
 	};
 }
 

@@ -151,9 +151,9 @@ export function openBlockCard(block: ListBlock, titleLine: number, focusTitle = 
 	openCard(block, titleLine, focusTitle, inserted);
 }
 
-export function closeBlockCard(block: ListBlock): void {
+export function closeBlockCard(block: ListBlock, options?: { animate?: boolean }): void {
 	if (!block.card) return;
-	closeCard(block);
+	closeCard(block, options);
 }
 
 export function clearOpenBlockCard(block: ListBlock): void {

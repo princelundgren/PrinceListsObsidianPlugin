@@ -51,6 +51,8 @@ export interface PrinceListsSettings {
 	tagStrip: TagStripMode;
 	/** Whether the Schedule splits each day by list, as its title row's button last left it. */
 	groupScheduleByList: boolean;
+	/** Whether item cards animate when opening and closing. */
+	animateCards: boolean;
 }
 
 export const DEFAULT_SETTINGS: PrinceListsSettings = {
@@ -67,6 +69,7 @@ export const DEFAULT_SETTINGS: PrinceListsSettings = {
 	floatingAddButton: 'both',
 	tagStrip: DEFAULT_TAG_STRIP_MODE,
 	groupScheduleByList: DEFAULT_GROUP_BY_LIST,
+	animateCards: true,
 };
 
 const ARCHIVE_DELAY_NAMES: Record<ArchiveDelayHours, string> = {
@@ -309,6 +312,11 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 						name: 'Tag color',
 						desc: 'Tags on rows, in the tag strip, on open cards and in tag menus.',
 						control: { type: 'dropdown', key: 'tagColor', defaultValue: DEFAULT_SETTINGS.tagColor, options: withDefaultOption(TAG_COLOR_NAMES, DEFAULT_SETTINGS.tagColor) },
+					},
+					{
+						name: 'Card animations',
+						desc: 'Animate cards when opening and closing. Always off when your system asks for reduced motion.',
+						control: { type: 'toggle', key: 'animateCards', defaultValue: DEFAULT_SETTINGS.animateCards },
 					},
 				],
 			},
