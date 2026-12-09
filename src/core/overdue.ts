@@ -15,6 +15,7 @@ export interface OverdueStyle extends DayColors {
 	readonly starColor: ThemeColor;
 	readonly tagColor: TagColor;
 	readonly defaultReminderTime: string;
+	readonly animateCards?: boolean;
 }
 
 /** A row's day: what it shows, and what a screen reader hears in its place, or null when that's the same. */

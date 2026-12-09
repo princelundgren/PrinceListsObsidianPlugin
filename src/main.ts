@@ -56,7 +56,7 @@ const LOOK_KEYS = ['overdueLabel', 'overdueColor', 'todayColor', 'upcomingColor'
 export default class PrinceListsPlugin extends Plugin {
 	settings: PrinceListsSettings = { ...DEFAULT_SETTINGS };
 	private readonly archiveDelay = new ArchiveDelay(() => archiveDelayMs(this.settings.archiveDelayHours));
-	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor, tagColor: this.settings.tagColor, defaultReminderTime: this.settings.defaultReminderTime }));
+	private readonly overdueLook = new OverdueLook(() => ({ label: this.settings.overdueLabel, overdueColor: this.settings.overdueColor, todayColor: this.settings.todayColor, upcomingColor: this.settings.upcomingColor, starColor: this.settings.starColor, tagColor: this.settings.tagColor, defaultReminderTime: this.settings.defaultReminderTime, animateCards: this.settings.animateCards }));
 	private calendarSync!: CalendarSyncEngine;
 	private googleTokenManager!: GoogleTokenManager;
 	private googleAuthFlow!: GoogleAuthFlow;
@@ -373,6 +373,7 @@ export default class PrinceListsPlugin extends Plugin {
 			tagColor: tagColorOf(stored?.tagColor),
 			defaultReminderTime: reminderTimeOf(stored?.defaultReminderTime),
 			groupScheduleByList: groupByListOf(stored?.groupScheduleByList),
+			animateCards: typeof stored?.animateCards === 'boolean' ? stored.animateCards : DEFAULT_SETTINGS.animateCards,
 		};
 	}
 
