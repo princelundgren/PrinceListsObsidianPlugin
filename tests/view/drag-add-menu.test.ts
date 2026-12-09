@@ -77,7 +77,7 @@ describe('floating + speed-dial pill drag-to-place', () => {
 		vi.useRealTimers();
 	});
 
-	test('desktop pointer drag of New heading, New text and New item shuffles rows and drops at the aimed row; New list is not draggable', () => {
+	test('desktop pointer drag of New heading, New text and New item shuffles rows and drops at the aimed row; New list is not draggable', async () => {
 		const ctx = makeView('## Section\n- [ ] One\n- [ ] Two\n');
 		cleanup = ctx.cleanup;
 		ctx.view.listScrollEl.getBoundingClientRect = () => rect(0, 200);
@@ -101,9 +101,23 @@ describe('floating + speed-dial pill drag-to-place', () => {
 		expect(row2.style.getPropertyValue('--princelists-shift-y')).toBe('40px');
 		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'mouse', pointerId: 1, clientX: 80, clientY: 30 }));
 		expect(state.addedHeadings).toEqual([{ afterItem: 1 }]);
+		// The shift holds across the async insert so the list doesn't flash/jump before the new row renders.
+		expect(row2.style.getPropertyValue('--princelists-shift-y')).toBe('40px');
+		vi.advanceTimersByTime(600);
 		expect(row2.style.getPropertyValue('--princelists-shift-y')).toBe('');
 		expect(menuEl.hidden).toBe(true);
 		expect(menuEl.hasClass('princelists-add-menu-dragging')).toBe(false);
+
+		// A DOM re-render clears the committed shift immediately via MutationObserver without waiting for the failsafe timeout.
+		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		const headingPill2 = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item')).find((el) => el.textContent === 'New heading')!;
+		headingPill2.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'mouse', pointerId: 10, clientX: 180, clientY: 160 }));
+		window.dispatchEvent(pointerEvent('pointermove', { pointerType: 'mouse', pointerId: 10, clientX: 80, clientY: 30 }));
+		window.dispatchEvent(pointerEvent('pointerup', { pointerType: 'mouse', pointerId: 10, clientX: 80, clientY: 30 }));
+		expect(row2.style.getPropertyValue('--princelists-shift-y')).toBe('40px');
+		ctx.view.listScrollEl.createDiv({ cls: 'princelists-heading' });
+		await Promise.resolve();
+		expect(row2.style.getPropertyValue('--princelists-shift-y')).toBe('');
 
 		ctx.button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		const textPill = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('.princelists-add-menu-item')).find((el) => el.textContent === 'New text')!;
