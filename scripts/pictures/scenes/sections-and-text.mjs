@@ -69,7 +69,7 @@ async function createAndOrganize(session) {
 	await pressEnter(session);
 	await sleep(700);
 
-	// 2. Drag the new heading above Work.
+	// 2. Drag the new heading up below Work.
 	const weekend = await headingBounds(session, HEADING);
 	await mouse.glide(weekend.x + 50, weekend.y + weekend.height / 2);
 	await sleep(200);
