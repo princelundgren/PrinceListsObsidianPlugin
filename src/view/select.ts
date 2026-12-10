@@ -62,6 +62,7 @@ export function onSelectClick(view: SelectionHost, evt: MouseEvent, target: HTML
 		const own = splitLines(view.text)[line]?.text;
 		const parts = own === undefined ? null : parseItemLine(own);
 		if (parts) tickSelection(view, !isDoneStatus(parts.status));
+		focusList(view);
 		return true;
 	}
 	const adds = toggles || (view.selecting && Platform.isMobile);
