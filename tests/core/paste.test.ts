@@ -133,6 +133,17 @@ describe('parsePastedItems', () => {
 		expect(planned?.next).toBe(`${FRONT}- [ ] Code\n    \`\`\`md\n        \`\`\`\n    \`\`\`\n- [ ] Existing\n`);
 	});
 
+	test('normalizes 2-3 space indented opening and closing fences when wrapping top-level fenced code blocks', () => {
+		const indentedClose = '```ts\nconst x = 1;\n   ```';
+		const text = `${FRONT}- [ ] Existing\n`;
+		const plannedClose = planPasteItems(text, 3, 'first', indentedClose);
+		expect(plannedClose?.next).toBe(`${FRONT}- [ ] Code\n    \`\`\`ts\n    const x = 1;\n    \`\`\`\n- [ ] Existing\n`);
+
+		const indentedOpen = 'Intro\n  ```ts\n  const x = 1;\n  ```';
+		const plannedOpen = planPasteItems(text, 3, 'first', indentedOpen);
+		expect(plannedOpen?.next).toBe(`${FRONT}- [ ] Intro\n- [ ] Code\n    \`\`\`ts\n    const x = 1;\n    \`\`\`\n- [ ] Existing\n`);
+	});
+
 	test('normalizes mixed-indent task items and numbered task items to top-level - markers', () => {
 		const blocks = parsePastedItems('  - [ ] Indented\n1. [x] Numbered task', '\n');
 		expect(blocks.map((b) => b.map((l) => l.text))).toEqual([

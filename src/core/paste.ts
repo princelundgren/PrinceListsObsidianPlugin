@@ -234,8 +234,16 @@ function nodeToItemBlocks(node: Node, rawLines: readonly string[], eol: '\n' | '
 		case 'code_block':
 		case 'html_block': {
 			const isFenced = node.type === 'code_block' && FENCE_OPEN.test(slice[0] ?? '') && leadingColumns(slice[0] ?? '') <= 3;
-			const closed = isFenced ? closeUnclosedFence(slice, 3) : slice;
-			const notes = closed.map((l) => ({ text: l === '' ? '' : `    ${l}`, eol }));
+			let body: readonly string[] = slice;
+			if (isFenced) {
+				const closed = closeUnclosedFence(slice, 3);
+				const fenceIndent = leadingColumns(closed[0] ?? '');
+				body = closed.map((l, idx) => {
+					if (idx === 0 || idx === closed.length - 1) return l.trimStart();
+					return isBlank(l) ? '' : stripIndent(l, Math.min(leadingColumns(l), fenceIndent));
+				});
+			}
+			const notes = body.map((l) => ({ text: l === '' ? '' : `    ${l}`, eol }));
 			const label = node.type === 'html_block' ? 'HTML' : 'Code';
 			return [[{ text: `- [ ] ${label}`, eol }, ...notes]];
 		}
