@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
 	deleteTextAt: vi.fn(),
 	deleteSelection: vi.fn(),
 	duplicateItems: vi.fn(),
+	duplicateSection: vi.fn(),
 	duplicateText: vi.fn(),
 	toggleSelectionTick: vi.fn(),
 	selectAllShown: vi.fn(() => true),
@@ -57,6 +58,9 @@ vi.mock('../../src/view/selection-menu', () => ({
 	duplicateItems: mocks.duplicateItems,
 	duplicateText: mocks.duplicateText,
 	toggleSelectionTick: mocks.toggleSelectionTick,
+}));
+vi.mock('../../src/view/section-clip-actions', () => ({
+	duplicateSection: mocks.duplicateSection,
 }));
 vi.mock('../../src/view/tags-popover', () => ({ isInTagsPopover: () => false }));
 vi.mock('../../src/view/text-editor', () => ({ openTextEditor: mocks.openTextEditor }));
@@ -263,7 +267,7 @@ describe('roving focus and keyboard navigation', () => {
 	});
 
 	test('Mod+A selects all and Mod+D duplicates, while passing through inside text fields', () => {
-		const { view, item1, textRow } = makeView();
+		const { view, heading, item1, textRow } = makeView();
 		syncRovingTabIndex(view);
 
 		expect(selectAllFromKeyboard(view, key(item1, 'a', { metaKey: true }))).toBe(false);
@@ -274,6 +278,9 @@ describe('roving focus and keyboard navigation', () => {
 
 		expect(duplicateFromKeyboard(view, key(textRow, 'd', { metaKey: true }))).toBe(false);
 		expect(mocks.duplicateText).toHaveBeenCalledWith(view, 6);
+
+		expect(duplicateFromKeyboard(view, key(heading, 'd', { metaKey: true }))).toBe(false);
+		expect(mocks.duplicateSection).toHaveBeenCalledWith(view, 4);
 
 		const input = document.body.createEl('textarea');
 		expect(selectAllFromKeyboard(view, key(input, 'a', { metaKey: true }))).toBe(true);

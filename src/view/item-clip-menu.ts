@@ -1,5 +1,6 @@
 import type { Menu } from 'obsidian';
 import type { TrackedLine } from '../core/editing';
+import { openMoveSectionToList } from '../obsidian/move-section-to-list';
 import { hasOtherLists, openMoveToList } from '../obsidian/move-to-list';
 import {
 	COPY_ICON,
@@ -11,11 +12,13 @@ import {
 	DUPLICATE_ICON,
 	duplicateOpenItem,
 	MOVE_HEADING_ICON,
+	MOVE_LIST_ICON,
 	openSingleMoveHeadingMenu,
 	PASTE_ICON,
 	pasteAt,
 } from './clipboard-actions';
 import { atLine, onMenuHide } from './menu-anchor';
+import { copySection, cutSection, duplicateSection } from './section-clip-actions';
 import type { SelectionHost } from './selection-host';
 import { listHasHeadings } from './selection-menu';
 
@@ -161,6 +164,74 @@ export function addTextClipEntries(
 			.setTitle('Duplicate')
 			.setIcon(DUPLICATE_ICON)
 			.onClick(atLine(anchor, onDuplicate)),
+	);
+	menu.addSeparator();
+}
+
+/**
+ * Adds Move section to list…, Cut section, Copy section, Paste, and Duplicate section to a
+ * heading's menu in either PrinceListView or a top-level embedded ListBlock.
+ */
+export function addSectionClipAndMoveEntries(
+	view: SelectionHost,
+	anchor: TrackedLine,
+	menu: Menu,
+	onDeferFocus?: (register: (cb: () => void) => void) => void,
+): void {
+	const file = view.file;
+	if (hasOtherLists(view.app, file?.path ?? null)) {
+		menu.addItem((entry) =>
+			entry
+				.setTitle('Move section to list…')
+				.setIcon(MOVE_LIST_ICON)
+				.onClick(
+					atLine(anchor, (line) => {
+						let restore: (() => void) | undefined;
+						onDeferFocus?.((cb) => {
+							restore = cb;
+						});
+						onMenuHide(menu, () => {
+							if (view.viewClosed || view.file !== file) {
+								restore?.();
+								return;
+							}
+							openMoveSectionToList(view, line, { onFinish: () => restore?.() });
+						});
+					}),
+				),
+		);
+	}
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Cut section')
+			.setIcon(CUT_ICON)
+			.onClick(
+				atLine(anchor, (line) => {
+					let restore: (() => void) | undefined;
+					onDeferFocus?.((cb) => {
+						restore = cb;
+					});
+					void cutSection(view, line, { onFinish: () => restore?.() });
+				}),
+			),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Copy section')
+			.setIcon(COPY_ICON)
+			.onClick(atLine(anchor, (line) => void copySection(view, line))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Paste')
+			.setIcon(PASTE_ICON)
+			.onClick(atLine(anchor, (line) => void pasteAt(view, { firstUnder: line }))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Duplicate section')
+			.setIcon(DUPLICATE_ICON)
+			.onClick(atLine(anchor, (line) => duplicateSection(view, line))),
 	);
 	menu.addSeparator();
 }
