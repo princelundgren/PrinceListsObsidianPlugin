@@ -246,7 +246,7 @@ function plainLineToItem(text: string, eol: '\n' | '\r\n'): Line[][] {
 	const parsed = parseList(candidate, 0);
 	const item = parsed.sections[0]?.items[0];
 	const sanitized = item ? sanitizeItemLines(candidate, item, eol, false) : candidate;
-	const firstText = (sanitized[0] as Line).text.replace(/^- \[ \] /, '').trim();
+	const firstText = (sanitized[0] as Line).text.replace(/^- \[ \][ \t]*/, '').trim();
 	return firstText === '' ? [] : [sanitized];
 }
 
@@ -278,7 +278,9 @@ function closeUnclosedFence(lines: readonly string[]): string[] {
 		if (openChar === null) {
 			const m = FENCE_OPEN.exec(line);
 			if (m && m[1]) {
-				openChar = m[1][0] as string;
+				const ch = m[1][0] as string;
+				if (ch === '`' && line.slice(m[0].length).includes('`')) continue;
+				openChar = ch;
 				openLen = m[1].length;
 				openIndent = line.slice(0, line.indexOf(m[1]));
 			}

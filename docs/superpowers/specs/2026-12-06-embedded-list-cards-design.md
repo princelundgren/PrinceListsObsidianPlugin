@@ -113,9 +113,9 @@ variables, no `:has()`, and no reaching into Obsidian's own DOM.
   a long one **(call)**. **Set date…** and **Tag…** open in modals (`DateModal` and `TagModal`) so
   they are never clipped by the block's container **(call)**. Nested compact blocks do not select
   rows.
-- **Card `...` menu (call):** shows **Move to heading…**, **Move to list…**, **Cut**, **Copy**,
-  **Paste below** (hidden while the item is an unsaved new empty item), **Open in list**, **Edit in
-  Markdown**, and **Delete item**.
+- **Card `...` menu (call):** shows **Move to…**, **Cut**, **Copy**, **Duplicate** (all four
+  hidden while the item is an unsaved new empty item), **Open in list**, **Edit in Markdown**, and
+  **Delete item**.
 - **Open in list (call):** reuses the Schedule view's `openItem` flow (`src/view/open-item.ts` and
   `showList`): opens the list in an existing tab or a new tab and opens that item's card there.
 

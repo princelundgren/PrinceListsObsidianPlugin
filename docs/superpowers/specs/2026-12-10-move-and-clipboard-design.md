@@ -8,7 +8,7 @@ governs: [src/constants.ts, src/core/duplicate.ts, src/core/follow.ts, src/core/
 
 Moving a single item to another heading currently requires dragging it or entering multi-select,
 and moving or copying items between lists or into a regular Markdown note requires switching to
-Markdown mode. This design adds single-item **Move to heading…**, cross-list **Move to list…**, and
+Markdown mode. This design adds single-item **Move to…**, cross-list **Move to list…**, and
 **Cut / Copy / Paste** (keyboard shortcuts and context/selection menus) across the list view,
 top-level embedded `princelists` blocks, and mobile **(owner, 2026-12-10)**.
 
@@ -38,19 +38,23 @@ variables, no `:has()`, no default hotkeys on Obsidian commands, and never rewri
   unchanged), and are reachable on mobile without right-click through the open card's `⋯` menu,
   the list pane's `⋯` menu, heading tap menus, and the selection bar.
 
-## Single-item Move to heading…
+## Single-item Move to…
 
 - **Where it appears (call):**
   - Closed item right-click menu in `PrinceListView` and top-level embedded `princelists` blocks.
   - Open item card's `⋯` menu (and right-clicking the open card body) in both list view and
     top-level embedded blocks (making it reachable on mobile for a single item without entering
     multi-select).
-  - Hidden when the list has no headings (`listHasHeadings`), or while `isNewEmptyItem(view)` is
-    true in the open card's `⋯` menu (closing an unsaved new empty item removes it).
+  - Hidden when the list has neither headings nor other lists in the vault, or while
+    `isNewEmptyItem(view)` is true in the open card's `⋯` menu (closing an unsaved new empty item
+    removes it).
 - **Behavior (owner):**
-  - Clicking **Move to heading…** closes the parent menu (`onMenuHide`) and opens a second `Menu`
-    populated by `addMoveChoices`: `"Top of the list"` followed by each heading in list order, with
-    duplicate heading names disambiguated via `headingChoices` (for example, `"Frozen, 2 of 2"`).
+  - When the list has headings, clicking **Move to…** closes the parent menu (`onMenuHide`) and
+    opens a second `Menu` populated by `addMoveChoices`: `"Top of the list"` followed by each
+    heading in list order, with duplicate heading names disambiguated via `headingChoices` (for
+    example, `"Frozen, 2 of 2"`), plus a separator and **Move to list…** at the bottom when other
+    lists exist. When the list has no headings, clicking **Move to…** opens **Move to list…**
+    directly.
   - Because `trackWhileShown` untracks when the parent menu hides, the second menu re-tracks the
     item's line for its own lifetime **(call)**.
   - Anchored at the item row (or below the card's `⋯` button, falling back to `card.el`, when
@@ -68,9 +72,9 @@ variables, no `:has()`, no default hotkeys on Obsidian commands, and never rewri
 ## Move to list…
 
 - **Where it appears (call):**
-  - Closed item right-click menu (list view and top-level embedded blocks), right after **Move to
-    heading…**.
-  - Open card's `⋯` menu (list view and top-level embedded blocks), hidden while
+  - Single-item **Move to…** (closed item right-click menu and open card `⋯` menu in both the list
+    view and top-level embedded blocks): at the bottom of the headings menu after a separator when
+    the list has headings, or opened directly when the list has no headings; hidden while
     `isNewEmptyItem(view)` is true.
   - Multi-select context menu, right after **Move to heading…** (only when items are selected and no
     heading is selected, matching **Move to heading…** and **Duplicate**).
@@ -163,9 +167,6 @@ variables, no `:has()`, no default hotkeys on Obsidian commands, and never rewri
   - **Cut** writes to the clipboard *first*. Only if the clipboard write succeeds, close the open
     card (if cutting the open card's item), delete the item(s) or text block from the list in one
     write, and show an Undo notice (`"1 item cut."`, `"N items cut."`, or `"Text cut."`).
-  - **Paste below** from an open card's `⋯` menu is hidden while `isNewEmptyItem` is true; on a
-    normal open card it saves and closes the card after reading the clipboard and pastes right
-    below that item so the pasted items are immediately visible.
   - If the clipboard write fails, show `"Couldn't copy to the clipboard."` and delete nothing.
   - When cutting a multi-selection, clear the selection after deletion.
 
@@ -207,7 +208,7 @@ variables, no `:has()`, no default hotkeys on Obsidian commands, and never rewri
     needed when pasting next to a text block or untouched block) so pasted content never corrupts
     surrounding Markdown.
 - **Where pasted items land (owner):**
-  - **Item menu / open card `⋯` menu (`Paste below`):** right after that item (`{ after: line }`).
+  - **Closed item menu (`Paste below`):** right after that item (`{ after: line }`).
   - **Heading menu (`Paste`):** first under that heading (`{ firstUnder: headingLine }`),
     expanding the heading if collapsed.
   - **Text block menu (`Paste below`):** right after that text block (`{ afterText: line }`).
@@ -302,9 +303,9 @@ card menus never duplicate entries):
   menu, heading tap menu, and selection bar (`Move to` and `More`). Hardware keyboards support
   `Mod+C` / `Mod+X` / `Mod+V`. `FuzzySuggestModal` for **Move to list…** adapts to tablet sheets
   natively.
-- **Phone (iOS, Android):** No right-click is needed: single-item **Move to heading…**,
-  **Move to list…**, **Cut**, **Copy** and **Paste below** are reachable from the open card's `⋯`
-  menu; **Paste** in an empty or heading-less list is reachable from the list pane's `⋯` menu;
+- **Phone (iOS, Android):** No right-click is needed: single-item **Move to…**, **Cut**, **Copy**
+  and **Duplicate** are reachable from the open card's `⋯` menu; **Paste** in an empty or
+  heading-less list is reachable from the list pane's `⋯` menu;
   **Paste** under a heading is reachable from tapping a heading; and multi-item actions are
   reachable from the selection bar's **Move to** and **More** buttons. All touch targets use
   Obsidian's native `Menu`, `FuzzySuggestModal`, and existing selection bar buttons.

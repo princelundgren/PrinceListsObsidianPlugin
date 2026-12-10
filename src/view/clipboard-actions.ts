@@ -100,8 +100,9 @@ export async function cutItems(
 			return;
 		}
 		const message = `${countPhrase(extracted.count, 0)} cut.`;
-		queueGroupAction(view, freshRows as number[], planGroupDelete, () => message);
-		if (options.clearSelection) clearSelection(view);
+		queueGroupAction(view, freshRows as number[], planGroupDelete, () => message, null, () => {
+			if (options.clearSelection) clearSelection(view);
+		});
 	} finally {
 		for (const item of tracked) view.editing.untrack(item);
 	}
@@ -136,7 +137,7 @@ export async function cutTextBlock(view: SelectionHost, start: number): Promise<
 export async function pasteAt(
 	view: SelectionHost,
 	place: PastePlace,
-	options: { clearSelection?: boolean; closeOpenCard?: boolean; onPasted?: (firstLine: number) => void } = {},
+	options: { clearSelection?: boolean; onPasted?: (firstLine: number) => void } = {},
 ): Promise<void> {
 	const file = view.file;
 	if (!file || !isListText(view.text)) return;
@@ -150,11 +151,6 @@ export async function pasteAt(
 		if (parsePastedItems(raw, '\n').length === 0) {
 			new Notice('Nothing to paste.');
 			return;
-		}
-		if (options.closeOpenCard && view.card) {
-			if (!(await safeSave(view))) return;
-			if (view.viewClosed || view.file !== file) return;
-			closeCard(view);
 		}
 		await view.enqueue(async () => {
 			if (view.viewClosed || view.file !== file || !isListText(view.text)) return;
@@ -187,10 +183,6 @@ export async function pasteAt(
 	}
 }
 
-/**
- * Opens the headings menu for moving a single item on `line`, re-tracking `line` for the menu's own
- * lifetime and anchoring at `anchorEl`. Always calls `options.onClose` after cancel or completion.
- */
 /**
  * Saves an open card first if needed, then invokes `onDuplicate` with the tracked line so unsaved
  * edits in the open card are included in the duplicate.

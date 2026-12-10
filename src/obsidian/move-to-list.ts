@@ -153,8 +153,12 @@ async function pickHeadingAndMove(
 	}
 	const choices = headingChoices(destText, contentStartLine(destText));
 	if (choices.length <= 1) {
-		await runCrossListMove(view, sourceFile, destFile, null, null, tracked, options);
-		return finish();
+		try {
+			await runCrossListMove(view, sourceFile, destFile, null, null, tracked, options);
+		} finally {
+			finish();
+		}
+		return;
 	}
 	const destLines = splitLines(destText);
 	const headingModal = createPickerModal(
@@ -175,14 +179,21 @@ async function pickHeadingAndMove(
 	headingModal.open();
 }
 
-async function flushOpenDestinationPanes(app: App, destFile: TFile): Promise<void> {
-	for (const leaf of app.workspace.getLeavesOfType(VIEW_TYPE_LIST)) {
-		const other = leaf.view as PrinceListView;
-		if (other.file?.path === destFile.path) await other.save();
-	}
-	for (const leaf of app.workspace.getLeavesOfType(VIEW_TYPE_MARKDOWN)) {
-		const md = leaf.view;
-		if (md instanceof MarkdownView && md.file?.path === destFile.path) await md.save();
+async function flushOpenDestinationPanes(app: App, destFile: TFile): Promise<boolean> {
+	try {
+		for (const leaf of app.workspace.getLeavesOfType(VIEW_TYPE_LIST)) {
+			const other = leaf.view as PrinceListView;
+			if (other.file?.path === destFile.path) await other.save();
+		}
+		for (const leaf of app.workspace.getLeavesOfType(VIEW_TYPE_MARKDOWN)) {
+			const md = leaf.view;
+			if (md instanceof MarkdownView && md.file?.path === destFile.path) await md.save();
+		}
+		return true;
+	} catch (error) {
+		console.error(error);
+		new Notice(SAVE_FAILED_NOTICE);
+		return false;
 	}
 }
 
@@ -209,7 +220,6 @@ async function runCrossListMove(
 			new Notice(SAVE_FAILED_NOTICE);
 			return;
 		}
-		if (view.card && view.selected !== null && (currentRows as number[]).includes(view.selected)) closeCard(view);
 		if (view.viewClosed || view.file !== sourceFile) return;
 		const freshRows = tracked.map((t) => t.line);
 		if (freshRows.some((line) => line === null)) {
@@ -222,13 +232,23 @@ async function runCrossListMove(
 			new Notice(CHANGED_ELSEWHERE_NOTICE);
 			return;
 		}
-		await flushOpenDestinationPanes(view.app, destFile);
+		if (!(await flushOpenDestinationPanes(view.app, destFile))) return;
+		if (view.viewClosed || view.file !== sourceFile) return;
+		if (view.text !== sourceBefore) {
+			new Notice(CHANGED_ELSEWHERE_NOTICE);
+			return;
+		}
 		let destBefore: string;
 		try {
 			destBefore = await view.app.vault.read(destFile);
 		} catch (error) {
 			console.error(error);
 			new Notice("Couldn't read the destination list.");
+			return;
+		}
+		if (view.viewClosed || view.file !== sourceFile) return;
+		if (view.text !== sourceBefore) {
+			new Notice(CHANGED_ELSEWHERE_NOTICE);
 			return;
 		}
 		if (!isListText(destBefore)) {
@@ -257,7 +277,13 @@ async function runCrossListMove(
 		}
 		const destResult = await editListFile(view.app, destFile, destBefore, destPlan.next);
 		if (destResult !== 'written') return;
-		const srcResult = await writeAction(view, sourcePlan.next, sourceBefore, null, { ...sourcePlan.edit, history: 'clear' });
+		if (!view.viewClosed && view.file === sourceFile && view.text === sourceBefore) {
+			if (view.card && view.selected !== null && (freshRows as number[]).includes(view.selected)) closeCard(view);
+		}
+		const srcResult =
+			view.viewClosed || view.file !== sourceFile
+				? 'stale'
+				: await writeAction(view, sourcePlan.next, sourceBefore, null, { ...sourcePlan.edit, history: 'clear' });
 		if (srcResult !== 'written') {
 			const rolled = await editListFile(view.app, destFile, destPlan.next, destBefore, null);
 			if (rolled === 'written') {
@@ -289,7 +315,20 @@ function offerCrossListUndo(
 	showUndoNotice(`${countPhrase(count, 0)} moved to ${destFile.basename}.`, () => {
 		void view.enqueue(async () => {
 			if (view.viewClosed || view.file !== sourceFile) return;
-			await flushOpenDestinationPanes(view.app, destFile);
+			try {
+				await view.save();
+			} catch (error) {
+				console.error(error);
+				new Notice(SAVE_FAILED_NOTICE);
+				return;
+			}
+			if (view.viewClosed || view.file !== sourceFile) return;
+			if (view.text !== sourceAfter) {
+				new Notice("A list changed since that move, so it can't be undone.");
+				return;
+			}
+			if (!(await flushOpenDestinationPanes(view.app, destFile))) return;
+			if (view.viewClosed || view.file !== sourceFile) return;
 			let currentDest: string;
 			try {
 				currentDest = await view.app.vault.read(destFile);
@@ -298,13 +337,14 @@ function offerCrossListUndo(
 				new Notice("A list changed since that move, so it can't be undone.");
 				return;
 			}
+			if (view.viewClosed || view.file !== sourceFile) return;
 			if (view.text !== sourceAfter || currentDest !== destAfter) {
 				new Notice("A list changed since that move, so it can't be undone.");
 				return;
 			}
 			const restoredSource = await writeAction(view, sourceBefore, sourceAfter, null, undoEdit);
 			if (restoredSource !== 'written') {
-				new Notice("A list changed since that move, so it can't be undone.");
+				if (restoredSource !== 'failed') new Notice("A list changed since that move, so it can't be undone.");
 				return;
 			}
 			const restoredDest = await editListFile(view.app, destFile, destAfter, destBefore, null);

@@ -152,6 +152,18 @@ describe('parsePastedItems', () => {
 	test('skips bare empty headings and bare bullets', () => {
 		expect(parsePastedItems('#\n##   \n-', '\n')).toEqual([]);
 	});
+
+	test('does not treat inline triple-backtick code as an unclosed fence', () => {
+		const raw = '- [ ] Document syntax\n    ```foo``` is inline code';
+		const blocks = parsePastedItems(raw, '\n');
+		expect(blocks.map((b) => b.map((l) => l.text))).toEqual([
+			['- [ ] Document syntax', '    ```foo``` is inline code'],
+		]);
+	});
+
+	test('filters out plain lines that become empty after ID sanitization', () => {
+		expect(parsePastedItems('^blk1\n🆔 abc123', '\n')).toEqual([]);
+	});
 });
 
 describe('planPasteItems', () => {

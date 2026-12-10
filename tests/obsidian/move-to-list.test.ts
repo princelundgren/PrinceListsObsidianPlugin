@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import './../view/obsidian-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { VIEW_TYPE_LIST } from '../../src/constants';
 import { ListEditing } from '../../src/core/editing';
 import { splitLines } from '../../src/core/lines';
 import { parseList } from '../../src/core/parse';
 import { serialQueue } from '../../src/core/queue';
 import { RowSelection } from '../../src/core/selection';
 import type { SelectionHost } from '../../src/view/selection-host';
+import { SAVE_FAILED_NOTICE } from '../../src/view/write';
 
 const state = vi.hoisted(() => ({
 	modals: [] as {
@@ -17,6 +19,7 @@ const state = vi.hoisted(() => ({
 	}[],
 	notices: [] as string[],
 	undoCallbacks: [] as (() => void)[],
+	cardClosed: 0,
 }));
 
 vi.mock('obsidian', () => ({
@@ -73,7 +76,9 @@ vi.mock('../../src/view/delete', () => ({
 }));
 
 vi.mock('../../src/view/card', () => ({
-	closeCard: () => {},
+	closeCard: () => {
+		state.cardClosed++;
+	},
 }));
 
 vi.mock('../../src/view/select', () => ({
@@ -150,6 +155,7 @@ beforeEach(() => {
 	state.modals.length = 0;
 	state.notices.length = 0;
 	state.undoCallbacks.length = 0;
+	state.cardClosed = 0;
 });
 
 describe('move-to-list', () => {
@@ -231,5 +237,56 @@ describe('move-to-list', () => {
 		expect(files.get('Dest.md')).toBe(changedDest);
 		expect(files.get('Source.md')).toBe(src);
 		expect(state.notices).toContain('This list changed elsewhere. Try again.');
+	});
+
+	test('cleans up openModals and keeps card open when destination pane save fails', async () => {
+		const src = `${FRONT}- [ ] Move me\n`;
+		const dest = `${FRONT}- [ ] Existing\n`;
+		const { view, files, destFile } = makeEnv(src, dest);
+		(view as unknown as { card: object; selected: number }).card = {};
+		(view as unknown as { card: object; selected: number }).selected = 3;
+		const destLeaf = {
+			view: {
+				file: destFile,
+				save: async () => {
+					throw new Error('disk full');
+				},
+			},
+		};
+		(view.app.workspace.getLeavesOfType as unknown) = (type: string) => (type === VIEW_TYPE_LIST ? [destLeaf] : []);
+		let finished = false;
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			openMoveToList(view, [3], { onFinish: () => (finished = true) });
+			state.modals[0]?.pick(0);
+			await vi.waitFor(() => expect(finished).toBe(true));
+		} finally {
+			errSpy.mockRestore();
+		}
+
+		expect(view.openModals).toBe(0);
+		expect(state.cardClosed).toBe(0);
+		expect(files.get('Dest.md')).toBe(dest);
+		expect(files.get('Source.md')).toBe(src);
+		expect(state.notices).toContain(SAVE_FAILED_NOTICE);
+	});
+
+	test('keeps open card open when destination heading shifts before write', async () => {
+		const src = `${FRONT}- [ ] Move me\n`;
+		const dest = `${FRONT}## Inbox\n- [ ] Existing\n`;
+		const { view, files } = makeEnv(src, dest);
+		(view as unknown as { card: object; selected: number }).card = {};
+		(view as unknown as { card: object; selected: number }).selected = 3;
+		let finished = false;
+
+		openMoveToList(view, [3], { onFinish: () => (finished = true) });
+		state.modals[0]?.pick(0);
+		await vi.waitFor(() => expect(state.modals).toHaveLength(2));
+
+		files.set('Dest.md', `${FRONT}## Renamed\n- [ ] Existing\n`);
+		state.modals[1]?.pick(1);
+		await vi.waitFor(() => expect(finished).toBe(true));
+
+		expect(state.cardClosed).toBe(0);
 	});
 });

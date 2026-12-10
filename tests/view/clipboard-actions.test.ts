@@ -11,7 +11,7 @@ import type { SelectionHost } from '../../src/view/selection-host';
 const state = vi.hoisted(() => ({
 	notices: [] as string[],
 	menus: [] as { clicks: Map<string, () => void>; hide: () => void }[],
-	groupActions: [] as { rows: readonly number[]; message: string }[],
+	groupActions: [] as { rows: readonly number[]; message: string; onWritten?: () => void }[],
 	groupMoves: [] as { rows: readonly number[]; place: unknown }[],
 	clipText: '',
 	clipWriteFail: false,
@@ -70,8 +70,8 @@ vi.mock('../../src/view/collapse', () => ({ expandLanded: () => {} }));
 vi.mock('../../src/view/menu-press', () => ({ showViewMenu: (_v: unknown, _m: unknown, show: () => void) => show() }));
 vi.mock('../../src/view/select', () => ({ clearSelection: (v: { selection: RowSelection }) => v.selection.clear() }));
 vi.mock('../../src/view/group-write', () => ({
-	queueGroupAction: (_view: unknown, rows: readonly number[], _plan: unknown, msg: () => string) => {
-		state.groupActions.push({ rows, message: msg() });
+	queueGroupAction: (_view: unknown, rows: readonly number[], _plan: unknown, msg: () => string, _opens?: unknown, onWritten?: () => void) => {
+		state.groupActions.push({ rows, message: msg(), onWritten });
 	},
 }));
 vi.mock('../../src/view/move', () => ({
@@ -166,9 +166,16 @@ describe('clipboard-actions', () => {
 		expect(state.groupActions).toHaveLength(0);
 
 		state.clipWriteFail = false;
-		await cutItems(view, [3]);
+		view.selection.toggle(3);
+		await cutItems(view, [3], { clearSelection: true });
 		expect(state.clipText).toBe('- [ ] Cut me');
-		expect(state.groupActions).toEqual([{ rows: [3], message: '1 item cut.' }]);
+		expect(state.groupActions).toHaveLength(1);
+		expect(state.groupActions[0]?.rows).toEqual([3]);
+		expect(state.groupActions[0]?.message).toBe('1 item cut.');
+		// Selection stays until queueGroupAction invokes onWritten after a successful write.
+		expect(view.selection.size).toBe(1);
+		state.groupActions[0]?.onWritten?.();
+		expect(view.selection.size).toBe(0);
 	});
 
 	test('pasteAt pastes parsed items and notices Nothing to paste on empty clipboard', async () => {
