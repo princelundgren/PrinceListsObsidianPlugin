@@ -24,11 +24,14 @@ vi.mock('../../src/view/move', () => ({ aimCarried, markDrop: () => null, shownR
 
 const { enableTouchDrag } = await import('../../src/view/drag-touch');
 
+const cleanups: Array<() => void> = [];
+
 beforeEach(() => {
 	vi.useFakeTimers();
 	aimCarried.mockReset().mockReturnValue(DROP);
 });
 afterEach(() => {
+	for (const cb of cleanups.splice(0)) cb();
 	vi.useRealTimers();
 	document.body.replaceChildren();
 });
@@ -43,7 +46,13 @@ function setUp() {
 		return el;
 	};
 	const host = {
-		component: { registerDomEvent: (el: HTMLElement, type: string, listener: EventListener) => el.addEventListener(type, listener), register: () => {} },
+		component: {
+			registerDomEvent: (el: EventTarget, type: string, listener: EventListener, options?: AddEventListenerOptions) => {
+				el.addEventListener(type, listener, options);
+				cleanups.push(() => el.removeEventListener(type, listener, options));
+			},
+			register: (cb: () => void) => cleanups.push(cb),
+		},
 		rowsEl,
 		liftScrollEl: null,
 		dragsHeadings: true,
@@ -57,11 +66,14 @@ function setUp() {
 		untrack: () => {},
 	};
 	enableTouchDrag(host as unknown as RowDragHost);
-	return { host, item: row('princelists-item', 0), text: row('princelists-text', 2) };
+	return { host, rowsEl, item: row('princelists-item', 0), heading: row('princelists-heading', 1), text: row('princelists-text', 2) };
 }
 
 const touch = (el: HTMLElement, type: string, y: number) =>
 	el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', isPrimary: true, pointerId: 1, clientX: 0, clientY: y }));
+
+const pointer = (target: EventTarget, type: string, pointerType: string, y: number, extra: PointerEventInit = {}) =>
+	target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType, isPrimary: true, pointerId: 2, button: 0, clientX: 0, clientY: y, ...extra }));
 
 test('a held text lifts at once and selects nothing, where a hold selects an item', () => {
 	const { host, text } = setUp();
@@ -87,4 +99,75 @@ test('a text dragged and released drops as a text, from its first line', () => {
 	touch(text, 'pointerup', 40);
 	expect(aimCarried).toHaveBeenLastCalledWith([], { line: 2, kind: 'text' }, null, expect.anything());
 	expect(host.drop).toHaveBeenCalledWith(2, DROP);
+});
+
+test('a pen hold selects a row, tracks moves outside rowsEl via window, and drops on release', () => {
+	const { host, rowsEl, heading } = setUp();
+	const capturedIds = new Set<number>();
+	const setPointerCapture = vi.fn((id: number) => capturedIds.add(id));
+	const releasePointerCapture = vi.fn((id: number) => capturedIds.delete(id));
+	rowsEl.setPointerCapture = setPointerCapture;
+	rowsEl.hasPointerCapture = vi.fn((id: number) => capturedIds.has(id));
+	rowsEl.releasePointerCapture = releasePointerCapture;
+
+	pointer(heading, 'pointerdown', 'pen', 0);
+	expect(heading.classList.contains('princelists-pressed')).toBe(true);
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.selectHold).toHaveBeenCalledWith(1);
+	expect(setPointerCapture).toHaveBeenCalledWith(2);
+
+	pointer(window, 'pointermove', 'pen', 40);
+	expect(heading.classList.contains('princelists-lifted')).toBe(true);
+	pointer(window, 'pointerup', 'pen', 40);
+
+	expect(releasePointerCapture).toHaveBeenCalledWith(2);
+	expect(host.drop).toHaveBeenCalledWith(1, DROP);
+});
+
+test('a pen swipe past tolerance before the hold cancels the hold so it can scroll', () => {
+	const { host, item } = setUp();
+	pointer(item, 'pointerdown', 'pen', 0);
+	pointer(window, 'pointermove', 'pen', 20);
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.selectHold).not.toHaveBeenCalled();
+	expect(item.classList.contains('princelists-pressed')).toBe(false);
+	expect(item.classList.contains('princelists-lifted')).toBe(false);
+});
+
+test('ignores secondary pen buttons, modified pen presses, and mouse presses', () => {
+	const { host, item } = setUp();
+	pointer(item, 'pointerdown', 'pen', 0, { button: 2 });
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.selectHold).not.toHaveBeenCalled();
+
+	pointer(item, 'pointerdown', 'pen', 0, { shiftKey: true });
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.selectHold).not.toHaveBeenCalled();
+
+	pointer(item, 'pointerdown', 'mouse', 0);
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.selectHold).not.toHaveBeenCalled();
+});
+
+test('window blur and lostpointercapture cancel a lifted pen drag and reset swallowNextClick', () => {
+	const { host, rowsEl, text } = setUp();
+
+	pointer(text, 'pointerdown', 'pen', 0);
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(text.classList.contains('princelists-lifted')).toBe(true);
+	expect(host.swallowNextClick).toBe(true);
+	window.dispatchEvent(new Event('blur'));
+	expect(text.classList.contains('princelists-lifted')).toBe(false);
+	vi.advanceTimersByTime(10);
+	expect(host.swallowNextClick).toBe(false);
+
+	pointer(text, 'pointerdown', 'pen', 0);
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(text.classList.contains('princelists-lifted')).toBe(true);
+	expect(host.swallowNextClick).toBe(true);
+	rowsEl.dispatchEvent(new PointerEvent('lostpointercapture', { bubbles: true, pointerId: 2 }));
+	expect(text.classList.contains('princelists-lifted')).toBe(false);
+	vi.advanceTimersByTime(10);
+	expect(host.swallowNextClick).toBe(false);
+	expect(host.drop).not.toHaveBeenCalled();
 });

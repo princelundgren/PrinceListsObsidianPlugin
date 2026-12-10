@@ -10,6 +10,7 @@ import { GALLERY_TILE_CLASS } from './gallery-tile';
 import { aimCarried, shownRows, type RowDrop } from './move';
 import { ownClosest } from './own-rows';
 import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
+import { onElementWindow } from './window-return';
 
 const LIFTED_CLASS = 'princelists-lifted';
 // From the finger going down until the hold, a scroll or the release, so the hold shows from its start.
@@ -37,12 +38,14 @@ interface Lift {
 	/** Where the finger was at the lift. */
 	fromX: number;
 	fromY: number;
-	/** Set once the finger has moved past the tolerance since the lift: only then may an edge scroll start, and the release drop. */
+	/** Set once the finger or pen has moved past the tolerance since the lift: only then may an edge scroll start, and the release drop. */
 	armed: boolean;
+	captured: boolean;
 }
 
 interface Press {
 	pointerId: number;
+	isPen: boolean;
 	row: HTMLElement;
 	startX: number;
 	startY: number;
@@ -54,10 +57,11 @@ interface Press {
 	lift: Lift | null;
 }
 
-// Dragging items, headings and texts with a finger, on mobile only (spec, "Dragging" and "Touch on mobile"). The
-// listeners are registered once and read the press, instead of being added for each drag. The view's
-// capture-phase contextmenu cancel and click swallow (registerFieldEvents) serve this drag too. Without
-// edgeScroll, as in a note, whose scroller is Obsidian's, nothing scrolls at the edges.
+// Dragging items, headings and texts with a finger or pen, on mobile only (spec, "Dragging" and
+// "Touch on mobile"). The listeners are registered once and read the press, instead of being added
+// for each drag. The view's capture-phase contextmenu cancel and click swallow (registerFieldEvents)
+// serve this drag too. Without edgeScroll, as in a note, whose scroller is Obsidian's, nothing scrolls
+// at the edges.
 export function enableTouchDrag(host: RowDragHost): void {
 	const { component, rowsEl, edgeScroll } = host;
 	const scrollEl = edgeScroll?.scrollEl ?? null;
@@ -66,6 +70,21 @@ export function enableTouchDrag(host: RowDragHost): void {
 	const originLeft = (): number => (scrollEl ?? rowsEl).getBoundingClientRect().left;
 	let press: Press | null = null;
 	let flushSettle: (() => void) | null = null;
+	let swallowTimer: number | null = null;
+
+	const cancelClickSwallowTimer = (): void => {
+		if (swallowTimer === null) return;
+		rowsEl.win.clearTimeout(swallowTimer);
+		swallowTimer = null;
+	};
+
+	const releaseClickSwallow = (): void => {
+		cancelClickSwallowTimer();
+		swallowTimer = rowsEl.win.setTimeout(() => {
+			swallowTimer = null;
+			host.swallowNextClick = false;
+		}, 0);
+	};
 
 	const clearPendingSettle = (): void => {
 		const run = flushSettle;
@@ -78,10 +97,21 @@ export function enableTouchDrag(host: RowDragHost): void {
 		for (const other of lift.others ?? []) host.untrack(other);
 	};
 
+	const releasePointer = (ending: Press, lift: Lift): void => {
+		if (lift.frame !== null) rowsEl.win.cancelAnimationFrame(lift.frame);
+		if (lift.captured && typeof rowsEl.releasePointerCapture === 'function') {
+			try {
+				if (rowsEl.hasPointerCapture(ending.pointerId)) rowsEl.releasePointerCapture(ending.pointerId);
+			} catch {
+				// Pointer capture already released.
+			}
+		}
+	};
+
 	const endLift = (ending: Press): void => {
 		const lift = ending.lift;
 		if (!lift) return;
-		if (lift.frame !== null) window.cancelAnimationFrame(lift.frame);
+		releasePointer(ending, lift);
 		untrackLift(lift);
 		ending.row.removeAttribute(COUNT_ATTR);
 		lift.shuffle?.clear();
@@ -93,7 +123,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 	const endPress = (): void => {
 		clearPendingSettle();
 		if (!press) return;
-		if (press.timer !== null) window.clearTimeout(press.timer);
+		if (press.timer !== null) rowsEl.win.clearTimeout(press.timer);
 		press.row.removeClass(PRESSED_CLASS);
 		endLift(press);
 		press = null;
@@ -127,7 +157,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 	const keepScrolling = (current: Press): void => {
 		const lift = current.lift;
 		if (!edgeScroll || !lift?.armed || lift.frame !== null || step(current, edgeScroll) === 0) return;
-		lift.frame = window.requestAnimationFrame(() => {
+		lift.frame = rowsEl.win.requestAnimationFrame(() => {
 			lift.frame = null;
 			if (current.lift !== lift) return;
 			const by = step(current, edgeScroll);
@@ -158,7 +188,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		// The hold selects as the row lifts (selecting several rows, "Starting to select"), before the
 		// rows are measured, as the bar taking the "+"'s place can move them. A text can't be selected.
 		liftInPlace(host.liftScrollEl, current.row, () => {
-			host.beforeLift();
+			host.beforeLift(true);
 			const held = lineOf(current.row);
 			if (current.row.isConnected && held !== null && kind !== 'text') host.selectHold(held);
 		});
@@ -167,6 +197,15 @@ export function enableTouchDrag(host: RowDragHost): void {
 		const shift = rowTop - current.row.getBoundingClientRect().top;
 		const boxes = measureBoxes(rowsEl, originLeft(), originTop(), scrollTop());
 		const immediateLift = !host.selectsOnHold || kind === 'text';
+		let captured = false;
+		if (current.isPen && typeof rowsEl.setPointerCapture === 'function') {
+			try {
+				rowsEl.setPointerCapture(current.pointerId);
+				captured = true;
+			} catch {
+				captured = false;
+			}
+		}
 		current.lift = {
 			item: host.track(line),
 			others: null,
@@ -181,18 +220,22 @@ export function enableTouchDrag(host: RowDragHost): void {
 			fromX: current.x,
 			fromY: current.y,
 			armed: false,
+			captured,
 		};
 		// A row the hold selected shows as selected, and lifts once the finger moves it (arm).
 		if (immediateLift) current.row.addClass(LIFTED_CLASS);
 		// So a redraw detaches it, which ends the drag.
 		forgetDrawn(current.row);
 		// The release of a lifted press is never a tap.
+		cancelClickSwallowTimer();
 		host.swallowNextClick = true;
 		update(current);
 	};
 
 	component.registerDomEvent(rowsEl, 'pointerdown', (evt) => {
-		if (evt.pointerType !== 'touch' || !evt.isPrimary) return;
+		if ((evt.pointerType !== 'touch' && evt.pointerType !== 'pen') || !evt.isPrimary) return;
+		const isPen = evt.pointerType === 'pen';
+		if (isPen && (evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey)) return;
 		// A press whose release never reached the view is over.
 		endPress();
 		// A heading or a text lifts alone, and so does a dragged selection's held row; the other rows stay
@@ -201,65 +244,81 @@ export function enableTouchDrag(host: RowDragHost): void {
 		const rows = host.dragsHeadings ? `.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}` : `.${ITEM_CLASS}, .${TEXT_CLASS}`;
 		const row = target && ownClosest(rowsEl, target, rows);
 		if (!row || row.hasClass(CARD_CLASS) || target?.closest(`.${COLLAPSE_CLASS}`) || target?.closest('textarea')) return;
-		const started: Press = { pointerId: evt.pointerId, row, startX: evt.clientX, startY: evt.clientY, x: evt.clientX, y: evt.clientY, timer: null, lift: null };
-		started.timer = window.setTimeout(() => lift(started), HOLD_MS);
+		const started: Press = { pointerId: evt.pointerId, isPen, row, startX: evt.clientX, startY: evt.clientY, x: evt.clientX, y: evt.clientY, timer: null, lift: null };
+		started.timer = rowsEl.win.setTimeout(() => lift(started), HOLD_MS);
 		row.addClass(PRESSED_CLASS);
 		press = started;
 	});
-	component.registerDomEvent(rowsEl, 'pointermove', (evt) => {
-		if (!press || press.pointerId !== evt.pointerId) return;
-		press.x = evt.clientX;
-		press.y = evt.clientY;
-		if (press.lift) {
-			if (!press.lift.armed && Math.hypot(press.x - press.lift.fromX, press.y - press.lift.fromY) > MOVE_TOLERANCE_PX) arm(press, press.lift);
-			update(press);
-			if (press?.lift) keepScrolling(press);
-		} else if (press.timer !== null && Math.hypot(evt.clientX - press.startX, evt.clientY - press.startY) > MOVE_TOLERANCE_PX) {
-			// The touch is a scroll. The press stays open until the finger lifts.
-			window.clearTimeout(press.timer);
-			press.timer = null;
-			press.row.removeClass(PRESSED_CLASS);
-		}
-	});
-	component.registerDomEvent(rowsEl, 'pointerup', (evt) => {
-		if (!press || press.pointerId !== evt.pointerId) return;
-		const ending = press;
-		const lift = ending.lift;
-		if (!lift || !lift.armed || !lift.shuffle) {
+	onElementWindow(component, rowsEl, (win) => {
+		component.registerDomEvent(win, 'pointermove', (evt) => {
+			if (rowsEl.win !== win || !press || press.pointerId !== evt.pointerId) return;
+			press.x = evt.clientX;
+			press.y = evt.clientY;
+			if (press.lift) {
+				if (!press.lift.armed && Math.hypot(press.x - press.lift.fromX, press.y - press.lift.fromY) > MOVE_TOLERANCE_PX) arm(press, press.lift);
+				update(press);
+				if (press?.lift) keepScrolling(press);
+			} else if (press.timer !== null && Math.hypot(evt.clientX - press.startX, evt.clientY - press.startY) > MOVE_TOLERANCE_PX) {
+				// The touch or pen move is a scroll. The press stays open until release.
+				rowsEl.win.clearTimeout(press.timer);
+				press.timer = null;
+				press.row.removeClass(PRESSED_CLASS);
+			}
+		});
+		component.registerDomEvent(win, 'pointerup', (evt) => {
+			if (rowsEl.win !== win || !press || press.pointerId !== evt.pointerId) return;
+			const ending = press;
+			const lift = ending.lift;
+			if (lift) releaseClickSwallow();
+			if (!lift || !lift.armed || !lift.shuffle) {
+				endPress();
+				return;
+			}
+			const line = lift.item.line;
+			const drop = lift.drop;
+			const stillThere = ending.row.isConnected;
+			if (ending.timer !== null) rowsEl.win.clearTimeout(ending.timer);
+			ending.row.removeClass(PRESSED_CLASS);
+			press = null;
+			ending.lift = null;
+			releasePointer(ending, lift);
+			// A redraw since the last move or during settle means the drop's lines may be stale.
+			const onDrop =
+				line !== null && drop && stillThere
+					? () => {
+							if (!ending.row.isConnected || lift.item.line !== line) return;
+							host.drop(line, drop);
+						}
+					: null;
+			let cleaned = false;
+			let flush: (() => void) | null = null;
+			const cleanup = (): void => {
+				cleaned = true;
+				if (flush && flushSettle === flush) flushSettle = null;
+				untrackLift(lift);
+				ending.row.removeAttribute(COUNT_ATTR);
+				ending.row.removeClass(LIFTED_CLASS);
+				ending.row.setCssProps({ [LIFT_OFFSET]: '', [LIFT_OFFSET_X]: '' });
+			};
+			flush = lift.shuffle.settle(onDrop, cleanup);
+			if (!cleaned) flushSettle = flush;
+		});
+		component.registerDomEvent(win, 'pointercancel', (evt) => {
+			if (rowsEl.win !== win || press?.pointerId !== evt.pointerId) return;
+			if (press.lift) releaseClickSwallow();
 			endPress();
-			return;
-		}
-		const line = lift.item.line;
-		const drop = lift.drop;
-		const stillThere = ending.row.isConnected;
-		if (ending.timer !== null) window.clearTimeout(ending.timer);
-		ending.row.removeClass(PRESSED_CLASS);
-		press = null;
-		ending.lift = null;
-		if (lift.frame !== null) window.cancelAnimationFrame(lift.frame);
-		// A redraw since the last move or during settle means the drop's lines may be stale.
-		const onDrop =
-			line !== null && drop && stillThere
-				? () => {
-						if (!ending.row.isConnected || lift.item.line !== line) return;
-						host.drop(line, drop);
-					}
-				: null;
-		let cleaned = false;
-		let flush: (() => void) | null = null;
-		const cleanup = (): void => {
-			cleaned = true;
-			if (flush && flushSettle === flush) flushSettle = null;
-			untrackLift(lift);
-			ending.row.removeAttribute(COUNT_ATTR);
-			ending.row.removeClass(LIFTED_CLASS);
-			ending.row.setCssProps({ [LIFT_OFFSET]: '', [LIFT_OFFSET_X]: '' });
-		};
-		flush = lift.shuffle.settle(onDrop, cleanup);
-		if (!cleaned) flushSettle = flush;
+		});
+		component.registerDomEvent(win, 'blur', () => {
+			if (rowsEl.win !== win) return;
+			if (press?.lift) releaseClickSwallow();
+			endPress();
+		});
 	});
-	component.registerDomEvent(rowsEl, 'pointercancel', (evt) => {
-		if (press?.pointerId === evt.pointerId) endPress();
+	component.registerDomEvent(rowsEl, 'lostpointercapture', (evt) => {
+		if (press?.lift && press.pointerId === evt.pointerId) {
+			releaseClickSwallow();
+			endPress();
+		}
 	});
 	// Non-passive, to stop the scroll once a row is lifted. It cancels nothing before that, so a swipe
 	// still scrolls.
@@ -273,5 +332,8 @@ export function enableTouchDrag(host: RowDragHost): void {
 		},
 		{ passive: false },
 	);
-	component.register(endPress);
+	component.register(() => {
+		cancelClickSwallowTimer();
+		endPress();
+	});
 }
