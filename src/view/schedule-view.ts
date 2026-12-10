@@ -1,5 +1,5 @@
-import { debounce, getLanguage, ItemView, type Menu, Platform, Scope, setIcon, setTooltip, type Component, type WorkspaceLeaf } from 'obsidian';
-import { SCHEDULE_ICON, VIEW_TYPE_SCHEDULE } from '../constants';
+import { debounce, FileView, getLanguage, type Menu, Platform, Scope, setIcon, setTooltip, type Component, type TFile, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
+import { SCHEDULE_ICON, VIEW_TYPE_MARKDOWN, VIEW_TYPE_SCHEDULE } from '../constants';
 import { labelWithKey } from '../core/key-name';
 import { serialQueue } from '../core/queue';
 import { isFiltered, type Find } from '../core/display';
@@ -10,7 +10,9 @@ import type { TagStripMode } from '../core/tag-strip-mode';
 import { litForStrip, NO_LIT_TAGS, type LitTags } from '../core/tags';
 import { dayOf } from '../core/when';
 import type { ArchiveDelay } from '../obsidian/archive-delay';
+import { isScheduleText } from '../obsidian/marker';
 import type { OverdueLook } from '../obsidian/overdue-look';
+import { openAsMarkdown } from '../obsidian/switch';
 import { addCollapseArrow } from './collapse';
 import { bringBackInSchedule } from './come-back';
 import { targetOf } from './dom';
@@ -19,7 +21,7 @@ import { FindPaint } from './find-highlight';
 import { FIND_KEY_NAME } from './keys';
 import type { MonthGrid } from './month-grid';
 import type { MarkdownHost } from './notes';
-import { HEADING_CLASS, ITEM_TITLE_CLASS, ITEMS_CLASS } from './render-list';
+import { HEADING_CLASS, ITEM_TITLE_CLASS, ITEMS_CLASS, OPEN_AS_MARKDOWN_CLASS } from './render-list';
 import { showStarColor, showTagColor } from './row-marks';
 import { clearSelectedDayOnEscape, drawSelectedDay, handleScheduleCalendarKeyDown, syncScheduleCalendar } from './schedule-calendar';
 import { GROUP_BUTTON_CLASS, onScheduleClick } from './schedule-click';
@@ -49,9 +51,13 @@ export interface ScheduleLayout {
 }
 
 // Every list's items with a When, by day (spec, "When and the Schedule view").
-export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
-	// A static view, as Obsidian's docs class a calendar: a link opens in the main area, not in its place.
+// Extends FileView with allowNoFile so both the sidebar Schedule (no file) and Schedule notes share one view.
+export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
+	override allowNoFile = true;
+	// Static in the sidebar (no file) so links open in the main area; navigable when backed by a Schedule note.
 	override navigation = false;
+	/** True when a file loaded into this view no longer carries `princelists: schedule`. */
+	notASchedule = false;
 	lists = new Map<string, ReadList>();
 	readonly rows = new WeakMap<Element, ScheduledItem>();
 	readonly headings = new WeakMap<Element, ScheduleGroup>();
@@ -89,6 +95,8 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 	readonly redrawFiltered = debounce(() => this.render(), FILTER_PAUSE_MS, true);
 	// Its own scrolling element, as a list's, so the page takes the list's margins.
 	private readonly scrollEl = this.contentEl.createDiv({ cls: 'princelists-scroll' });
+	// Not `titleEl`: ItemView uses `titleEl` internally for the pane header title.
+	private readonly headingEl: HTMLElement;
 	private readonly groupButton: HTMLElement;
 	private readonly findButton: HTMLElement;
 	private readonly filterSlotEl: HTMLElement;
@@ -106,7 +114,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		super(leaf);
 		const sizer = this.scrollEl.createDiv({ cls: 'princelists-sizer' });
 		const titleRow = sizer.createDiv({ cls: 'princelists-schedule-title-row' });
-		titleRow.createDiv({ cls: 'princelists-schedule-title', text: 'Schedule', attr: { role: 'heading', 'aria-level': 1 } });
+		this.headingEl = titleRow.createDiv({ cls: 'princelists-schedule-title', text: 'Schedule', attr: { role: 'heading', 'aria-level': 1 } });
 		// Here rather than in the view's header, which a sidebar hides.
 		this.groupButton = titleRow.createEl('button', { cls: GROUP_BUTTON_CLASS });
 		setIcon(this.groupButton, 'calendar-arrow-down');
@@ -122,6 +130,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		// Only while the Schedule has focus, as in a list: elsewhere Cmd+F stays Obsidian's search.
 		this.scope = new Scope(this.app.scope);
 		this.scope.register(['Mod'], 'f', () => {
+			if (this.notASchedule) return;
 			openFilter(this);
 			return false;
 		});
@@ -133,14 +142,44 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 	}
 
 	getDisplayText(): string {
-		return 'Schedule';
+		return this.file ? this.file.basename : 'Schedule';
 	}
 
 	getIcon(): string {
 		return SCHEDULE_ICON;
 	}
 
+	override async setState(state: unknown, result: ViewStateResult): Promise<void> {
+		await super.setState(state, result);
+		if (this.file) result.history = false;
+	}
+
+	override async onLoadFile(file: TFile): Promise<void> {
+		await super.onLoadFile(file);
+		this.navigation = true;
+		this.headingEl.textContent = file.basename;
+		const text = await this.app.vault.cachedRead(file);
+		if (this.file !== file) return;
+		this.notASchedule = !isScheduleText(text);
+		this.drawn = null;
+		this.drawnCalendar = null;
+		this.render();
+	}
+
+	override async onUnloadFile(file: TFile): Promise<void> {
+		await super.onUnloadFile(file);
+		this.navigation = false;
+		this.notASchedule = false;
+		this.headingEl.textContent = 'Schedule';
+	}
+
+	override async onRename(file: TFile): Promise<void> {
+		await super.onRename(file);
+		this.headingEl.textContent = file.basename;
+	}
+
 	async onOpen(): Promise<void> {
+		await super.onOpen();
 		this.contentEl.addClass('princelists-content', 'princelists-schedule');
 		this.containerEl.toggleClass('princelists-clears-status-bar', !Platform.isMobile);
 		this.contentEl.toggleClass('princelists-is-mobile', Platform.isMobile);
@@ -154,7 +193,21 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 			if (this.drawnDay !== null && dayOf(new Date()) !== this.drawnDay) this.draw();
 			bringBackInSchedule(this);
 		});
-		this.registerEvent(metadataCache.on('changed', (file, data, cache) => listChanged(this, file, data, cache)));
+		this.registerEvent(
+			metadataCache.on('changed', (file, data, cache) => {
+				if (this.file && file === this.file) {
+					if (!isScheduleText(data)) {
+						if (!this.notASchedule) void this.leaf.setViewState({ type: VIEW_TYPE_MARKDOWN, state: { file: file.path } });
+					} else if (this.notASchedule) {
+						this.notASchedule = false;
+						this.drawn = null;
+						this.drawnCalendar = null;
+						this.render();
+					}
+				}
+				listChanged(this, file, data, cache);
+			}),
+		);
 		this.registerEvent(vault.on('rename', (file, oldPath) => void listRenamed(this, file, oldPath)));
 		this.registerEvent(vault.on('delete', (file) => listDeleted(this, file.path)));
 		this.registerEvent(this.archiveDelay.onChange(() => this.draw()));
@@ -193,6 +246,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		this.collapsed.clear();
 		this.removeBlocks();
 		this.findPaint.clear();
+		await super.onClose();
 	}
 
 	async refresh(): Promise<void> {
@@ -224,11 +278,30 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 
 	onPaneMenu(menu: Menu, source: string): void {
 		super.onPaneMenu(menu, source);
-		addStarredOnlyItem(menu, this.starredOnly, () => toggleStarredOnly(this));
+		if (!this.notASchedule) addStarredOnlyItem(menu, this.starredOnly, () => toggleStarredOnly(this));
+		if (this.file) {
+			const file = this.file;
+			menu.addItem((item) =>
+				item
+					.setTitle('Open as Markdown')
+					.setIcon('file-text')
+					.onClick(() => void openAsMarkdown(this.leaf, file)),
+			);
+		}
 	}
 
 	render(): void {
 		this.redrawFiltered.cancel();
+		if (this.notASchedule) {
+			this.filter = null;
+			removeFilterField(this);
+			this.groupButton.hidden = true;
+			this.findButton.hidden = true;
+			this.draw();
+			return;
+		}
+		this.groupButton.hidden = false;
+		this.findButton.hidden = false;
 		if (this.filter === null) removeFilterField(this);
 		else if (!this.filterField) {
 			this.filterField = buildFilterField(this, this.filterSlotEl);
@@ -241,6 +314,18 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 	}
 
 	draw(): void {
+		if (this.notASchedule) {
+			this.drawn = null;
+			this.drawnCalendar = null;
+			this.calendarGrid = null;
+			this.calendarSlotEl.empty();
+			this.removeBlocks();
+			this.findPaint.clear();
+			this.groupsEl.empty();
+			this.groupsEl.createEl('p', { text: "This note isn't a Schedule" });
+			this.groupsEl.createEl('button', { text: 'Open as Markdown', cls: OPEN_AS_MARKDOWN_CLASS });
+			return;
+		}
 		const now = new Date();
 		const today = dayOf(now);
 		const dated = [...this.lists.values()].flatMap((list) => unarchived(list.items, now, this.archiveDelay.ms));

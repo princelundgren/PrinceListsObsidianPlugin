@@ -231,9 +231,10 @@ describe('calendar settings presets and storage routing', () => {
 		const app = makeApp();
 		const engine = makeEngine();
 		const settingChanged = vi.fn();
-		const host = { settings: { ...DEFAULT_SETTINGS }, settingChanged } as unknown as Plugin & {
+		const host = { settings: { ...DEFAULT_SETTINGS }, settingChanged, createScheduleNote: vi.fn() } as unknown as Plugin & {
 			settings: typeof DEFAULT_SETTINGS;
 			settingChanged: typeof settingChanged;
+			createScheduleNote: () => Promise<void>;
 		};
 		const tab = new PrinceListsSettingTab(app, host, {} as OverdueLook, engine);
 
@@ -1001,9 +1002,10 @@ describe('calendar settings presets and storage routing', () => {
 	test('notifyCalendarConnected uses update() fallback when connected, skips when detached, and hide() clears callbacks', () => {
 		const app = makeApp();
 		const engine = makeEngine();
-		const host = { settings: { ...DEFAULT_SETTINGS }, settingChanged: vi.fn() } as unknown as Plugin & {
+		const host = { settings: { ...DEFAULT_SETTINGS }, settingChanged: vi.fn(), createScheduleNote: vi.fn() } as unknown as Plugin & {
 			settings: typeof DEFAULT_SETTINGS;
 			settingChanged: () => void;
+			createScheduleNote: () => Promise<void>;
 		};
 		const tab = new PrinceListsSettingTab(app, host, {} as OverdueLook, engine);
 
@@ -1390,9 +1392,10 @@ describe('calendar settings presets and storage routing', () => {
 			deleteEvent: vi.fn(),
 		};
 
-		const host = { settings: { ...DEFAULT_SETTINGS }, settingChanged: vi.fn() } as unknown as Plugin & {
+		const host = { settings: { ...DEFAULT_SETTINGS }, settingChanged: vi.fn(), createScheduleNote: vi.fn() } as unknown as Plugin & {
 			settings: typeof DEFAULT_SETTINGS;
 			settingChanged: () => void;
+			createScheduleNote: () => Promise<void>;
 		};
 		const tab = new PrinceListsSettingTab(app, host, {} as OverdueLook, engine);
 		document.body.appendChild(tab.containerEl);
