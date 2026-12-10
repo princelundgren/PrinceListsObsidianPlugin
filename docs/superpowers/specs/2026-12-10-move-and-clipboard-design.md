@@ -1,7 +1,7 @@
 ---
 status: live
 verified: 2026-12-10
-governs: [src/constants.ts, src/core/duplicate.ts, src/core/follow.ts, src/core/group-menu.ts, src/core/history.ts, src/core/paste.ts, src/obsidian/move-to-list.ts, src/view/block-menu.ts, src/view/clipboard-actions.ts, src/view/clipboard-keys.ts, src/view/group-write.ts, src/view/item-clip-menu.ts, src/view/item-quick-menu.ts, src/view/keys.ts, src/view/list-clear.ts, src/view/list-pane-menu.ts, src/view/list-view.ts, src/view/menus.ts, src/view/section-menus.ts, src/view/selection-bar.ts, src/view/selection-menu.ts]
+governs: [src/constants.ts, src/core/duplicate.ts, src/core/follow.ts, src/core/group-menu.ts, src/core/history.ts, src/core/paste.ts, src/core/section-actions.ts, src/obsidian/move-section-to-list.ts, src/obsidian/move-to-list.ts, src/view/block-menu.ts, src/view/clipboard-actions.ts, src/view/clipboard-keys.ts, src/view/group-write.ts, src/view/item-clip-menu.ts, src/view/item-quick-menu.ts, src/view/keys.ts, src/view/list-clear.ts, src/view/list-pane-menu.ts, src/view/list-view.ts, src/view/menus.ts, src/view/section-clip-actions.ts, src/view/section-menus.ts, src/view/selection-bar.ts, src/view/selection-menu.ts]
 ---
 
 # PrinceLists for Obsidian: move actions and clipboard copy, cut and paste
@@ -152,6 +152,8 @@ variables, no `:has()`, no default hotkeys on Obsidian commands, and never rewri
 - **Supported targets (call):**
   - A single item (closed row, focused row, or open card's `⋯` menu when not `isNewEmptyItem`).
   - A single text block (closed/focused text block).
+  - A whole section (heading menu or focused heading row): copies or cuts the heading together with
+    all items, text blocks, and untouched blocks before the next heading **(owner, 2026-12-10)**.
   - A multi-row selection of items (when no heading is selected, matching **Duplicate** and
     **Move to heading…** so Cut never orphans a heading's items unexpectedly).
   - In embedded `ListBlock`, all clipboard actions require `block.file && isListText(block.text)`.
@@ -182,17 +184,20 @@ variables, no `:has()`, no default hotkeys on Obsidian commands, and never rewri
     indented 4+ columns while a later line starts at column 0, trim leading indentation from that
     first line too so it never parses as an indented code block **(call)**.
   - Parse clipboard text with `commonmark` (matching `parseList` / `parseItemLine`) and emit
-    **only valid item blocks** so every pasted block is visible in PrinceLists, item counts and
-    keyboard focus are always exact, and `edit-check.ts` never sees an invisible `untouched` block
-    or an unclosed fence **(call)**:
+    **only valid item and heading blocks** so every pasted block is visible in PrinceLists, item
+    counts and keyboard focus are always exact, and `edit-check.ts` never sees an invisible
+    `untouched` block or an unclosed fence **(owner, 2026-12-10)**:
     - Recognized Markdown task items (`parseItemLine`) keep their indented notes, sub-lists,
       multi-paragraph notes, and fenced code blocks intact (closing any unclosed fence inside an
       item's notes), and normalize their top-level bullet marker to `-` for consistency with
       `insertItem`.
     - Plain bullet items (`- Foo`, `* Foo`, `+ Foo`) and numbered list items (`1. Foo`) convert to
       unticked `- [ ] Foo` items, keeping their indented children as notes.
-    - Headings (`# Foo`) and blockquotes (`> Foo`) strip their leading `#` / `>` markers and
-      convert each non-blank line to an unticked `- [ ] <line>` item.
+    - Headings (`# Foo`) are preserved as Markdown heading blocks (stripping trailing block IDs,
+      normalizing setext headings to ATX, and skipping bare empty headings) so copying or cutting a
+      section and pasting it into a list keeps its heading intact **(owner, 2026-12-10)**.
+    - Blockquotes (`> Foo`) strip their leading `>` markers and convert each non-blank line to an
+      unticked `- [ ] <line>` item.
     - Plain paragraph lines convert line-by-line into unticked `- [ ] <line>` items (so pasting a
       shopping list like `Milk\nEggs` creates two items).
     - Bare thematic breaks (`---`, `***`, `___`) are skipped.
@@ -231,8 +236,27 @@ variables, no `:has()`, no default hotkeys on Obsidian commands, and never rewri
     - When focus is on `.princelists-scroll` with no focused row (or in an empty list): at the top
       of the list (`'first'`).
 - **Feedback and undo (call):** one write and one `Cmd+Z` step, with an Undo notice
-  (`"1 item pasted."` / `"N items pasted."`). When triggered from the keyboard, focus moves to the
-  first pasted item (via `focusRowOrFallback`) after re-render.
+  (`"1 item pasted."` / `"N items pasted."`, or `"N items and M headings pasted."` via
+  `countPhrase` when headings are pasted). When triggered from the keyboard, focus moves to the
+  first pasted row (via `focusRowOrFallback`) after re-render.
+
+### Section actions (heading menu and focused heading)
+
+- **Duplicate section (owner, 2026-12-10):** copies the heading (stripping any block ID) and every
+  item (unticked, stripping block IDs and Tasks `🆔` IDs, and `⛔` references to those dropped IDs),
+  text block (stripping block IDs), and untouched block in the section right below itself in one
+  write, with an Undo notice (`"Section duplicated."`). Also triggered by `Mod+D` when a heading
+  row has focus.
+- **Copy section / Cut section (owner, 2026-12-10):** puts the section's raw Markdown (heading
+  through its last non-blank line before the next heading) on the clipboard. **Cut section** writes
+  to the clipboard first, closes any open card inside the section, and deletes the whole section in
+  one write with an Undo notice (`"Section cut."`). Also triggered by `Mod+C` and `Mod+X` when a
+  heading row has focus.
+- **Move section to list… (owner, 2026-12-10):** opens a single-step `FuzzySuggestModal` list
+  picker (`"Move section to list…"`) and appends the section verbatim to the end of the chosen
+  PrinceLists note. Writes the destination first, closes any open card inside the section, rolls
+  back on source-delete refusal, and shows a guarded two-file Undo notice
+  (`"Section moved to <List>."`) using `history: 'clear'`. Hidden when no other list exists.
 
 ### Keyboard shortcuts (`PrinceListView`)
 
@@ -240,8 +264,8 @@ Registered on `view.scope` in `src/view/keys.ts` (never as default Obsidian comm
 
 | Key | Behavior |
 |---|---|
-| `Mod+C` | Copies the focused item, text block, or multi-selection of items. Shows a brief notice (`"1 item copied."` / `"N items copied."` / `"Text copied."`). |
-| `Mod+X` | Cuts the focused item, text block, or multi-selection of items (copies first, then deletes with Undo notice). |
+| `Mod+C` | Copies the focused item, text block, whole section (when a heading is focused), or multi-selection of items. Shows a brief notice (`"1 item copied."` / `"N items copied."` / `"Text copied."` / `"Section copied."`). |
+| `Mod+X` | Cuts the focused item, text block, whole section (when a heading is focused), or multi-selection of items (copies first, then deletes with Undo notice). |
 | `Mod+V` | Pastes from the clipboard at the focused row, selection, or top of the list (with Undo notice). |
 
 All three return `true` (passing through to Obsidian/browser defaults) whenever:
@@ -281,7 +305,9 @@ card menus never duplicate entries):
   `Duplicate` (all four hidden while `isNewEmptyItem` is true; `Duplicate` saves unsaved card edits
   first; `Paste below` is omitted here) — separator — (`Open in list` in blocks), `Edit in
   Markdown` — separator — `Delete item` **(owner, 2026-12-10)**.
-- **Heading menu (list view & top-level embedded block):** add `Paste` after `New heading below`.
+- **Heading menu (list view & top-level embedded block):** after `Tag…` and a separator, add
+  `Move section to list…` (when other lists exist), `Cut section`, `Copy section`, `Paste`, and
+  `Duplicate section`, followed by a separator before `Edit in Markdown` **(owner, 2026-12-10)**.
 - **Text block menu (list view & top-level embedded block):** add `Cut`, `Copy`, `Paste below`
   before `Duplicate` (after a separator from `New … below`).
 - **List background menu (list view) & list pane `⋯` menu:** add `Paste` (after `New heading` in
