@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { extractCopyText, extractMoveBlocks, parsePastedItems, planAppendItems, planPasteItems } from '../../src/core/paste';
+import { extractCopyText, extractMoveBlocks, parsePastedItems, planAppendItems, planInsertMovedItems, planPasteItems } from '../../src/core/paste';
 
 const FRONT = '---\nprincelists: true\n---\n';
 
@@ -255,5 +255,33 @@ describe('planAppendItems', () => {
 		const planned = planAppendItems(dest, 3, 3, blocks!);
 		expect(planned?.inserted).toBe(1);
 		expect(planned?.next).toBe(`${FRONT}## Inbox\n- [ ] Existing\n- [ ] Move me ^keep1\n    Note\n`);
+	});
+});
+
+describe('planInsertMovedItems', () => {
+	test('inserts verbatim moved item blocks at exact ItemPlace slots (first, after, firstUnder)', () => {
+		const src = `${FRONT}- [x] Done item ^id1\n    Note line\n- [ ] Second\n`;
+		const blocks = extractMoveBlocks(src, 3, [3, 5])!;
+
+		// Into an empty list at 'first'.
+		const emptyDest = `${FRONT}`;
+		const intoEmpty = planInsertMovedItems(emptyDest, 3, 'first', blocks);
+		expect(intoEmpty?.inserted).toBe(2);
+		expect(intoEmpty?.next).toBe(`${FRONT}- [x] Done item ^id1\n    Note line\n- [ ] Second\n`);
+
+		// After an existing item and firstUnder a heading.
+		const dest = `${FRONT}## Section\n- [ ] Existing A\n- [ ] Existing B\n`;
+		const afterA = planInsertMovedItems(dest, 3, { after: 4 }, blocks);
+		expect(afterA?.next).toBe(`${FRONT}## Section\n- [ ] Existing A\n- [x] Done item ^id1\n    Note line\n- [ ] Second\n- [ ] Existing B\n`);
+
+		const underH = planInsertMovedItems(dest, 3, { firstUnder: 3 }, blocks);
+		expect(underH?.next).toBe(`${FRONT}## Section\n- [x] Done item ^id1\n    Note line\n- [ ] Second\n- [ ] Existing A\n- [ ] Existing B\n`);
+	});
+
+	test('returns null when itemBlocks is empty or target line is missing', () => {
+		const dest = `${FRONT}- [ ] Only\n`;
+		expect(planInsertMovedItems(dest, 3, 'first', [])).toBeNull();
+		const blocks = extractMoveBlocks(dest, 3, [3])!;
+		expect(planInsertMovedItems(dest, 3, { after: 99 }, blocks)).toBeNull();
 	});
 });

@@ -113,13 +113,13 @@ export function planPasteItems(text: string, contentStart: number, place: PasteP
 }
 
 /**
- * Plans appending verbatim moved `itemBlocks` to the end of `headingLine`'s section (or the top
- * section for null), adjusting line endings to the destination list's dominant EOL.
+ * Plans inserting verbatim moved `itemBlocks` at `place` in a destination list, adjusting line
+ * endings to the destination list's dominant EOL.
  */
-export function planAppendItems(
+export function planInsertMovedItems(
 	text: string,
 	contentStart: number,
-	headingLine: number | null,
+	place: PastePlace,
 	itemBlocks: readonly Line[][],
 ): PlannedPaste | null {
 	if (itemBlocks.length === 0) return null;
@@ -129,7 +129,20 @@ export function planAppendItems(
 		type: 'item',
 		lines: block.map((line) => ({ text: line.text, eol })),
 	}));
-	return insertPastedBlocks(lines, contentStart, { endOf: headingLine }, normalized, eol);
+	return insertPastedBlocks(lines, contentStart, place, normalized, eol);
+}
+
+/**
+ * Plans appending verbatim moved `itemBlocks` to the end of `headingLine`'s section (or the top
+ * section for null), adjusting line endings to the destination list's dominant EOL.
+ */
+export function planAppendItems(
+	text: string,
+	contentStart: number,
+	headingLine: number | null,
+	itemBlocks: readonly Line[][],
+): PlannedPaste | null {
+	return planInsertMovedItems(text, contentStart, { endOf: headingLine }, itemBlocks);
 }
 
 function insertPastedBlocks(

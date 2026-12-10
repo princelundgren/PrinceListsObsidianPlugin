@@ -1,12 +1,15 @@
 import { FuzzySuggestModal, MarkdownView, Notice, type App, type FuzzyMatch, type TFile } from 'obsidian';
 import { VIEW_TYPE_LIST, VIEW_TYPE_MARKDOWN } from '../constants';
+import { sectionHeadingOf } from '../core/collapsed';
 import { UnsafeEditError } from '../core/edit-check';
 import type { OwnEdit } from '../core/follow';
 import { isMarkerValue } from '../core/frontmatter';
 import { countPhrase, headingChoices, planGroupDelete } from '../core/group-edits';
 import { inverse } from '../core/history';
 import { splitLines } from '../core/lines';
-import { extractMoveBlocks, planAppendItems } from '../core/paste';
+import { itemPlaceLine, type ItemPlace } from '../core/list-actions';
+import { parseList } from '../core/parse';
+import { extractMoveBlocks, planInsertMovedItems, type PastePlace } from '../core/paste';
 import { closeCard } from '../view/card';
 import { showUndoNotice } from '../view/delete';
 import type { PrinceListView } from '../view/list-view';
@@ -18,6 +21,7 @@ import { contentStartLine, isListText } from './marker';
 
 export interface MoveToListOptions {
 	clearSelection?: boolean;
+	expectedLine?: { line: number; text: string } | null;
 	onFinish?: () => void;
 }
 
@@ -164,7 +168,7 @@ async function pickHeadingAndMove(
 	const choices = headingChoices(destText, contentStartLine(destText));
 	if (choices.length <= 1) {
 		try {
-			await runCrossListMove(view, sourceFile, destFile, null, null, tracked, options);
+			await runCrossListMove(view, sourceFile, destFile, { endOf: null }, null, tracked, options);
 		} finally {
 			finish();
 		}
@@ -177,8 +181,9 @@ async function pickHeadingAndMove(
 		choices,
 		(choice) => choice.label,
 		(choice) => {
-			const expectedHeading = choice.headingLine === null ? null : (destLines[choice.headingLine]?.text ?? null);
-			void runCrossListMove(view, sourceFile, destFile, choice.headingLine, expectedHeading, tracked, options).finally(finish);
+			const expectedText = choice.headingLine === null ? null : (destLines[choice.headingLine]?.text ?? null);
+			const expectedLine = choice.headingLine !== null && expectedText !== null ? { line: choice.headingLine, text: expectedText } : null;
+			void runCrossListMove(view, sourceFile, destFile, { endOf: choice.headingLine }, expectedLine, tracked, options).finally(finish);
 		},
 		(chosen) => {
 			view.activeModals?.delete(headingModal);
@@ -187,6 +192,32 @@ async function pickHeadingAndMove(
 	);
 	view.activeModals?.add(headingModal);
 	headingModal.open();
+}
+
+/**
+ * Moves the items on `rows` from `view` to an exact `ItemPlace` slot in `destFile` (used by
+ * cross-pane drag-and-drop). Shares the same destination-first write, rollback, and two-file Undo
+ * notice as `openMoveToList`.
+ */
+export async function moveItemsToListAt(
+	view: SelectionHost,
+	destFile: TFile,
+	place: ItemPlace,
+	rows: readonly number[],
+	options: MoveToListOptions = {},
+): Promise<void> {
+	const sourceFile = view.file;
+	if (view.viewClosed || !sourceFile || sourceFile.path === destFile.path || rows.length === 0) {
+		options.onFinish?.();
+		return;
+	}
+	const tracked = [...new Set(rows)].map((line) => view.editing.track(line));
+	try {
+		await runCrossListMove(view, sourceFile, destFile, place, options.expectedLine ?? null, tracked, options);
+	} finally {
+		for (const item of tracked) view.editing.untrack(item);
+		if (!view.viewClosed && view.file === sourceFile) options.onFinish?.();
+	}
 }
 
 export async function flushOpenDestinationPanes(app: App, destFile: TFile): Promise<boolean> {
@@ -211,8 +242,8 @@ async function runCrossListMove(
 	view: SelectionHost,
 	sourceFile: TFile,
 	destFile: TFile,
-	headingLine: number | null,
-	expectedHeading: string | null,
+	place: PastePlace,
+	expectedLine: { line: number; text: string } | null,
 	tracked: readonly { line: number | null }[],
 	options: MoveToListOptions,
 ): Promise<void> {
@@ -269,14 +300,14 @@ async function runCrossListMove(
 			new Notice(`${destFile.basename} is no longer a list.`);
 			return;
 		}
-		if (headingLine !== null && expectedHeading !== null && splitLines(destBefore)[headingLine]?.text !== expectedHeading) {
+		if (expectedLine !== null && splitLines(destBefore)[expectedLine.line]?.text !== expectedLine.text) {
 			new Notice(CHANGED_ELSEWHERE_NOTICE);
 			return;
 		}
 		let destPlan;
 		let sourcePlan;
 		try {
-			destPlan = planAppendItems(destBefore, contentStartLine(destBefore), headingLine, blocks);
+			destPlan = planInsertMovedItems(destBefore, contentStartLine(destBefore), place, blocks);
 			sourcePlan = planGroupDelete(sourceBefore, contentStartLine(sourceBefore), freshRows as number[]);
 		} catch (error) {
 			if (error instanceof UnsafeEditError) {
@@ -308,6 +339,19 @@ async function runCrossListMove(
 			return;
 		}
 		view.onFileWritten?.(destFile.path);
+		if (place !== 'first' && !('endOf' in place)) {
+			const anchorLine = itemPlaceLine(place);
+			const landing = anchorLine === null ? null : sectionHeadingOf(parseList(splitLines(destBefore), contentStartLine(destBefore)), anchorLine);
+			if (landing !== null) {
+				for (const leaf of view.app.workspace.getLeavesOfType(VIEW_TYPE_LIST)) {
+					const other = leaf.view as PrinceListView;
+					if (!other.viewClosed && other.file?.path === destFile.path && other.collapsed?.lines().has(landing)) {
+						other.collapsed.expand(landing);
+						other.render();
+					}
+				}
+			}
+		}
 		if (view.viewClosed || view.file !== sourceFile) return;
 		if (options.clearSelection) clearSelection(view);
 		view.render();
