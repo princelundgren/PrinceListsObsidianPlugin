@@ -68,13 +68,15 @@ hotkey.
 - **Keeping the widget alive and outer visit intact while editing (call):**
   - While a cell in a table is open, the outer `drawnBlocksField` tracks the active table's span
     through `tr.changes.mapPos` and keeps that table's `TableWidget` mounted even when the outer
-    editor's document changes. `TableWidget.updateDOM(dom, view)` returns `true` and patches
-    changed cells in place (comparing the outer cell's `display` against `innerText.trim()` for the
-    open cell so in-progress outer spaces are preserved while typing, while undo and external edits
-    redraw without tearing down the `<table>` or dropping cell focus). `TableWidget.destroy()`
-    cleans up the inner `EditorView` and unloads the widget's child `Component` (which owns cell
-    renders and the `component.registerDomEvent(dom.doc, 'focusin', ...)` fallback) if undo or an
-    external edit removes the entire table.
+    editor's document changes. `TableWidget` applies each column's alignment (`alignments[col]`) on
+    `<th>`/`<td>` in both `toDOM` and `updateDOM`. `TableWidget.updateDOM(dom, view)` returns
+    `true` and patches changed cells and column alignments in place (comparing the outer cell's
+    `display` against `innerText.trim()` for the open cell so in-progress outer spaces are
+    preserved while typing, while undo and external edits redraw without tearing down the `<table>`
+    or dropping cell focus). `TableWidget.destroy()` cleans up the inner `EditorView` and unloads
+    the widget's child `Component` (which owns cell renders and the
+    `component.registerDomEvent(dom.doc, 'focusin', ...)` fallback) if undo or an external edit
+    removes the entire table.
   - Moving focus from the outer editor into the inner cell fires `blur` on `outerEditor.contentDOM`
     and sets `outerEditor.hasFocus = false`. A `hasNotesFocus(editor)` helper
     (`editor.hasFocus || hasOpenTableCell(editor)`) replaces bare `editor.hasFocus` checks in
@@ -143,9 +145,10 @@ line `1`).
   - **Move row:** moves a body row to a new body index (`fromRow >= 1 && toRow >= 1`, never above
     the delimiter row).
 - **Pipe-optional outer-pipe guard:** whenever any mutation leaves cell `0` empty on a row lacking
-  a leading pipe, prepend `|` after `leadingIndent` (e.g., `|  | b` or `  |  | b`); whenever it
-  leaves the last cell empty on a row lacking a trailing pipe, append `|` (e.g., `a |  |`). Blank
-  rows added by `insertTableRow` always include outer pipes (`|  |  |`) after `leadingIndent`.
+  a leading pipe, prepend `|` after that row's own leading whitespace (e.g., `|  | b` or
+  `  |  | b`); whenever it leaves the last cell empty on a row lacking a trailing pipe, append `|`
+  (e.g., `a |  |`). Blank rows added by `insertTableRow` always include outer pipes (`|  |  |`)
+  after the header's `leadingIndent`.
 - **Column mutations:**
   - **Insert column (left/right):** inserts a new cell in every row and a `---` cell in the
     delimiter row. Short rows are padded up to the insertion index first. Inserting at
@@ -154,9 +157,9 @@ line `1`).
   - **Delete column:** removes the column's cell from every row and the delimiter row. If only 1
     column remains, Delete column is disabled in the menu (a GFM table cannot have 0 columns)
     **(call)**. When deleting reduces a table from 2 columns to 1, any row (header, delimiter, or
-    body) that has neither a leading nor a trailing pipe gets outer pipes after `leadingIndent`
-    (`| a |\n| --- |\n| c |`) so the result remains a valid GFM table instead of becoming a Setext
-    heading (without double-wrapping rows that already have outer pipes).
+    body) that has neither a leading nor a trailing pipe gets outer pipes after that row's own
+    leading whitespace (`| a |\n| --- |\n| c |`) so the result remains a valid GFM table instead of
+    becoming a Setext heading (without double-wrapping rows that already have outer pipes).
   - **Duplicate column:** copies the column's cells (and delimiter alignment) immediately to the
     right.
   - **Move column:** reorders the column across every row and the delimiter row (padding short rows
@@ -267,6 +270,12 @@ line `1`).
       row/column. Handles suppress native `contextmenu` and set `user-select: none;
       -webkit-touch-callout: none` on mobile (since `cancelHoldMenu` returns early inside
       `.princelists-notes-codemirror`).
+  - **Open-cell transition on handle actions and drags:** before starting a handle drag (once the
+    6 px movement threshold is crossed) or running a structural handle-menu mutation (insert, move,
+    duplicate, or delete row/column), close any open cell first so `(openRow, openCol)` never
+    shifts onto a different row or column. After inserting or duplicating a row/column from a
+    handle menu, open the new row's first cell or the new column's header cell (matching the `+`
+    buttons); alignment changes leave an open cell in place.
   - **Row menu items (body rows):**
     - `Insert row above` (`arrow-up-from-line` or `plus`)
     - `Insert row below` (`arrow-down-from-line` or `plus`)

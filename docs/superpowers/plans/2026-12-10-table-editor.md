@@ -63,9 +63,11 @@ vitest.
 **Interfaces:**
 - `type TableAlign = 'none' | 'left' | 'center' | 'right'`
 - `interface CellSpan { from: number; to: number; raw: string; display: string }`
-- `interface ParsedTable { lines: readonly string[]; leadingIndent: string; colCount: number; alignments: readonly TableAlign[]; hasLeadingPipe: boolean; hasTrailingPipe: boolean; rows: readonly ParsedTableRow[] }`
+- `interface ParsedTableRow { indent: string; hasLeadingPipe: boolean; hasTrailingPipe: boolean; cells: readonly CellSpan[] }`
+- `interface ParsedTable { lines: readonly string[]; leadingIndent: string; colCount: number; alignments: readonly TableAlign[]; delimiter: ParsedTableRow; rows: readonly ParsedTableRow[] }`
   (row `0` is header; rows `1..N` are body rows, mapping to line indices `0` and `2..N+1`, skipping
-  delimiter line `1`).
+  delimiter line `1`; `leadingIndent` comes from the header row for `insertTableRow`, while outer-pipe
+  guards use each row's own `indent`, `hasLeadingPipe`, and `hasTrailingPipe`).
 - `parseTable(lines: readonly string[]): ParsedTable | null` (splits only on unescaped `|` using
   `isEscaped = !isEscaped && char === '\\'`, matching `drawn-blocks.ts` and GFM §4.10; unescapes
   `\|` → `|` in `display`, including inside inline code spans).
@@ -115,9 +117,10 @@ vitest.
 ### Task 2: Drawn table widget, inline cell editor, keyboard/Enter rules, and toolbar Table button
 
 **Files:**
-- Create: `src/view/notes-table.ts` (`TableWidget` with `updateDOM` in-place patching and
-  `destroy()` cleanup, semantic `<table>`, `renderInline` cell rendering, `hasNotesFocus` helper,
-  and raw-Markdown escape command helper)
+- Create: `src/view/notes-table.ts` (`TableWidget` with `toDOM`/`updateDOM` applying and
+  refreshing `alignments[col]` plus in-place cell patching and `destroy()` cleanup, semantic
+  `<table>`, `renderInline` cell rendering, `hasNotesFocus` helper, and raw-Markdown escape command
+  helper)
 - Create: `src/view/notes-table-cell.ts` (inner CodeMirror 6 cell `EditorView` with
   `transactionFilter` normalizing pasted `\r?\n` to spaces, `dispatchTransactions` committing
   no-op outer-space edits locally and mirroring outer `changeFilter` & `readOnly`, focus/blur
@@ -197,7 +200,8 @@ vitest.
     column, Align left / center / right (with active checkmark; clicking the active alignment
     resets to `'none'`), Delete column (disabled at 1 col).
 - [ ] Add jsdom tests for `+` buttons and every menu action (including header-row and 1-column
-  guards).
+  guards, closing an open cell before structural mutations, reopening on insert/duplicate, and
+  keeping an open cell in place on alignment changes).
 - [ ] Run `npm run lint`, `npm run build`, `npm test`, and `node scripts/check-docs.mjs`.
 
 ---
@@ -222,8 +226,8 @@ vitest.
 - [ ] Implement pointer-capture drag-and-drop for body rows (`row >= 1`, never dropping above the
   header/delimiter) and columns (`col >= 0`), cleanly separating drag movement from click/hold menu
   triggers and preserving horizontal scroll on table cells.
-- [ ] Add jsdom tests for row drag, column drag, header-row drag refusal, drag threshold vs click
-  menu, and Escape/cancel abort.
+- [ ] Add jsdom tests for row drag, column drag, header-row drag refusal, closing an open cell
+  before starting a drag, drag threshold vs click menu, and Escape/cancel abort.
 - [ ] Update `2026-10-29-notes-in-one-editor-design.md`, `2026-10-27-prince-lists-step-2-design.md`,
   `README.md`, and mark `2026-12-10-table-editor-design.md` `status: live`.
 - [ ] Run `npm run lint`, `npm run build`, `npm test`, and `node scripts/check-docs.mjs`.
