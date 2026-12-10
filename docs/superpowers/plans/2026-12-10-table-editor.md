@@ -70,9 +70,9 @@ vitest.
   `isEscaped = !isEscaped && char === '\\'`, matching `drawn-blocks.ts` and GFM §4.10; unescapes
   `\|` → `|` in `display`, including inside inline code spans).
 - `editTableCell(lines: readonly string[], row: number, col: number, nextDisplay: string): string[] | null`
-  (escapes unescaped `|` to `\|`, guards trailing unescaped `\` in unpadded cells, trims outer
-  spaces, turns pasted `\r?\n` into spaces, pads short rows only up to `col`, keeps extra cells
-  untouched).
+  (escapes unescaped `|` to `\|`, pads trailing unescaped `\` in unpadded cells with a trailing
+  space so `display` round-trips cleanly, trims outer spaces, turns pasted `\r?\n` into spaces,
+  pads short rows only up to `col`, keeps extra cells untouched).
 - `insertTableRow(lines: readonly string[], atRow: number): string[] | null` (`atRow >= 1`, inserts
   blank row prefixed with `leadingIndent` at body position).
 - `deleteTableRow(lines: readonly string[], row: number): string[] | null` (`row >= 1`, refuses row `0`).
@@ -83,8 +83,9 @@ vitest.
 - `insertTableColumn(lines: readonly string[], atCol: number): string[] | null` (inserts before any
   extra cells past `colCount`).
 - `deleteTableColumn(lines: readonly string[], col: number): string[] | null` (returns `null` when
-  `colCount <= 1`; adds outer pipes when reducing a pipe-optional table from 2 columns to 1 so it
-  never becomes a Setext heading).
+  `colCount <= 1`; when reducing from 2 columns to 1, adds outer pipes per row on any row lacking
+  both leading and trailing pipes so mixed-pipe tables never become a Setext heading or
+  double-wrap).
 - `duplicateTableColumn(lines: readonly string[], col: number): string[] | null`
 - `moveTableColumn(lines: readonly string[], fromCol: number, toCol: number): string[] | null`
 - `setTableAlignment(lines: readonly string[], col: number, align: TableAlign): string[] | null`
@@ -117,8 +118,10 @@ vitest.
   `destroy()` cleanup, semantic `<table>`, `renderInline` cell rendering, `hasNotesFocus` helper,
   and raw-Markdown escape command helper)
 - Create: `src/view/notes-table-cell.ts` (inner CodeMirror 6 cell `EditorView` with
-  `dispatchTransactions` mirroring outer `changeFilter` & `readOnly`, focus/blur lifecycle,
-  desktop/tablet/phone Enter & `beforeinput`, 0-body-row Enter, Shift+Enter `<br>`, Tab/Shift+Tab,
+  `transactionFilter` normalizing pasted `\r?\n` to spaces, `dispatchTransactions` committing
+  no-op outer-space edits locally and mirroring outer `changeFilter` & `readOnly`, focus/blur
+  lifecycle, desktop/tablet/phone Enter with `beforeinput` + `keydown` deduplication and `Shift`
+  tracking, 0-body-row Enter, end-of-notes empty-row exit, Shift+Enter `<br>`, Tab/Shift+Tab,
   ArrowUp/ArrowDown, Backspace on empty body row, Escape with `stopPropagation()`, Cmd+A,
   Undo/Redo delegation, inline formatting hooks)
 - Modify: `src/view/notes-blocks.ts` (render `kind === 'table'` with `TableWidget` from raw
@@ -142,13 +145,15 @@ vitest.
 
 **Steps:**
 - [ ] Build `TableWidget` and `notes-table-cell.ts`, ensuring `updateDOM` returns `true` for
-  in-place sync, `destroy()` cleans up listeners/editors/components, synchronous editor handoff on
-  cell transitions, document `focusin` fallback, and outer `hasNotesFocus` / visit close wiring
-  (including text blocks).
+  in-place sync (comparing `display` against `innerText.trim()` for the open cell), `destroy()`
+  cleans up the inner editor and unloads the widget's child `Component` (owning cell renders and
+  `component.registerDomEvent(dom.doc, 'focusin', ...)`), synchronous editor handoff on cell
+  transitions, and outer `hasNotesFocus` / visit close wiring (including text blocks).
 - [ ] Wire `Platform.isPhone` Enter (insert row below + focus) vs `!Platform.isPhone` Enter (move
   down / append row `1` on 0-body-row table / add on non-empty last row / remove empty last body
-  row + exit) and `Shift+Enter` (`<br>`), handling both `beforeinput` and `keydown` and respecting
-  `event.isComposing`.
+  row + exit, clearing the line when at the end of notes so the table stays drawn) and
+  `Shift+Enter` (`<br>`), handling both `beforeinput` and `keydown` with deduplication and `Shift`
+  tracking and respecting `event.isComposing`.
 - [ ] Restore the Table button in `src/view/format.ts` (`icon: 'table'`, `label: 'Table'`) so
   clicking it inserts a 2×2 table and dispatches the open-cell `(0, 0)` `StateEffect` in one
   transaction without flashing raw Markdown.
@@ -186,7 +191,8 @@ vitest.
     row.
   - Header row: Insert row below, Duplicate row (inserts as row `1`, the first body row).
   - Column: Insert column left, Insert column right, Move column left, Move column right, Duplicate
-    column, Align left / center / right (with active checkmark), Delete column (disabled at 1 col).
+    column, Align left / center / right (with active checkmark; clicking the active alignment
+    resets to `'none'`), Delete column (disabled at 1 col).
 - [ ] Add jsdom tests for `+` buttons and every menu action (including header-row and 1-column
   guards).
 - [ ] Run `npm run lint`, `npm run build`, `npm test`, and `node scripts/check-docs.mjs`.

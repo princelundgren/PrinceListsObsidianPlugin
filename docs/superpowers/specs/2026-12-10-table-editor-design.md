@@ -69,9 +69,12 @@ hotkey.
   - While a cell in a table is open, the outer `drawnBlocksField` tracks the active table's span
     through `tr.changes.mapPos` and keeps that table's `TableWidget` mounted even when the outer
     editor's document changes. `TableWidget.updateDOM(dom, view)` returns `true` and patches
-    changed cells in place (so undo and external edits redraw without tearing down the `<table>` or
-    dropping cell focus). `TableWidget.destroy()` cleans up the inner `EditorView`, document
-    `focusin` listener, and cell `Component`s if undo or an external edit removes the entire table.
+    changed cells in place (comparing the outer cell's `display` against `innerText.trim()` for the
+    open cell so in-progress outer spaces are preserved while typing, while undo and external edits
+    redraw without tearing down the `<table>` or dropping cell focus). `TableWidget.destroy()`
+    cleans up the inner `EditorView` and unloads the widget's child `Component` (which owns cell
+    renders and the `component.registerDomEvent(dom.doc, 'focusin', ...)` fallback) if undo or an
+    external edit removes the entire table.
   - Moving focus from the outer editor into the inner cell fires `blur` on `outerEditor.contentDOM`
     and sets `outerEditor.hasFocus = false`. A `hasNotesFocus(editor)` helper
     (`editor.hasFocus || hasOpenTableCell(editor)`) replaces bare `editor.hasFocus` checks in
@@ -85,8 +88,9 @@ hotkey.
     focus, and (2) moving focus to another cell closing the on-screen keyboard if teardown blurred
     before the next cell focused.
   - Mitigation: track open-cell state via a single controller per `TableWidget` backed by both DOM
-    `focusout` (checking `relatedTarget` synchronously) and a document-level `focusin` fallback so
-    no external focus change can leave a cell stuck open.
+    `focusout` (checking `relatedTarget` synchronously) and a
+    `component.registerDomEvent(dom.doc, 'focusin', ...)` fallback on the widget's child `Component`
+    so no external focus change (including in popout windows) can leave a cell stuck open.
   - When transitioning between cells (tap, Tab, Shift+Tab, Arrow, or Enter), **move or update the
     inner editor synchronously before removing or re-rendering the previous cell** (reusing the same
     inner `EditorView` instance and re-parenting its DOM into the target `<th>`/`<td>`, or focusing
@@ -121,9 +125,10 @@ line `1`).
     line in the table keep every byte.
   - Leading and trailing spaces typed at the ends of a cell are trimmed on save (as in the draft
     spec), while internal spaces stay.
-  - Typing a literal `|` inside a cell saves as `\|` and displays as `|` in the cell editor. A
-    trailing unescaped `\` in an unpadded cell (`|foo\|bar|`) is escaped or padded so it never
-    escapes the closing delimiter pipe.
+  - Typing a literal `|` inside a cell saves as `\|` and displays as `|` in the cell editor. If the
+    trimmed text ends with an unescaped `\` in an unpadded cell (which would otherwise write
+    `|foo\|bar|` and merge the cells), pad it with a trailing space before the closing pipe
+    (`|foo\ |bar|`) so `display` stays `foo\` on re-open.
   - Pasting a line break inside a cell converts newlines to spaces (while `Shift+Enter` inserts
     literal `<br>`).
 - **Row mutations:**
@@ -142,9 +147,10 @@ line `1`).
     cells stay untouched rather than becoming visible as the new column.
   - **Delete column:** removes the column's cell from every row and the delimiter row. If only 1
     column remains, Delete column is disabled in the menu (a GFM table cannot have 0 columns)
-    **(call)**. When deleting reduces a pipe-optional table (`!hasLeadingPipe && !hasTrailingPipe`)
-    from 2 columns to 1, outer pipes are added (`| a |\n| --- |\n| c |`) so the result remains a
-    valid GFM table instead of becoming a Setext heading.
+    **(call)**. When deleting reduces a table from 2 columns to 1, any row (header, delimiter, or
+    body) that has neither a leading nor a trailing pipe gets outer pipes (`| a |\n| --- |\n| c |`)
+    so the result remains a valid GFM table instead of becoming a Setext heading (without
+    double-wrapping rows that already have outer pipes).
   - **Duplicate column:** copies the column's cells (and delimiter alignment) immediately to the
     right.
   - **Move column:** reorders the column across every row and the delimiter row.
@@ -159,29 +165,35 @@ line `1`).
 
 ## Cell editing, keys, undo, and format bar
 
-- **Single document of record:** every edit in the open cell goes through the inner editor's
-  `dispatchTransactions`, which dispatches the corresponding targeted change to the outer notes
-  `EditorView` (running `EditorState.changeFilter` and `current.save`) and only commits the inner
-  transaction if the outer dispatch succeeded (otherwise resyncing from the outer document). Opening
-  or closing a cell writes nothing. When the outer editor is `readOnly` (`lockNotesEditor`), the
-  inner cell editor, `+` buttons, handle menus, and drag handles are read-only/disabled too.
+- **Single document of record:** the inner editor's `transactionFilter` converts pasted `\r?\n` to
+  spaces so the inner cell stays single-line. Every edit goes through `dispatchTransactions`: when
+  `editTableCell` produces lines identical to the current outer table (for example, an in-progress
+  leading or trailing space), the inner transaction commits locally without an outer dispatch;
+  otherwise it dispatches the targeted change to the outer `EditorView` (running
+  `EditorState.changeFilter` and `current.save`) and resyncs from the outer document only if that
+  outer dispatch was refused. Opening or closing a cell writes nothing. When the outer editor is
+  `readOnly` (`lockNotesEditor`), the inner cell editor, `+` buttons, handle menus, and drag
+  handles are read-only/disabled too.
 - **Showing Markdown in the open cell:** while open, the cell shows its raw inline Markdown (e.g.
   `**bold**`, `[[Note]]`, `<br>`). On close, it renders with `renderInline`.
 - **Keyboard navigation:**
   - **Tab / Shift+Tab:** move to the next / previous cell (wrapping across rows). Tab on the very
     last cell adds a new row and focuses its first cell **(call)**; Shift+Tab on `(0, 0)` exits to
     the outer editor above the table.
-  - **Enter (owner):**
+  - **Enter (owner):** handled via both `beforeinput` (`insertParagraph` / `insertLineBreak`,
+    needed on iOS and iPadOS WebKit where `beforeinput` precedes `keydown`) and `keydown`,
+    ignoring `event.isComposing`, deduplicating `beforeinput` + `keydown` for the same key press so
+    Enter never fires twice, and tracking `Shift` state so `Shift+Enter` (`insertLineBreak`) still
+    inserts `<br>` instead of triggering plain Enter.
     - On a **phone** (`Platform.isPhone`): always inserts a new row immediately below the current
       row (for the header row, as row `1`) and moves the caret into the same column of the new row.
-      Must handle `beforeinput` (`insertParagraph` / `insertLineBreak`) as well as `keydown`
-      because iOS Safari sends `beforeinput` before `keydown` for Enter, and must ignore Enter
-      during IME composition (`event.isComposing`).
     - On **desktop and tablets** (`!Platform.isPhone`): moves to the same column in the row below.
       On a 0-body-row table (header + delimiter only), Enter always appends row `1` and focuses the
       same column. On the last body row: if the row has any non-empty cell, appends a new row and
       focuses the same column; if the last body row is completely empty, removes that empty row and
-      exits to the notes line below the table.
+      exits to the notes line below the table (when the table is at the end of the notes, leaves an
+      empty line below it by clearing the row line rather than deleting its leading newline, so the
+      caret lands outside the table's span and the table stays drawn).
   - **Shift+Enter (owner):** inserts `<br>` at the caret inside the cell on every platform.
   - **ArrowUp / ArrowDown:** move to the cell above / below (leaving the table for the outer editor
     at the top or bottom edge).
@@ -264,9 +276,9 @@ line `1`).
     - `Move column right` (disabled on last column)
     - `Duplicate column`
     - Separator
-    - `Align left` (`align-left`, checked when `'left'`)
-    - `Align center` (`align-center`, checked when `'center'`)
-    - `Align right` (`align-right`, checked when `'right'`)
+    - `Align left` (`align-left`, checked when `'left'`; clicking an active alignment resets to `'none'`)
+    - `Align center` (`align-center`, checked when `'center'`; clicking an active alignment resets to `'none'`)
+    - `Align right` (`align-right`, checked when `'right'`; clicking an active alignment resets to `'none'`)
     - Separator
     - `Delete column` (`trash-2`, disabled when only 1 column remains)
 - **Drag-and-drop handles (owner):**
