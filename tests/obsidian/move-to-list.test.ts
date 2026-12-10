@@ -1,0 +1,235 @@
+// @vitest-environment jsdom
+import './../view/obsidian-dom';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { ListEditing } from '../../src/core/editing';
+import { splitLines } from '../../src/core/lines';
+import { parseList } from '../../src/core/parse';
+import { serialQueue } from '../../src/core/queue';
+import { RowSelection } from '../../src/core/selection';
+import type { SelectionHost } from '../../src/view/selection-host';
+
+const state = vi.hoisted(() => ({
+	modals: [] as {
+		placeholder: string;
+		items: unknown[];
+		pick: (index: number) => void;
+		cancel: () => void;
+	}[],
+	notices: [] as string[],
+	undoCallbacks: [] as (() => void)[],
+}));
+
+vi.mock('obsidian', () => ({
+	Platform: { isDesktop: true, isMobile: false, isPhone: false },
+	getFrontMatterInfo: (text: string) => {
+		const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+		if (!m) return { exists: false, frontmatter: '', from: 0, to: 0, contentStart: 0 };
+		return { exists: true, frontmatter: m[1] ?? '', from: 4, to: 4 + (m[1]?.length ?? 0), contentStart: m[0].length };
+	},
+	parseYaml: (yaml: string) => (yaml.includes('princelists: true') ? { princelists: true } : {}),
+	MarkdownView: class {},
+	Notice: class {
+		constructor(msg: unknown) {
+			state.notices.push(typeof msg === 'string' ? msg : 'fragment');
+		}
+	},
+	FuzzySuggestModal: class {
+		placeholder = '';
+		setPlaceholder(p: string) {
+			this.placeholder = p;
+		}
+		getItems(): unknown[] {
+			return [];
+		}
+		// Matches real Obsidian SuggestModal order: close() (calling onClose) runs BEFORE onChooseItem!
+		selectSuggestion(value: { item: unknown }, _evt: unknown): void {
+			this.close();
+			this.onChooseItem(value.item);
+		}
+		onChooseItem(_item: unknown): void {}
+		onClose(): void {}
+		close(): void {
+			this.onClose();
+		}
+		open(): void {
+			state.modals.push({
+				placeholder: this.placeholder,
+				items: this.getItems(),
+				pick: (index: number) => {
+					const item = this.getItems()[index];
+					this.selectSuggestion({ item }, {});
+				},
+				cancel: () => this.close(),
+			});
+		}
+	},
+}));
+
+vi.mock('../../src/view/delete', () => ({
+	showUndoNotice: (message: string, onUndo: () => void) => {
+		state.notices.push(message);
+		state.undoCallbacks.push(onUndo);
+	},
+}));
+
+vi.mock('../../src/view/card', () => ({
+	closeCard: () => {},
+}));
+
+vi.mock('../../src/view/select', () => ({
+	clearSelection: (view: { selection: RowSelection }) => view.selection.clear(),
+}));
+
+const { hasOtherLists, openMoveToList } = await import('../../src/obsidian/move-to-list');
+
+const FRONT = '---\nprincelists: true\n---\n';
+
+function makeEnv(srcText: string, destText: string, options: { refuseSrcWrite?: boolean } = {}) {
+	const files = new Map<string, string>([
+		['Source.md', srcText],
+		['Dest.md', destText],
+	]);
+	const srcFile = { path: 'Source.md', basename: 'Source', parent: { path: '/' } };
+	const destFile = { path: 'Dest.md', basename: 'Dest', parent: { path: '/' } };
+	const editing = new ListEditing(() => 3);
+	editing.text = srcText;
+	const selection = new RowSelection(editing);
+	const writtenPaths: string[] = [];
+	const app = {
+		vault: {
+			getMarkdownFiles: () => [srcFile, destFile],
+			read: async (f: { path: string }) => files.get(f.path) ?? '',
+			process: async (f: { path: string }, fn: (data: string) => string) => {
+				if (options.refuseSrcWrite && f.path === srcFile.path) {
+					// Simulate outside change on source file so guardedApply refuses.
+					return files.get(f.path) ?? '';
+				}
+				const next = fn(files.get(f.path) ?? '');
+				files.set(f.path, next);
+				return next;
+			},
+		},
+		metadataCache: {
+			getFileCache: () => ({ frontmatter: { princelists: true } }),
+		},
+		workspace: {
+			getLeavesOfType: () => [],
+		},
+	};
+	const view = {
+		app,
+		file: srcFile,
+		editing,
+		selection,
+		selecting: false,
+		get text() {
+			return editing.text;
+		},
+		lines: () => splitLines(editing.text),
+		parse: () => ({ model: parseList(splitLines(editing.text), 3) }),
+		save: async () => {},
+		render: () => {},
+		rereadText: (t: string) => {
+			editing.text = t;
+		},
+		enqueue: serialQueue((err) => {
+			throw err;
+		}),
+		viewClosed: false,
+		openModals: 0,
+		activeModals: new Set(),
+		card: null,
+		selected: null,
+		onFileWritten: (path: string) => writtenPaths.push(path),
+		contentEl: document.body.createDiv(),
+	} as unknown as SelectionHost;
+	return { view, files, srcFile, destFile, writtenPaths };
+}
+
+beforeEach(() => {
+	state.modals.length = 0;
+	state.notices.length = 0;
+	state.undoCallbacks.length = 0;
+});
+
+describe('move-to-list', () => {
+	test('hasOtherLists detects another PrinceLists note', () => {
+		const { view } = makeEnv(`${FRONT}- [ ] A\n`, `${FRONT}- [ ] B\n`);
+		expect(hasOtherLists(view.app, 'Source.md')).toBe(true);
+		expect(hasOtherLists({ vault: { getMarkdownFiles: () => [] } } as never, 'Source.md')).toBe(false);
+	});
+
+	test('keeps openModals and line tracking alive across selectSuggestion -> onClose -> Modal 2 -> move and two-file Undo', async () => {
+		const src = `${FRONT}- [ ] Move me\n- [ ] Stay\n`;
+		const dest = `${FRONT}## Inbox\n- [ ] Existing\n`;
+		const { view, files, writtenPaths } = makeEnv(src, dest);
+		let finishedCount = 0;
+
+		openMoveToList(view, [3], { onFinish: () => finishedCount++ });
+		expect(view.openModals).toBe(1);
+		expect(state.modals).toHaveLength(1);
+		expect(state.modals[0]?.placeholder).toBe('Move to list…');
+
+		// Pick Dest.md (triggers onClose BEFORE onChooseItem, matching Obsidian).
+		state.modals[0]?.pick(0);
+		await vi.waitFor(() => expect(state.modals).toHaveLength(2));
+		// Must still be alive across the transition!
+		expect(view.openModals).toBe(1);
+		expect(finishedCount).toBe(0);
+		expect(state.modals[1]?.placeholder).toBe('Move to heading…');
+
+		// Pick "## Inbox" (index 1, after "Top of the list").
+		state.modals[1]?.pick(1);
+		await vi.waitFor(() => expect(finishedCount).toBe(1));
+
+		expect(view.openModals).toBe(0);
+		expect(files.get('Dest.md')).toBe(`${FRONT}## Inbox\n- [ ] Existing\n- [ ] Move me\n`);
+		expect(files.get('Source.md')).toBe(`${FRONT}- [ ] Stay\n`);
+		expect(writtenPaths).toContain('Dest.md');
+		// Cross-list move clears single-file Cmd+Z history.
+		expect(view.editing.history.undo(view.text)).toBeNull();
+		expect(state.notices).toContain('1 item moved to Dest.');
+
+		// Trigger guarded two-file Undo.
+		state.undoCallbacks[0]?.();
+		await vi.waitFor(() => expect(files.get('Dest.md')).toBe(dest));
+		expect(files.get('Source.md')).toBe(src);
+		expect(view.editing.history.undo(view.text)).toBeNull();
+	});
+
+	test('rolls back destination file when source delete is refused', async () => {
+		const src = `${FRONT}- [ ] Move me\n- [ ] Stay\n`;
+		const dest = `${FRONT}- [ ] Existing\n`;
+		const { view, files } = makeEnv(src, dest, { refuseSrcWrite: true });
+		let finished = false;
+
+		openMoveToList(view, [3], { onFinish: () => (finished = true) });
+		state.modals[0]?.pick(0);
+		await vi.waitFor(() => expect(finished).toBe(true));
+
+		// Destination was rolled back to its original contents.
+		expect(files.get('Dest.md')).toBe(dest);
+		expect(files.get('Source.md')).toBe(src);
+	});
+
+	test('aborts move when destination heading shifted while Modal 2 was open', async () => {
+		const src = `${FRONT}- [ ] Move me\n`;
+		const dest = `${FRONT}## Inbox\n- [ ] Existing\n`;
+		const { view, files } = makeEnv(src, dest);
+		let finished = false;
+
+		openMoveToList(view, [3], { onFinish: () => (finished = true) });
+		state.modals[0]?.pick(0);
+		await vi.waitFor(() => expect(state.modals).toHaveLength(2));
+
+		// Rename heading in Dest.md while Modal 2 is open.
+		const changedDest = `${FRONT}## Renamed\n- [ ] Existing\n`;
+		files.set('Dest.md', changedDest);
+		state.modals[1]?.pick(1);
+		await vi.waitFor(() => expect(finished).toBe(true));
+
+		expect(files.get('Dest.md')).toBe(changedDest);
+		expect(files.get('Source.md')).toBe(src);
+		expect(state.notices).toContain('This list changed elsewhere. Try again.');
+	});
+});
