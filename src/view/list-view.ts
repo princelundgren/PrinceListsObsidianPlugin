@@ -17,6 +17,7 @@ import { serialQueue } from '../core/queue';
 import { RowSelection } from '../core/selection';
 import type { TagStripMode } from '../core/tag-strip-mode';
 import { NO_LIT_TAGS, type LitTags } from '../core/tags';
+import type { ListSort } from '../core/sort';
 import { dayOf } from '../core/when';
 import type { ArchiveDelay } from '../obsidian/archive-delay';
 import type { OverdueLook } from '../obsidian/overdue-look';
@@ -76,6 +77,8 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 	showArchived = false;
 	/** Off each time a list opens, as showArchived is. */
 	starredOnly = false;
+	/** View-only sort order; resets to `'none'` when the list or filter row closes. */
+	sortBy: ListSort = 'none';
 	/** None each time a list opens, as starredOnly is. */
 	litTags: LitTags = NO_LIT_TAGS;
 	tagStripExpanded = false;
@@ -395,9 +398,10 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 		else this.render();
 	}
 
-	/** The toggle is part of the field, so archived items hide again with it. */
+	/** The toggles are part of the field, so archived items and sort reset with it. */
 	filterClosed(): void {
 		this.showArchived = false;
+		this.sortBy = 'none';
 	}
 
 	toggleArchived(): void {
