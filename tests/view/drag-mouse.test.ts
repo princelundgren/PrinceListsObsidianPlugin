@@ -114,6 +114,22 @@ test('a press on a link in a text lets the text drag, not the link', () => {
 	expect(textLink.getAttribute('draggable')).toBe('false');
 });
 
+test('a touch or mobile pen press on a link or picture in a text also marks it undraggable without starting a mouse drag', () => {
+	platform.isMobile = true;
+	const { textRow, textLink } = setUp();
+	const textImg = textRow.appendChild(document.createElement('img'));
+
+	textLink.dispatchEvent(makePointer('pointerdown', 'touch', 10, 90));
+	window.dispatchEvent(makePointer('pointermove', 'touch', 10, 150));
+	expect(textLink.getAttribute('draggable')).toBe('false');
+	expect(textRow.classList.contains('princelists-lifted')).toBe(false);
+
+	textImg.dispatchEvent(makePointer('pointerdown', 'pen', 10, 90));
+	window.dispatchEvent(makePointer('pointermove', 'pen', 10, 150));
+	expect(textImg.getAttribute('draggable')).toBe('false');
+	expect(textRow.classList.contains('princelists-lifted')).toBe(false);
+});
+
 test('a link in an item\'s title still drags as itself', () => {
 	const { itemLink, item0 } = setUp();
 	itemLink.dispatchEvent(makeMousePointer('pointerdown', 10, 10));
