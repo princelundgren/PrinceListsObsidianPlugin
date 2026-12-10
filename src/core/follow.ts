@@ -11,10 +11,11 @@ export type OwnEdit = RunEdit | MoveEdit;
 
 /**
  * How an edit stands to the undo history: `new` adds an empty item or heading, whose first typing or
- * name joins its step; `cancel` removes one again; `undo` and `redo` step through the history. An
- * edit without one is an ordinary action.
+ * name joins its step; `cancel` removes one again; `undo` and `redo` step through the history;
+ * `clear` empties both stacks (for cross-file moves whose undo lives outside single-file history).
+ * An edit without one is an ordinary action.
  */
-export type HistoryMark = 'new' | 'cancel' | 'undo' | 'redo';
+export type HistoryMark = 'new' | 'cancel' | 'undo' | 'redo' | 'clear';
 
 /**
  * An edit of one run of lines, as the view learns it from the edit it called: the run starts at the

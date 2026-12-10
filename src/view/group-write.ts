@@ -37,6 +37,8 @@ export function queueGroupAction<T extends PlannedGroupEdit>(
 	plan: (text: string, contentStart: number, rows: readonly number[]) => T | null,
 	message: (written: T) => string,
 	opens: number | null = null,
+	onWritten?: () => void,
+	onAfterRender?: () => void,
 ): void {
 	const file = view.file;
 	if (!file) return;
@@ -62,8 +64,10 @@ export function queueGroupAction<T extends PlannedGroupEdit>(
 			});
 			if (!written || view.viewClosed || view.file !== file) return;
 			expandLanded(view, landing);
+			onWritten?.();
 			// Obsidian's echo of the write returns early in setViewData, so the view draws the change.
 			view.render();
+			onAfterRender?.();
 			view.offerGroupUndo(message(written), before, written.next, written.edit);
 		} finally {
 			for (const row of tracked) view.editing.untrack(row);

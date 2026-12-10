@@ -144,6 +144,8 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 	swallowNextClick = false;
 	/** The menu the view showed last, while it shows (spec, "Selecting and adding"). */
 	shownMenu: Menu | null = null;
+	openModals = 0;
+	readonly activeModals = new Set<Modal>();
 	// The list scrolls here, not in contentEl, so nothing relies on Obsidian's stylesheet scrolling
 	// `.view-content`. Not `scrollEl`: that may be a name Obsidian's views use at runtime.
 	readonly listScrollEl: HTMLElement;
@@ -268,6 +270,9 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 	protected async onClose(): Promise<void> {
 		this.viewClosed = true;
 		this.addMenu?.close(false);
+		for (const modal of Array.from(this.activeModals)) modal.close();
+		this.activeModals.clear();
+		this.openModals = 0;
 		closeTagField(this);
 		closeTagSheet(this);
 		closeRepeatPopover(this);

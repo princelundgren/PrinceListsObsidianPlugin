@@ -4,7 +4,7 @@ import type { HeadingPlace, ItemPlace } from './list-actions';
 import type { TextPlace } from './text-actions';
 
 /** An entry of the selection's menu. */
-export type GroupEntry = 'move' | 'tick' | 'untick' | 'tag' | 'addStar' | 'removeStar' | 'today' | 'tomorrow' | 'pickDate' | 'removeDate' | 'removeTime' | 'newItem' | 'newText' | 'newHeading' | 'duplicate' | 'delete';
+export type GroupEntry = 'move' | 'moveList' | 'tick' | 'untick' | 'tag' | 'addStar' | 'removeStar' | 'today' | 'tomorrow' | 'pickDate' | 'removeDate' | 'removeTime' | 'newItem' | 'newText' | 'newHeading' | 'cut' | 'copy' | 'paste' | 'duplicate' | 'delete';
 
 /** The entries the bar's Date and More buttons each show in a menu. */
 export type EntryGroup = 'date' | 'more';
@@ -14,17 +14,19 @@ export type GroupChange = 'tick' | 'untick' | 'addStar' | 'removeStar' | 'setDat
 
 const ENTRY_GROUPS: Record<EntryGroup, readonly GroupEntry[]> = {
 	date: ['today', 'tomorrow', 'pickDate', 'removeDate', 'removeTime'],
-	more: ['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'duplicate'],
+	more: ['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'cut', 'copy', 'paste', 'duplicate'],
 };
 
 /**
  * The entries for a selection that holds `state`, in the menu's order, or only `only`'s group of them.
- * An entry with nothing to change hides. Move shows only while no heading is selected, in a list with
- * headings, and Duplicate only while no heading is selected.
+ * An entry with nothing to change hides. Move, Move to list, Cut, Copy and Duplicate show only while
+ * no heading is selected; Paste stays available when headings are selected.
  */
-export function groupEntries(state: GroupState, listHasHeadings: boolean, only?: EntryGroup): GroupEntry[] {
+export function groupEntries(state: GroupState, listHasHeadings: boolean, only?: EntryGroup, hasOtherLists = false): GroupEntry[] {
+	const itemsOnly = state.items > 0 && state.headings === 0;
 	const shows: Record<GroupEntry, boolean> = {
-		move: listHasHeadings && state.headings === 0 && state.items > 0,
+		move: listHasHeadings && itemsOnly,
+		moveList: hasOtherLists && itemsOnly,
 		tick: state.anyUnticked,
 		untick: state.anyTicked,
 		tag: state.items + state.headings > 0,
@@ -38,7 +40,10 @@ export function groupEntries(state: GroupState, listHasHeadings: boolean, only?:
 		newItem: state.items + state.headings > 0,
 		newText: state.items + state.headings > 0,
 		newHeading: state.items + state.headings > 0,
-		duplicate: state.items > 0 && state.headings === 0,
+		cut: itemsOnly,
+		copy: itemsOnly,
+		paste: state.items + state.headings > 0,
+		duplicate: itemsOnly,
 		delete: state.items + state.headings > 0,
 	};
 	const order = only ? ENTRY_GROUPS[only] : (Object.keys(shows) as GroupEntry[]);
@@ -50,14 +55,14 @@ export type BarButton = 'move' | EntryGroup | 'delete';
 
 /**
  * Whether each of the bar's buttons has something to act on for a selection that holds `state`:
- * Move to while Move to heading… shows, Date and More while any entry of their menu does, and
- * Delete while anything is selected.
+ * Move to while Move to heading… or Move to list… shows, Date and More while any entry of their menu
+ * does, and Delete while anything is selected.
  */
-export function barButtons(state: GroupState, listHasHeadings: boolean): Record<BarButton, boolean> {
-	const entries = groupEntries(state, listHasHeadings);
+export function barButtons(state: GroupState, listHasHeadings: boolean, hasOtherLists = false): Record<BarButton, boolean> {
+	const entries = groupEntries(state, listHasHeadings, undefined, hasOtherLists);
 	const showsAny = (group: EntryGroup): boolean => ENTRY_GROUPS[group].some((entry) => entries.includes(entry));
 	return {
-		move: entries.includes('move'),
+		move: entries.includes('move') || entries.includes('moveList'),
 		date: showsAny('date'),
 		more: showsAny('more'),
 		delete: entries.includes('delete'),

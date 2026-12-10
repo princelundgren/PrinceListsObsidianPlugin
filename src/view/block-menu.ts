@@ -11,10 +11,12 @@ import { contentStartLine } from '../obsidian/marker';
 import { editInMarkdown } from '../obsidian/switch';
 import { addBlockCardItem, closeBlockCard, openBlockCard } from './block-card';
 import { addBlockHeading, commitBlockHeadingField, openBlockHeadingField, openBlockHeadingTags } from './block-heading';
-import { closeCard, isNewEmptyItem } from './card';
+import { CARD_ACTIONS_CLASS, closeCard, isNewEmptyItem } from './card';
 import { openTagField } from './card-tags';
 import { revealCardTools } from './card-tools';
+import { PASTE_ICON, pasteAt } from './clipboard-actions';
 import { showUndoNotice } from './delete';
+import { addItemClipAndMoveEntries, addTextClipEntries } from './item-clip-menu';
 import { itemQuickMenu } from './item-quick-menu';
 import type { ListBlock } from './list-block';
 import { atLine, onMenuHide, trackWhileShown } from './menu-anchor';
@@ -61,6 +63,13 @@ export function handleBlockCardContextMenu(block: ListBlock, evt: MouseEvent, ta
 		evt.stopPropagation();
 		const menu = new Menu();
 		const anchor = trackWhileShown(block, line, menu);
+		if (!isNewEmptyItem(block, line)) {
+			const cardAnchor = block.card.el.querySelector<HTMLElement>(`.${CARD_ACTIONS_CLASS}`) ?? block.card.el;
+			addItemClipAndMoveEntries(block, anchor, menu, cardAnchor, {
+				isOpenCard: true,
+				onDuplicate: (itemLine) => duplicateBlockItem(block, itemLine),
+			});
+		}
 		addCardTailMenuItems(block, anchor, menu);
 		showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 		return true;
@@ -107,13 +116,10 @@ export function showBlockRowMenu(block: ListBlock, evt: MouseEvent, rowEl: HTMLE
 			.setIcon('heading')
 			.onClick(atLine(anchor, (line) => addBlockHeading(block, { afterItem: line }))),
 	);
-	menu.addItem((entry) =>
-		entry
-			.setTitle('Duplicate')
-			.setIcon('copy')
-			.onClick(atLine(anchor, (line) => duplicateBlockItem(block, line))),
-	);
 	menu.addSeparator();
+	addItemClipAndMoveEntries(block, anchor, menu, rowEl, {
+		onDuplicate: (line) => duplicateBlockItem(block, line),
+	});
 	addCardTailMenuItems(block, anchor, menu);
 	rowEl.addClass(MENU_TARGET_CLASS);
 	onMenuHide(menu, () => rowEl.removeClass(MENU_TARGET_CLASS));
@@ -155,6 +161,12 @@ export function showBlockHeadingMenu(block: ListBlock, evt: MouseEvent, headingE
 			.setTitle('New heading below')
 			.setIcon('heading')
 			.onClick(atLine(anchor, (line) => addBlockHeading(block, { afterSection: line }))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Paste')
+			.setIcon(PASTE_ICON)
+			.onClick(atLine(anchor, (line) => void pasteAt(block, { firstUnder: line }))),
 	);
 	menu.addItem((entry) =>
 		entry
@@ -256,13 +268,8 @@ export function showBlockTextMenu(block: ListBlock, evt: MouseEvent, textEl: HTM
 			.setIcon('heading')
 			.onClick(atLine(anchor, (start) => addBlockHeading(block, { afterText: start }))),
 	);
-	menu.addItem((entry) =>
-		entry
-			.setTitle('Duplicate')
-			.setIcon('copy')
-			.onClick(atLine(anchor, (start) => duplicateBlockText(block, start))),
-	);
 	menu.addSeparator();
+	addTextClipEntries(block, anchor, menu, (start) => duplicateBlockText(block, start));
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Edit in Markdown')
@@ -311,6 +318,12 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 			.setTitle('New heading')
 			.setIcon('heading')
 			.onClick(() => addBlockHeading(block, currentPlaces().heading)),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Paste')
+			.setIcon(PASTE_ICON)
+			.onClick(() => void pasteAt(block, 'first')),
 	);
 	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 }
@@ -361,6 +374,12 @@ export function showBlockCardActionsMenu(block: ListBlock, button: HTMLElement):
 	if (line === null) return;
 	const menu = new Menu();
 	const anchor = trackWhileShown(block, line, menu);
+	if (!isNewEmptyItem(block, line)) {
+		addItemClipAndMoveEntries(block, anchor, menu, button, {
+			isOpenCard: true,
+			onDuplicate: (itemLine) => duplicateBlockItem(block, itemLine),
+		});
+	}
 	addCardTailMenuItems(block, anchor, menu);
 	const { left, bottom, width } = button.getBoundingClientRect();
 	showViewMenu(block, menu, () => menu.showAtPosition({ x: left, y: bottom, width, overlap: true, left: true }, button.doc));

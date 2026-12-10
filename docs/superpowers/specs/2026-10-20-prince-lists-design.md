@@ -834,12 +834,11 @@ back only what was typed and leaves the empty line, which can be deleted like an
 ### Item actions (owner)
 
 - **On desktop, right-click an item** for New item below, New text below, New heading below and
-  Delete item **(call)**, Duplicate, which copies it with its notes right below itself as a selection's
-  Duplicate does **(owner, 2026-11-17)**, and Select, which starts selecting with it **(owner,
-  2026-11-11)** ([selecting several rows](2026-11-07-select-several-design.md), "Starting to
-  select"). Delete item removes the item
-  and its notes, and its name says what goes **(owner, 2026-10-29)**. Step two adds Edit in
-  Markdown.
+  Delete item **(call)**, Duplicate, which copies it with its notes right below itself as a
+  selection's Duplicate does **(owner, 2026-11-17)**, and Select, which starts selecting with it
+  **(owner, 2026-11-11)** ([selecting several rows](2026-11-07-select-several-design.md), "Starting
+  to select"). Delete item removes the item and its notes, and its name says what goes **(owner,
+  2026-10-29)**. Step two adds Edit in Markdown.
 - **The right-clicked row or heading is marked while its own menu shows (owner, 2026-11-17),** with
   the background Obsidian gives a hovered file, `--nav-item-background-hover`, so it is clear which
   row the menu acts on. The mark goes when the menu closes; Select selects the row instead. It is
@@ -848,45 +847,47 @@ back only what was typed and leaves the empty line, which can be deleted like an
   aren't marked.
 - **A row's right-click menu also does what the item's card does (owner, 2026-10-29),** so an item
   needn't be opened for it: Tick or Untick, Tag…, which opens the tag popover against the row, as a
-  heading's Tag… does, with no card **(owner, 2026-12-02)**, Add star or Remove star, then Set date
-  to today, Set date to tomorrow, Set date…, Remove date when it has one, and Remove time while its
-  line has a `⏰` PrinceLists reads, then Repeat…, which opens the card with its repeat popover
-  ([repeating items](2026-11-13-repeating-items-design.md), "Setting a repeat"). Each entry says
+  heading's Tag… does, with no card **(owner, 2026-12-02)**, Add star or Remove star, Repeat…,
+  which opens the card with its repeat popover
+  ([repeating items](2026-11-13-repeating-items-design.md), "Setting a repeat"), then Set date…,
+  Remove date when it has one, and Remove time while its line has a `⏰` PrinceLists reads. Each entry says
   what the item holds when the menu opens, and does just that: Tick on an item ticked meanwhile does
   nothing. This replaces keeping the star on the card alone **(owner, 2026-10-27)**.
   - **Set date… opens the card with its date selector** (calendar reminders' design, "Setting
     it"), as Repeat… opens its repeat popover. On desktop the card's buttons are scrolled into view
     with it, since long notes can push them off-screen **(owner, 2026-11-17)**.
-  - **The card's ⋯ menu, and a right-click on the open card, hold only Edit in Markdown and Delete
-    item (owner, 2026-11-17).** The card shows the box and buttons for its tags, date, repeat and
-    star (step two's design, "When and the Schedule view"). On desktop "+" or Cmd+Enter adds an
-    item below it; on a phone, where "+" hides while a card is open, closing the card, holding its
-    row and choosing More → New item below does. This replaces menus that also held Select, Add star
-    or Remove star, Repeat…, New item below and New heading below **(owner, 2026-10-29 and
-    2026-11-11)**.
+  - **The card's ⋯ menu, and a right-click on the open card, hold Move to…, Cut, Copy and Duplicate
+    (hidden while the item is an unsaved new empty item), then Edit in Markdown and Delete item
+    (owner, 2026-12-10).** The card shows the box and buttons for its tags, date, repeat and star
+    (step two's design, "When and the Schedule view"). See
+    [move actions and clipboard](2026-12-10-move-and-clipboard-design.md).
   - **The words are the plugin's own (call):** ticking, as the README and the box say, rather than
     Tasks' "done" or Obsidian's "checkbox status"; the star entries' "Add star" and "Remove star";
     and "Remove", as in Remove image.
-- **The order (owner, 2026-11-11):** Select first, then Edit in Markdown and Delete each in a group
-  of its own at the end, so a near miss reaches neither. A row's menu groups Select; Tick, Tag… and
-  the star; the date entries, with Repeat…; New item below, New text below, New heading below and
-  Duplicate; Edit in Markdown; Delete item. The card's ⋯ has Edit in Markdown and Delete item. The heading menu
-  groups Select; New item, New text, New heading below, Rename heading and Tag…; Edit in Markdown;
-  Collapse or Expand all headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
+- **The order (owner, 2026-12-10):** Select first, then Edit in Markdown and Delete each in a group
+  of its own at the end, so a near miss reaches neither. A row's menu groups Select; Tick, Tag…,
+  the star, Repeat… and Set date… (with Remove date/time when set); New item below, New text below
+  and New heading below; Move to…, Cut,
+  Copy, Paste below and Duplicate; Edit in Markdown; Delete item. The card's ⋯ has Move to…, Cut,
+  Copy and Duplicate (unless new and empty), then Edit in Markdown and Delete item. The
+  heading menu groups Select; New item, New text, New heading below, Paste, Rename heading and Tag…; Edit in Markdown; Collapse or Expand all
+  headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
   [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus),
   which also puts the most-used entries first and destructive ones last.
 - **Right-clicking a selected row opens the selection's menu (owner, 2026-11-07),** one selected row
-  included **(owner, 2026-11-11)**, instead: Move to heading…, Tick and Untick, Tag…, Add star and
-  Remove star, the four date entries, New item below, New text below, New heading below and
-  Duplicate, and Delete, naming what goes. Each change acts on every selected item at once and shows
-  an Undo message; New item below, New text below and New heading below add one row under the
-  selection's last row and end selecting, and
+  included **(owner, 2026-11-11)**, instead: Move to heading…, Move to list…, Tick and Untick, Tag…,
+  Add star and Remove star, the four date entries, New item below, New text below and New heading
+  below, Cut, Copy, Paste below and Duplicate, and Delete, naming what goes. Each change acts on
+  every selected item at once and shows an Undo message; New item below, New text below, New heading
+  below and Paste below act under the selection's last row and end selecting, and
   a right-click on a row outside the selection opens that row's own menu ([selecting several
-  rows](2026-11-07-select-several-design.md), "The actions").
+  rows](2026-11-07-select-several-design.md), "The actions";
+  [move actions and clipboard](2026-12-10-move-and-clipboard-design.md)).
 - **Right-click a heading (call)** for the heading menu: New item, New text, New heading below,
-  Rename heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds Edit in Markdown,
-  Collapse all headings and Expand all headings, and a menu on the list's background (step two's
-  design, "Right-click menus").
+  Paste, Rename heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds
+  Edit in Markdown, Collapse all headings and Expand all headings, and a menu on the list's
+  background (step two's design, "Right-click menus"; Paste also appears in the background and list
+  pane menus).
   - New item adds one as the first item under the heading. In a section without items, it goes
     after the section's content **(call)**: directly under the heading, a paragraph there would
     join the item as a lazy line, and a setext heading spans more than one line.

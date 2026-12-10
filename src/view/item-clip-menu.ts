@@ -1,0 +1,166 @@
+import type { Menu } from 'obsidian';
+import type { TrackedLine } from '../core/editing';
+import { hasOtherLists, openMoveToList } from '../obsidian/move-to-list';
+import {
+	COPY_ICON,
+	copyItems,
+	copyTextBlock,
+	CUT_ICON,
+	cutItems,
+	cutTextBlock,
+	DUPLICATE_ICON,
+	duplicateOpenItem,
+	MOVE_HEADING_ICON,
+	openSingleMoveHeadingMenu,
+	PASTE_ICON,
+	pasteAt,
+} from './clipboard-actions';
+import { atLine, onMenuHide } from './menu-anchor';
+import type { SelectionHost } from './selection-host';
+import { listHasHeadings } from './selection-menu';
+
+export interface ItemClipMenuOptions {
+	isOpenCard?: boolean;
+	onDuplicate?: (line: number) => void;
+	onDeferFocus?: (register: (cb: () => void) => void) => void;
+}
+
+/**
+ * Adds Move to…, Cut, Copy, Paste below, and Duplicate to an item's menu in either PrinceListView
+ * or a top-level embedded ListBlock.
+ */
+export function addItemClipAndMoveEntries(
+	view: SelectionHost,
+	anchor: TrackedLine,
+	menu: Menu,
+	anchorEl: HTMLElement,
+	options: ItemClipMenuOptions = {},
+): void {
+	const isOpenCard = Boolean(options.isOpenCard);
+	const file = view.file;
+	const hasHeadings = listHasHeadings(view);
+	const otherLists = hasOtherLists(view.app, file?.path ?? null);
+	if (hasHeadings || otherLists) {
+		menu.addItem((entry) =>
+			entry
+				.setTitle('Move to…')
+				.setIcon(MOVE_HEADING_ICON)
+				.onClick(
+					atLine(anchor, (line) => {
+						let restore: (() => void) | undefined;
+						options.onDeferFocus?.((cb) => {
+							restore = cb;
+						});
+						if (hasHeadings) {
+							onMenuHide(menu, () => {
+								if (view.viewClosed || view.file !== file) {
+									restore?.();
+									return;
+								}
+								openSingleMoveHeadingMenu(view, line, anchorEl, {
+									closeOpenCard: isOpenCard,
+									includeMoveToList: otherLists,
+									onMoveToList: (currentLine) => openMoveToList(view, [currentLine], { onFinish: () => restore?.() }),
+									onClose: () => restore?.(),
+								});
+							});
+						} else {
+							onMenuHide(menu, () => {
+								if (view.viewClosed || view.file !== file) {
+									restore?.();
+									return;
+								}
+								openMoveToList(view, [line], { onFinish: () => restore?.() });
+							});
+						}
+					}),
+				),
+		);
+	}
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Cut')
+			.setIcon(CUT_ICON)
+			.onClick(
+				atLine(anchor, (line) => {
+					let restore: (() => void) | undefined;
+					options.onDeferFocus?.((cb) => {
+						restore = cb;
+					});
+					void cutItems(view, [line], { onFinish: () => restore?.() });
+				}),
+			),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Copy')
+			.setIcon(COPY_ICON)
+			.onClick(atLine(anchor, (line) => void copyItems(view, [line]))),
+	);
+	if (!isOpenCard) {
+		menu.addItem((entry) =>
+			entry
+				.setTitle('Paste below')
+				.setIcon(PASTE_ICON)
+				.onClick(atLine(anchor, (line) => void pasteAt(view, { after: line }))),
+		);
+	}
+	if (options.onDuplicate) {
+		const onDuplicate = options.onDuplicate;
+		menu.addItem((entry) =>
+			entry
+				.setTitle('Duplicate')
+				.setIcon(DUPLICATE_ICON)
+				.onClick(
+					atLine(anchor, (line) => {
+						if (isOpenCard) void duplicateOpenItem(view, line, onDuplicate);
+						else onDuplicate(line);
+					}),
+				),
+		);
+	}
+	menu.addSeparator();
+}
+
+/** Adds Cut, Copy, Paste below and Duplicate to a text block's menu. */
+export function addTextClipEntries(
+	view: SelectionHost,
+	anchor: TrackedLine,
+	menu: Menu,
+	onDuplicate: (start: number) => void,
+	onDeferFocus?: (register: (cb: () => void) => void) => void,
+): void {
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Cut')
+			.setIcon(CUT_ICON)
+			.onClick(
+				atLine(anchor, (start) => {
+					let restore: (() => void) | undefined;
+					onDeferFocus?.((cb) => {
+						restore = cb;
+					});
+					void cutTextBlock(view, start, { onFinish: () => restore?.() });
+				}),
+			),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Copy')
+			.setIcon(COPY_ICON)
+			.onClick(atLine(anchor, (start) => void copyTextBlock(view, start))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Paste below')
+			.setIcon(PASTE_ICON)
+			.onClick(atLine(anchor, (start) => void pasteAt(view, { afterText: start }))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Duplicate')
+			.setIcon(DUPLICATE_ICON)
+			.onClick(atLine(anchor, onDuplicate)),
+	);
+	menu.addSeparator();
+}

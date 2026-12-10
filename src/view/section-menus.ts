@@ -9,6 +9,7 @@ import { contentStartLine } from '../obsidian/marker';
 import { openSchedule } from '../obsidian/open-schedule';
 import { editInMarkdown } from '../obsidian/switch';
 import { addItem, followPlace } from './add-button';
+import { PASTE_ICON, pasteAt } from './clipboard-actions';
 import { deleteHeadingAt } from './delete';
 import { addStarredOnlyItem, toggleStarredOnly } from './filter';
 import { addHeading, openHeadingField } from './heading-field';
@@ -42,6 +43,12 @@ export function headingMenu(view: PrinceListView, model: ListModel, section: Sec
 			.setTitle('New heading below')
 			.setIcon('heading')
 			.onClick(atLine(anchor, (line) => addHeading(view, { afterSection: line }))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Paste')
+			.setIcon(PASTE_ICON)
+			.onClick(atLine(anchor, (line) => void pasteAt(view, { firstUnder: line }))),
 	);
 	menu.addItem((entry) =>
 		entry
@@ -104,6 +111,12 @@ export function listMenu(view: PrinceListView, model: ListModel, section: Sectio
 			.setTitle('New heading')
 			.setIcon('heading')
 			.onClick(atAnchor(headingAnchor, (line) => addHeading(view, line === null ? 'top' : { afterSection: line }))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Paste')
+			.setIcon(PASTE_ICON)
+			.onClick(atAnchor(headingAnchor, (line) => void pasteAt(view, { endOf: line }))),
 	);
 	menu.addItem((entry) => entry.setTitle('Tag list…').setIcon('tag').onClick(() => openListTags(view)));
 	menu.addItem((entry) =>

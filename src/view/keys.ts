@@ -8,6 +8,7 @@ import { isInDateSelector } from './date-selector';
 import { isTextField, targetOf } from './dom';
 import { openFilter } from './filter';
 import { applyFormat } from './format';
+import { copyFromKeyboard, cutFromKeyboard, pasteFromKeyboard } from './clipboard-keys';
 import { duplicateFromKeyboard, selectAllFromKeyboard } from './keyboard-nav';
 import { focusRowAt, NAV_ROW_SELECTOR, syncRovingTabIndex } from './row-focus';
 import type { PrinceListView } from './list-view';
@@ -58,6 +59,9 @@ export function registerListKeys(view: PrinceListView): void {
 	register(['Shift'], 'ArrowLeft', (evt) => !view.isGallery?.() || isInSelectBlock(view, evt) || !extendSelectionAndSync(view, -1));
 	register(['Shift'], 'ArrowRight', (evt) => !view.isGallery?.() || isInSelectBlock(view, evt) || !extendSelectionAndSync(view, 1));
 	register(['Mod'], 'a', (evt) => selectAllFromKeyboard(view, evt));
+	register(['Mod'], 'c', (evt) => copyFromKeyboard(view, evt));
+	register(['Mod'], 'x', (evt) => cutFromKeyboard(view, evt));
+	register(['Mod'], 'v', (evt) => pasteFromKeyboard(view, evt));
 	register(['Mod'], 'd', (evt) => duplicateFromKeyboard(view, evt));
 	// In the scope, so the Escape that closes an open menu or modal, whose scope is on top, keeps the selection.
 	// The scope sees a key before any element does, so it passes the Escape the tag popover closes on.

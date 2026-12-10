@@ -38,9 +38,12 @@ this project.
     full item cards, the desktop right-click menu and the Insert embedded list command to
     `princelists` code blocks,
     [Gallery view](docs/superpowers/specs/2026-12-07-gallery-view-design.md) adds a
-    frontmatter-persisted picture gallery toggle to lists, and
+    frontmatter-persisted picture gallery toggle to lists,
     [Card animations](docs/superpowers/specs/2026-12-09-card-animations-design.md) adds
-    smooth open and close animations to inline cards and the gallery modal.
+    smooth open and close animations to inline cards and the gallery modal, and
+    [Move actions and clipboard](docs/superpowers/specs/2026-12-10-move-and-clipboard-design.md)
+    adds single-item Move to…, cross-list Move to list…, and Cut/Copy/Paste across the
+    list view, top-level embedded blocks and mobile.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.
