@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { ListSort } from '../../src/core/sort';
 import { SORT_TOGGLE_CLASS, type FilterField } from '../../src/view/filter';
-import { addSortToggle, openSortMenu, setListSort, syncSortToggle } from '../../src/view/list-sort';
+import { addSortMenuItem, addSortToggle, openSortMenu, setListSort, syncSortToggle } from '../../src/view/list-sort';
+import type { Menu, TFile } from 'obsidian';
 import type { PrinceListView } from '../../src/view/list-view';
 import './obsidian-dom';
 
@@ -13,7 +14,7 @@ interface RecordedMenuItem {
 	click?: () => void;
 }
 
-const menus: { items: RecordedMenuItem[] }[] = [];
+const menus: { items: RecordedMenuItem[]; hideCallbacks: (() => void)[]; hide: () => void }[] = [];
 
 vi.mock('obsidian', async (importOriginal) => {
 	const actual = await importOriginal<Record<string, unknown>>();
@@ -28,6 +29,7 @@ vi.mock('obsidian', async (importOriginal) => {
 		TextFileView: class {},
 		Menu: class {
 			items: RecordedMenuItem[] = [];
+			hideCallbacks: (() => void)[] = [];
 			constructor() {
 				menus.push(this);
 			}
@@ -58,8 +60,12 @@ vi.mock('obsidian', async (importOriginal) => {
 			addSeparator() {
 				return this;
 			}
-			onHide() {
+			onHide(cb: () => void) {
+				this.hideCallbacks.push(cb);
 				return this;
+			}
+			hide() {
+				for (const cb of this.hideCallbacks.splice(0)) cb();
 			}
 			showAtPosition() {
 				return this;
@@ -151,5 +157,38 @@ describe('list sort pill and menu', () => {
 
 		menu.items.find((i) => i.title === 'Starred first')?.click?.();
 		expect(view.sortBy).toBe('none');
+	});
+
+	test('addSortMenuItem opens the sort menu after the parent menu hides, and aborts if view closed or file changed', async () => {
+		const { Menu: MockMenu } = await import('obsidian');
+		const fileA = { path: 'A.md' } as TFile;
+		const fileB = { path: 'B.md' } as TFile;
+		const view = Object.assign(fakeView('none', null), { file: fileA, viewClosed: false, filterField: null, listTitleEl: null });
+
+		const parent1 = new MockMenu() as unknown as Menu & { hide: () => void };
+		addSortMenuItem(view, parent1);
+		expect(menus[0]?.items[0]?.title).toBe('Sort…');
+		menus[0]?.items[0]?.click?.();
+		expect(menus).toHaveLength(1);
+		parent1.hide();
+		expect(menus).toHaveLength(2);
+		expect(menus[1]?.items[0]?.title).toBe('Default order');
+
+		// Aborts if the view closes before the parent menu finishes hiding.
+		const parent2 = new MockMenu() as unknown as Menu & { hide: () => void };
+		addSortMenuItem(view, parent2);
+		menus[2]?.items[0]?.click?.();
+		view.viewClosed = true;
+		parent2.hide();
+		expect(menus).toHaveLength(3);
+
+		// Aborts if the view switches files before the parent menu finishes hiding.
+		view.viewClosed = false;
+		const parent3 = new MockMenu() as unknown as Menu & { hide: () => void };
+		addSortMenuItem(view, parent3);
+		menus[3]?.items[0]?.click?.();
+		view.file = fileB;
+		parent3.hide();
+		expect(menus).toHaveLength(4);
 	});
 });

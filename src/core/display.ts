@@ -64,7 +64,7 @@ export type ListRow = ItemRow | UntouchedRow | TextRow;
 export interface SectionRows {
 	/** null for the unnamed section before the first heading. */
 	heading: { line: number; text: string } | null;
-	/** In file order. */
+	/** In file order, with each contiguous item run sorted when `filter.sort` is set. */
 	rows: ListRow[];
 	/** The heading is collapsed, whether or not a filter shows rows under it. */
 	collapsed: boolean;
