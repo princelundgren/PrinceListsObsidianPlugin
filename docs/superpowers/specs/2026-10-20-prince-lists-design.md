@@ -935,7 +935,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
 
 ### Dragging (owner)
 
-- **Desktop (1a):** drag items with the mouse, within and between sections, using Pointer Events. An
+- **Mouse, trackpad and desktop pen (1a):** drag items with a mouse or trackpad on desktop or
+  mobile (tablets), and with a pen on desktop, within and between sections, using Pointer Events. An
   item's notes move with it. In step two, headings drag too, each with its whole section (step two's
   design, "Dragging a heading").
   - A press held still as long as a touch hold selects the row and starts selecting once that time
@@ -961,8 +962,11 @@ back only what was typed and leaves the empty line, which can be deleted like an
     with a mouse and no hold, of a row outside the selection, drags it alone and clears the
     selection ([selecting several rows](2026-11-07-select-several-design.md), "Dragging the
     selection").
-- **Mobile (1b, owner):**
-  - Hold an item and then move to drag it.
+- **Mobile touch and pen (1b, owner):**
+  - Hold an item with a finger or a pen (such as Apple Pencil or a stylus on an iPad or Android
+    tablet) and then move to drag it. Pens on mobile use the hold-then-move gesture so swiping with
+    a pen still scrolls the list, while a mouse or trackpad on a tablet drags immediately as on
+    desktop (#126).
   - Holding an item row never opens a menu. The hold selects the row and starts selecting, and the
     row lifts once the finger moves it
     ([selecting several rows](2026-11-07-select-several-design.md), "Starting to select"). A
@@ -1395,8 +1399,8 @@ Most of this is undocumented behavior seen in 1.14.4, so pin it with tests and a
   `-webkit-user-select: none` and `-webkit-touch-callout: none`
   (`docs/superpowers/notes/2026-10-21-spike-touch.md`).
   - **The hold is 800 ms (owner, 2026-11-18, #489),** close to Obsidian's own, so on iOS the row
-    selects as Obsidian's haptic comes, not about a third of a second before it. A mouse's hold on
-    desktop is as long, as a hold selects the same way by touch or with a mouse.
+    selects as Obsidian's haptic comes, not about a third of a second before it. A mouse's hold is as
+    long on desktop and mobile alike, as a hold selects the same way by touch, pen or mouse.
   - Once a row is lifted, a non-passive `touchmove` handler calls `preventDefault` to stop
     scrolling.
   - A lift selects its row, and takes the selection it carries once the finger has moved more

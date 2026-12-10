@@ -263,8 +263,9 @@ command. Nested blocks inside another list's notes keep the compact inline title
   offers Delete item too. Both show the Undo message, as Delete item does in the list view. The
   trash button deletes without saving what was typed in the field **(call)**, so Undo brings back
   the item as the file had it.
-- **Dragging** works within the block, within and between sections: with the mouse on desktop and
-  hold-and-move on mobile, with the list view's drop rules. Lifting an item closes an open
+- **Dragging** works within the block, within and between sections: with a mouse or trackpad on
+  desktop or mobile (and a pen on desktop), and hold-and-move for touch and mobile pens, with the
+  list view's drop rules. Lifting an item closes an open
   title field and saves it. Until then, a mouse press that can lift another item leaves the
   field open, without its focus, so the rows don't move under the press; the press's click
   closes it as any click does, and a release outside the block, or a drag that ends before
@@ -544,8 +545,9 @@ command. Nested blocks inside another list's notes keep the compact inline title
   That covers its items with their notes, hidden archived items and content the plugin leaves alone.
 - **A section ends at the next heading of any level (call),** as step one's sections do, so
   dragging a `##` doesn't take a `###` below it along.
-- **It's started as an item drag is:** with the mouse on desktop, and by holding and then moving
-  on mobile, where a tap still opens the heading menu. While selecting, a tap selects the heading
+- **It's started as an item drag is:** with a mouse or trackpad on desktop or mobile (and a pen on
+  desktop), and by holding and then moving for touch and mobile pens, where a tap still opens the
+  heading menu. While selecting, a tap selects the heading
   ([selecting several rows](2026-11-07-select-several-design.md), "While selecting").
   The drag closes an open card first. A heading whose name field is open doesn't drag **(call)**.
 - **A section drops only between sections (call):** before another heading, or at the end of the
