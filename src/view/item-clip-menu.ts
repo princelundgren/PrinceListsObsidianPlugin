@@ -37,8 +37,9 @@ export function addItemClipAndMoveEntries(
 	options: ItemClipMenuOptions = {},
 ): void {
 	const isOpenCard = Boolean(options.isOpenCard);
+	const file = view.file;
 	const hasHeadings = listHasHeadings(view);
-	const otherLists = hasOtherLists(view.app, view.file?.path ?? null);
+	const otherLists = hasOtherLists(view.app, file?.path ?? null);
 	if (hasHeadings || otherLists) {
 		menu.addItem((entry) =>
 			entry
@@ -51,16 +52,26 @@ export function addItemClipAndMoveEntries(
 							restore = cb;
 						});
 						if (hasHeadings) {
-							onMenuHide(menu, () =>
+							onMenuHide(menu, () => {
+								if (view.viewClosed || view.file !== file) {
+									restore?.();
+									return;
+								}
 								openSingleMoveHeadingMenu(view, line, anchorEl, {
 									closeOpenCard: isOpenCard,
 									includeMoveToList: otherLists,
 									onMoveToList: (currentLine) => openMoveToList(view, [currentLine], { onFinish: () => restore?.() }),
 									onClose: () => restore?.(),
-								}),
-							);
+								});
+							});
 						} else {
-							onMenuHide(menu, () => openMoveToList(view, [line], { onFinish: () => restore?.() }));
+							onMenuHide(menu, () => {
+								if (view.viewClosed || view.file !== file) {
+									restore?.();
+									return;
+								}
+								openMoveToList(view, [line], { onFinish: () => restore?.() });
+							});
 						}
 					}),
 				),

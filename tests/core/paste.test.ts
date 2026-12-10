@@ -117,12 +117,20 @@ describe('parsePastedItems', () => {
 		expect(parsePastedItems('   \n\t\n---', '\n')).toEqual([]);
 	});
 
-	test('wraps top-level GFM tables as a single Table item with indented notes', () => {
-		const raw = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+	test('wraps top-level GFM tables as a single Table item with indented notes and strips block ids', () => {
+		const raw = '| A | B |\n| --- | --- |\n| 1 | 2 |\n^tbl1';
 		const blocks = parsePastedItems(raw, '\n');
 		expect(blocks.map((b) => b.map((l) => l.text))).toEqual([
 			['- [ ] Table', '    | A | B |', '    | --- | --- |', '    | 1 | 2 |'],
 		]);
+	});
+
+	test('ignores closing fences indented 4+ columns when closing unclosed fenced code blocks', () => {
+		const raw = '```md\n    ```';
+		const text = `${FRONT}- [ ] Existing\n`;
+		const planned = planPasteItems(text, 3, 'first', raw);
+		expect(planned).not.toBeNull();
+		expect(planned?.next).toBe(`${FRONT}- [ ] Code\n    \`\`\`md\n        \`\`\`\n    \`\`\`\n- [ ] Existing\n`);
 	});
 
 	test('normalizes mixed-indent task items and numbered task items to top-level - markers', () => {

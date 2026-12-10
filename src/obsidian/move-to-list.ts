@@ -230,6 +230,10 @@ async function runCrossListMove(
 			return;
 		}
 		const sourceBefore = view.text;
+		if (!isListText(sourceBefore)) {
+			new Notice(CHANGED_ELSEWHERE_NOTICE);
+			return;
+		}
 		const blocks = extractMoveBlocks(sourceBefore, contentStartLine(sourceBefore), freshRows as number[]);
 		if (!blocks || blocks.length === 0) {
 			new Notice(CHANGED_ELSEWHERE_NOTICE);

@@ -2,7 +2,7 @@ import type { Node } from 'commonmark';
 import { sanitizeItemLines } from './duplicate';
 import { blockKey, blockKeys, modelBlockKeys, sameBlocks, UnsafeEditError } from './edit-check';
 import { ownEdit, type OwnEdit } from './follow';
-import { parseItemLine } from './item-line';
+import { BARE_BLOCK_ID, parseItemLine } from './item-line';
 import { dominantEol, joinLines, spliceLines, splitLines, type Line } from './lines';
 import { endOfSection, type ItemPlace } from './list-actions';
 import { parseMarkdown } from './markdown';
@@ -212,8 +212,11 @@ function nodeToItemBlocks(node: Node, rawLines: readonly string[], eol: '\n' | '
 		}
 		case 'paragraph': {
 			if (slice.slice(1).some((line) => line.includes('|') && TABLE_DELIMITER_ROW.test(line))) {
-				const notes = slice.map((l) => ({ text: l === '' ? '' : `    ${l}`, eol }));
-				return [[{ text: '- [ ] Table', eol }, ...notes]];
+				const cleaned = [...slice];
+				while (cleaned.length > 1 && BARE_BLOCK_ID.test((cleaned[cleaned.length - 1] as string).trim())) cleaned.pop();
+				const candidate: Line[] = [{ text: '- [ ] Table', eol }, ...cleaned.map((l) => ({ text: l === '' ? '' : `    ${l}`, eol }))];
+				const item = parseList(candidate, 0).sections[0]?.items[0];
+				return [item ? sanitizeItemLines(candidate, item, eol, false) : candidate];
 			}
 			return slice.filter((l) => !isBlank(l)).flatMap((l) => plainLineToItem(l.trim(), eol));
 		}
@@ -230,7 +233,8 @@ function nodeToItemBlocks(node: Node, rawLines: readonly string[], eol: '\n' | '
 			return [];
 		case 'code_block':
 		case 'html_block': {
-			const closed = closeUnclosedFence(slice);
+			const isFenced = node.type === 'code_block' && FENCE_OPEN.test(slice[0] ?? '') && leadingColumns(slice[0] ?? '') <= 3;
+			const closed = isFenced ? closeUnclosedFence(slice, 3) : slice;
 			const notes = closed.map((l) => ({ text: l === '' ? '' : `    ${l}`, eol }));
 			const label = node.type === 'html_block' ? 'HTML' : 'Code';
 			return [[{ text: `- [ ] ${label}`, eol }, ...notes]];
@@ -276,10 +280,11 @@ function convertListItem(rawSlice: readonly string[], eol: '\n' | '\r\n'): Line[
 }
 
 // Closes any unclosed fenced code block so pasted notes can never swallow the rest of the list.
-function closeUnclosedFence(lines: readonly string[]): string[] {
+function closeUnclosedFence(lines: readonly string[], maxCloseIndent?: number): string[] {
 	let openChar: string | null = null;
 	let openLen = 0;
 	let openIndent = '';
+	let closeLimit = 3;
 	for (const line of lines) {
 		if (openChar === null) {
 			const m = FENCE_OPEN.exec(line);
@@ -289,10 +294,11 @@ function closeUnclosedFence(lines: readonly string[]): string[] {
 				openChar = ch;
 				openLen = m[1].length;
 				openIndent = line.slice(0, line.indexOf(m[1]));
+				closeLimit = maxCloseIndent ?? leadingColumns(openIndent) + 3;
 			}
 		} else {
 			const closeRe = new RegExp(`^[ \\t]*${openChar}{${openLen},}[ \\t]*$`);
-			if (closeRe.test(line)) openChar = null;
+			if (leadingColumns(line) <= closeLimit && closeRe.test(line)) openChar = null;
 		}
 	}
 	return openChar === null ? [...lines] : [...lines, `${openIndent}${openChar.repeat(openLen)}`];

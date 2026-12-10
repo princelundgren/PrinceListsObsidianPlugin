@@ -175,7 +175,9 @@ export async function pasteAt(
 			let firstLine = 0;
 			const written = await writePlanned(view, (text) => {
 				before = text;
-				const resolved = tracked ? pastePlaceAt(place, tracked.line as number) : place;
+				const trackedLine = tracked ? tracked.line : null;
+				if (tracked && trackedLine === null) return null;
+				const resolved = trackedLine !== null ? pastePlaceAt(place, trackedLine) : place;
 				const planned = planPasteItems(text, contentStartLine(text), resolved, raw);
 				if (!planned) return null;
 				inserted = planned.inserted;
@@ -299,13 +301,23 @@ export function openSingleMoveHeadingMenu(
 				.setIcon(MOVE_LIST_ICON)
 				.onClick(() => {
 					acted = true;
+					if (view.viewClosed || view.file !== file) {
+						options.onClose?.();
+						return;
+					}
 					const currentLine = tracked.line;
 					if (currentLine === null) {
 						new Notice(CHANGED_ELSEWHERE_NOTICE);
 						options.onClose?.();
 						return;
 					}
-					onMenuHide(menu, () => onMoveToList(currentLine));
+					onMenuHide(menu, () => {
+						if (view.viewClosed || view.file !== file) {
+							options.onClose?.();
+							return;
+						}
+						onMoveToList(currentLine);
+					});
 				}),
 		);
 	}
