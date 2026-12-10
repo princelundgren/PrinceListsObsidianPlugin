@@ -47,9 +47,11 @@ this project.
     [View-only sort](docs/superpowers/specs/2026-12-10-view-sort-design.md) adds a view-only Sort
     control to the list view's filter row,
     [Schedule note](docs/superpowers/specs/2026-12-10-schedule-note-design.md) opens the
-    Schedule from a vault note with `princelists: schedule` in its frontmatter, and
+    Schedule from a vault note with `princelists: schedule` in its frontmatter,
     [Share](docs/superpowers/specs/2026-12-10-share-design.md) shares a list, section, selection,
-    item or the Schedule as clean plain text via the system share sheet or clipboard.
+    item or the Schedule as clean plain text via the system share sheet or clipboard, and
+    [Table editor](docs/superpowers/specs/2026-12-10-table-editor-design.md) edits GFM tables
+    inline in the notes with cells, plus buttons, drag handles and menus.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.
@@ -72,8 +74,9 @@ this project.
     [the date selector's month grid](docs/superpowers/plans/2026-12-01-date-selector-grid.md),
     [calendar risk checks](docs/superpowers/plans/2026-12-01-calendar-risk-checks.md) (a spike
     that never merges and whose tasks don't each open a pull request),
-    [calendar sync and alerts](docs/superpowers/plans/2026-12-03-calendar-sync.md) and
-    [Google Calendar sync](docs/superpowers/plans/2026-12-04-google-calendar.md), and
+    [calendar sync and alerts](docs/superpowers/plans/2026-12-03-calendar-sync.md),
+    [Google Calendar sync](docs/superpowers/plans/2026-12-04-google-calendar.md) and
+    [table editor](docs/superpowers/plans/2026-12-10-table-editor.md), and
     [picture tooling](docs/superpowers/plans/2026-10-30-picture-tooling.md) covers the
     README's and the listing's pictures. Implement a task as written, one task per pull request.
   - [CONTRIBUTING.md](CONTRIBUTING.md) covers the pull request process.
