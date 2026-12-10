@@ -11,6 +11,7 @@ const calls = vi.hoisted(() => ({
 	cutItems: vi.fn(),
 	cutTextBlock: vi.fn(),
 	pasteAt: vi.fn(),
+	focusRowOrFallback: vi.fn(),
 }));
 
 vi.mock('obsidian', () => ({
@@ -39,7 +40,8 @@ vi.mock('../../src/view/clipboard-actions', () => ({
 
 vi.mock('../../src/view/row-focus', () => ({
 	NAV_ROW_SELECTOR: '.princelists-item, .princelists-heading, .princelists-text',
-	focusRowOrFallback: () => {},
+	fallbackIndexForLine: () => 1,
+	focusRowOrFallback: calls.focusRowOrFallback,
 }));
 
 const { copyFromKeyboard, cutFromKeyboard, pasteFromKeyboard } = await import('../../src/view/clipboard-keys');
@@ -86,6 +88,7 @@ beforeEach(() => {
 	calls.cutItems.mockReset();
 	calls.cutTextBlock.mockReset();
 	calls.pasteAt.mockReset();
+	calls.focusRowOrFallback.mockReset();
 });
 
 describe('clipboard-keys', () => {
@@ -101,7 +104,11 @@ describe('clipboard-keys', () => {
 		expect(calls.copyItems).toHaveBeenCalledWith(view, [4]);
 
 		expect(cutFromKeyboard(view, keyEvent(itemEl))).toBe(false);
-		expect(calls.cutItems).toHaveBeenCalledWith(view, [4]);
+		expect(calls.cutItems).toHaveBeenCalledWith(view, [4], expect.any(Object));
+		const onCut = (calls.cutItems.mock.calls[0]?.[2] as { onCut?: () => void } | undefined)?.onCut;
+		expect(typeof onCut).toBe('function');
+		onCut?.();
+		expect(calls.focusRowOrFallback).toHaveBeenCalledWith(view, null, 1, true);
 
 		const cardEl = view.listScrollEl.createDiv();
 		const cardBtn = cardEl.createEl('button');

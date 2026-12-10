@@ -161,8 +161,9 @@ describe('parsePastedItems', () => {
 		]);
 	});
 
-	test('filters out plain lines that become empty after ID sanitization', () => {
+	test('filters out plain lines and plain bullets that become empty after ID sanitization', () => {
 		expect(parsePastedItems('^blk1\n🆔 abc123', '\n')).toEqual([]);
+		expect(parsePastedItems('- ^blk1\n- 🆔 abc123', '\n')).toEqual([]);
 	});
 });
 

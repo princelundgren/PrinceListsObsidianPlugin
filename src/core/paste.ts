@@ -40,9 +40,9 @@ export function extractCopyText(
 	target: { items: readonly number[] } | { text: number },
 ): ExtractedCopy | null {
 	const lines = splitLines(text);
-	const model = parseList(lines, contentStart);
 	const eol = dominantEol(lines);
 	if ('text' in target) {
+		const model = parseList(lines, contentStart);
 		const block = textBlockAt(model, target.text);
 		if (!block) return null;
 		const chunk = trimTrailingBlankLines(lines.slice(block.start, block.end));
@@ -261,12 +261,18 @@ function convertListItem(rawSlice: readonly string[], eol: '\n' | '\r\n'): Line[
 	const candidate = [normalizedFirst, ...body].map((text) => ({ text, eol }));
 	const parsed = parseList(candidate, 0);
 	const item = parsed.sections[0]?.items[0];
-	if (item && item.endLine === candidate.length) return sanitizeItemLines(candidate, item, eol, false);
+	if (item && item.endLine === candidate.length) {
+		const sanitized = sanitizeItemLines(candidate, item, eol, false);
+		if (!isTask && body.length === 0 && (sanitized[0] as Line).text.replace(/^- \[ \][ \t]*/, '').trim() === '') return null;
+		return sanitized;
+	}
 	// Fallback: indent continuation lines under the title so the whole block parses as one item.
 	const indented = [normalizedFirst, ...body.map((l) => (isBlank(l) ? '' : `    ${l}`))].map((text) => ({ text, eol }));
 	const reparsed = parseList(indented, 0);
 	const reitem = reparsed.sections[0]?.items[0];
-	return reitem ? sanitizeItemLines(indented, reitem, eol, false) : indented;
+	const sanitized = reitem ? sanitizeItemLines(indented, reitem, eol, false) : indented;
+	if (!isTask && body.length === 0 && (sanitized[0] as Line).text.replace(/^- \[ \][ \t]*/, '').trim() === '') return null;
+	return sanitized;
 }
 
 // Closes any unclosed fenced code block so pasted notes can never swallow the rest of the list.

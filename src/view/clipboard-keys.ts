@@ -10,7 +10,7 @@ import type { PrinceListView } from './list-view';
 import { shownRows } from './move';
 import { ownClosest } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
-import { focusRowOrFallback, NAV_ROW_SELECTOR } from './row-focus';
+import { fallbackIndexForLine, focusRowOrFallback, NAV_ROW_SELECTOR } from './row-focus';
 import { isInTagsPopover } from './tags-popover';
 
 /** Mod+C: copies the focused item, text block, or multi-selection of items. */
@@ -48,18 +48,24 @@ export function cutFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boole
 		const rows = view.selection.lines();
 		const state = groupState(view.text, contentStartLine(view.text), rows);
 		if (state.headings > 0 || state.items === 0) return true;
-		void cutItems(view, rows, { clearSelection: true });
+		const fallback = fallbackIndexForLine(view, rows[0] ?? null);
+		void cutItems(view, rows, {
+			clearSelection: true,
+			onCut: () => focusRowOrFallback(view, null, fallback, true),
+		});
 		return false;
 	}
 	const rowEl = ownClosest(view.listScrollEl, target, NAV_ROW_SELECTOR);
 	const line = rowEl ? lineOf(rowEl) : null;
 	if (!rowEl || line === null) return true;
+	const fallback = fallbackIndexForLine(view, line);
+	const onCut = () => focusRowOrFallback(view, null, fallback, true);
 	if (rowEl.hasClass(ITEM_CLASS)) {
-		void cutItems(view, [line]);
+		void cutItems(view, [line], { onCut });
 		return false;
 	}
 	if (rowEl.hasClass(TEXT_CLASS)) {
-		void cutTextBlock(view, line);
+		void cutTextBlock(view, line, { onCut });
 		return false;
 	}
 	return true;

@@ -74,7 +74,7 @@ export async function copyTextBlock(view: SelectionHost, start: number): Promise
 export async function cutItems(
 	view: SelectionHost,
 	rows: readonly number[],
-	options: { clearSelection?: boolean; closeOpenCard?: boolean } = {},
+	options: { clearSelection?: boolean; onCut?: () => void } = {},
 ): Promise<void> {
 	const file = view.file;
 	if (!file || !isListText(view.text) || rows.length === 0) return;
@@ -89,10 +89,11 @@ export async function cutItems(
 			new Notice(CHANGED_ELSEWHERE_NOTICE);
 			return;
 		}
-		if (options.closeOpenCard || (view.card && view.selected !== null && (currentRows as number[]).includes(view.selected))) {
+		const cutCardOpen = () => Boolean(view.card && view.selected !== null && tracked.some((t) => t.line === view.selected));
+		if (cutCardOpen()) {
 			if (!(await safeSave(view))) return;
 			if (view.viewClosed || view.file !== file) return;
-			closeCard(view);
+			if (cutCardOpen()) closeCard(view);
 		}
 		const freshRows = tracked.map((t) => t.line);
 		if (freshRows.some((line) => line === null)) {
@@ -100,16 +101,24 @@ export async function cutItems(
 			return;
 		}
 		const message = `${countPhrase(extracted.count, 0)} cut.`;
-		queueGroupAction(view, freshRows as number[], planGroupDelete, () => message, null, () => {
-			if (options.clearSelection) clearSelection(view);
-		});
+		queueGroupAction(
+			view,
+			freshRows as number[],
+			planGroupDelete,
+			() => message,
+			null,
+			() => {
+				if (options.clearSelection) clearSelection(view);
+			},
+			options.onCut,
+		);
 	} finally {
 		for (const item of tracked) view.editing.untrack(item);
 	}
 }
 
 /** Copies the text block at `start` first; only if the clipboard write succeeds, deletes it with Undo. */
-export async function cutTextBlock(view: SelectionHost, start: number): Promise<void> {
+export async function cutTextBlock(view: SelectionHost, start: number, options: { onCut?: () => void } = {}): Promise<void> {
 	const file = view.file;
 	if (!file || !isListText(view.text)) return;
 	const extracted = extractCopyText(view.text, contentStartLine(view.text), { text: start });
@@ -127,6 +136,9 @@ export async function cutTextBlock(view: SelectionHost, start: number): Promise<
 			[tracked.line],
 			(text, contentStart, [at]) => (at === undefined ? null : planTextDelete(text, contentStart, at)),
 			() => 'Text cut.',
+			null,
+			undefined,
+			options.onCut,
 		);
 	} finally {
 		view.editing.untrack(tracked);
@@ -170,7 +182,7 @@ export async function pasteAt(
 				firstLine = planned.firstLine;
 				return planned;
 			});
-			if (!written) return;
+			if (!written || view.viewClosed || view.file !== file) return;
 			expandLanded(view, trackedHeading);
 			if (options.clearSelection) clearSelection(view);
 			view.render();
@@ -252,12 +264,12 @@ export function openSingleMoveHeadingMenu(
 						options.onClose?.();
 						return;
 					}
-					closeCard(view);
 					if (moveItem.line === null || (moveHeading && moveHeading.line === null)) {
 						new Notice(CHANGED_ELSEWHERE_NOTICE);
 						options.onClose?.();
 						return;
 					}
+					if (view.card && view.selected === moveItem.line) closeCard(view);
 					queueGroupMove(view, [moveItem.line], { endOf: moveHeading ? moveHeading.line : null }, '1 item moved.');
 					finishAfterQueue();
 				})

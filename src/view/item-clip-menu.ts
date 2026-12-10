@@ -70,7 +70,7 @@ export function addItemClipAndMoveEntries(
 		entry
 			.setTitle('Cut')
 			.setIcon(CUT_ICON)
-			.onClick(atLine(anchor, (line) => void cutItems(view, [line], { closeOpenCard: isOpenCard }))),
+			.onClick(atLine(anchor, (line) => void cutItems(view, [line]))),
 	);
 	menu.addItem((entry) =>
 		entry

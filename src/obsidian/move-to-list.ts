@@ -110,8 +110,10 @@ export function openMoveToList(view: SelectionHost, rows: readonly number[], opt
 		if (finished) return;
 		finished = true;
 		for (const item of tracked) view.editing.untrack(item);
-		if (view.openModals !== undefined) view.openModals = Math.max(0, view.openModals - 1);
-		options.onFinish?.();
+		if (!view.viewClosed && view.file === sourceFile) {
+			if (view.openModals !== undefined) view.openModals = Math.max(0, view.openModals - 1);
+			options.onFinish?.();
+		}
 	};
 
 	const listModal = createPickerModal(
