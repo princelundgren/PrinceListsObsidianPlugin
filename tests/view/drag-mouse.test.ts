@@ -3,9 +3,12 @@ import './obsidian-dom';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { RowDragHost } from '../../src/view/drag-host';
 
-const { aimCarried } = vi.hoisted(() => ({
+const { aimCarried, platform } = vi.hoisted(() => ({
 	aimCarried: vi.fn<(...args: unknown[]) => unknown>(),
+	platform: { isMobile: false },
 }));
+
+vi.mock('obsidian', () => ({ Platform: platform }));
 
 vi.mock('../../src/view/render-list', () => ({
 	DRAGGING_CLASS: 'princelists-dragging',
@@ -14,7 +17,6 @@ vi.mock('../../src/view/render-list', () => ({
 	ITEM_CLASS: 'princelists-item',
 	LINE_ATTR: 'data-princelists-line',
 	lineOf: (el: Element) => (el.hasAttribute('data-princelists-line') ? Number(el.getAttribute('data-princelists-line')) : null),
-	ROWS_DRAG: true,
 	TEXT_CLASS: 'princelists-text',
 	TICK_SELECTOR: '.princelists-checkbox, .princelists-tick-zone',
 }));
@@ -45,15 +47,20 @@ const cleanups: Array<() => void> = [];
 afterEach(() => {
 	for (const cb of cleanups.splice(0)) cb();
 	aimCarried.mockReset();
+	platform.isMobile = false;
 	document.body.replaceChildren();
 });
 
-function makeMousePointer(type: string, clientX: number, clientY: number): Event {
+function makePointer(type: string, pointerType: string, clientX: number, clientY: number): Event {
 	const evt = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX, clientY });
-	Object.defineProperty(evt, 'pointerType', { value: 'mouse' });
+	Object.defineProperty(evt, 'pointerType', { value: pointerType });
 	Object.defineProperty(evt, 'isPrimary', { value: true });
 	Object.defineProperty(evt, 'pointerId', { value: 1 });
 	return evt;
+}
+
+function makeMousePointer(type: string, clientX: number, clientY: number): Event {
+	return makePointer(type, 'mouse', clientX, clientY);
 }
 
 function rect(top: number, height = 40): DOMRect {
@@ -342,6 +349,36 @@ test('resets swallowNextClick when an armed desktop drag is canceled by Escape o
 	} finally {
 		vi.useRealTimers();
 	}
+});
+
+test('on mobile, mouse drags immediately while pen is left to touch drag', () => {
+	platform.isMobile = true;
+	const drop = { item: { place: { after: 1 }, line: 1, above: false } };
+	aimCarried.mockReturnValue(drop);
+	const { host, item0 } = setUp();
+
+	item0.dispatchEvent(makePointer('pointerdown', 'pen', 20, 10));
+	window.dispatchEvent(makePointer('pointermove', 'pen', 20, 70));
+	expect(item0.classList.contains('princelists-lifted')).toBe(false);
+
+	item0.dispatchEvent(makePointer('pointerdown', 'mouse', 20, 10));
+	window.dispatchEvent(makePointer('pointermove', 'mouse', 20, 70));
+	expect(item0.classList.contains('princelists-lifted')).toBe(true);
+	window.dispatchEvent(makePointer('pointerup', 'mouse', 20, 70));
+	expect(host.drop).toHaveBeenCalledWith(0, drop);
+});
+
+test('on desktop, pen drags immediately like a mouse', () => {
+	platform.isMobile = false;
+	const drop = { item: { place: { after: 1 }, line: 1, above: false } };
+	aimCarried.mockReturnValue(drop);
+	const { host, item0 } = setUp();
+
+	item0.dispatchEvent(makePointer('pointerdown', 'pen', 20, 10));
+	window.dispatchEvent(makePointer('pointermove', 'pen', 20, 70));
+	expect(item0.classList.contains('princelists-lifted')).toBe(true);
+	window.dispatchEvent(makePointer('pointerup', 'pen', 20, 70));
+	expect(host.drop).toHaveBeenCalledWith(0, drop);
 });
 
 test('while sorted, dragging a row does not lift or drop', () => {
