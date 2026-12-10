@@ -7,6 +7,7 @@ import { PASTE_ICON, pasteAt } from './clipboard-actions';
 import { addStarredOnlyItem, toggleStarredOnly } from './filter';
 import { toggleGalleryView } from './gallery-toggle';
 import { openListTags } from './list-tags';
+import { addSortMenuItem } from './list-sort';
 import type { PrinceListView } from './list-view';
 import { SHARE_ICON, shareList } from './share-actions';
 
@@ -41,6 +42,7 @@ export function addListPaneItems(view: PrinceListView, menu: Menu): void {
 				.onClick(() => view.toggleArchived()),
 		);
 		addStarredOnlyItem(menu, view.starredOnly, () => toggleStarredOnly(view));
+		addSortMenuItem(view, menu);
 	}
 	menu.addItem((item) =>
 		item

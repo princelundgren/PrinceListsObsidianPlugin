@@ -1,9 +1,11 @@
+import { Platform } from 'obsidian';
 import { HOLD_MS, isInPlace, type PointerMark } from '../core/touch-drag';
 import { CARD_CLASS, isNewEmptyItem } from './card';
 import { COLLAPSE_CLASS } from './collapse';
 import { targetOf } from './dom';
 import { ownClosest } from './own-rows';
 import { DRAGGING_CLASS, HEADING_CLASS, ITEM_CLASS, lineOf, TICK_SELECTOR } from './render-list';
+import { PRESSED_CLASS } from './row-classes';
 import { closeCardForSelection, drawSelection, focusList, selectOnHold } from './select';
 import type { SelectionHost } from './selection-host';
 import { onElementWindow } from './window-return';
@@ -18,10 +20,10 @@ interface MousePress extends PointerMark {
 
 /**
  * Selecting with a mouse by holding a row or a heading (spec, "Starting to select"): a press of the
- * main button, with no modifier, held in place as long as a touch hold selects the row as a touch
- * hold does, with the open card's item. The card closes at the release, or as the browser's drag
- * starts. Moving past the touch tolerance first, or the browser's drag, forgets the press. The click
- * that follows the release is swallowed. Desktop only.
+ * main button, with no modifier, shows the row as pressed and, if held in place as long as a touch
+ * hold, selects the row as a touch hold does, with the open card's item. The card closes at the
+ * release, or as a drag starts. Moving past the tolerance first, or starting a drag, forgets the
+ * press. The click that follows the release is swallowed.
  */
 export function enableMouseHold(view: SelectionHost): void {
 	const rowsEl = view.selectionRowsEl;
@@ -38,18 +40,23 @@ export function enableMouseHold(view: SelectionHost): void {
 	const forgetPress = (): void => {
 		if (!press) return;
 		window.clearTimeout(press.holdTimer);
+		press.row.removeClass(PRESSED_CLASS);
 		press = null;
 	};
 	view.register(forgetPress);
 	view.registerDomEvent(rowsEl, 'pointerdown', (evt) => {
 		forgetPress();
 		cardToClose = false;
-		if (evt.pointerType !== 'mouse' || evt.button !== 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey) return;
+		const allowed = evt.pointerType === 'mouse' || (Platform.isDesktop && evt.pointerType === 'pen');
+		if (!allowed || !evt.isPrimary || evt.button !== 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey) return;
 		const target = targetOf(evt);
 		if (!target || target.closest(NOT_A_HOLD_ZONE)) return;
 		const row = ownClosest(rowsEl, target, `.${ITEM_CLASS}, .${HEADING_CLASS}`);
 		if (!row || row.hasClass(CARD_CLASS) || view.card?.el.contains(target)) return;
+		row.addClass(PRESSED_CLASS);
 		const holdTimer = window.setTimeout(() => {
+			row.removeClass(PRESSED_CLASS);
+			press = null;
 			cardToClose = holdRow(view, row);
 		}, HOLD_MS);
 		press = { row, x: evt.clientX, y: evt.clientY, holdTimer };

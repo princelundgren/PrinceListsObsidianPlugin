@@ -5,12 +5,14 @@ import type { Menu } from 'obsidian';
 import { parseList } from '../../src/core/parse';
 import { splitLines } from '../../src/core/lines';
 import type { PrinceListView } from '../../src/view/list-view';
-import { listMenu } from '../../src/view/section-menus';
+import { headingMenu, listMenu } from '../../src/view/section-menus';
 
 vi.mock('obsidian', () => ({
 	AbstractInputSuggest: class {},
 	Component: class {},
+	FuzzySuggestModal: class {},
 	ItemView: class {},
+	MarkdownView: class {},
 	Menu: class {},
 	Modal: class {},
 	Notice: class {},
@@ -70,6 +72,7 @@ describe('listMenu', () => {
 			'Tag list…',
 			'Show archived items',
 			'Show starred only',
+			'Sort…',
 			'---',
 			'Collapse all headings',
 			'---',
@@ -77,5 +80,46 @@ describe('listMenu', () => {
 			'---',
 			'Edit in Markdown',
 		]);
+	});
+});
+
+describe('headingMenu', () => {
+	test('shows section move, clipboard, and duplicate entries and hides Move section to list… when alone', () => {
+		const text = '## Backlog\n- [ ] Milk\n';
+		const lines = splitLines(text);
+		const model = parseList(lines, 0);
+		const section = model.sections[1]!;
+		const makeView = (otherLists: boolean) =>
+			({
+				app: {
+					vault: {
+						getMarkdownFiles: () =>
+							otherLists
+								? [{ path: 'A.md', basename: 'A' }, { path: 'B.md', basename: 'B' }]
+								: [{ path: 'A.md', basename: 'A' }],
+					},
+					metadataCache: { getFileCache: () => ({ frontmatter: { princelists: true } }) },
+				},
+				file: { path: 'A.md', basename: 'A' },
+				text,
+				lines: () => lines,
+				selection: new Set<number>(),
+				collapsed: { lines: () => new Set<number>() },
+				editing: { track: (line: number) => ({ line }), untrack: () => {} },
+			}) as unknown as PrinceListView;
+
+		const withOthers = fakeMenu();
+		headingMenu(makeView(true), model, section, withOthers.menu);
+		expect(withOthers.titles).toContain('Move section to list…');
+		expect(withOthers.titles).toContain('Cut section');
+		expect(withOthers.titles).toContain('Copy section');
+		expect(withOthers.titles).toContain('Paste');
+		expect(withOthers.titles).toContain('Duplicate section');
+
+		const alone = fakeMenu();
+		headingMenu(makeView(false), model, section, alone.menu);
+		expect(alone.titles).not.toContain('Move section to list…');
+		expect(alone.titles).toContain('Cut section');
+		expect(alone.titles).toContain('Duplicate section');
 	});
 });

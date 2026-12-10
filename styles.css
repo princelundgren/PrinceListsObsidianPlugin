@@ -364,7 +364,7 @@ textarea.princelists-heading-field {
 }
 
 /* A right-clicked row or heading while its menu shows, a row or heading while its tag popover is
-   open, and one a finger presses until its hold selects it: as a hovered file in Obsidian's file
+   open, and one a pointer presses until its hold selects it: as a hovered file in Obsidian's file
    list, lighter than a selected row, and reaching into the side margin as one does. */
 .princelists-menu-target:not(.princelists-selected),
 .princelists-pressed:not(.princelists-selected),
@@ -1627,6 +1627,7 @@ button.princelists-card-tag-remove:not(:focus-visible),
 .princelists-format-bar button:not(:focus-visible),
 button.princelists-archived-toggle:not(:focus-visible),
 button.princelists-starred-toggle:not(:focus-visible),
+button.princelists-sort-toggle:not(:focus-visible),
 button.princelists-clear-tags:not(:focus-visible),
 button.princelists-strip-tag:not(:focus-visible),
 button.princelists-strip-no-tag:not(:focus-visible),
@@ -1664,8 +1665,10 @@ button.princelists-schedule-list-label:not(:focus-visible) {
    Include .princelists-is-mobile so Obsidian's tablet button padding doesn't widen them. */
 button.princelists-archived-toggle,
 button.princelists-starred-toggle,
+button.princelists-sort-toggle,
 .princelists-is-mobile button.princelists-archived-toggle,
-.princelists-is-mobile button.princelists-starred-toggle {
+.princelists-is-mobile button.princelists-starred-toggle,
+.princelists-is-mobile button.princelists-sort-toggle {
 	flex: none;
 	display: inline-flex;
 	align-items: center;
@@ -1690,7 +1693,8 @@ button.princelists-starred-toggle,
 
 @media (hover: hover) {
 	button.princelists-archived-toggle:hover,
-	button.princelists-starred-toggle:hover {
+	button.princelists-starred-toggle:hover,
+	button.princelists-sort-toggle:hover {
 		background-color: var(--background-modifier-hover);
 		color: var(--text-normal);
 	}
@@ -1714,6 +1718,13 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 	fill: currentColor;
 }
 
+/* Accent color while a view-only sort is active; after the hover rule, so a hover keeps it. */
+button.princelists-sort-toggle.princelists-sorted {
+	color: var(--text-accent);
+	border-color: var(--text-accent);
+	background-color: color-mix(in srgb, var(--text-accent) 12%, transparent);
+}
+
 /* A filter icon while its field is open, in the header or beside the Schedule's title, and the Schedule's
    group icon while it doesn't group by list. Their own icon colors, so a hover keeps them too. */
 .princelists-filter-open,
@@ -1731,6 +1742,7 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 .princelists-is-mobile .princelists-when-button,
 .princelists-is-mobile button.princelists-archived-toggle,
 .princelists-is-mobile button.princelists-starred-toggle,
+.princelists-is-mobile button.princelists-sort-toggle,
 .princelists-is-mobile button.princelists-group-button,
 .princelists-is-mobile button.princelists-find-button,
 .princelists-is-mobile button.princelists-share-button,
@@ -2770,8 +2782,10 @@ button.princelists-remove-time {
 
 	button.princelists-archived-toggle,
 	button.princelists-starred-toggle,
+	button.princelists-sort-toggle,
 	.princelists-is-mobile button.princelists-archived-toggle,
-	.princelists-is-mobile button.princelists-starred-toggle {
+	.princelists-is-mobile button.princelists-starred-toggle,
+	.princelists-is-mobile button.princelists-sort-toggle {
 		width: var(--input-height);
 		padding: 0;
 	}

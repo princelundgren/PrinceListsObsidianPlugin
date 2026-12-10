@@ -29,14 +29,24 @@ export function hasOtherLists(app: App, currentPath: string | null): boolean {
 	return files.some((file) => file.path !== currentPath && isMarkerValue(app.metadataCache?.getFileCache(file)?.frontmatter));
 }
 
-function otherLists(app: App, currentPath: string): TFile[] {
+export function otherLists(app: App, currentPath: string): TFile[] {
 	const files = app?.vault?.getMarkdownFiles?.() ?? [];
 	return files
 		.filter((file) => file.path !== currentPath && isMarkerValue(app.metadataCache?.getFileCache(file)?.frontmatter))
 		.sort((a, b) => a.basename.localeCompare(b.basename) || a.path.localeCompare(b.path));
 }
 
-function createPickerModal<T>(
+export function listLabels(lists: readonly TFile[]): (file: TFile) => string {
+	const counts = new Map<string, number>();
+	for (const file of lists) counts.set(file.basename, (counts.get(file.basename) ?? 0) + 1);
+	const duplicateNames = new Set(Array.from(counts.entries()).filter(([, c]) => c > 1).map(([name]) => name));
+	return (file: TFile) => {
+		const folder = file.parent?.path;
+		return duplicateNames.has(file.basename) && folder && folder !== '/' ? `${file.basename} (${folder})` : file.basename;
+	};
+}
+
+export function createPickerModal<T>(
 	app: App,
 	placeholder: string,
 	items: readonly T[],
@@ -97,13 +107,7 @@ export function openMoveToList(view: SelectionHost, rows: readonly number[], opt
 		options.onFinish?.();
 		return;
 	}
-	const counts = new Map<string, number>();
-	for (const file of lists) counts.set(file.basename, (counts.get(file.basename) ?? 0) + 1);
-	const duplicateNames = new Set(Array.from(counts.entries()).filter(([, c]) => c > 1).map(([name]) => name));
-	const labelOf = (file: TFile) => {
-		const folder = file.parent?.path;
-		return duplicateNames.has(file.basename) && folder && folder !== '/' ? `${file.basename} (${folder})` : file.basename;
-	};
+	const labelOf = listLabels(lists);
 
 	const tracked = [...new Set(rows)].map((line) => view.editing.track(line));
 	let finished = false;
@@ -185,7 +189,7 @@ async function pickHeadingAndMove(
 	headingModal.open();
 }
 
-async function flushOpenDestinationPanes(app: App, destFile: TFile): Promise<boolean> {
+export async function flushOpenDestinationPanes(app: App, destFile: TFile): Promise<boolean> {
 	try {
 		for (const leaf of app.workspace.getLeavesOfType(VIEW_TYPE_LIST)) {
 			const other = leaf.view as PrinceListView;
@@ -307,15 +311,25 @@ async function runCrossListMove(
 		if (view.viewClosed || view.file !== sourceFile) return;
 		if (options.clearSelection) clearSelection(view);
 		view.render();
-		offerCrossListUndo(view, sourceFile, destFile, blocks.length, sourceBefore, sourcePlan.next, sourcePlan.edit, destBefore, destPlan.next);
+		offerCrossListUndo(
+			view,
+			sourceFile,
+			destFile,
+			`${countPhrase(blocks.length, 0)} moved to ${destFile.basename}.`,
+			sourceBefore,
+			sourcePlan.next,
+			sourcePlan.edit,
+			destBefore,
+			destPlan.next,
+		);
 	});
 }
 
-function offerCrossListUndo(
+export function offerCrossListUndo(
 	view: SelectionHost,
 	sourceFile: TFile,
 	destFile: TFile,
-	count: number,
+	message: string,
 	sourceBefore: string,
 	sourceAfter: string,
 	sourceEdit: OwnEdit,
@@ -323,7 +337,7 @@ function offerCrossListUndo(
 	destAfter: string,
 ): void {
 	const undoEdit = { ...inverse(sourceEdit, sourceAfter, sourceBefore), history: 'clear' as const };
-	showUndoNotice(`${countPhrase(count, 0)} moved to ${destFile.basename}.`, () => {
+	showUndoNotice(message, () => {
 		void view.enqueue(async () => {
 			if (view.viewClosed || view.file !== sourceFile) return;
 			try {
@@ -362,7 +376,7 @@ function offerCrossListUndo(
 			if (restoredDest === 'written') view.onFileWritten?.(destFile.path);
 			if (!view.viewClosed && view.file === sourceFile) view.render();
 			if (restoredDest !== 'written') {
-				new Notice(`Restored this list, but ${destFile.basename} changed so the moved items weren't removed there.`);
+				new Notice(`Restored this list, but ${destFile.basename} changed so what was moved wasn't removed there.`);
 			}
 		});
 	});

@@ -113,8 +113,8 @@ All formatting is pure TypeScript in `src/core/share.ts`, joining lines with `\n
 - **Where it appears (owner):**
   - **List pane `⋯` menu (`src/view/list-pane-menu.ts`):** `Share` (when `isListText(view.text)`).
   - **List background menu (`src/view/section-menus.ts`):** `Share` (right after `Paste`).
-  - **Heading menu (`src/view/section-menus.ts` & `src/view/block-menu.ts`):** `Share section`
-    (right after `Paste`).
+  - **Heading menu (`src/view/item-clip-menu.ts`, `src/view/section-menus.ts` & `src/view/block-menu.ts`):**
+    `Share section` (after `Duplicate section`).
   - **Closed item menu (`src/view/item-clip-menu.ts`):** `Share` (after `Duplicate`, before the
     separator, in both `PrinceListView` and top-level embedded `ListBlock`).
   - **Open card `⋯` menu & card right-click menu (`src/view/item-clip-menu.ts`):** `Share` (after

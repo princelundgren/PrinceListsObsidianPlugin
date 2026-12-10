@@ -1,5 +1,6 @@
 export const VIEW_TYPE_LIST = 'princelists-view';
 export const MARKER_KEY = 'princelists';
+export const SCHEDULE_MARKER = 'schedule';
 export const VIEW_KEY = 'princelists-view';
 export const RIBBON_ICON = 'list-checks';
 

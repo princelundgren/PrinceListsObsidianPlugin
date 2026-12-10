@@ -8,7 +8,7 @@ import { planHeadingDelete, planItemDelete, type PlannedDelete } from '../core/l
 import { itemAt, textBlockAt, type ListModel } from '../core/parse';
 import { planTextDelete } from '../core/text-actions';
 import { contentStartLine } from '../obsidian/marker';
-import { editInMarkdown } from '../obsidian/switch';
+import { editInMarkdown, openFileOrList } from '../obsidian/switch';
 import { addBlockCardItem, closeBlockCard, openBlockCard } from './block-card';
 import { addBlockHeading, commitBlockHeadingField, openBlockHeadingField, openBlockHeadingTags } from './block-heading';
 import { CARD_ACTIONS_CLASS, closeCard, isNewEmptyItem } from './card';
@@ -16,7 +16,7 @@ import { openTagField } from './card-tags';
 import { revealCardTools } from './card-tools';
 import { PASTE_ICON, pasteAt } from './clipboard-actions';
 import { showUndoNotice } from './delete';
-import { addItemClipAndMoveEntries, addTextClipEntries } from './item-clip-menu';
+import { addItemClipAndMoveEntries, addSectionClipAndMoveEntries, addTextClipEntries } from './item-clip-menu';
 import { itemQuickMenu } from './item-quick-menu';
 import type { ListBlock } from './list-block';
 import { atLine, onMenuHide, trackWhileShown } from './menu-anchor';
@@ -165,18 +165,6 @@ export function showBlockHeadingMenu(block: ListBlock, evt: MouseEvent, headingE
 	);
 	menu.addItem((entry) =>
 		entry
-			.setTitle('Paste')
-			.setIcon(PASTE_ICON)
-			.onClick(atLine(anchor, (line) => void pasteAt(block, { firstUnder: line }))),
-	);
-	menu.addItem((entry) =>
-		entry
-			.setTitle('Share section')
-			.setIcon(SHARE_ICON)
-			.onClick(atLine(anchor, (line) => void shareBlockSection(block, line))),
-	);
-	menu.addItem((entry) =>
-		entry
 			.setTitle('Rename heading')
 			.setIcon('pencil')
 			.onClick(atLine(anchor, (line) => openBlockHeadingField(block, line))),
@@ -188,6 +176,7 @@ export function showBlockHeadingMenu(block: ListBlock, evt: MouseEvent, headingE
 			.onClick(atLine(anchor, (line) => openBlockHeadingTags(block, line))),
 	);
 	menu.addSeparator();
+	addSectionClipAndMoveEntries(block, anchor, menu, undefined, (line) => void shareBlockSection(block, line));
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Edit in Markdown')
@@ -423,7 +412,7 @@ export function openBlockItemInList(block: ListBlock, line: number, closingEmpty
 			const targetLine = pending.line;
 			const lineText = targetLine === null ? undefined : block.lines()[targetLine]?.text;
 			if (targetLine === null || lineText === undefined) {
-				if (closingEmptySelf) await block.app.workspace.openLinkText(file.path, block.sourcePath, false);
+				if (closingEmptySelf) await openFileOrList(block.app, file, block.sourcePath, false);
 				else new Notice(CHANGED_ELSEWHERE_NOTICE);
 				return;
 			}

@@ -18,7 +18,7 @@ import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE, writePlanned } from './wr
 import { COPY_ICON, CUT_ICON, DUPLICATE_ICON, MOVE_HEADING_ICON, MOVE_LIST_ICON, PASTE_ICON } from '../constants';
 export { COPY_ICON, CUT_ICON, DUPLICATE_ICON, MOVE_HEADING_ICON, MOVE_LIST_ICON, PASTE_ICON };
 
-async function writeClipboard(view: SelectionHost, text: string): Promise<boolean> {
+export async function writeClipboard(view: SelectionHost, text: string): Promise<boolean> {
 	try {
 		await view.contentEl.win.navigator.clipboard.writeText(text);
 		return true;
@@ -39,7 +39,7 @@ async function readClipboard(view: SelectionHost): Promise<string | null> {
 	}
 }
 
-async function safeSave(view: SelectionHost): Promise<boolean> {
+export async function safeSave(view: SelectionHost): Promise<boolean> {
 	try {
 		await view.save();
 		return true;
@@ -208,6 +208,7 @@ export async function pasteAt(
 			}
 			let before = '';
 			let inserted = 0;
+			let headings = 0;
 			let firstLine = 0;
 			const written = await writePlanned(view, (text) => {
 				before = text;
@@ -217,6 +218,7 @@ export async function pasteAt(
 				const planned = planPasteItems(text, contentStartLine(text), resolved, raw);
 				if (!planned) return null;
 				inserted = planned.inserted;
+				headings = planned.headings;
 				firstLine = planned.firstLine;
 				return planned;
 			});
@@ -224,7 +226,7 @@ export async function pasteAt(
 			expandLanded(view, trackedHeading);
 			if (options.clearSelection) clearSelection(view);
 			view.render();
-			view.offerGroupUndo(`${countPhrase(inserted, 0)} pasted.`, before, written.next, written.edit);
+			view.offerGroupUndo(`${countPhrase(inserted, headings)} pasted.`, before, written.next, written.edit);
 			options.onPasted?.(firstLine);
 		});
 	} finally {

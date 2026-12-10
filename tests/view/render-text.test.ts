@@ -150,4 +150,23 @@ describe('drawing a text', () => {
 			{ line: 1, kind: 'text' },
 		]);
 	});
+
+	test('keeps an open card at its sorted item position without duplicating the item', () => {
+		const view = viewOf('');
+		view.sortBy = 'alpha';
+		const text = '## H\n- [ ] Zebra\n- [ ] Apple\n';
+		const lines = splitLines(text);
+		const model = parseList(lines, 0);
+		const inherited = listInheritedTags(lines, model, []);
+		Object.assign(view, { selected: 1, parse: () => ({ lines, model, inherited }) });
+		const cardEl = document.createElement('li');
+		cardEl.className = 'princelists-item princelists-card';
+		cardEl.setAttribute('data-princelists-line', '1');
+		const fresh = createDiv();
+		renderList(view, fresh, lines, model, { el: cardEl, line: 1, replaces: true }, new Map(), null, null, drawnRows(view.listSizerEl));
+		const items = [...fresh.querySelectorAll('li')];
+		expect(items).toHaveLength(2);
+		expect(items[0]?.getAttribute('data-princelists-line')).toBe('2');
+		expect(items[1]).toBe(cardEl);
+	});
 });

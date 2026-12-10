@@ -1,5 +1,5 @@
 import { type FrontMatterInfo, getFrontMatterInfo, parseFrontMatterTags, parseYaml } from 'obsidian';
-import { isMarkerValue, isYamlMapping, lineAfterFrontmatter, opensWithFrontmatter } from '../core/frontmatter';
+import { isMarkerValue, isScheduleMarkerValue, isYamlMapping, lineAfterFrontmatter, opensWithFrontmatter } from '../core/frontmatter';
 import { isGalleryValue, onlyViewDiffers } from '../core/gallery-edit';
 import { listTagsOf } from '../core/inherited-tags';
 import { onlyTagsDiffer } from '../core/list-tags-edit';
@@ -19,6 +19,16 @@ export function isListText(text: string): boolean {
 		return isMarkerValue(parseYaml(info.frontmatter));
 	} catch {
 		// Frontmatter that isn't valid YAML has no marker.
+		return false;
+	}
+}
+
+export function isScheduleText(text: string): boolean {
+	const info = leadingFrontmatter(text);
+	if (!info) return false;
+	try {
+		return isScheduleMarkerValue(parseYaml(info.frontmatter));
+	} catch {
 		return false;
 	}
 }
