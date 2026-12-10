@@ -1,5 +1,6 @@
 import { groupState } from '../core/group-edits';
 import { placesBelow } from '../core/group-menu';
+import type { PastePlace } from '../core/paste';
 import { contentStartLine, isListText } from '../obsidian/marker';
 import { isInCardOverlay } from './card-host';
 import { isInRepeatPopover } from './card-repeat';
@@ -75,11 +76,18 @@ export function cutFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boole
 export function pasteFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boolean {
 	const target = clipboardKeyTarget(view, evt);
 	if (!target) return true;
-	const onPasted = (firstLine: number) => focusRowOrFallback(view, firstLine, 0, true);
+	const pasteWithFocus = (place: PastePlace, anchorLine: number | null, clearSelection = false) => {
+		const fallback = fallbackIndexForLine(view, anchorLine);
+		void pasteAt(view, place, {
+			clearSelection,
+			onPasted: (firstLine) => focusRowOrFallback(view, firstLine, fallback, true),
+		});
+	};
 	if (view.selection.size > 0) {
-		const places = placesBelow(shownRows(view.selectionRowsEl), view.selection.lines());
+		const rows = view.selection.lines();
+		const places = placesBelow(shownRows(view.selectionRowsEl), rows);
 		if (!places) return true;
-		void pasteAt(view, places.item, { clearSelection: true, onPasted });
+		pasteWithFocus(places.item, rows[rows.length - 1] ?? null, true);
 		return false;
 	}
 	const rowEl = ownClosest(view.listScrollEl, target, NAV_ROW_SELECTOR);
@@ -87,19 +95,19 @@ export function pasteFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boo
 	const line = rowEl ? lineOf(rowEl) : null;
 	if (rowEl && line !== null) {
 		if (rowEl.hasClass(ITEM_CLASS)) {
-			void pasteAt(view, { after: line }, { onPasted });
+			pasteWithFocus({ after: line }, line);
 			return false;
 		}
 		if (rowEl.hasClass(HEADING_CLASS)) {
-			void pasteAt(view, { firstUnder: line }, { onPasted });
+			pasteWithFocus({ firstUnder: line }, line);
 			return false;
 		}
 		if (rowEl.hasClass(TEXT_CLASS)) {
-			void pasteAt(view, { afterText: line }, { onPasted });
+			pasteWithFocus({ afterText: line }, line);
 			return false;
 		}
 	}
-	void pasteAt(view, 'first', { onPasted });
+	pasteWithFocus('first', null);
 	return false;
 }
 

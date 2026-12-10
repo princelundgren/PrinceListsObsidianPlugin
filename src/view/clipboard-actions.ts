@@ -74,13 +74,20 @@ export async function copyTextBlock(view: SelectionHost, start: number): Promise
 export async function cutItems(
 	view: SelectionHost,
 	rows: readonly number[],
-	options: { clearSelection?: boolean; onCut?: () => void } = {},
+	options: { clearSelection?: boolean; onCut?: () => void; onFinish?: () => void } = {},
 ): Promise<void> {
 	const file = view.file;
-	if (!file || !isListText(view.text) || rows.length === 0) return;
+	if (!file || !isListText(view.text) || rows.length === 0) {
+		options.onFinish?.();
+		return;
+	}
 	const extracted = extractCopyText(view.text, contentStartLine(view.text), { items: rows });
-	if (!extracted) return;
+	if (!extracted) {
+		options.onFinish?.();
+		return;
+	}
 	const tracked = [...new Set(rows)].map((line) => view.editing.track(line));
+	let queued = false;
 	try {
 		if (!(await writeClipboard(view, extracted.text))) return;
 		if (view.viewClosed || view.file !== file) return;
@@ -101,6 +108,7 @@ export async function cutItems(
 			return;
 		}
 		const message = `${countPhrase(extracted.count, 0)} cut.`;
+		queued = true;
 		queueGroupAction(
 			view,
 			freshRows as number[],
@@ -112,8 +120,16 @@ export async function cutItems(
 			},
 			options.onCut,
 		);
+		if (options.onFinish) {
+			const onFinish = options.onFinish;
+			void view.enqueue(() => {
+				onFinish();
+				return Promise.resolve();
+			});
+		}
 	} finally {
 		for (const item of tracked) view.editing.untrack(item);
+		if (!queued) options.onFinish?.();
 	}
 }
 

@@ -308,4 +308,25 @@ describe('move-to-list', () => {
 		expect(files.get('Dest.md')).toBe(editedDest);
 		expect(files.get('Source.md')).toBe(`${FRONT}- [ ] Stay\n`);
 	});
+
+	test('flushes open destination panes before reading headings for Modal 2', async () => {
+		const src = `${FRONT}- [ ] Move me\n`;
+		const destInitial = `${FRONT}- [ ] Existing\n`;
+		const { view, files, destFile } = makeEnv(src, destInitial);
+		const destLeaf = {
+			view: {
+				file: destFile,
+				save: async () => {
+					files.set('Dest.md', `${FRONT}## Unsaved Heading\n- [ ] Existing\n`);
+				},
+			},
+		};
+		(view.app.workspace.getLeavesOfType as unknown) = (type: string) => (type === VIEW_TYPE_LIST ? [destLeaf] : []);
+
+		openMoveToList(view, [3]);
+		state.modals[0]?.pick(0);
+		await vi.waitFor(() => expect(state.modals).toHaveLength(2));
+		const labels = (state.modals[1]?.items as { label: string }[]).map((choice) => choice.label);
+		expect(labels).toContain('Unsaved Heading');
+	});
 });

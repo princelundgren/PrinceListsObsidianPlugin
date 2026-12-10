@@ -81,7 +81,15 @@ export function addItemClipAndMoveEntries(
 		entry
 			.setTitle('Cut')
 			.setIcon(CUT_ICON)
-			.onClick(atLine(anchor, (line) => void cutItems(view, [line]))),
+			.onClick(
+				atLine(anchor, (line) => {
+					let restore: (() => void) | undefined;
+					options.onDeferFocus?.((cb) => {
+						restore = cb;
+					});
+					void cutItems(view, [line], { onFinish: () => restore?.() });
+				}),
+			),
 	);
 	menu.addItem((entry) =>
 		entry
