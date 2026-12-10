@@ -47,7 +47,7 @@ All formatting is pure TypeScript in `src/core/share.ts`, joining lines with `\n
   - If an item has notes (`getItemNotes`), each non-blank note line follows indented by two spaces
     (`  `); blank lines inside multi-paragraph notes stay empty with no trailing spaces, and trailing
     blank lines are trimmed **(call)**.
-  - An item with neither a title nor notes is omitted **(call)**.
+  - An item with neither `<content>` nor notes is omitted **(call)**.
 - **Headings, text blocks and untouched blocks (call):**
   - A section heading renders as its plain text (`headingText`, without `#` markers), separated from
     previous content by a blank line.
@@ -83,8 +83,8 @@ All formatting is pure TypeScript in `src/core/share.ts`, joining lines with `\n
       respecting active search, tag and starred filters **(call)**.
   - **Group by list** lists each group's items under their list name; **Sort by date** appends
     `(<List name>)` to each item **(call)**:
-    - Grouped by list: `<List name>` line followed by its `- [ ] <title>` items (and indented notes).
-    - Sorted by date: `- [ ] <title> (<List name>)` (and indented notes).
+    - Grouped by list: `<List name>` line followed by its `- [ ] <content>` items (and indented notes).
+    - Sorted by date: `- [ ] <content> (<List name>)` (and indented notes).
   - Returns `null` when no items are currently shown.
 
 ## How Share delivers text (`src/view/share-actions.ts`)
