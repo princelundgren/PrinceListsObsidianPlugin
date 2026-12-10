@@ -1,8 +1,11 @@
 ---
-status: draft
+status: superseded
 ---
 
 # PrinceLists for Obsidian: table cells in the notes
+
+**Superseded (2026-12-10):** replaced by the full
+[table editor design](2026-12-10-table-editor-design.md) for #213.
 
 **On hold (owner, 2026-10-30):** this isn't enough without plus buttons, handles and a menu. #213
 takes it over, with what a prototype showed on an iPhone, and the toolbar has no Table button until
