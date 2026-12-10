@@ -89,6 +89,12 @@ test('styles.css gives a text\'s editor the notes editors\' look, and a text the
 	}
 });
 
+test('styles.css zeroes the margin on a text\'s own paragraph without affecting embeds inside it', () => {
+	const rule = styles.match(/(?:^|\n)\.princelists-text > p \{([^}]*)\}/)?.[1];
+	expect(rule).toContain('margin: 0;');
+	expect(styles).not.toMatch(/\.princelists-text\s+p\b/);
+});
+
 // On a pure black theme a tag's faint fill vanishes; its edge is what shows.
 test('styles.css outlines every tag pill, the strip\'s and a title\'s tags by default and lets Tag color override them', () => {
 	const edge = 'var(--princelists-tag-border-width, var(--border-width)) solid var(--princelists-tag-border-color, var(--background-modifier-border))';
