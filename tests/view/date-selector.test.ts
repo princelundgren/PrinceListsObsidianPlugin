@@ -15,6 +15,8 @@ const DESKTOP = { ...platform };
 
 vi.mock('obsidian', () => ({
 	AbstractInputSuggest: class {},
+	FuzzySuggestModal: class {},
+	MarkdownView: class {},
 	Modal: class {
 		readonly modalEl = document.body.createDiv();
 		readonly contentEl = document.body.createDiv();

@@ -3,6 +3,7 @@ import { SCHEDULE_ICON } from '../constants';
 import { isGalleryList, isListText } from '../obsidian/marker';
 import { openSchedule } from '../obsidian/open-schedule';
 import { openAsMarkdown } from '../obsidian/switch';
+import { PASTE_ICON, pasteAt } from './clipboard-actions';
 import { addStarredOnlyItem, toggleStarredOnly } from './filter';
 import { toggleGalleryView } from './gallery-toggle';
 import { openListTags } from './list-tags';
@@ -11,6 +12,12 @@ import type { PrinceListView } from './list-view';
 /** Adds the list's items to its pane menu, after Obsidian's own. */
 export function addListPaneItems(view: PrinceListView, menu: Menu): void {
 	if (isListText(view.text)) {
+		menu.addItem((item) =>
+			item
+				.setTitle('Paste')
+				.setIcon(PASTE_ICON)
+				.onClick(() => void pasteAt(view, 'first')),
+		);
 		menu.addItem((item) => item.setTitle('Tag list…').setIcon('tag').onClick(() => openListTags(view)));
 		menu.addItem((item) =>
 			item

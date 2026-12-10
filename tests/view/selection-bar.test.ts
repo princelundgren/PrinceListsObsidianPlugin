@@ -6,6 +6,7 @@ const { refreshed } = vi.hoisted(() => ({ refreshed: [] as unknown[] }));
 
 vi.mock('obsidian', () => ({ Menu: class {}, setIcon: () => undefined, setTooltip: () => undefined }));
 vi.mock('../../src/obsidian/marker', () => ({ contentStartLine: () => 0 }));
+vi.mock('../../src/obsidian/move-to-list', () => ({ hasOtherLists: () => false, openMoveToList: () => undefined }));
 vi.mock('../../src/view/selection-date', () => ({ refreshSelectionDate: (view: unknown) => refreshed.push(view) }));
 vi.mock('../../src/view/tags-popover', () => ({ closeTagsPopover: () => undefined, isInTagsPopover: () => false, syncTagsPopover: () => undefined }));
 vi.mock('../../src/view/selection-menu', () => ({ addGroupEntries: () => undefined, deleteSelection: () => undefined, listHasHeadings: () => false, moveSelectionTo: () => undefined }));

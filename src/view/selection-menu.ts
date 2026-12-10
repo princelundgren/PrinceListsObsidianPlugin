@@ -8,6 +8,8 @@ import { setStar } from '../core/star';
 import { moveWhen, setReminder } from '../core/reminder';
 import { dayAfter, dayOf } from '../core/when';
 import { contentStartLine } from '../obsidian/marker';
+import { hasOtherLists, openMoveToList } from '../obsidian/move-to-list';
+import { COPY_ICON, copyItems, CUT_ICON, cutItems, DUPLICATE_ICON, MOVE_HEADING_ICON, MOVE_LIST_ICON, PASTE_ICON, pasteAt } from './clipboard-actions';
 import { queueGroupAction } from './group-write';
 import { onMenuHide } from './menu-anchor';
 import { queueGroupMove, shownRows } from './move';
@@ -24,12 +26,18 @@ type GroupPlan = (text: string, contentStart: number, rows: readonly number[]) =
  * design's "The actions"), or only `only`'s group of them. Each entry acts on the rows selected when
  * it is chosen.
  */
-export function addGroupEntries(view: SelectionHost, menu: Menu, only?: EntryGroup): void {
+export function addGroupEntries(
+	view: SelectionHost,
+	menu: Menu,
+	only?: EntryGroup,
+	onDeferFocus?: (register: (cb: () => void) => void) => void,
+): void {
 	const text = view.text;
 	const contentStart = contentStartLine(text);
 	const state = groupState(text, contentStart, view.selection.lines());
+	const otherLists = hasOtherLists(view.app, view.file?.path ?? null);
 	let previous: string | null = null;
-	for (const entry of groupEntries(state, listHasHeadings(view), only)) {
+	for (const entry of groupEntries(state, listHasHeadings(view), only, otherLists)) {
 		const part = PARTS[entry];
 		if (previous !== null && part !== previous) menu.addSeparator();
 		previous = part;
@@ -47,6 +55,13 @@ export function addGroupEntries(view: SelectionHost, menu: Menu, only?: EntryGro
 					// After the menu hides, so the focus it gives back doesn't leave the popover or menu it opens.
 					if (entry === 'tag') onMenuHide(menu, () => openSelectionTags(view));
 					else if (entry === 'move') onMenuHide(menu, () => openMoveMenu(view));
+					else if (entry === 'moveList') {
+						let onFinish: (() => void) | undefined;
+						onDeferFocus?.((cb) => {
+							onFinish = cb;
+						});
+						onMenuHide(menu, () => openMoveToList(view, view.selection.lines(), { clearSelection: true, onFinish }));
+					}
 					else act(view, entry);
 				}),
 			);
@@ -99,6 +114,7 @@ export function deleteSelection(view: SelectionHost): void {
 // Where the menu puts a separator: between these parts.
 const PARTS: Record<GroupEntry, string> = {
 	move: 'move',
+	moveList: 'move',
 	tick: 'mark',
 	untick: 'mark',
 	tag: 'mark',
@@ -112,12 +128,16 @@ const PARTS: Record<GroupEntry, string> = {
 	newItem: 'new',
 	newText: 'new',
 	newHeading: 'new',
-	duplicate: 'new',
+	cut: 'clip',
+	copy: 'clip',
+	paste: 'clip',
+	duplicate: 'clip',
 	delete: 'delete',
 };
 
 const ENTRY_LOOKS: Record<Exclude<GroupEntry, 'delete'>, { title: string; icon: string }> = {
-	move: { title: 'Move to heading…', icon: 'list-end' },
+	move: { title: 'Move to heading…', icon: MOVE_HEADING_ICON },
+	moveList: { title: 'Move to list…', icon: MOVE_LIST_ICON },
 	tick: { title: 'Tick', icon: 'check' },
 	untick: { title: 'Untick', icon: 'square' },
 	tag: { title: 'Tag…', icon: 'tag' },
@@ -131,10 +151,13 @@ const ENTRY_LOOKS: Record<Exclude<GroupEntry, 'delete'>, { title: string; icon: 
 	newItem: { title: 'New item below', icon: NEW_ITEM_ICON },
 	newText: { title: 'New text below', icon: TEXT_ICON },
 	newHeading: { title: 'New heading below', icon: 'heading' },
-	duplicate: { title: 'Duplicate', icon: 'copy' },
+	cut: { title: 'Cut', icon: CUT_ICON },
+	copy: { title: 'Copy', icon: COPY_ICON },
+	paste: { title: 'Paste below', icon: PASTE_ICON },
+	duplicate: { title: 'Duplicate', icon: DUPLICATE_ICON },
 };
 
-function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 'move'>): void {
+function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 'move' | 'moveList'>): void {
 	switch (entry) {
 		case 'tick':
 			return changeSelection(view, 'tick', (text, start, rows) => planGroupTick(text, start, rows, true, new Date()));
@@ -160,6 +183,17 @@ function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 
 			return addBelowSelection(view, (places) => view.openNewTextAt(places.text));
 		case 'newHeading':
 			return addBelowSelection(view, (places) => view.addHeadingAt(places.heading));
+		case 'cut':
+			void cutItems(view, view.selection.lines(), { clearSelection: true });
+			return;
+		case 'copy':
+			void copyItems(view, view.selection.lines());
+			return;
+		case 'paste': {
+			const places = placesBelow(shownRows(view.selectionRowsEl), view.selection.lines());
+			if (places) void pasteAt(view, places.item, { clearSelection: true });
+			return;
+		}
 		case 'duplicate':
 			return duplicateItems(view, view.selection.lines());
 	}
