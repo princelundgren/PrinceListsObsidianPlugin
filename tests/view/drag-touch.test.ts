@@ -179,7 +179,7 @@ test('window blur and rowsEl lostpointercapture cancel a lifted pen drag and res
 	expect(host.drop).not.toHaveBeenCalled();
 });
 
-test('pointerup keeps swallowNextClick armed until the mobile click fallback elapses', () => {
+test('pointerup keeps swallowNextClick armed until the mobile click fallback elapses or a new pointerdown arrives', () => {
 	const { host, text } = setUp();
 	pointer(text, 'pointerdown', 'pen', 0);
 	vi.advanceTimersByTime(HOLD_MS);
@@ -187,6 +187,38 @@ test('pointerup keeps swallowNextClick armed until the mobile click fallback ela
 	vi.advanceTimersByTime(100);
 	expect(host.swallowNextClick).toBe(true);
 	vi.advanceTimersByTime(450);
+	expect(host.swallowNextClick).toBe(false);
+
+	// A new pointerdown during the 500 ms fallback clears swallowNextClick immediately and cancels the timer.
+	pointer(text, 'pointerdown', 'pen', 0);
+	vi.advanceTimersByTime(HOLD_MS);
+	pointer(window, 'pointerup', 'pen', 0);
+	vi.advanceTimersByTime(100);
+	expect(host.swallowNextClick).toBe(true);
+	pointer(text, 'pointerdown', 'mouse', 0);
+	expect(host.swallowNextClick).toBe(false);
+	host.swallowNextClick = true;
+	vi.advanceTimersByTime(500);
+	expect(host.swallowNextClick).toBe(true);
+});
+
+test('while sorted, holding an item resets swallowNextClick after pointerup fallback or pointercancel', () => {
+	const { host, item } = setUp();
+	(host as unknown as { sorted: boolean }).sorted = true;
+	touch(item, 'pointerdown', 0);
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.swallowNextClick).toBe(true);
+	touch(item, 'pointerup', 40);
+	vi.advanceTimersByTime(100);
+	expect(host.swallowNextClick).toBe(true);
+	vi.advanceTimersByTime(450);
+	expect(host.swallowNextClick).toBe(false);
+
+	touch(item, 'pointerdown', 0);
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.swallowNextClick).toBe(true);
+	touch(item, 'pointercancel', 0);
+	vi.advanceTimersByTime(10);
 	expect(host.swallowNextClick).toBe(false);
 });
 

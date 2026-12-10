@@ -57,6 +57,7 @@ interface Press {
 	/** The hold's timer, until it fires or the finger moves too far. */
 	timer: number | null;
 	lift: Lift | null;
+	swallowed: boolean;
 }
 
 // Dragging items, headings and texts with a finger or pen, on mobile only (spec, "Dragging" and
@@ -198,6 +199,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		if (host.sorted) {
 			cancelClickSwallowTimer();
 			host.swallowNextClick = true;
+			current.swallowed = true;
 			return;
 		}
 		const line = lineOf(current.row);
@@ -237,6 +239,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		// The release of a lifted press is never a tap.
 		cancelClickSwallowTimer();
 		host.swallowNextClick = true;
+		current.swallowed = true;
 		update(current);
 	};
 
@@ -253,12 +256,22 @@ export function enableTouchDrag(host: RowDragHost): void {
 		const row = target && ownClosest(rowsEl, target, rows);
 		if (!row || row.hasClass(CARD_CLASS) || target?.closest(`.${COLLAPSE_CLASS}`) || target?.closest('textarea')) return;
 		if (host.sorted && (!host.selectsOnHold || row.hasClass(TEXT_CLASS))) return;
-		const started: Press = { pointerId: evt.pointerId, isPen, row, startX: evt.clientX, startY: evt.clientY, x: evt.clientX, y: evt.clientY, timer: null, lift: null };
+		const started: Press = { pointerId: evt.pointerId, isPen, row, startX: evt.clientX, startY: evt.clientY, x: evt.clientX, y: evt.clientY, timer: null, lift: null, swallowed: false };
 		started.timer = rowsEl.win.setTimeout(() => lift(started), HOLD_MS);
 		row.addClass(PRESSED_CLASS);
 		press = started;
 	});
 	onElementWindow(component, rowsEl, (win) => {
+		component.registerDomEvent(
+			win,
+			'pointerdown',
+			() => {
+				if (rowsEl.win !== win || swallowTimer === null) return;
+				cancelClickSwallowTimer();
+				host.swallowNextClick = false;
+			},
+			{ capture: true },
+		);
 		component.registerDomEvent(win, 'pointermove', (evt) => {
 			if (rowsEl.win !== win || !press || press.pointerId !== evt.pointerId) return;
 			press.x = evt.clientX;
@@ -278,7 +291,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 			if (rowsEl.win !== win || !press || press.pointerId !== evt.pointerId) return;
 			const ending = press;
 			const lift = ending.lift;
-			if (lift) releaseClickSwallow(CLICK_SWALLOW_FALLBACK_MS);
+			if (ending.swallowed) releaseClickSwallow(CLICK_SWALLOW_FALLBACK_MS);
 			if (!lift || !lift.armed || !lift.shuffle) {
 				endPress();
 				return;
@@ -314,12 +327,12 @@ export function enableTouchDrag(host: RowDragHost): void {
 		});
 		component.registerDomEvent(win, 'pointercancel', (evt) => {
 			if (rowsEl.win !== win || press?.pointerId !== evt.pointerId) return;
-			if (press.lift) releaseClickSwallow();
+			if (press.swallowed) releaseClickSwallow();
 			endPress();
 		});
 		component.registerDomEvent(win, 'blur', () => {
 			if (rowsEl.win !== win) return;
-			if (press?.lift) releaseClickSwallow();
+			if (press?.swallowed) releaseClickSwallow();
 			endPress();
 		});
 	});
