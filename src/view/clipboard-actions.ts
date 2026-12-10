@@ -208,6 +208,7 @@ export async function pasteAt(
 			}
 			let before = '';
 			let inserted = 0;
+			let headings = 0;
 			let firstLine = 0;
 			const written = await writePlanned(view, (text) => {
 				before = text;
@@ -217,6 +218,7 @@ export async function pasteAt(
 				const planned = planPasteItems(text, contentStartLine(text), resolved, raw);
 				if (!planned) return null;
 				inserted = planned.inserted;
+				headings = planned.headings;
 				firstLine = planned.firstLine;
 				return planned;
 			});
@@ -224,7 +226,7 @@ export async function pasteAt(
 			expandLanded(view, trackedHeading);
 			if (options.clearSelection) clearSelection(view);
 			view.render();
-			view.offerGroupUndo(`${countPhrase(inserted, 0)} pasted.`, before, written.next, written.edit);
+			view.offerGroupUndo(`${countPhrase(inserted, headings)} pasted.`, before, written.next, written.edit);
 			options.onPasted?.(firstLine);
 		});
 	} finally {

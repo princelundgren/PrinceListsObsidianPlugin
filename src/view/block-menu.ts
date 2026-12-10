@@ -16,7 +16,7 @@ import { openTagField } from './card-tags';
 import { revealCardTools } from './card-tools';
 import { PASTE_ICON, pasteAt } from './clipboard-actions';
 import { showUndoNotice } from './delete';
-import { addItemClipAndMoveEntries, addTextClipEntries } from './item-clip-menu';
+import { addItemClipAndMoveEntries, addSectionClipAndMoveEntries, addTextClipEntries } from './item-clip-menu';
 import { itemQuickMenu } from './item-quick-menu';
 import type { ListBlock } from './list-block';
 import { atLine, onMenuHide, trackWhileShown } from './menu-anchor';
@@ -164,12 +164,6 @@ export function showBlockHeadingMenu(block: ListBlock, evt: MouseEvent, headingE
 	);
 	menu.addItem((entry) =>
 		entry
-			.setTitle('Paste')
-			.setIcon(PASTE_ICON)
-			.onClick(atLine(anchor, (line) => void pasteAt(block, { firstUnder: line }))),
-	);
-	menu.addItem((entry) =>
-		entry
 			.setTitle('Rename heading')
 			.setIcon('pencil')
 			.onClick(atLine(anchor, (line) => openBlockHeadingField(block, line))),
@@ -181,6 +175,7 @@ export function showBlockHeadingMenu(block: ListBlock, evt: MouseEvent, headingE
 			.onClick(atLine(anchor, (line) => openBlockHeadingTags(block, line))),
 	);
 	menu.addSeparator();
+	addSectionClipAndMoveEntries(block, anchor, menu);
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Edit in Markdown')
