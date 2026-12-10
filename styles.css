@@ -425,6 +425,35 @@ textarea.princelists-heading-field {
 	pointer-events: none;
 }
 
+/* Floating clone shown over pane boundaries while dragging an item to another open list pane. */
+.princelists-drag-ghost {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: var(--princelists-ghost-w, auto);
+	height: var(--princelists-ghost-h, auto);
+	z-index: var(--layer-dragged-item, 100);
+	pointer-events: none;
+	transform: translate3d(var(--princelists-ghost-x, 0px), var(--princelists-ghost-y, 0px), 0);
+}
+
+.princelists-drag-ghost > .princelists-item {
+	margin: 0;
+	list-style: none;
+	box-sizing: border-box;
+}
+
+.princelists-ghost-source {
+	opacity: 0;
+}
+
+/* Empty destination list highlight while dragging an item over it from another pane. */
+.princelists-cross-target {
+	outline: var(--border-width) dashed var(--interactive-accent);
+	outline-offset: calc(-1 * var(--border-width));
+	border-radius: var(--radius-s);
+}
+
 /* Landing-slot highlight shown in the opened gap during a live drag. */
 .princelists-drop-slot {
 	position: absolute;
