@@ -17,7 +17,7 @@ interface SortChoice {
 const SORT_CHOICES: readonly SortChoice[] = [
 	{ value: 'date', label: 'By date', shortLabel: 'By date', icon: 'calendar' },
 	{ value: 'starred', label: 'Starred first', shortLabel: 'Starred', icon: 'star' },
-	{ value: 'alpha', label: 'Alphabetical (A–Z)', shortLabel: 'A–Z', icon: 'arrow-down-a-z' },
+	{ value: 'alpha', label: 'Alphabetical (A–Z)', shortLabel: 'A–Z', icon: 'arrow-down-az' },
 	{ value: 'unticked', label: 'Unticked before ticked', shortLabel: 'Unticked', icon: 'square-check-big' },
 ];
 
@@ -61,6 +61,7 @@ export function openSortMenu(view: PrinceListView, anchorEl: HTMLElement): void 
 	menu.addItem((item) =>
 		item
 			.setTitle('Default order')
+			.setIcon('list')
 			.setChecked(view.sortBy === 'none')
 			.onClick(() => setListSort(view, 'none')),
 	);

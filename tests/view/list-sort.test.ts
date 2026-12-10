@@ -152,6 +152,13 @@ describe('list sort pill and menu', () => {
 			'Alphabetical (A–Z)',
 			'Unticked before ticked',
 		]);
+		expect(menu.items.map((i) => i.icon)).toEqual([
+			'list',
+			'calendar',
+			'star',
+			'arrow-down-az',
+			'square-check-big',
+		]);
 		expect(menu.items.find((i) => i.title === 'Starred first')?.checked).toBe(true);
 		expect(menu.items.find((i) => i.title === 'Default order')?.checked).toBe(false);
 
