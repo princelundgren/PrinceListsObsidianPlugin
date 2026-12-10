@@ -68,7 +68,7 @@ async function tick(view: CardHost, row: HTMLElement | null, pending: { line: nu
 			// With the "At once" delay a tick archives the item, which hides it now, not at the next redraw.
 			// A tick that takes the repeat icon away, as on the last time, or brings it back, redraws too,
 			// as does one that changes whether its day is overdue or its color.
-			const redraws = tickRedraws(was, ticked, dayOf(now), view.showArchived, view.overdueStyle());
+			const redraws = tickRedraws(was, ticked, dayOf(now), view.showArchived, view.overdueStyle(), view.sortBy);
 			if (!redraws && row?.isConnected && lineOf(row) === titleLine) showDone(row, ticked);
 			else view.render();
 			return;

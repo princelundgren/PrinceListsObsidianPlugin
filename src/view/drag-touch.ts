@@ -211,7 +211,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		press.x = evt.clientX;
 		press.y = evt.clientY;
 		if (press.lift) {
-			if (!press.lift.armed && Math.hypot(press.x - press.lift.fromX, press.y - press.lift.fromY) > MOVE_TOLERANCE_PX) arm(press, press.lift);
+			if (!host.sorted && !press.lift.armed && Math.hypot(press.x - press.lift.fromX, press.y - press.lift.fromY) > MOVE_TOLERANCE_PX) arm(press, press.lift);
 			update(press);
 			if (press?.lift) keepScrolling(press);
 		} else if (press.timer !== null && Math.hypot(evt.clientX - press.startX, evt.clientY - press.startY) > MOVE_TOLERANCE_PX) {
