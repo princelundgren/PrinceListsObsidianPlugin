@@ -1,5 +1,7 @@
 import { Notice } from 'obsidian';
 import type { PlannedGroupEdit } from '../core/group-actions';
+import { planGroupTick } from '../core/group-edits';
+import { changeMessage } from '../core/group-menu';
 import { contentStartLine } from '../obsidian/marker';
 import { expandLanded } from './collapse';
 import { showUndoNotice } from './delete';
@@ -74,4 +76,17 @@ export function queueGroupAction<T extends PlannedGroupEdit>(
 			if (landing) view.editing.untrack(landing);
 		}
 	});
+}
+
+/** Ticks or unticks every selected item in one write, with the same Undo message as the menu's Tick and Untick. */
+export function tickSelection(view: SelectionHost, done: boolean): void {
+	const rows = view.selection.lines();
+	if (rows.length === 0) return;
+	const change = done ? 'tick' : 'untick';
+	queueGroupAction(
+		view,
+		rows,
+		(text, start, lines) => planGroupTick(text, start, lines, done, new Date()),
+		(written) => changeMessage(change, written),
+	);
 }
