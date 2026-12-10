@@ -61,6 +61,12 @@ export function addGroupEntries(
 							onFinish = cb;
 						});
 						onMenuHide(menu, () => openMoveToList(view, view.selection.lines(), { clearSelection: true, onFinish }));
+					} else if (entry === 'cut') {
+						let onFinish: (() => void) | undefined;
+						onDeferFocus?.((cb) => {
+							onFinish = cb;
+						});
+						void cutItems(view, view.selection.lines(), { clearSelection: true, onFinish });
 					}
 					else act(view, entry);
 				}),
@@ -157,7 +163,7 @@ const ENTRY_LOOKS: Record<Exclude<GroupEntry, 'delete'>, { title: string; icon: 
 	duplicate: { title: 'Duplicate', icon: DUPLICATE_ICON },
 };
 
-function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 'move' | 'moveList'>): void {
+function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 'move' | 'moveList' | 'cut'>): void {
 	switch (entry) {
 		case 'tick':
 			return changeSelection(view, 'tick', (text, start, rows) => planGroupTick(text, start, rows, true, new Date()));
@@ -183,9 +189,6 @@ function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 
 			return addBelowSelection(view, (places) => view.openNewTextAt(places.text));
 		case 'newHeading':
 			return addBelowSelection(view, (places) => view.addHeadingAt(places.heading));
-		case 'cut':
-			void cutItems(view, view.selection.lines(), { clearSelection: true });
-			return;
 		case 'copy':
 			void copyItems(view, view.selection.lines());
 			return;

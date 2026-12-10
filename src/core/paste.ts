@@ -268,7 +268,12 @@ function convertListItem(rawSlice: readonly string[], eol: '\n' | '\r\n'): Line[
 	const normalizedFirst = isTask
 		? first.replace(/^[ \t]*(?:[-*+]|\d+[.)])/, '-')
 		: `- [ ] ${first.replace(BULLET_PREFIX, '').trim()}`;
-	const body = closeUnclosedFence(rawSlice.slice(1), 5);
+	const firstIndent = leadingColumns(first);
+	const shiftedBody =
+		firstIndent > 0
+			? rawSlice.slice(1).map((l) => (isBlank(l) ? '' : stripIndent(l, Math.min(leadingColumns(l), firstIndent))))
+			: rawSlice.slice(1);
+	const body = closeUnclosedFence(shiftedBody, 5);
 	if (!isTask && normalizedFirst === '- [ ] ' && body.length === 0) return null;
 	const candidate = [normalizedFirst, ...body].map((text) => ({ text, eol }));
 	const parsed = parseList(candidate, 0);

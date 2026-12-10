@@ -128,12 +128,21 @@ export function addTextClipEntries(
 	anchor: TrackedLine,
 	menu: Menu,
 	onDuplicate: (start: number) => void,
+	onDeferFocus?: (register: (cb: () => void) => void) => void,
 ): void {
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Cut')
 			.setIcon(CUT_ICON)
-			.onClick(atLine(anchor, (start) => void cutTextBlock(view, start))),
+			.onClick(
+				atLine(anchor, (start) => {
+					let restore: (() => void) | undefined;
+					onDeferFocus?.((cb) => {
+						restore = cb;
+					});
+					void cutTextBlock(view, start, { onFinish: () => restore?.() });
+				}),
+			),
 	);
 	menu.addItem((entry) =>
 		entry

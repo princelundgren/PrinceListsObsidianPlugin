@@ -144,6 +144,13 @@ describe('parsePastedItems', () => {
 		expect(plannedOpen?.next).toBe(`${FRONT}- [ ] Intro\n- [ ] Code\n    \`\`\`ts\n    const x = 1;\n    \`\`\`\n- [ ] Existing\n`);
 	});
 
+	test('shifts body indentation when normalizing an indented list item after an unindented block', () => {
+		const raw = 'Intro\n\n  - [ ] Task\n      ```ts\n      const x = 1;';
+		const text = `${FRONT}- [ ] Existing\n`;
+		const planned = planPasteItems(text, 3, 'first', raw);
+		expect(planned?.next).toBe(`${FRONT}- [ ] Intro\n- [ ] Task\n    \`\`\`ts\n    const x = 1;\n    \`\`\`\n- [ ] Existing\n`);
+	});
+
 	test('normalizes mixed-indent task items and numbered task items to top-level - markers', () => {
 		const blocks = parsePastedItems('  - [ ] Indented\n1. [x] Numbered task', '\n');
 		expect(blocks.map((b) => b.map((l) => l.text))).toEqual([

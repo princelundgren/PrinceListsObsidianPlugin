@@ -180,7 +180,7 @@ export function showCardMenu(view: PrinceListView, button: HTMLElement): void {
 
 function menuAt(view: PrinceListView, target: HTMLElement, onDeferFocus?: (register: (cb: () => void) => void) => void): Menu | null {
 	const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
-	if (textEl) return textMenu(view, textEl);
+	if (textEl) return textMenu(view, textEl, onDeferFocus);
 	const row = target.closest<HTMLElement>(`.${ITEM_CLASS}`);
 	const heading = row ? null : target.closest(`.${HEADING_CLASS}`);
 	const line = row ? lineOf(row) : heading ? lineOf(heading) : null;
@@ -221,13 +221,13 @@ function menuAt(view: PrinceListView, target: HTMLElement, onDeferFocus?: (regis
 }
 
 // A text's own menu: an item's entries that fit a text, with Delete text.
-function textMenu(view: PrinceListView, textEl: HTMLElement): Menu | null {
+function textMenu(view: PrinceListView, textEl: HTMLElement, onDeferFocus?: (register: (cb: () => void) => void) => void): Menu | null {
 	const line = lineOf(textEl);
 	if (line === null || !textBlockAt(view.parse().model, line)) return null;
 	const menu = new Menu();
 	const anchor = trackWhileShown(view, line, menu);
 	addInsertEntries(view, anchor, menu, AFTER_TEXT);
-	addTextClipEntries(view, anchor, menu, (start) => duplicateText(view, start));
+	addTextClipEntries(view, anchor, menu, (start) => duplicateText(view, start), onDeferFocus);
 	addEditInMarkdownEntry(view, anchor, menu);
 	menu.addItem((entry) =>
 		entry

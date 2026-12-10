@@ -223,18 +223,21 @@ describe('clipboard-actions', () => {
 		expect(closed).toBe(2);
 	});
 
-	test('copyTextBlock and cutTextBlock copy raw text and skip deletion on clipboard failure', async () => {
+	test('copyTextBlock and cutTextBlock copy raw text, skip deletion on clipboard failure, and invoke onFinish', async () => {
 		const { view } = makeView(`${FRONT}## Section\nA note line\nSecond line\n\n- [ ] Task\n`);
 		expect(await copyTextBlock(view, 4)).toBe(true);
 		expect(state.clipText).toBe('A note line\nSecond line');
 		expect(state.notices).toContain('Text copied.');
 
+		let finished = 0;
 		state.clipWriteFail = true;
-		await cutTextBlock(view, 4);
+		await cutTextBlock(view, 4, { onFinish: () => finished++ });
 		expect(state.groupActions).toHaveLength(0);
+		expect(finished).toBe(1);
 
 		state.clipWriteFail = false;
-		await cutTextBlock(view, 4);
+		await cutTextBlock(view, 4, { onFinish: () => finished++ });
+		await vi.waitFor(() => expect(finished).toBe(2));
 		expect(state.clipText).toBe('A note line\nSecond line');
 		expect(state.groupActions).toHaveLength(1);
 		expect(state.groupActions[0]?.rows).toEqual([4]);

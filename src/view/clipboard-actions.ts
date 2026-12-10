@@ -134,12 +134,23 @@ export async function cutItems(
 }
 
 /** Copies the text block at `start` first; only if the clipboard write succeeds, deletes it with Undo. */
-export async function cutTextBlock(view: SelectionHost, start: number, options: { onCut?: () => void } = {}): Promise<void> {
+export async function cutTextBlock(
+	view: SelectionHost,
+	start: number,
+	options: { onCut?: () => void; onFinish?: () => void } = {},
+): Promise<void> {
 	const file = view.file;
-	if (!file || !isListText(view.text)) return;
+	if (!file || !isListText(view.text)) {
+		options.onFinish?.();
+		return;
+	}
 	const extracted = extractCopyText(view.text, contentStartLine(view.text), { text: start });
-	if (!extracted) return;
+	if (!extracted) {
+		options.onFinish?.();
+		return;
+	}
 	const tracked = view.editing.track(start);
+	let queued = false;
 	try {
 		if (!(await writeClipboard(view, extracted.text))) return;
 		if (view.viewClosed || view.file !== file) return;
@@ -147,6 +158,7 @@ export async function cutTextBlock(view: SelectionHost, start: number, options: 
 			new Notice(CHANGED_ELSEWHERE_NOTICE);
 			return;
 		}
+		queued = true;
 		queueGroupAction(
 			view,
 			[tracked.line],
@@ -156,8 +168,16 @@ export async function cutTextBlock(view: SelectionHost, start: number, options: 
 			undefined,
 			options.onCut,
 		);
+		if (options.onFinish) {
+			const onFinish = options.onFinish;
+			void view.enqueue(() => {
+				onFinish();
+				return Promise.resolve();
+			});
+		}
 	} finally {
 		view.editing.untrack(tracked);
+		if (!queued) options.onFinish?.();
 	}
 }
 
