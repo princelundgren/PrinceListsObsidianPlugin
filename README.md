@@ -129,7 +129,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 
 **Across lists**
 
-- **The Schedule** shows a month calendar above your dated items—grouped under Overdue, Today and Upcoming, by list or in date order with **Sort by date**—so you can spot busy days and tap a day to filter to it. The ribbon icon opens it.
+- **The Schedule** shows a month calendar above your dated items—grouped under Overdue, Today and Upcoming, by list or in date order with **Sort by date**—so you can spot busy days and tap a day to filter to it. The ribbon icon opens it in the sidebar, and a note with `princelists: schedule` in its frontmatter (created with **Create schedule note** or from Settings) opens the Schedule as a regular vault note you can bookmark or place beside your lists.
 - **Calendar sync (optional):** connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account under Settings → PrinceLists → Calendar sync to keep dated items in a dedicated PrinceLists calendar so your calendar app alerts you on every device, even while Obsidian is closed. Off until you connect an account.
 - **A list inside another note** can be inserted with the **Insert embedded list** command, ticked, reordered, selected in groups, and edited in place with full item cards (notes, tags, stars, dates, reminders and repeats).
 - **Works with Tasks:** dates use the Tasks plugin's format.
@@ -140,7 +140,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Right-click menus** on items, headings, texts, pictures and the list.
 - **Made for touch:** finger-sized buttons, and hold to select or drag.
 - **Fits your theme,** light or dark.
-- **Settings,** in Lists, Schedule, Calendar sync and Appearance sections, with a preview of the colors and each dropdown's default marked: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag color, card animations, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, the default time for date-only reminders, and optional calendar sync.
+- **Settings,** in Lists, Schedule, Calendar sync and Appearance sections, with a preview of the colors and each dropdown's default marked: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag color, card animations, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, a button to create a Schedule note, the default time for date-only reminders, and optional calendar sync.
 
 ## Quick start
 

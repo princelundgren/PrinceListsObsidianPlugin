@@ -421,6 +421,8 @@ command. Nested blocks inside another list's notes keep the compact inline title
   that are open or done but not yet archived. A row shows its tags too, after the title and before
   the star (filtering by tag's design, "Rows"). A compact month calendar always sits above the list,
   showing dots for dated items and filtering to a tapped day ([Schedule calendar](2026-12-06-schedule-calendar-design.md)).
+  A vault note with `princelists: schedule` in its frontmatter also opens in the Schedule view
+  ([Schedule note](2026-12-10-schedule-note-design.md)).
 - **A list's ⋯ menu also has "Open schedule" (owner, 2026-10-27),** for anyone who keeps the
   ribbon hidden or doesn't know the command.
 - **So can a list's header (owner, 2026-11-05):** a `calendar-clock` view action named "Open
@@ -498,10 +500,11 @@ command. Nested blocks inside another list's notes keep the compact inline title
   then opens the list with no card.
 - **It's a view in the right sidebar (owner, 2026-11-02),** a tab with its `calendar-clock` icon
   beside core views such as Backlinks and Outline, so it stays beside the list in use. The ribbon
-  icon, the command, and a list's menu item and header button open it there with `ensureSideLeaf`,
-  or show it where it already is, such as in a main-area tab kept from an earlier version. It's a
-  static view (`navigation` false), so a link in a row opens in the main area rather than in its
-  place, and the file that was active stays active while it has focus (observed in 1.14.5).
+  icon, the command, and a list's menu item and header button open it there with
+  `getRightLeaf(false)` and `setViewState`, or show it where it already is, such as in a main-area
+  tab kept from an earlier version (independent of file-backed Schedule notes). It's a static view
+  (`navigation` false), so a link in a row opens in the main area rather than in its place, and the
+  file that was active stays active while it has focus (observed in 1.14.5).
   - **Its tab is added when the user turns the plugin on (owner, 2026-11-04),** in
     `onUserEnable` (`@since` 1.7.2), which Obsidian's docs name as the place to open a plugin's
     view. It's added without being shown, unless a Schedule is open already. It isn't added when
@@ -803,6 +806,10 @@ the plugin as it was before the page existed, except the Add button's, below, an
 - **Schedule in sidebar:** "Puts the Schedule back in the right sidebar if you closed it." Its
   alias is "Schedule tab". An "Add to sidebar" button that opens the Schedule as the ribbon icon
   does, so a closed tab is easy to get back. A button saves nothing.
+- **Schedule note (owner, 2026-12-10):** "Creates a note that opens as the Schedule, so you can
+  bookmark it or keep it with your lists." Its alias is "Create schedule note". A "Create note"
+  button that creates a `princelists: schedule` note and opens it in a new tab
+  ([Schedule note](2026-12-10-schedule-note-design.md)).
 
 #### Calendar sync
 
