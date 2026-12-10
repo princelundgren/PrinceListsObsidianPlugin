@@ -244,8 +244,8 @@ export function itemRow(text: string, titleLine: number, now: Date, archiveDelay
 
 /**
  * Whether a tick or an untick from `was` to `ticked` must redraw the list rather than change the
- * row in place: it hides the item, changes its repeat icon, or changes whether it's overdue or the
- * color `colors` give its day.
+ * row in place: it reorders the item under `'unticked'` sort, hides the item, changes its repeat
+ * icon, or changes whether it's overdue or the color `colors` give its day.
  */
 export function tickRedraws(
 	was: ItemRow,

@@ -65,9 +65,8 @@ async function tick(view: CardHost, row: HTMLElement | null, pending: { line: nu
 			// tick moves no line, so the row still stands for this item. A redraw during the write,
 			// such as "Show archived items", drew from the text before the tick, so the view redraws again.
 			const ticked = itemRow((edited[titleLine] as Line).text, titleLine, now, view.archiveDelay.ms);
-			// With the "At once" delay a tick archives the item, which hides it now, not at the next redraw.
-			// A tick that takes the repeat icon away, as on the last time, or brings it back, redraws too,
-			// as does one that changes whether its day is overdue or its color.
+			// Redraws when the tick reorders the item under 'unticked' sort, archives it at once,
+			// changes its repeat icon, or changes whether its day is overdue or its color.
 			const redraws = tickRedraws(was, ticked, dayOf(now), view.showArchived, view.overdueStyle(), view.sortBy);
 			if (!redraws && row?.isConnected && lineOf(row) === titleLine) showDone(row, ticked);
 			else view.render();
