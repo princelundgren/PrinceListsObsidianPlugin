@@ -1593,7 +1593,8 @@ button.princelists-card-star,
 button.princelists-when-button,
 button.princelists-clear-tags,
 button.princelists-group-button,
-button.princelists-find-button {
+button.princelists-find-button,
+button.princelists-share-button {
 	flex: none;
 	height: auto;
 	padding: var(--size-2-2);
@@ -1632,6 +1633,7 @@ button.princelists-strip-no-tag:not(:focus-visible),
 button.princelists-strip-toggle:not(:focus-visible),
 button.princelists-group-button:not(:focus-visible),
 button.princelists-find-button:not(:focus-visible),
+button.princelists-share-button:not(:focus-visible),
 button.princelists-collapse:not(:focus-visible),
 button.princelists-schedule-clear-day:not(:focus-visible),
 button.princelists-schedule-list-label:not(:focus-visible) {
@@ -1651,7 +1653,8 @@ button.princelists-schedule-list-label:not(:focus-visible) {
 	button.princelists-date-tomorrow:hover,
 	button.princelists-clear-tags:hover,
 	button.princelists-group-button:hover,
-	button.princelists-find-button:hover {
+	button.princelists-find-button:hover,
+	button.princelists-share-button:hover {
 		background-color: var(--background-modifier-hover);
 		color: var(--icon-color-hover);
 	}
@@ -1730,6 +1733,7 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 .princelists-is-mobile button.princelists-starred-toggle,
 .princelists-is-mobile button.princelists-group-button,
 .princelists-is-mobile button.princelists-find-button,
+.princelists-is-mobile button.princelists-share-button,
 .princelists-is-mobile button.princelists-block-open,
 .princelists-is-mobile button.princelists-block-trash {
 	justify-content: center;
@@ -1748,6 +1752,7 @@ button.princelists-starred-toggle.princelists-starred-only svg {
 .princelists-is-mobile button.princelists-clear-tags,
 .princelists-is-mobile button.princelists-group-button,
 .princelists-is-mobile button.princelists-find-button,
+.princelists-is-mobile button.princelists-share-button,
 .princelists-is-mobile button.princelists-block-open,
 .princelists-is-mobile button.princelists-block-trash {
 	padding: var(--size-2-2);

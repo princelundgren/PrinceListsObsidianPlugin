@@ -1,7 +1,7 @@
 ---
 status: live
 verified: 2026-12-10
-governs: [src/constants.ts, src/core/group-menu.ts, src/core/share.ts, src/view/block-menu.ts, src/view/item-clip-menu.ts, src/view/list-pane-menu.ts, src/view/schedule-view.ts, src/view/section-menus.ts, src/view/selection-menu.ts, src/view/share-actions.ts]
+governs: [src/constants.ts, src/core/group-menu.ts, src/core/share.ts, src/view/block-menu.ts, src/view/item-clip-menu.ts, src/view/list-pane-menu.ts, src/view/schedule-click.ts, src/view/schedule-view.ts, src/view/section-menus.ts, src/view/selection-menu.ts, src/view/share-actions.ts, styles.css]
 ---
 
 # PrinceLists for Obsidian: share a list, section, selection, item or Schedule
@@ -27,7 +27,7 @@ a list file.
 - **Everywhere (owner).** Available from the list pane's `⋯` menu and list background menu, a
   heading's menu (**Share section**), the selection bar's **More** menu and multi-select right-click
   menu, a closed item's right-click menu, an open card's `⋯` menu, top-level embedded `princelists`
-  blocks, and the Schedule pane's `⋯` menu.
+  blocks, and the Schedule's header share button and pane `⋯` menu.
 - **Native share sheet with clipboard fallback (owner).** Uses the documented Web Share API
   (`navigator.share`) where available (iOS and iPadOS WKWebView), and falls back to
   `navigator.clipboard.writeText` with a clear notice on desktop and Android WebView (where
@@ -76,12 +76,10 @@ All formatting is pure TypeScript in `src/core/share.ts`, joining lines with `\n
     - When a calendar day is selected: title is `Schedule — <full day label>`, followed by that day's
       filtered items.
     - Otherwise: title is `Schedule`, followed by the visible non-empty groups (`Overdue`, `Today`,
-      `Upcoming`), respecting collapsed groups? No — includes all non-empty shown groups so a
-      collapsed group isn't silently lost, while respecting active search, tag and starred filters
-      **(call)**.
-  - When **Group by list** is on, each group lists items under their list's name; when **Sort by
-    date** is on, each item appends `(<listName>)` if helpful, or lists items cleanly with their
-    notes **(call)**. Specifically:
+      `Upcoming`), including collapsed groups so a collapsed group isn't silently lost while
+      respecting active search, tag and starred filters **(call)**.
+  - **Group by list** lists each group's items under their list name; **Sort by date** appends
+    `(<List name>)` to each item **(call)**:
     - Grouped by list: `<List name>` line followed by its `- [ ] <title>` items (and indented notes).
     - Sorted by date: `- [ ] <title> (<List name>)` (and indented notes).
   - Returns `null` when no items are currently shown.
@@ -124,16 +122,21 @@ All formatting is pure TypeScript in `src/core/share.ts`, joining lines with `\n
     whenever any item or heading is selected).
   - **Embedded block `+` context menu (`src/view/block-menu.ts`, desktop):** `Share` (shares the
     embedded list, right after `Paste`).
-  - **Schedule pane `⋯` menu (`src/view/schedule-view.ts`):** `Share` (after `Show starred only`).
+  - **Schedule (`src/view/schedule-view.ts` & `src/view/schedule-click.ts`):** a **Share schedule**
+    icon button in the Schedule's title row beside the sort and filter buttons (reachable in
+    sidebars where Obsidian hides the view header), plus `Share` in the Schedule pane `⋯` menu
+    (after `Show starred only`).
 
 ## Every device
 
 - **Desktop (macOS, Windows, Linux):** Reachable from every right-click menu, the list and Schedule
-  pane `⋯` menus, open card `⋯` menus, and the selection bar's **More** menu. Copies clean plain
-  text to the clipboard with a confirmation notice.
-- **Tablet (iPadOS, Android):** Reachable without right-click via the list and Schedule pane `⋯`
-  menus, heading tap menus, open card `⋯` menus, and the selection bar's **More** menu. Opens the
-  native share sheet on iPadOS (`navigator.share`); copies to clipboard with a notice on Android.
+  pane `⋯` menus, the Schedule's title-row share button (including in sidebars), open card `⋯`
+  menus, and the selection bar's **More** menu. Copies clean plain text to the clipboard with a
+  confirmation notice.
+- **Tablet (iPadOS, Android):** Reachable without right-click via the list pane `⋯` menu, the
+  Schedule's title-row share button and pane `⋯` menu, heading tap menus, open card `⋯` menus, and
+  the selection bar's **More** menu. Opens the native share sheet on iPadOS (`navigator.share`);
+  copies to clipboard with a notice on Android.
 - **Phone (iOS, Android):** Same touch-first entry points as tablet, using Obsidian's native `Menu`
   and existing selection bar buttons. Opens the iOS share sheet via `navigator.share`; copies to
   clipboard with a notice on Android WebView.

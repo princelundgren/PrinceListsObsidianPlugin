@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { datedItems } from '../../src/core/schedule';
 
 const notices = vi.hoisted(() => [] as string[]);
 
@@ -64,7 +65,7 @@ describe('shareText', () => {
 	});
 
 	it('falls back to clipboard when navigator.share fails with a non-abort error', async () => {
-		const share = vi.fn(() => Promise.reject(new Error('NotAllowedError')));
+		const share = vi.fn(() => Promise.reject(new DOMException('Denied', 'NotAllowedError')));
 		const writeText = vi.fn(() => Promise.resolve());
 		const win = fakeWindow({ share, writeText });
 		const ok = await shareText(win, { title: 'Groceries', text: '- [ ] Milk', fallbackNotice: 'List copied to clipboard.' });
@@ -94,5 +95,25 @@ describe('shareSchedule', () => {
 		const ok = await shareSchedule(win, { mode: 'groups', groups: [{ name: 'Today', items: [] }], byList: true });
 		expect(ok).toBe(false);
 		expect(notices).toEqual(['Nothing to share.']);
+	});
+
+	it('passes Schedule as title in groups mode via navigator.share', async () => {
+		const share = vi.fn(() => Promise.resolve());
+		const win = fakeWindow({ share });
+		const items = datedItems('- [ ] Buy lemons ⏳ 2026-12-10', 0, { path: 'Groceries.md', name: 'Groceries' });
+		const ok = await shareSchedule(win, { mode: 'groups', groups: [{ name: 'Today', items }], byList: true });
+		expect(ok).toBe(true);
+		expect(share).toHaveBeenCalledWith({ title: 'Schedule', text: 'Schedule\n\nToday\nGroceries\n- [ ] Buy lemons' });
+		expect(notices).toEqual([]);
+	});
+
+	it('passes Schedule — <dayLabel> as title and shows the schedule clipboard notice in day mode', async () => {
+		const writeText = vi.fn(() => Promise.resolve());
+		const win = fakeWindow({ writeText });
+		const items = datedItems('- [ ] Buy lemons ⏳ 2026-12-10', 0, { path: 'Groceries.md', name: 'Groceries' });
+		const ok = await shareSchedule(win, { mode: 'day', dayLabel: 'Thursday, December 10', items, byList: false });
+		expect(ok).toBe(true);
+		expect(writeText).toHaveBeenCalledWith('Schedule — Thursday, December 10\n\n- [ ] Buy lemons (Groceries)');
+		expect(notices).toEqual(['Schedule copied to clipboard.']);
 	});
 });

@@ -104,7 +104,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **A note for the list** sits under its title.
 - **Texts between items:** a paragraph among the items, such as a separator or a reminder, shows as text. Click it to edit it, drag it like an item, or add one with **New text below**.
 - **Gallery view:** switch any list between rows and a picture gallery from its pane menu or the **Toggle gallery view** command. Each item shows the first vault picture or video from its notes (or a placeholder card), and clicking a tile opens its full card in a centered dialog. The choice saves in frontmatter (`princelists-view: gallery`) so it syncs across devices.
-- **Share** a list, a section, a selection, a single item or the Schedule as clean plain text (without Tasks fields or metadata) from their menus: opens the system share sheet on iOS and iPadOS, or copies to the clipboard on desktop and Android.
+- **Share** a list, a section, a selection, a single item or the Schedule as clean plain text (without Tasks fields or metadata) from their menus or the Schedule's share button: opens the system share sheet on iOS and iPadOS, or copies to the clipboard on desktop and Android.
 
 **Items**
 

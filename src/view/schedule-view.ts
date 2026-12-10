@@ -23,7 +23,7 @@ import type { MarkdownHost } from './notes';
 import { HEADING_CLASS, ITEM_TITLE_CLASS, ITEMS_CLASS } from './render-list';
 import { showStarColor, showTagColor } from './row-marks';
 import { clearSelectedDayOnEscape, drawSelectedDay, handleScheduleCalendarKeyDown, syncScheduleCalendar } from './schedule-calendar';
-import { GROUP_BUTTON_CLASS, onScheduleClick } from './schedule-click';
+import { GROUP_BUTTON_CLASS, onScheduleClick, SHARE_BUTTON_CLASS } from './schedule-click';
 import { isList, listChanged, listDeleted, listRenamed, readList, type ReadList } from './schedule-lists';
 import { buildListHeading, buildScheduleRow, LIST_NAME_CLASS, ROW_LIST_CLASS } from './schedule-row';
 import { SHARE_ICON, shareSchedule } from './share-actions';
@@ -93,6 +93,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 	private readonly scrollEl = this.contentEl.createDiv({ cls: 'princelists-scroll' });
 	private readonly groupButton: HTMLElement;
 	private readonly findButton: HTMLElement;
+	private readonly shareButton: HTMLElement;
 	private readonly filterSlotEl: HTMLElement;
 	private readonly calendarSlotEl: HTMLElement;
 	// Drawn again on each change, apart from the title, the find field and the calendar, which keep focus.
@@ -118,6 +119,9 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		setIcon(this.findButton, FILTER_ICON);
 		setTooltip(this.findButton, labelWithKey('Filter schedule', FIND_KEY_NAME));
 		syncFilterButton(this.findButton, this);
+		this.shareButton = titleRow.createEl('button', { cls: SHARE_BUTTON_CLASS });
+		setIcon(this.shareButton, SHARE_ICON);
+		setTooltip(this.shareButton, 'Share schedule');
 		this.filterSlotEl = sizer.createDiv();
 		this.calendarSlotEl = sizer.createDiv();
 		this.groupsEl = sizer.createDiv();
@@ -235,7 +239,7 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		);
 	}
 
-	private shareInput(): SharedScheduleInput {
+	shareInput(): SharedScheduleInput {
 		const now = new Date();
 		const today = dayOf(now);
 		const dated = [...this.lists.values()].flatMap((list) => unarchived(list.items, now, this.archiveDelay.ms));

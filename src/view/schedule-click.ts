@@ -19,10 +19,12 @@ import { LIST_HEADING_CLASS } from './schedule-row';
 import { handleScheduleCalendarClick } from './schedule-calendar';
 import { listRead } from './schedule-lists';
 import type { ScheduleView } from './schedule-view';
+import { shareSchedule } from './share-actions';
 import { stripClick } from './tag-strip';
 import { CHANGED_ELSEWHERE_NOTICE, tryEdit } from './write';
 
 export const GROUP_BUTTON_CLASS = 'princelists-group-button';
+export const SHARE_BUTTON_CLASS = 'princelists-share-button';
 
 /** Handles a click anywhere in the Schedule: its buttons, group headings, list headings and rows. */
 export function onScheduleClick(view: ScheduleView, evt: MouseEvent): void {
@@ -34,6 +36,10 @@ export function onScheduleClick(view: ScheduleView, evt: MouseEvent): void {
 	}
 	if (target?.closest(`.${FIND_BUTTON_CLASS}`)) {
 		toggleFilter(view);
+		return;
+	}
+	if (target?.closest(`.${SHARE_BUTTON_CLASS}`)) {
+		void shareSchedule(view.contentEl.win, view.shareInput());
 		return;
 	}
 	if (target?.closest(`.${STARRED_TOGGLE_CLASS}`)) {

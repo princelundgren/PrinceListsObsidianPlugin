@@ -147,7 +147,7 @@ describe('formatSharedSection', () => {
 });
 
 describe('formatSharedSelection', () => {
-	it('formats selected items and headings in file order', () => {
+	it('formats selected items and headings in file order with blank lines before mid-selection headings', () => {
 		const text = [
 			'## Produce',
 			'- [ ] Lemons #curry',
@@ -157,10 +157,12 @@ describe('formatSharedSelection', () => {
 			'- [ ] Bread',
 		].join('\n');
 		const { lines, model } = parseDoc(text);
-		expect(formatSharedSelection(lines, model, [5, 0, 1])).toBe([
+		expect(formatSharedSelection(lines, model, [5, 0, 1, 4])).toBe([
 			'Produce',
 			'- [ ] Lemons',
 			'  Organic',
+			'',
+			'Bakery',
 			'- [ ] Bread',
 		].join('\n'));
 	});
