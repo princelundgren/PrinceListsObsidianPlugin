@@ -222,16 +222,33 @@ test('while sorted, holding an item resets swallowNextClick after pointerup fall
 	expect(host.swallowNextClick).toBe(false);
 });
 
-test('a new pointerdown abandoning an orphaned swallowed press clears swallowNextClick', () => {
+test('a new primary pointerdown anywhere abandons an orphaned swallowed press and clears swallowNextClick', () => {
 	const { host, item } = setUp();
+
+	// Abandoned by a new primary pen tap on a row.
 	pointer(item, 'pointerdown', 'pen', 0, { pointerId: 2 });
 	vi.advanceTimersByTime(HOLD_MS);
 	expect(host.swallowNextClick).toBe(true);
-
-	// Release of pointerId 2 never arrived; a new short tap with pointerId 3 abandons it.
 	pointer(item, 'pointerdown', 'pen', 0, { pointerId: 3 });
 	expect(host.swallowNextClick).toBe(false);
 	pointer(window, 'pointerup', 'pen', 0, { pointerId: 3 });
+	expect(host.swallowNextClick).toBe(false);
+
+	// Abandoned by a mouse pointerdown on a row.
+	pointer(item, 'pointerdown', 'pen', 0, { pointerId: 4 });
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.swallowNextClick).toBe(true);
+	pointer(item, 'pointerdown', 'mouse', 0, { pointerId: 5 });
+	expect(host.swallowNextClick).toBe(false);
+
+	// Abandoned by a primary tap outside rowsEl (e.g. selection bar or toolbar), while a non-primary second touch leaves it active.
+	const outside = document.body.appendChild(document.createElement('button'));
+	pointer(item, 'pointerdown', 'pen', 0, { pointerId: 6 });
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.swallowNextClick).toBe(true);
+	pointer(outside, 'pointerdown', 'touch', 0, { pointerId: 7, isPrimary: false });
+	expect(host.swallowNextClick).toBe(true);
+	pointer(outside, 'pointerdown', 'touch', 0, { pointerId: 8, isPrimary: true });
 	expect(host.swallowNextClick).toBe(false);
 });
 

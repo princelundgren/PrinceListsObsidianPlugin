@@ -247,9 +247,6 @@ export function enableTouchDrag(host: RowDragHost): void {
 		if ((evt.pointerType !== 'touch' && evt.pointerType !== 'pen') || !evt.isPrimary) return;
 		const isPen = evt.pointerType === 'pen';
 		if (isPen && (evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey)) return;
-		// A press whose release never reached the view is over.
-		if (press?.swallowed) host.swallowNextClick = false;
-		endPress();
 		// A heading or a text lifts alone, and so does a dragged selection's held row; the other rows stay
 		// until the drop redraws.
 		const target = targetOf(evt);
@@ -266,10 +263,17 @@ export function enableTouchDrag(host: RowDragHost): void {
 		component.registerDomEvent(
 			win,
 			'pointerdown',
-			() => {
-				if (rowsEl.win !== win || swallowTimer === null) return;
-				cancelClickSwallowTimer();
-				host.swallowNextClick = false;
+			(evt) => {
+				if (rowsEl.win !== win) return;
+				if (swallowTimer !== null) {
+					cancelClickSwallowTimer();
+					host.swallowNextClick = false;
+				}
+				// A press whose release never reached the view is over.
+				if (evt.isPrimary && press) {
+					if (press.swallowed) host.swallowNextClick = false;
+					endPress();
+				}
 			},
 			{ capture: true },
 		);
