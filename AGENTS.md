@@ -43,7 +43,9 @@ this project.
     smooth open and close animations to inline cards and the gallery modal, and
     [Move actions and clipboard](docs/superpowers/specs/2026-12-10-move-and-clipboard-design.md)
     adds single-item Move to…, cross-list Move to list…, and Cut/Copy/Paste across the
-    list view, top-level embedded blocks and mobile.
+    list view, top-level embedded blocks and mobile, and
+    [Share](docs/superpowers/specs/2026-12-10-share-design.md) shares a list, section, selection,
+    item or the Schedule as clean plain text via the system share sheet or clipboard.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.
