@@ -18,7 +18,7 @@ import { CHANGED_ELSEWHERE_NOTICE, SAVE_FAILED_NOTICE, writePlanned } from './wr
 import { COPY_ICON, CUT_ICON, DUPLICATE_ICON, MOVE_HEADING_ICON, MOVE_LIST_ICON, PASTE_ICON } from '../constants';
 export { COPY_ICON, CUT_ICON, DUPLICATE_ICON, MOVE_HEADING_ICON, MOVE_LIST_ICON, PASTE_ICON };
 
-async function writeClipboard(view: SelectionHost, text: string): Promise<boolean> {
+export async function writeClipboard(view: SelectionHost, text: string): Promise<boolean> {
 	try {
 		await view.contentEl.win.navigator.clipboard.writeText(text);
 		return true;
@@ -39,7 +39,7 @@ async function readClipboard(view: SelectionHost): Promise<string | null> {
 	}
 }
 
-async function safeSave(view: SelectionHost): Promise<boolean> {
+export async function safeSave(view: SelectionHost): Promise<boolean> {
 	try {
 		await view.save();
 		return true;

@@ -4,31 +4,10 @@ import { parseList } from '../core/parse';
 import { extractSectionText, planSectionDelete, planSectionDuplicate } from '../core/section-actions';
 import { contentStartLine, isListText } from '../obsidian/marker';
 import { closeCard } from './card';
+import { safeSave, writeClipboard } from './clipboard-actions';
 import { queueGroupAction } from './group-write';
 import type { SelectionHost } from './selection-host';
-import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, SAVE_FAILED_NOTICE, writePlanned } from './write';
-
-async function writeClipboard(view: SelectionHost, text: string): Promise<boolean> {
-	try {
-		await view.contentEl.win.navigator.clipboard.writeText(text);
-		return true;
-	} catch (error) {
-		console.error(error);
-		new Notice("Couldn't copy to the clipboard.");
-		return false;
-	}
-}
-
-async function safeSave(view: SelectionHost): Promise<boolean> {
-	try {
-		await view.save();
-		return true;
-	} catch (error) {
-		console.error(error);
-		new Notice(SAVE_FAILED_NOTICE);
-		return false;
-	}
-}
+import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, writePlanned } from './write';
 
 function isCardInSection(view: SelectionHost, headingLine: number): boolean {
 	if (!view.card || view.selected === null) return false;

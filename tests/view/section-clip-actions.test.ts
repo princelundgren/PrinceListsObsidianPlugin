@@ -22,6 +22,8 @@ vi.mock('obsidian', () => ({
 		return { exists: true, frontmatter: m[1] ?? '', from: 4, to: 4 + (m[1]?.length ?? 0), contentStart: m[0].length };
 	},
 	parseYaml: (yaml: string) => (yaml.includes('princelists: true') ? { princelists: true } : {}),
+	Menu: class {},
+	Modal: class {},
 	Notice: class {
 		constructor(msg: unknown) {
 			state.notices.push(typeof msg === 'string' ? msg : 'fragment');
