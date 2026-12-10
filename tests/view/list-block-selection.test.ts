@@ -370,4 +370,24 @@ describe('ListBlock multi-row selection and action bar', () => {
 		expect(undoNotices).toHaveLength(1);
 		expect(undoNotices[0]!.message).toBe('Date removed from 2 items. 1 repeat removed with it.');
 	});
+
+	test('clicking a selected row checkbox ticks all selected items in one write with Undo and keeps the selection (#377)', async () => {
+		const { block, disk } = await mountBlock();
+		const rows = Array.from(block.rowsEl.querySelectorAll<HTMLElement>('.princelists-item'));
+		rows[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+		rows[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+		expect(block.selection.lines()).toEqual([3, 4]);
+
+		const box = rows[0]!.querySelector<HTMLInputElement>('.princelists-checkbox')!;
+		box.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+		await block.enqueue(async () => {});
+
+		expect(disk.value).toMatch(/- \[x\] Buy milk .*#errands/);
+		expect(disk.value).toMatch(/- \[x\] Walk dog/);
+		expect(disk.value).toContain('- [ ] Call mom');
+		expect(block.selecting).toBe(true);
+		expect(block.selection.lines()).toEqual([3, 4]);
+		expect(undoNotices).toHaveLength(1);
+		expect(undoNotices[0]!.message).toBe('2 items ticked.');
+	});
 });

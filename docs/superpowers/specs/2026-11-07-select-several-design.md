@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-07
+verified: 2026-12-10
 governs: [src/**, styles.css]
 tracking: ["#79"]
 ---
@@ -148,10 +148,13 @@ only documented Obsidian APIs are used.
   and on a heading it only ends selecting. So a plain click still opens an item while rows are
   selected, and Cmd+click adds one. With a card open it only closes the card (below).
 - **Checkboxes keep their look, and only the highlight marks a selected row (owner,
-  2026-11-12):** a filled selection circle looked like a ticked box. A tap on a checkbox or
-  beside it selects, so nothing is ticked by mistake. On desktop, with no card open, a plain
-  click there ends selecting and ticks that item, as a plain click on the row opens it **(owner,
-  2026-11-17)**.
+  2026-11-12):** a filled selection circle looked like a ticked box. While selecting, with no card
+  open, a plain click or a tap on a selected row's checkbox or beside it ticks every selected item
+  if the box was unticked, or unticks them all if it was ticked, with the same Undo message as the
+  menu's Tick and Untick, keeping the selection apart from rows a tick hides at once **(owner,
+  2026-12-10)**. On an unselected row's checkbox or beside it, a tap keeps selecting that row, and
+  on desktop a plain click ends selecting and ticks that item, as a plain click on the row opens it
+  **(owner, 2026-11-17)**.
 - **A bar replaces the floating "+" at the bottom of the pane:** Done, then Move to, Date, Delete
   and More. On desktop it takes the same place whether or not the floating "+" shows there
   **(call)**.
@@ -327,8 +330,9 @@ Each in the pull request that makes it untrue:
   hold or Select starts selecting instead of only closing the card; while selecting, a tap
   selects instead of opening a card, Cmd+Enter adds below the selection, and the bar takes the
   floating "+"'s place.
-- **Step one, "Ticking":** a click with Cmd or Shift held, or a tap while selecting, on the
-  checkbox or beside it selects.
+- **Step one, "Ticking":** a click with Cmd or Shift held, or a tap on an unselected row while
+  selecting, on the checkbox or beside it selects; a plain click or a tap on a selected row's
+  checkbox or beside it ticks or unticks the selection.
 - **Step one, "Item actions":** the selection's menu, and Select in an item's and a heading's
   menus; while selecting, a tap on a heading selects it instead of opening the heading menu.
 - **Step one, "Dragging" and "Touch on mobile":** a hold that reaches the hold time, by touch or

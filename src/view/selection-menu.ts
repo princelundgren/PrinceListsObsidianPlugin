@@ -2,7 +2,7 @@ import type { Menu } from 'obsidian';
 import { NEW_ITEM_ICON } from '../constants';
 import { groupCount } from '../core/group-actions';
 import { planGroupDuplicate, planTextDuplicate } from '../core/duplicate';
-import { countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupRemoveDate, planGroupTick, type PlannedGroupChange } from '../core/group-edits';
+import { countPhrase, groupState, planGroupDelete, planGroupLineEdit, planGroupRemoveDate, type PlannedGroupChange } from '../core/group-edits';
 import { changeMessage, groupEntries, placesBelow, type EntryGroup, type GroupChange, type GroupEntry, type PlacesBelow } from '../core/group-menu';
 import { setStar } from '../core/star';
 import { moveWhen, setReminder } from '../core/reminder';
@@ -10,7 +10,7 @@ import { dayAfter, dayOf } from '../core/when';
 import { contentStartLine } from '../obsidian/marker';
 import { hasOtherLists, openMoveToList } from '../obsidian/move-to-list';
 import { COPY_ICON, copyItems, CUT_ICON, cutItems, DUPLICATE_ICON, MOVE_HEADING_ICON, MOVE_LIST_ICON, PASTE_ICON, pasteAt } from './clipboard-actions';
-import { queueGroupAction } from './group-write';
+import { queueGroupAction, tickSelection } from './group-write';
 import { onMenuHide } from './menu-anchor';
 import { queueGroupMove, shownRows } from './move';
 import { clearSelection } from './select';
@@ -166,9 +166,9 @@ const ENTRY_LOOKS: Record<Exclude<GroupEntry, 'delete'>, { title: string; icon: 
 function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 'move' | 'moveList' | 'cut'>): void {
 	switch (entry) {
 		case 'tick':
-			return changeSelection(view, 'tick', (text, start, rows) => planGroupTick(text, start, rows, true, new Date()));
+			return tickSelection(view, true);
 		case 'untick':
-			return changeSelection(view, 'untick', (text, start, rows) => planGroupTick(text, start, rows, false, new Date()));
+			return tickSelection(view, false);
 		case 'addStar':
 			return changeSelection(view, 'addStar', lineEdit((line) => setStar(line, true)));
 		case 'removeStar':

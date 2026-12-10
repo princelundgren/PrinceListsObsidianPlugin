@@ -9,6 +9,7 @@ import type { PrinceListView } from '../../src/view/list-view';
 
 const state = vi.hoisted(() => ({
 	queueGroupAction: vi.fn(),
+	tickSelection: vi.fn(),
 	hideCallbacks: [] as (() => void)[],
 	showAtPosition: vi.fn(),
 }));
@@ -44,7 +45,7 @@ vi.mock('obsidian', () => ({
 vi.mock('../../src/obsidian/marker', () => ({ contentStartLine: () => 3, isListText: () => true }));
 vi.mock('../../src/view/add-button', () => ({ addItem: vi.fn() }));
 vi.mock('../../src/view/delete', () => ({ deleteItemAt: vi.fn(), deleteTextAt: vi.fn() }));
-vi.mock('../../src/view/group-write', () => ({ queueGroupAction: state.queueGroupAction }));
+vi.mock('../../src/view/group-write', () => ({ queueGroupAction: state.queueGroupAction, tickSelection: state.tickSelection }));
 vi.mock('../../src/view/heading-field', () => ({ addHeading: vi.fn() }));
 vi.mock('../../src/view/item-quick-menu', () => ({ itemQuickMenu: vi.fn() }));
 vi.mock('../../src/view/menu-press', () => ({
@@ -110,27 +111,22 @@ describe('toggleSelectionTick', () => {
 		const { view: mixedView } = makeView(mixed);
 		mixedView.selection.selectAll([3, 4]);
 		toggleSelectionTick(mixedView);
-		expect(state.queueGroupAction).toHaveBeenCalledTimes(1);
-		const planMixed = state.queueGroupAction.mock.calls[0]?.[2] as (t: string, s: number, r: number[]) => { next: string } | null;
-		const tickedResult = planMixed(mixed, 3, [3, 4]);
-		expect(tickedResult?.next).toContain('- [x] Milk');
+		expect(state.tickSelection).toHaveBeenCalledTimes(1);
+		expect(state.tickSelection).toHaveBeenCalledWith(mixedView, true);
 
-		state.queueGroupAction.mockClear();
+		state.tickSelection.mockClear();
 		const allTicked = '---\nprincelists: true\n---\n- [x] Milk\n- [x] Bread\n';
 		const { view: tickedView } = makeView(allTicked);
 		tickedView.selection.selectAll([3, 4]);
 		toggleSelectionTick(tickedView);
-		expect(state.queueGroupAction).toHaveBeenCalledTimes(1);
-		const planUntick = state.queueGroupAction.mock.calls[0]?.[2] as (t: string, s: number, r: number[]) => { next: string } | null;
-		const untickedResult = planUntick(allTicked, 3, [3, 4]);
-		expect(untickedResult?.next).toContain('- [ ] Milk');
-		expect(untickedResult?.next).toContain('- [ ] Bread');
+		expect(state.tickSelection).toHaveBeenCalledTimes(1);
+		expect(state.tickSelection).toHaveBeenCalledWith(tickedView, false);
 	});
 
 	test('does nothing when selection is empty', () => {
 		const { view } = makeView('---\nprincelists: true\n---\n- [ ] Milk\n');
 		toggleSelectionTick(view);
-		expect(state.queueGroupAction).not.toHaveBeenCalled();
+		expect(state.tickSelection).not.toHaveBeenCalled();
 	});
 });
 

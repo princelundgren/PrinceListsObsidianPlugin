@@ -621,8 +621,9 @@ back only what was typed and leaves the empty line, which can be deleted like an
   ("Selecting").
 - **With Cmd or Shift held, a click on the checkbox or beside it selects the row** instead of
   ticking it ([selecting several rows](2026-11-07-select-several-design.md), "Starting to select").
-  While selecting, a tap there selects too, and on desktop, with no card open, a plain click
-  ends selecting and ticks ("While selecting").
+  While selecting, with no card open, a plain click or a tap on a selected row's checkbox or
+  beside it ticks or unticks every selected item; on an unselected row, a tap selects it and on
+  desktop a plain click ends selecting and ticks that item ("While selecting").
 - **On mobile a one-line row is 40px tall (owner, 2026-11-05),** the size Obsidian 1.15 gives its
   undocumented `--touch-size-s`, so a tap doesn't land on the next row. Desktop keeps its rows
   denser.
