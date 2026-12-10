@@ -420,6 +420,8 @@ command. Nested blocks inside another list's notes keep the compact inline title
   that are open or done but not yet archived. A row shows its tags too, after the title and before
   the star (filtering by tag's design, "Rows"). A compact month calendar always sits above the list,
   showing dots for dated items and filtering to a tapped day ([Schedule calendar](2026-12-06-schedule-calendar-design.md)).
+  A vault note with `princelists: schedule` in its frontmatter also opens in the Schedule view
+  ([Schedule note](2026-12-10-schedule-note-design.md)).
 - **A list's ⋯ menu also has "Open schedule" (owner, 2026-10-27),** for anyone who keeps the
   ribbon hidden or doesn't know the command.
 - **So can a list's header (owner, 2026-11-05):** a `calendar-clock` view action named "Open
@@ -801,6 +803,10 @@ the plugin as it was before the page existed, except the Add button's, below, an
 - **Schedule in sidebar:** "Puts the Schedule back in the right sidebar if you closed it." Its
   alias is "Schedule tab". An "Add to sidebar" button that opens the Schedule as the ribbon icon
   does, so a closed tab is easy to get back. A button saves nothing.
+- **Schedule note (owner, 2026-12-10):** "Creates a note that opens as the Schedule, so you can
+  bookmark it or keep it with your lists." Its alias is "Create schedule note". A "Create note"
+  button that creates a `princelists: schedule` note and opens it in a new tab
+  ([Schedule note](2026-12-10-schedule-note-design.md)).
 
 #### Calendar sync
 
