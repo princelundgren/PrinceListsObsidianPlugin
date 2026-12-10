@@ -1,9 +1,9 @@
 import { MarkdownView, type Plugin, type TFile, type Workspace, type WorkspaceLeaf } from 'obsidian';
-import { VIEW_TYPE_LIST, VIEW_TYPE_MARKDOWN } from '../constants';
-import { isListText } from './marker';
+import { VIEW_TYPE_LIST, VIEW_TYPE_MARKDOWN, VIEW_TYPE_SCHEDULE } from '../constants';
+import { isListText, isScheduleText } from './marker';
 
 // The notes each pane was told to "Open as Markdown". A choice holds for that note in that pane, so
-// another list opened there still shows as a list, until the note is switched back or Obsidian
+// another list or Schedule opened there still switches, until the note is switched back or Obsidian
 // restarts. Keyed by the TFile, not its path, so a rename or move keeps the choice: the vault's
 // `rename` event passes that same file with its new path.
 const markdownChosen = new WeakMap<WorkspaceLeaf, WeakSet<TFile>>();
@@ -29,26 +29,29 @@ export function registerAutoSwitch(plugin: Plugin): void {
 			// `file-open` also fires for embeds, canvas nodes and keyboard navigation in the file
 			// explorer, so only the active Markdown view showing this very file counts.
 			if (file && workspace.getActiveViewOfType(MarkdownView)?.file === file) {
-				switchActiveIfList(workspace);
+				switchActiveIfMarked(workspace);
 			}
 		}),
 	);
-	plugin.registerEvent(workspace.on('active-leaf-change', () => switchActiveIfList(workspace)));
+	plugin.registerEvent(workspace.on('active-leaf-change', () => switchActiveIfMarked(workspace)));
 }
 
-function switchActiveIfList(workspace: Workspace): void {
+function switchActiveIfMarked(workspace: Workspace): void {
 	const view = workspace.getActiveViewOfType(MarkdownView);
 	// `data` is unset until the text loads (observed), and a later event decides then. It only
 	// gates: the marker is read from getViewData, the editor's text, because `data` waits for the
 	// 2-second save and would still hold a marker the user just deleted.
 	if (!view?.file || !view.data || switchingTo.get(view.leaf) === view.file || choseMarkdown(view.leaf, view.file)) return;
-	if (isListText(view.getViewData())) void switchToList(view.leaf, view.file);
+	const text = view.getViewData();
+	if (isListText(text)) void switchTo(view.leaf, view.file, VIEW_TYPE_LIST);
+	else if (isScheduleText(text)) void switchTo(view.leaf, view.file, VIEW_TYPE_SCHEDULE);
 }
 
-async function switchToList(leaf: WorkspaceLeaf, file: TFile): Promise<void> {
+async function switchTo(leaf: WorkspaceLeaf, file: TFile, type: typeof VIEW_TYPE_LIST | typeof VIEW_TYPE_SCHEDULE): Promise<void> {
 	switchingTo.set(leaf, file);
 	try {
-		await openAsList(leaf, file);
+		if (type === VIEW_TYPE_LIST) await openAsList(leaf, file);
+		else await openAsSchedule(leaf, file);
 	} finally {
 		if (switchingTo.get(leaf) === file) switchingTo.delete(leaf);
 	}
@@ -60,6 +63,11 @@ async function switchToList(leaf: WorkspaceLeaf, file: TFile): Promise<void> {
 export async function openAsList(leaf: WorkspaceLeaf, file: TFile): Promise<void> {
 	markdownChosen.get(leaf)?.delete(file);
 	await leaf.setViewState({ type: VIEW_TYPE_LIST, state: { file: file.path } });
+}
+
+export async function openAsSchedule(leaf: WorkspaceLeaf, file: TFile): Promise<void> {
+	markdownChosen.get(leaf)?.delete(file);
+	await leaf.setViewState({ type: VIEW_TYPE_SCHEDULE, state: { file: file.path } });
 }
 
 export async function openAsMarkdown(leaf: WorkspaceLeaf, file: TFile): Promise<void> {
