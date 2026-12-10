@@ -499,10 +499,11 @@ command. Nested blocks inside another list's notes keep the compact inline title
   then opens the list with no card.
 - **It's a view in the right sidebar (owner, 2026-11-02),** a tab with its `calendar-clock` icon
   beside core views such as Backlinks and Outline, so it stays beside the list in use. The ribbon
-  icon, the command, and a list's menu item and header button open it there with `ensureSideLeaf`,
-  or show it where it already is, such as in a main-area tab kept from an earlier version. It's a
-  static view (`navigation` false), so a link in a row opens in the main area rather than in its
-  place, and the file that was active stays active while it has focus (observed in 1.14.5).
+  icon, the command, and a list's menu item and header button open it there with
+  `getRightLeaf(false)` and `setViewState`, or show it where it already is, such as in a main-area
+  tab kept from an earlier version (independent of file-backed Schedule notes). It's a static view
+  (`navigation` false), so a link in a row opens in the main area rather than in its place, and the
+  file that was active stays active while it has focus (observed in 1.14.5).
   - **Its tab is added when the user turns the plugin on (owner, 2026-11-04),** in
     `onUserEnable` (`@since` 1.7.2), which Obsidian's docs name as the place to open a plugin's
     view. It's added without being shown, unless a Schedule is open already. It isn't added when
