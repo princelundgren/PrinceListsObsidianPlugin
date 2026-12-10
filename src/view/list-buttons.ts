@@ -6,6 +6,7 @@ import { openSchedule } from '../obsidian/open-schedule';
 import { hasNoItems, placesFloatingAdd, syncNewItemButton } from './add-button';
 import { ARCHIVED_TOGGLE_CLASS, FILTER_ICON, syncFilterButton, syncStarredToggle, toggleFilter } from './filter';
 import { ARCHIVED_KEY_NAME, FIND_KEY_NAME } from './keys';
+import { syncSortToggle } from './list-sort';
 import type { PrinceListView } from './list-view';
 import { syncSelectionBar } from './selection-bar';
 
@@ -44,6 +45,7 @@ function syncFindButtons(view: PrinceListView): void {
 		syncFilterButton(view.findAction, view);
 	}
 	syncStarredToggle(view.filterField, view.starredOnly);
+	syncSortToggle(view.filterField, view.sortBy);
 	const button = view.filterField?.rowEl.querySelector<HTMLElement>(`.${ARCHIVED_TOGGLE_CLASS}`);
 	if (!button) return;
 	button.toggleClass('princelists-archived-shown', view.showArchived);

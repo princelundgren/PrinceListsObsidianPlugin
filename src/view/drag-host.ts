@@ -20,6 +20,8 @@ export interface RowDragHost {
 	/** The scroller a lift scrolls to keep the row in place, or null where it is Obsidian's, as in a note. */
 	readonly liftScrollEl: HTMLElement | null;
 	readonly dragsHeadings: boolean;
+	/** True while a view-only sort is active, so dragging cannot reorder the underlying Markdown. */
+	readonly sorted?: boolean;
 	/** Set when a row lifts, so the click that ends the press isn't a tap. */
 	swallowNextClick: boolean;
 	beforeLift(): void;
@@ -56,6 +58,9 @@ export function listDragHost(view: PrinceListView): RowDragHost {
 		edgeScroll: listEdgeScroll(view),
 		liftScrollEl: view.listScrollEl,
 		dragsHeadings: true,
+		get sorted() {
+			return view.sortBy !== 'none';
+		},
 		get swallowNextClick() {
 			return view.swallowNextClick;
 		},

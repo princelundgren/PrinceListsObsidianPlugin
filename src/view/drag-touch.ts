@@ -155,6 +155,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		current.row.removeClass(PRESSED_CLASS);
 		const rowTop = current.row.getBoundingClientRect().top;
 		const kind = current.row.hasClass(HEADING_CLASS) ? 'heading' : current.row.hasClass(TEXT_CLASS) ? 'text' : 'item';
+		if (host.sorted && (!host.selectsOnHold || kind === 'text')) return;
 		// The hold selects as the row lifts (selecting several rows, "Starting to select"), before the
 		// rows are measured, as the bar taking the "+"'s place can move them. A text can't be selected.
 		liftInPlace(host.liftScrollEl, current.row, () => {
@@ -162,6 +163,10 @@ export function enableTouchDrag(host: RowDragHost): void {
 			const held = lineOf(current.row);
 			if (current.row.isConnected && held !== null && kind !== 'text') host.selectHold(held);
 		});
+		if (host.sorted) {
+			host.swallowNextClick = true;
+			return;
+		}
 		const line = lineOf(current.row);
 		if (!current.row.isConnected || line === null) return;
 		const shift = rowTop - current.row.getBoundingClientRect().top;
@@ -201,6 +206,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		const rows = host.dragsHeadings ? `.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}` : `.${ITEM_CLASS}, .${TEXT_CLASS}`;
 		const row = target && ownClosest(rowsEl, target, rows);
 		if (!row || row.hasClass(CARD_CLASS) || target?.closest(`.${COLLAPSE_CLASS}`) || target?.closest('textarea')) return;
+		if (host.sorted && (!host.selectsOnHold || row.hasClass(TEXT_CLASS))) return;
 		const started: Press = { pointerId: evt.pointerId, row, startX: evt.clientX, startY: evt.clientY, x: evt.clientX, y: evt.clientY, timer: null, lift: null };
 		started.timer = window.setTimeout(() => lift(started), HOLD_MS);
 		row.addClass(PRESSED_CLASS);

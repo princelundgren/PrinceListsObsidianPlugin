@@ -43,7 +43,9 @@ this project.
     smooth open and close animations to inline cards and the gallery modal,
     [Move actions and clipboard](docs/superpowers/specs/2026-12-10-move-and-clipboard-design.md)
     adds single-item Move to…, cross-list Move to list…, and Cut/Copy/Paste across the
-    list view, top-level embedded blocks and mobile, and
+    list view, top-level embedded blocks and mobile,
+    [View-only sort](docs/superpowers/specs/2026-12-10-view-sort-design.md) adds a view-only Sort
+    control to the list view's filter row, and
     [Schedule note](docs/superpowers/specs/2026-12-10-schedule-note-design.md) opens the
     Schedule from a vault note with `princelists: schedule` in its frontmatter.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the

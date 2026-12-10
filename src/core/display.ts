@@ -12,6 +12,7 @@ import type { ItemBlock, ListModel, TextBlock } from './parse';
 import { backDay, repeatOf } from './repeat-line';
 import { reminderOf, reminderText, type Reminder } from './reminder';
 import { splitStar } from './star';
+import { sortSectionRows, type ListSort } from './sort';
 import { isAnyLit, meetsLitTags, stripTags, type LitTags } from './tags';
 import { whenOf } from './when';
 
@@ -63,7 +64,7 @@ export type ListRow = ItemRow | UntouchedRow | TextRow;
 export interface SectionRows {
 	/** null for the unnamed section before the first heading. */
 	heading: { line: number; text: string } | null;
-	/** In file order. */
+	/** In file order, with each contiguous item run sorted when `filter.sort` is set. */
 	rows: ListRow[];
 	/** The heading is collapsed, whether or not a filter shows rows under it. */
 	collapsed: boolean;
@@ -94,6 +95,10 @@ export interface RowFilter {
 	keepLine: number | null;
 	/** The heading lines whose sections show only the heading while nothing filters the list. */
 	collapsed: ReadonlySet<number>;
+	/** View-only sort applied to each contiguous item run; defaults to `'none'`. */
+	sort?: ListSort;
+	/** Fallback `HH:MM` for date-only reminders when sorting by date. */
+	defaultReminderTime?: string;
 }
 
 const SETEXT_UNDERLINE = /^ {0,3}(?:=+|-+)[ \t]*$/;
@@ -124,13 +129,19 @@ export function visibleSections(lines: readonly Line[], model: ListModel, now: D
 			else if (filtering ? textMatches(row, carried, filter) : !collapsed) shown.push(row);
 		}
 		const heading = headingLine === null ? null : { line: headingLine, text: headingText(lines, headingLine) };
-		if (filtering || collapsed) return { heading, rows: shown.sort((a, b) => firstLine(a) - firstLine(b)), collapsed };
+		const sort = filter.sort ?? 'none';
+		const defaultReminderTime = filter.defaultReminderTime ?? '09:00';
+		if (filtering || collapsed) {
+			const ordered = shown.sort((a, b) => firstLine(a) - firstLine(b));
+			return { heading, rows: sortSectionRows(ordered, sort, defaultReminderTime), collapsed };
+		}
 		for (const block of model.untouched) {
 			if (block.start < start || block.start >= end) continue;
 			const text = lines.slice(block.start, block.end).map((line) => line.text).join('\n');
 			shown.push({ kind: 'untouched', start: block.start, text });
 		}
-		return { heading, rows: shown.sort((a, b) => firstLine(a) - firstLine(b)), collapsed };
+		const ordered = shown.sort((a, b) => firstLine(a) - firstLine(b));
+		return { heading, rows: sortSectionRows(ordered, sort, defaultReminderTime), collapsed };
 	});
 }
 
@@ -233,10 +244,18 @@ export function itemRow(text: string, titleLine: number, now: Date, archiveDelay
 
 /**
  * Whether a tick or an untick from `was` to `ticked` must redraw the list rather than change the
- * row in place: it hides the item, changes its repeat icon, or changes whether it's overdue or the
- * color `colors` give its day.
+ * row in place: it reorders the item under `'unticked'` sort, hides the item, changes its repeat
+ * icon, or changes whether it's overdue or the color `colors` give its day.
  */
-export function tickRedraws(was: ItemRow, ticked: ItemRow, today: string, showArchived: boolean, colors: DayColors): boolean {
+export function tickRedraws(
+	was: ItemRow,
+	ticked: ItemRow,
+	today: string,
+	showArchived: boolean,
+	colors: DayColors,
+	sort: ListSort = 'none',
+): boolean {
+	if (sort === 'unticked' && ticked.done !== was.done) return true;
 	if (ticked.archived && !showArchived) return true;
 	if (ticked.repeats !== was.repeats) return true;
 	if (ticked.when === null) return false;

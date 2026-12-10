@@ -16,12 +16,15 @@ export const ARCHIVED_TOGGLE_CLASS = 'princelists-archived-toggle';
 /** The show-starred-only toggle, in the field's row of a list and of the Schedule. */
 export const STARRED_TOGGLE_CLASS = 'princelists-starred-toggle';
 
+/** A list's view-only sort button, in the field's row beside Starred and Archived. */
+export const SORT_TOGGLE_CLASS = 'princelists-sort-toggle';
+
 /**
  * The toggles in the field's row and the tag strip's buttons. A press on one mustn't take focus from
  * the field, which would put a phone's keyboard away, so a view prevents the default of a mousedown
  * on them.
  */
-export const FILTER_TOGGLE_SELECTOR = `.${STARRED_TOGGLE_CLASS}, .${ARCHIVED_TOGGLE_CLASS}, .${NO_TAG_CLASS}, .${STRIP_TAG_CLASS}, .${CLEAR_TAGS_CLASS}, .${STRIP_TOGGLE_CLASS}`;
+export const FILTER_TOGGLE_SELECTOR = `.${STARRED_TOGGLE_CLASS}, .${ARCHIVED_TOGGLE_CLASS}, .${SORT_TOGGLE_CLASS}, .${NO_TAG_CLASS}, .${STRIP_TAG_CLASS}, .${CLEAR_TAGS_CLASS}, .${STRIP_TOGGLE_CLASS}`;
 
 /** Cmd+F's field, in a row with its starred toggle, and in a list its archived toggle. */
 export interface FilterField {
