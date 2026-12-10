@@ -268,7 +268,7 @@ function convertListItem(rawSlice: readonly string[], eol: '\n' | '\r\n'): Line[
 	const normalizedFirst = isTask
 		? first.replace(/^[ \t]*(?:[-*+]|\d+[.)])/, '-')
 		: `- [ ] ${first.replace(BULLET_PREFIX, '').trim()}`;
-	const body = closeUnclosedFence(rawSlice.slice(1));
+	const body = closeUnclosedFence(rawSlice.slice(1), 5);
 	if (!isTask && normalizedFirst === '- [ ] ' && body.length === 0) return null;
 	const candidate = [normalizedFirst, ...body].map((text) => ({ text, eol }));
 	const parsed = parseList(candidate, 0);
@@ -288,13 +288,13 @@ function convertListItem(rawSlice: readonly string[], eol: '\n' | '\r\n'): Line[
 }
 
 // Closes any unclosed fenced code block so pasted notes can never swallow the rest of the list.
-function closeUnclosedFence(lines: readonly string[], maxCloseIndent?: number): string[] {
+function closeUnclosedFence(lines: readonly string[], maxFenceIndent = 3): string[] {
 	let openChar: string | null = null;
 	let openLen = 0;
 	let openIndent = '';
-	let closeLimit = 3;
 	for (const line of lines) {
 		if (openChar === null) {
+			if (leadingColumns(line) > maxFenceIndent) continue;
 			const m = FENCE_OPEN.exec(line);
 			if (m && m[1]) {
 				const ch = m[1][0] as string;
@@ -302,11 +302,10 @@ function closeUnclosedFence(lines: readonly string[], maxCloseIndent?: number): 
 				openChar = ch;
 				openLen = m[1].length;
 				openIndent = line.slice(0, line.indexOf(m[1]));
-				closeLimit = maxCloseIndent ?? leadingColumns(openIndent) + 3;
 			}
 		} else {
 			const closeRe = new RegExp(`^[ \\t]*${openChar}{${openLen},}[ \\t]*$`);
-			if (leadingColumns(line) <= closeLimit && closeRe.test(line)) openChar = null;
+			if (leadingColumns(line) <= maxFenceIndent && closeRe.test(line)) openChar = null;
 		}
 	}
 	return openChar === null ? [...lines] : [...lines, `${openIndent}${openChar.repeat(openLen)}`];

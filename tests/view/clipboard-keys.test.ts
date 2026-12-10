@@ -132,4 +132,39 @@ describe('clipboard-keys', () => {
 		expect(pasteFromKeyboard(view, keyEvent(listScrollEl))).toBe(false);
 		expect(calls.pasteAt).toHaveBeenLastCalledWith(view, 'first', expect.any(Object));
 	});
+
+	test('Mod+C, Mod+X, and Mod+V act on focused text blocks', () => {
+		const { view, listScrollEl } = makeListView(true);
+		const textEl = listScrollEl.createDiv({ cls: 'princelists-text', attr: { 'data-princelists-line': '5' } });
+		expect(copyFromKeyboard(view, keyEvent(textEl))).toBe(false);
+		expect(calls.copyTextBlock).toHaveBeenCalledWith(view, 5);
+
+		expect(cutFromKeyboard(view, keyEvent(textEl))).toBe(false);
+		expect(calls.cutTextBlock).toHaveBeenCalledWith(view, 5, expect.any(Object));
+		const onCut = (calls.cutTextBlock.mock.calls[0]?.[2] as { onCut?: () => void } | undefined)?.onCut;
+		expect(typeof onCut).toBe('function');
+		onCut?.();
+		expect(calls.focusRowOrFallback).toHaveBeenCalledWith(view, null, 1, true);
+
+		expect(pasteFromKeyboard(view, keyEvent(textEl))).toBe(false);
+		expect(calls.pasteAt).toHaveBeenLastCalledWith(view, { afterText: 5 }, expect.any(Object));
+	});
+
+	test('Mod+C/X act on item-only selections, skip selections with a heading, and Mod+V pastes below selection', () => {
+		const { view, itemEl } = makeListView(true);
+		view.selection.toggle(4);
+		expect(copyFromKeyboard(view, keyEvent(itemEl))).toBe(false);
+		expect(calls.copyItems).toHaveBeenCalledWith(view, [4]);
+		expect(cutFromKeyboard(view, keyEvent(itemEl))).toBe(false);
+		expect(calls.cutItems).toHaveBeenCalledWith(view, [4], expect.any(Object));
+		const cutOpts = calls.cutItems.mock.calls[0]?.[2] as { clearSelection?: boolean } | undefined;
+		expect(cutOpts?.clearSelection).toBe(true);
+
+		view.selection.toggle(3); // heading line
+		expect(copyFromKeyboard(view, keyEvent(itemEl))).toBe(true);
+		expect(cutFromKeyboard(view, keyEvent(itemEl))).toBe(true);
+		expect(pasteFromKeyboard(view, keyEvent(itemEl))).toBe(false);
+		const pasteOpts = calls.pasteAt.mock.calls[calls.pasteAt.mock.calls.length - 1]?.[2] as { clearSelection?: boolean } | undefined;
+		expect(pasteOpts?.clearSelection).toBe(true);
+	});
 });

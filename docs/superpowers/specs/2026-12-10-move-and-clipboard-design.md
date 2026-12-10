@@ -1,7 +1,7 @@
 ---
 status: live
 verified: 2026-12-10
-governs: [src/constants.ts, src/core/duplicate.ts, src/core/follow.ts, src/core/group-menu.ts, src/core/history.ts, src/core/paste.ts, src/obsidian/move-to-list.ts, src/view/block-menu.ts, src/view/clipboard-actions.ts, src/view/clipboard-keys.ts, src/view/item-clip-menu.ts, src/view/keys.ts, src/view/list-clear.ts, src/view/list-pane-menu.ts, src/view/list-view.ts, src/view/menus.ts, src/view/section-menus.ts, src/view/selection-bar.ts, src/view/selection-menu.ts]
+governs: [src/constants.ts, src/core/duplicate.ts, src/core/follow.ts, src/core/group-menu.ts, src/core/history.ts, src/core/paste.ts, src/obsidian/move-to-list.ts, src/view/block-menu.ts, src/view/clipboard-actions.ts, src/view/clipboard-keys.ts, src/view/group-write.ts, src/view/item-clip-menu.ts, src/view/item-quick-menu.ts, src/view/keys.ts, src/view/list-clear.ts, src/view/list-pane-menu.ts, src/view/list-view.ts, src/view/menus.ts, src/view/section-menus.ts, src/view/selection-bar.ts, src/view/selection-menu.ts]
 ---
 
 # PrinceLists for Obsidian: move actions and clipboard copy, cut and paste

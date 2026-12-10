@@ -141,6 +141,8 @@ async function pickHeadingAndMove(
 	finish: () => void,
 ): Promise<void> {
 	if (view.viewClosed || view.file !== sourceFile) return finish();
+	if (!(await flushOpenDestinationPanes(view.app, destFile))) return finish();
+	if (view.viewClosed || view.file !== sourceFile) return finish();
 	let destText: string;
 	try {
 		destText = await view.app.vault.read(destFile);
