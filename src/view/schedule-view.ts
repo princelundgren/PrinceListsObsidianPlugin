@@ -6,6 +6,7 @@ import { isFiltered, type Find } from '../core/display';
 import type { OverdueStyle } from '../core/overdue';
 import { byList, filterScheduleItems, scheduleFindsNothing, scheduleStripTags, shownScheduleGroups, unarchived, type ScheduledItem, type ScheduleGroup } from '../core/schedule';
 import { calendarDayMarkers, dayFindsNothing, fullDayLabel, itemsForDay } from '../core/schedule-calendar';
+import type { SharedScheduleInput } from '../core/share';
 import type { TagStripMode } from '../core/tag-strip-mode';
 import { litForStrip, NO_LIT_TAGS, type LitTags } from '../core/tags';
 import { dayOf } from '../core/when';
@@ -24,9 +25,10 @@ import type { MarkdownHost } from './notes';
 import { HEADING_CLASS, ITEM_TITLE_CLASS, ITEMS_CLASS, OPEN_AS_MARKDOWN_CLASS } from './render-list';
 import { showStarColor, showTagColor } from './row-marks';
 import { clearSelectedDayOnEscape, drawSelectedDay, handleScheduleCalendarKeyDown, syncScheduleCalendar } from './schedule-calendar';
-import { GROUP_BUTTON_CLASS, onScheduleClick } from './schedule-click';
+import { GROUP_BUTTON_CLASS, onScheduleClick, SHARE_BUTTON_CLASS } from './schedule-click';
 import { isList, listChanged, listDeleted, listRenamed, readList, type ReadList } from './schedule-lists';
 import { buildListHeading, buildScheduleRow, LIST_NAME_CLASS, ROW_LIST_CLASS } from './schedule-row';
+import { SHARE_ICON, shareSchedule } from './share-actions';
 import { buildTagStrip, clampTagStripInView, showsTagStrip } from './tag-strip';
 import { onWindowReturn } from './window-return';
 
@@ -100,6 +102,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	private readonly headingEl: HTMLElement;
 	private readonly groupButton: HTMLElement;
 	private readonly findButton: HTMLElement;
+	private readonly shareButton: HTMLElement;
 	private readonly filterSlotEl: HTMLElement;
 	private readonly calendarSlotEl: HTMLElement;
 	// Drawn again on each change, apart from the title, the find field and the calendar, which keep focus.
@@ -125,6 +128,9 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		setIcon(this.findButton, FILTER_ICON);
 		setTooltip(this.findButton, labelWithKey('Filter schedule', FIND_KEY_NAME));
 		syncFilterButton(this.findButton, this);
+		this.shareButton = titleRow.createEl('button', { cls: SHARE_BUTTON_CLASS });
+		setIcon(this.shareButton, SHARE_ICON);
+		setTooltip(this.shareButton, 'Share schedule');
 		this.filterSlotEl = sizer.createDiv();
 		this.calendarSlotEl = sizer.createDiv();
 		this.groupsEl = sizer.createDiv();
@@ -287,7 +293,15 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 
 	onPaneMenu(menu: Menu, source: string): void {
 		super.onPaneMenu(menu, source);
-		if (!this.notASchedule) addStarredOnlyItem(menu, this.starredOnly, () => toggleStarredOnly(this));
+		if (!this.notASchedule) {
+			addStarredOnlyItem(menu, this.starredOnly, () => toggleStarredOnly(this));
+			menu.addItem((item) =>
+				item
+					.setTitle('Share')
+					.setIcon(SHARE_ICON)
+					.onClick(() => void shareSchedule(this.contentEl.win, this.shareInput())),
+			);
+		}
 		if (this.file) {
 			const file = this.file;
 			menu.addItem((item) =>
@@ -299,6 +313,30 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		}
 	}
 
+	shareInput(): SharedScheduleInput {
+		const now = new Date();
+		const today = dayOf(now);
+		const dated = [...this.lists.values()].flatMap((list) => unarchived(list.items, now, this.archiveDelay.ms));
+		const defaultTime = this.overdueLook.style.defaultReminderTime;
+		const filter = { find: findOf(this.filter ?? ''), starredOnly: this.starredOnly, lit: this.litTags };
+		const filtered = filterScheduleItems(dated, filter);
+		const grouped = this.layout.byList();
+		if (this.selectedDay !== null) {
+			return {
+				mode: 'day',
+				dayLabel: fullDayLabel(this.selectedDay, getLanguage()),
+				items: itemsForDay(filtered, this.selectedDay, defaultTime),
+				byList: grouped,
+			};
+		}
+		const groups = shownScheduleGroups(filtered, today, isFiltered(filter), new Set(), defaultTime);
+		return {
+			mode: 'groups',
+			groups: groups.map(({ group, items }) => ({ name: GROUP_NAMES[group], items })),
+			byList: grouped,
+		};
+	}
+
 	render(): void {
 		this.redrawFiltered.cancel();
 		if (this.notASchedule) {
@@ -306,11 +344,13 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 			removeFilterField(this);
 			this.groupButton.hidden = true;
 			this.findButton.hidden = true;
+			this.shareButton.hidden = true;
 			this.draw();
 			return;
 		}
 		this.groupButton.hidden = false;
 		this.findButton.hidden = false;
+		this.shareButton.hidden = false;
 		if (this.filter === null) removeFilterField(this);
 		else if (!this.filterField) {
 			this.filterField = buildFilterField(this, this.filterSlotEl);
