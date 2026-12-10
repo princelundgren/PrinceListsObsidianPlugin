@@ -7,7 +7,7 @@ import type { OverdueLook } from '../../src/obsidian/overdue-look';
 
 const { undoNotices, openedMenus, openedModals } = vi.hoisted(() => ({
 	undoNotices: [] as { message: string; undo: () => void }[],
-	openedMenus: [] as { titles: string[]; handlers: Map<string, () => void> }[],
+	openedMenus: [] as { titles: string[]; handlers: Map<string, () => void>; hide: () => void }[],
 	openedModals: [] as { modal: { close: () => void; contentEl: HTMLElement }; closed: boolean }[],
 }));
 
@@ -57,10 +57,10 @@ vi.mock('obsidian', () => ({
 			this.hideFns.push(fn);
 		}
 		showAtMouseEvent() {
-			openedMenus.push({ titles: this.titles, handlers: this.handlers });
+			openedMenus.push({ titles: this.titles, handlers: this.handlers, hide: () => this.hide() });
 		}
 		showAtPosition() {
-			openedMenus.push({ titles: this.titles, handlers: this.handlers });
+			openedMenus.push({ titles: this.titles, handlers: this.handlers, hide: () => this.hide() });
 		}
 		hide() {
 			for (const fn of this.hideFns) fn();
@@ -147,6 +147,7 @@ const LIST_TEXT = '---\nprincelists: true\n---\n- [ ] Buy milk #errands\n- [ ] W
 beforeEach(() => {
 	vi.clearAllMocks();
 	undoNotices.length = 0;
+	for (const menu of openedMenus) menu.hide();
 	openedMenus.length = 0;
 	openedModals.length = 0;
 	document.body.replaceChildren();
@@ -369,5 +370,31 @@ describe('ListBlock multi-row selection and action bar', () => {
 		expect(disk.value).toBe('---\nprincelists: true\n---\n- [ ] a\n- [ ] b\n');
 		expect(undoNotices).toHaveLength(1);
 		expect(undoNotices[0]!.message).toBe('Date removed from 2 items. 1 repeat removed with it.');
+	});
+
+	test('clicking a selected row checkbox ticks all selected items in one write with Undo and keeps the selection (#377)', async () => {
+		const { block, disk } = await mountBlock();
+		const rows = Array.from(block.rowsEl.querySelectorAll<HTMLElement>('.princelists-item'));
+		rows[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+		rows[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+		expect(block.selection.lines()).toEqual([3, 4]);
+
+		const box = rows[0]!.querySelector<HTMLInputElement>('.princelists-checkbox')!;
+		box.focus();
+		box.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+		await block.enqueue(async () => {});
+
+		expect(disk.value).toMatch(/- \[x\] Buy milk .*#errands/);
+		expect(disk.value).toMatch(/- \[x\] Walk dog/);
+		expect(disk.value).toContain('- [ ] Call mom');
+		expect(block.selecting).toBe(true);
+		expect(block.selection.lines()).toEqual([3, 4]);
+		expect(undoNotices).toHaveLength(1);
+		expect(undoNotices[0]!.message).toBe('2 items ticked.');
+
+		// Focus moves off the replaced checkbox to the block container so Escape still ends selection.
+		expect(document.activeElement).toBe(block.selectionFocusEl);
+		document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		expect(block.selecting).toBe(false);
 	});
 });

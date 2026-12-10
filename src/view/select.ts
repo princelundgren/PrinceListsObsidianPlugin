@@ -1,8 +1,11 @@
 import { Keymap, Platform } from 'obsidian';
 import { placesBelow } from '../core/group-menu';
+import { isDoneStatus, parseItemLine } from '../core/item-line';
+import { splitLines } from '../core/lines';
 import { isListText } from '../obsidian/marker';
 import { addItem, newItem } from './add-button';
 import { CARD_CLASS, closeCard } from './card';
+import { tickSelection } from './group-write';
 import type { PrinceListView } from './list-view';
 import { shownRows } from './move';
 import { ownClosest, ownElements } from './own-rows';
@@ -25,12 +28,14 @@ const announcers = new WeakMap<SelectionHost, { status: HTMLElement; describerId
 /**
  * Handles a click on a row, a heading, a checkbox or the zone beside one with Cmd or Shift held, or a
  * tap on one while selecting on mobile: Cmd and the tap add or remove the row, Shift selects the shown
- * rows from the anchor to it, and either starts selecting. An open card closes first, its item
- * selected; while selecting, a plain click or tap only closes it. Returns whether it handled the click.
- * Otherwise a plain click on a row or heading, not on a checkbox or beside it, clears the selection and
- * makes it the anchor; one on a checkbox or beside it ends selecting; one on empty space clears the
- * anchor before selecting, and ends selecting while no card is open. All return false, so the click
- * goes on as it would with nothing selected.
+ * rows from the anchor to it, and either starts selecting. While selecting, a plain click or a tap on
+ * a selected row's checkbox or tick zone ticks or unticks every selected item to that box's new state
+ * and keeps the selection. An open card closes first, its item selected; while selecting, a plain click
+ * or tap only closes it. Returns whether it handled the click. Otherwise a plain click on a row or
+ * heading, not on a checkbox or beside it, clears the selection and makes it the anchor; one on an
+ * unselected row's checkbox or beside it ends selecting; one on empty space clears the anchor before
+ * selecting, and ends selecting while no card is open. All return false, so the click goes on as it
+ * would with nothing selected.
  */
 export function onSelectClick(view: SelectionHost, evt: MouseEvent, target: HTMLElement): boolean {
 	if (isEmptySpace(view, target)) {
@@ -47,6 +52,16 @@ export function onSelectClick(view: SelectionHost, evt: MouseEvent, target: HTML
 	if (view.selecting && view.card && !toggles && !ranges) {
 		evt.preventDefault();
 		closeCard(view, { animate: false });
+		focusList(view);
+		return true;
+	}
+	// A plain click or a tap on a selected row's checkbox (or tick zone) ticks or unticks the selection
+	// to that box's new state, keeping the selection (apart from rows hidden after the write).
+	if (view.selecting && !toggles && !ranges && target.closest(TICK_SELECTOR) && view.selection.has(line)) {
+		evt.preventDefault();
+		const own = splitLines(view.text)[line]?.text;
+		const parts = own === undefined ? null : parseItemLine(own);
+		if (parts) tickSelection(view, !isDoneStatus(parts.status));
 		focusList(view);
 		return true;
 	}
