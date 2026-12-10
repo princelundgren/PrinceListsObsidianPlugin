@@ -143,32 +143,48 @@ describe('section clipboard and duplicate actions', () => {
 		expect(onFinish).toHaveBeenCalledTimes(1);
 	});
 
-	test('copySection and cutSection save unsaved edits in an open card before extracting text', async () => {
-		let written = '';
+	test('copySection, cutSection, and duplicateSection save unsaved edits in an open card first', async () => {
 		const initial = `${FRONT}## Packing\n- [ ] Passport\n\n## Keep\n- [ ] Stay\n`;
 		const updated = `${FRONT}## Packing\n- [ ] Passport (updated)\n\n## Keep\n- [ ] Stay\n`;
-		const { view, getFileText } = makeView(
+		const saveToUpdated = async (v: SelectionHost) => {
+			v.editing.text = updated;
+			await v.app.vault.process(v.file!, () => updated);
+		};
+
+		let copied = '';
+		const copyEnv = makeView(
 			initial,
 			{
 				writeText: async (t) => {
-					written = t;
+					copied = t;
 				},
 			},
 			4,
-			async (v) => {
-				v.editing.text = updated;
-				await v.app.vault.process(v.file!, () => updated);
-			},
+			saveToUpdated,
 		);
+		expect(await copySection(copyEnv.view, 3)).toBe(true);
+		expect(copied).toBe('## Packing\n- [ ] Passport (updated)');
 
-		expect(await copySection(view, 3)).toBe(true);
-		expect(written).toBe('## Packing\n- [ ] Passport (updated)');
-
-		written = '';
-		await cutSection(view, 3);
+		let cut = '';
+		const cutEnv = makeView(
+			initial,
+			{
+				writeText: async (t) => {
+					cut = t;
+				},
+			},
+			4,
+			saveToUpdated,
+		);
+		await cutSection(cutEnv.view, 3);
 		await flush();
-		expect(written).toBe('## Packing\n- [ ] Passport (updated)');
-		expect(getFileText()).toBe(`${FRONT}## Keep\n- [ ] Stay\n`);
+		expect(cut).toBe('## Packing\n- [ ] Passport (updated)');
+		expect(cutEnv.getFileText()).toBe(`${FRONT}## Keep\n- [ ] Stay\n`);
+
+		const dupEnv = makeView(initial, { writeText: async () => {} }, 4, saveToUpdated);
+		duplicateSection(dupEnv.view, 3);
+		await flush();
+		expect(dupEnv.getFileText()).toContain('## Packing\n- [ ] Passport (updated)\n\n## Packing\n- [ ] Passport (updated)\n');
 	});
 
 	test('cutSection aborts delete if the list changes during clipboard write', async () => {
