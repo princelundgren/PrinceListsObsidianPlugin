@@ -27,7 +27,9 @@ variables, no `:has()`, no default hotkeys on Obsidian commands, and never rewri
 - **Move to list… (owner).** Moves one or more items (with their notes) to another PrinceLists note
   in the vault via a `FuzzySuggestModal` list picker, followed by a heading picker when the target
   list has headings. Writes the target list first and rolls back on source-delete refusal so a
-  failure never silently loses or duplicates items.
+  failure never silently loses or duplicates items. On desktop (and tablet mouse/trackpad), dragging
+  items directly into another open list pane shares this same cross-list write, rollback, and
+  two-file Undo flow (#713).
 - **Cut, Copy and Paste (owner).** `Mod+X`, `Mod+C` and `Mod+V` in the list view, plus **Cut**,
   **Copy** and **Paste** / **Paste below** in context menus, the open card's `⋯` menu, the list
   pane's `⋯` menu, and the selection bar's **More** menu. The clipboard holds plain Markdown so

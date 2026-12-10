@@ -85,7 +85,7 @@ vi.mock('../../src/view/select', () => ({
 	clearSelection: (view: { selection: RowSelection }) => view.selection.clear(),
 }));
 
-const { hasOtherLists, openMoveToList } = await import('../../src/obsidian/move-to-list');
+const { hasOtherLists, moveItemsToListAt, openMoveToList } = await import('../../src/obsidian/move-to-list');
 
 const FRONT = '---\nprincelists: true\n---\n';
 
@@ -328,5 +328,76 @@ describe('move-to-list', () => {
 		await vi.waitFor(() => expect(state.modals).toHaveLength(2));
 		const labels = (state.modals[1]?.items as { label: string }[]).map((choice) => choice.label);
 		expect(labels).toContain('Unsaved Heading');
+	});
+
+	test('moveItemsToListAt inserts at an exact slot, clears selection, expands and re-renders collapsed target heading, and supports two-file Undo', async () => {
+		const src = `${FRONT}- [ ] First\n- [ ] Second\n- [ ] Stay\n`;
+		const dest = `${FRONT}## Inbox\n- [ ] Existing\n## Later\n- [ ] Bottom\n`;
+		const { view, files, destFile, writtenPaths } = makeEnv(src, dest);
+		const expanded: number[] = [];
+		let rendered = 0;
+		const destLeaf = {
+			view: {
+				file: destFile,
+				viewClosed: false,
+				save: async () => {},
+				collapsed: {
+					lines: () => new Set([3]),
+					expand: (line: number) => expanded.push(line),
+				},
+				render: () => {
+					rendered++;
+				},
+			},
+		};
+		(view.app.workspace.getLeavesOfType as unknown) = (type: string) => (type === VIEW_TYPE_LIST ? [destLeaf] : []);
+		view.selection.toggle(3);
+		view.selection.toggle(4);
+
+		await moveItemsToListAt(view, destFile as never, { firstUnder: 3 }, [3, 4], {
+			clearSelection: true,
+			expectedLine: { line: 3, text: '## Inbox' },
+		});
+
+		expect(files.get('Dest.md')).toBe(`${FRONT}## Inbox\n- [ ] First\n- [ ] Second\n- [ ] Existing\n## Later\n- [ ] Bottom\n`);
+		expect(files.get('Source.md')).toBe(`${FRONT}- [ ] Stay\n`);
+		expect(writtenPaths).toContain('Dest.md');
+		expect(expanded).toEqual([3]);
+		expect(rendered).toBe(1);
+		expect(view.selection.size).toBe(0);
+		expect(state.notices).toContain('2 items moved to Dest.');
+
+		state.undoCallbacks[0]?.();
+		await vi.waitFor(() => expect(files.get('Dest.md')).toBe(dest));
+		expect(files.get('Source.md')).toBe(src);
+	});
+
+	test('moveItemsToListAt aborts with CHANGED_ELSEWHERE_NOTICE when expectedLine shifted before write', async () => {
+		const src = `${FRONT}- [ ] Move me\n`;
+		const dest = `${FRONT}- [ ] Changed elsewhere\n- [ ] B\n`;
+		const { view, files, destFile } = makeEnv(src, dest);
+
+		await moveItemsToListAt(view, destFile as never, { after: 3 }, [3], {
+			expectedLine: { line: 3, text: '- [ ] Original A' },
+		});
+
+		expect(files.get('Dest.md')).toBe(dest);
+		expect(files.get('Source.md')).toBe(src);
+		expect(state.notices).toContain('This list changed elsewhere. Try again.');
+	});
+
+	test('moveItemsToListAt inserts at first and after an item, and rolls back when source delete is refused', async () => {
+		const src = `${FRONT}- [ ] Move me\n- [ ] Stay\n`;
+		const dest = `${FRONT}- [ ] A\n- [ ] B\n`;
+		const { view, files, destFile } = makeEnv(src, dest);
+
+		await moveItemsToListAt(view, destFile as never, { after: 3 }, [3]);
+		expect(files.get('Dest.md')).toBe(`${FRONT}- [ ] A\n- [ ] Move me\n- [ ] B\n`);
+		expect(files.get('Source.md')).toBe(`${FRONT}- [ ] Stay\n`);
+
+		const env2 = makeEnv(src, dest, { refuseSrcWrite: true });
+		await moveItemsToListAt(env2.view, env2.destFile as never, 'first', [3]);
+		expect(env2.files.get('Dest.md')).toBe(dest);
+		expect(env2.files.get('Source.md')).toBe(src);
 	});
 });
