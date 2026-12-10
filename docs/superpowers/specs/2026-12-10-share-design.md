@@ -7,9 +7,10 @@ governs: [src/constants.ts, src/core/group-menu.ts, src/core/share.ts, src/view/
 # PrinceLists for Obsidian: share a list, section, selection, item or Schedule
 
 There is no quick way to send a list, a section, a few items or the Schedule to someone else or to
-another app (such as a shopping list to a chat) without switching to Markdown and cleaning up Tasks
-fields by hand. While **Copy** puts raw Markdown on the clipboard for pasting inside Obsidian,
-**Share** formats clean plain text for people and other apps **(owner, 2026-12-10)**.
+another app (such as a shopping list to a chat) without switching to Markdown and stripping
+frontmatter and internal IDs by hand. While **Copy** puts raw Markdown on the clipboard for pasting
+inside Obsidian, **Share** formats readable plain text for people and other apps **(owner,
+2026-12-10)**.
 
 **How decisions are marked:** as in the [step one design](2026-10-20-prince-lists-design.md).
 **(owner)** means the owner decided it on 2026-12-10; **(call)** means the designer did, and a
@@ -19,9 +20,10 @@ a list file.
 
 ## At a glance
 
-- **Clean plain text (owner).** Strips frontmatter, Tasks metadata (dates, reminders, repeats, done
-  stamps, priority, IDs), stars, trailing tags and Obsidian block IDs (`^id`). Keeps headings, item
-  titles with plain checkboxes (`- [ ]` / `- [x]`), indented notes and visible text blocks.
+- **Readable plain text (owner).** Keeps item titles, checkboxes (`- [ ]` / `- [x]`), stars (`⭐`),
+  dates (`⏳`, `📅`, `🛫`), reminders (`⏰`), repeats (`🔁`, `🔚`), priorities, `#tags`, headings,
+  indented notes and visible text blocks. Strips frontmatter, internal done timestamps (`✔`, `✅`,
+  `❌`), Tasks IDs (`🆔`, `⛔`) and Obsidian block IDs (`^id`).
 - **Shares what is currently shown (owner).** Whole-list, section and Schedule shares respect active
   search, tag and starred filters and **Show archived items** (skipping archived items by default).
 - **Everywhere (owner).** Available from the list pane's `⋯` menu and list background menu, a
@@ -38,9 +40,10 @@ a list file.
 All formatting is pure TypeScript in `src/core/share.ts`, joining lines with `\n`.
 
 - **Items (owner):**
-  - Each item renders as `- [ ] <title>` (open) or `- [x] <title>` (done), where `<title>` is
-    `timelessItemRow`'s cleaned title (`splitStar(parts.title).plain`, which already removes the
-    star, `🔚`, `✔` done stamps, Tasks signifiers, reminders, trailing `#tags` and block IDs).
+  - Each item renders as `- [ ] <content>` (open) or `- [x] <content>` (done), where `<content>`
+    keeps the title, star (`⭐`), repeat end (`🔚`), dates (`⏳`, `📅`, `🛫`), reminder (`⏰`),
+    repeat (`🔁`), priority and `#tags`, while stripping internal done timestamps (`✔`, `✅`, `❌`),
+    Tasks IDs (`🆔`, `⛔`) and Obsidian block IDs (`^id`).
   - If an item has notes (`getItemNotes`), each non-blank note line follows indented by two spaces
     (`  `); blank lines inside multi-paragraph notes stay empty with no trailing spaces, and trailing
     blank lines are trimmed **(call)**.

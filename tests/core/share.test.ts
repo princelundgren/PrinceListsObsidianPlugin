@@ -30,10 +30,10 @@ function parseDoc(text: string, contentStart = 0, listTags: readonly string[] = 
 }
 
 describe('formatSharedItem', () => {
-	it('strips Tasks metadata, stars, trailing tags, done stamps and block IDs', () => {
+	it('keeps stars, dates, reminders, repeats and tags while stripping done stamps, Tasks IDs and block IDs', () => {
 		const text = '- [x] Buy milk ⭐ ✔ 2026-12-10 10:00 ⏳ 2026-12-10 📅 2026-12-12 ⏰ 2026-12-10 09:00 🔁 every week 🆔 abc ⛔ def #errands ✅ 2026-12-10 ^item-1';
 		const { lines, model } = parseDoc(text);
-		expect(formatSharedItem(lines, model, 0)).toBe('- [x] Buy milk');
+		expect(formatSharedItem(lines, model, 0)).toBe('- [x] Buy milk ⭐ ⏳ 2026-12-10 📅 2026-12-12 ⏰ 2026-12-10 09:00 🔁 every week #errands');
 	});
 
 	it('includes indented notes and trims trailing blank lines', () => {
@@ -46,7 +46,7 @@ describe('formatSharedItem', () => {
 		].join('\n');
 		const { lines, model } = parseDoc(text);
 		expect(formatSharedItem(lines, model, 0)).toBe([
-			'- [ ] Fresh basil',
+			'- [ ] Fresh basil ⏳ 2026-12-10 #curry',
 			'  Organic if available',
 			'',
 			'  - check the herb section',
@@ -54,9 +54,10 @@ describe('formatSharedItem', () => {
 	});
 
 	it('returns null for an empty item or a non-item line', () => {
-		const { lines, model } = parseDoc('## Heading\n- [ ] ');
+		const { lines, model } = parseDoc('## Heading\n- [ ] \n- [ ] 🆔 abc ^id-1');
 		expect(formatSharedItem(lines, model, 0)).toBeNull();
 		expect(formatSharedItem(lines, model, 1)).toBeNull();
+		expect(formatSharedItem(lines, model, 2)).toBeNull();
 	});
 });
 
@@ -84,10 +85,10 @@ describe('formatSharedList', () => {
 		expect(shared).toBe([
 			'Groceries',
 			'',
-			'- [ ] Call dentist',
+			'- [ ] Call dentist ⭐ ⏳ 2026-12-10',
 			'',
 			'Produce',
-			'- [ ] Lemons',
+			'- [ ] Lemons #curry',
 			'  Two bags',
 			'- [x] Recent pears',
 			'',
@@ -107,13 +108,13 @@ describe('formatSharedList', () => {
 	it('respects active filters and omits empty sections', () => {
 		const { lines, model, inherited } = parseDoc(listText, 3);
 		const shared = formatSharedList(lines, model, NOW, baseFilter({ starredOnly: true }), inherited, 'Groceries');
-		expect(shared).toBe('Groceries\n\n- [ ] Call dentist');
+		expect(shared).toBe('Groceries\n\n- [ ] Call dentist ⭐ ⏳ 2026-12-10');
 	});
 
 	it('ignores collapsed headings so collapsing for scrolling does not drop items', () => {
 		const { lines, model, inherited } = parseDoc(listText, 3);
 		const shared = formatSharedList(lines, model, NOW, baseFilter({ collapsed: new Set([5, 11]) }), inherited, 'Groceries');
-		expect(shared).toContain('Produce\n- [ ] Lemons');
+		expect(shared).toContain('Produce\n- [ ] Lemons #curry');
 		expect(shared).toContain('Bakery\nCheck sourdough timing.');
 	});
 
@@ -135,12 +136,12 @@ describe('formatSharedSection', () => {
 		const { lines, model, inherited } = parseDoc(text);
 		expect(formatSharedSection(lines, model, NOW, baseFilter({ collapsed: new Set([0]) }), inherited, 0)).toBe([
 			'Produce',
-			'- [ ] Lemons',
+			'- [ ] Lemons ⭐',
 			'- [ ] Onions',
 		].join('\n'));
 		expect(formatSharedSection(lines, model, NOW, baseFilter({ starredOnly: true }), inherited, 0)).toBe([
 			'Produce',
-			'- [ ] Lemons',
+			'- [ ] Lemons ⭐',
 		].join('\n'));
 		expect(formatSharedSection(lines, model, NOW, baseFilter({ starredOnly: true }), inherited, 3)).toBeNull();
 	});
@@ -159,7 +160,7 @@ describe('formatSharedSelection', () => {
 		const { lines, model } = parseDoc(text);
 		expect(formatSharedSelection(lines, model, [5, 0, 1, 4])).toBe([
 			'Produce',
-			'- [ ] Lemons',
+			'- [ ] Lemons #curry',
 			'  Organic',
 			'',
 			'Bakery',
@@ -193,19 +194,19 @@ describe('formatSharedSchedule', () => {
 			'',
 			'Overdue',
 			'Groceries',
-			'- [ ] Pay rent',
+			'- [ ] Pay rent ⏳ 2026-12-08',
 			'',
 			'Today',
 			'Groceries',
-			'- [ ] Buy lemons',
+			'- [ ] Buy lemons ⏳ 2026-12-10',
 			'  Two bags',
 			'',
 			'Work',
-			'- [ ] Send report',
+			'- [ ] Send report ⏳ 2026-12-10',
 			'',
 			'Upcoming',
 			'Work',
-			'- [ ] Plan sprint',
+			'- [ ] Plan sprint ⏳ 2026-12-12',
 		].join('\n'));
 	});
 
@@ -219,15 +220,17 @@ describe('formatSharedSchedule', () => {
 		expect(shared).toBe([
 			'Schedule — Thursday, December 10',
 			'',
-			'- [ ] Buy lemons (Groceries)',
+			'- [ ] Buy lemons ⏳ 2026-12-10 (Groceries)',
 			'  Two bags',
-			'- [ ] Send report (Work)',
+			'- [ ] Send report ⏳ 2026-12-10 (Work)',
 		].join('\n'));
 	});
 
-	it('omits empty dated items when sorted by date', () => {
-		const empty = datedItems('- [ ] ⏳ 2026-12-10', 0, { path: 'Groceries.md', name: 'Groceries' });
-		expect(formatSharedSchedule({ mode: 'day', dayLabel: 'Today', items: empty, byList: false })).toBeNull();
+	it('keeps a date-only scheduled item when sorted by date', () => {
+		const datedOnly = datedItems('- [ ] ⏳ 2026-12-10', 0, { path: 'Groceries.md', name: 'Groceries' });
+		expect(formatSharedSchedule({ mode: 'day', dayLabel: 'Today', items: datedOnly, byList: false })).toBe(
+			'Schedule — Today\n\n- [ ] ⏳ 2026-12-10 (Groceries)',
+		);
 	});
 
 	it('returns null when no items are shown', () => {

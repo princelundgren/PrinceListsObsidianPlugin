@@ -1,9 +1,12 @@
-import { headingText, timelessItemRow, visibleSections, type ListRow, type RowFilter, type SectionRows } from './display';
+import { headingText, visibleSections, type ListRow, type RowFilter, type SectionRows } from './display';
 import { getItemNotes } from './edit-items';
 import type { InheritedTags } from './inherited-tags';
+import { isDoneStatus, parseItemLine, splitTail, tailFields } from './item-line';
 import type { Line } from './lines';
 import { itemAt, type ListModel } from './parse';
 import { byList, type ScheduledItem } from './schedule';
+
+const STRIPPED_TAIL_FIELD = /^(?:🆔|⛔|✅|❌)\uFE0F?/;
 
 /** What the Schedule currently shows, ready to format as plain text. */
 export type SharedScheduleInput =
@@ -19,13 +22,12 @@ export type SharedScheduleInput =
 		byList: boolean;
 	};
 
-/** Formats one item (with its notes) as clean plain text, or null if not an item or empty. */
+/** Formats one item (with its notes) as readable plain text, or null if not an item or empty. */
 export function formatSharedItem(lines: readonly Line[], model: ListModel, titleLine: number): string | null {
 	const item = itemAt(model, titleLine);
 	const raw = item ? lines[item.titleLine]?.text : undefined;
 	if (!item || raw === undefined) return null;
-	const row = timelessItemRow(raw, item.titleLine);
-	return formatItemText(row.done, row.title, getItemNotes(lines, item));
+	return formatRawItem(raw, getItemNotes(lines, item));
 }
 
 /**
@@ -121,8 +123,9 @@ function formatRows(lines: readonly Line[], model: ListModel, rows: readonly Lis
 	for (const row of rows) {
 		if (row.kind === 'item') {
 			const item = itemAt(model, row.titleLine);
+			const raw = lines[row.titleLine]?.text;
 			const notes = item ? getItemNotes(lines, item) : '';
-			const formatted = formatItemText(row.done, row.title, notes);
+			const formatted = raw !== undefined ? formatRawItem(raw, notes) : formatItemText(row.done, row.title, notes);
 			if (formatted !== null) chunks.push({ kind: 'item', text: formatted });
 		} else {
 			const text = row.text.trim();
@@ -145,9 +148,9 @@ function formatScheduledItems(items: readonly ScheduledItem[], groupedByList: bo
 	if (!groupedByList) {
 		const formatted = items
 			.map((item) => {
-				const title = item.title.trim();
-				if (!title && !item.notes.trim()) return null;
-				const label = title ? `${title} (${item.listName})` : `(${item.listName})`;
+				const content = cleanItemContent(item.line) ?? item.title.trim();
+				if (!content && !item.notes.trim()) return null;
+				const label = content ? `${content} (${item.listName})` : `(${item.listName})`;
 				return formatItemText(item.done, label, item.notes);
 			})
 			.filter((text): text is string => text !== null);
@@ -156,11 +159,32 @@ function formatScheduledItems(items: readonly ScheduledItem[], groupedByList: bo
 	const listBlocks: string[] = [];
 	for (const group of byList(items)) {
 		const formatted = group.items
-			.map((item) => formatItemText(item.done, item.title, item.notes))
+			.map((item) => formatRawItem(item.line, item.notes))
 			.filter((text): text is string => text !== null);
 		if (formatted.length > 0) listBlocks.push(`${group.listName}\n${formatted.join('\n')}`);
 	}
 	return listBlocks.length > 0 ? listBlocks.join('\n\n') : null;
+}
+
+function formatRawItem(rawLine: string, rawNotes: string): string | null {
+	const parts = parseItemLine(rawLine);
+	if (!parts) return null;
+	const content = cleanItemParts(parts);
+	return formatItemText(isDoneStatus(parts.status), content, rawNotes);
+}
+
+function cleanItemContent(rawLine: string): string | null {
+	const parts = parseItemLine(rawLine);
+	return parts ? cleanItemParts(parts) : null;
+}
+
+function cleanItemParts(parts: NonNullable<ReturnType<typeof parseItemLine>>): string {
+	const head = `${parts.title}${parts.end}`.trim();
+	const { fields } = splitTail(parts.tail);
+	const kept = tailFields(fields)
+		.map(({ from, to }) => fields.slice(from, to))
+		.filter((field) => !STRIPPED_TAIL_FIELD.test(field));
+	return [head, ...kept].filter((part) => part !== '').join(' ');
 }
 
 function formatItemText(done: boolean, rawTitle: string, rawNotes: string): string | null {

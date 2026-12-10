@@ -103,7 +103,7 @@ describe('shareSchedule', () => {
 		const items = datedItems('- [ ] Buy lemons ⏳ 2026-12-10', 0, { path: 'Groceries.md', name: 'Groceries' });
 		const ok = await shareSchedule(win, { mode: 'groups', groups: [{ name: 'Today', items }], byList: true });
 		expect(ok).toBe(true);
-		expect(share).toHaveBeenCalledWith({ title: 'Schedule', text: 'Schedule\n\nToday\nGroceries\n- [ ] Buy lemons' });
+		expect(share).toHaveBeenCalledWith({ title: 'Schedule', text: 'Schedule\n\nToday\nGroceries\n- [ ] Buy lemons ⏳ 2026-12-10' });
 		expect(notices).toEqual([]);
 	});
 
@@ -113,7 +113,7 @@ describe('shareSchedule', () => {
 		const items = datedItems('- [ ] Buy lemons ⏳ 2026-12-10', 0, { path: 'Groceries.md', name: 'Groceries' });
 		const ok = await shareSchedule(win, { mode: 'day', dayLabel: 'Thursday, December 10', items, byList: false });
 		expect(ok).toBe(true);
-		expect(writeText).toHaveBeenCalledWith('Schedule — Thursday, December 10\n\n- [ ] Buy lemons (Groceries)');
+		expect(writeText).toHaveBeenCalledWith('Schedule — Thursday, December 10\n\n- [ ] Buy lemons ⏳ 2026-12-10 (Groceries)');
 		expect(notices).toEqual(['Schedule copied to clipboard.']);
 	});
 });
