@@ -275,17 +275,19 @@ export function enableMouseDrag(host: RowDragHost): void {
 	};
 
 	component.registerDomEvent(rowsEl, 'pointerdown', (evt) => {
-		if (evt.pointerType === 'touch' || (Platform.isMobile && evt.pointerType === 'pen')) return;
 		const target = targetOf(evt);
 		if (target && isInNestedBlock(rowsEl, target)) return;
 		// A press anywhere on a text drags it (text design, "At a glance"), so a link or picture in it
-		// stops being draggable before a drag can start. One in a row's title drags as itself.
+		// stops being draggable before a drag can start. Touch and mobile pen need this too: Android's
+		// WebView otherwise starts a native link or image drag on long press (dragstart -> pointercancel)
+		// and aborts the touch drag. One in a row's title drags as itself.
 		const text = target && ownClosest(rowsEl, target, `.${TEXT_CLASS}`);
 		if (text) {
 			for (let el = target.closest<HTMLElement>('a, img'); el && text.contains(el); el = el.parentElement?.closest<HTMLElement>('a, img') ?? null) {
 				el.draggable = false;
 			}
 		}
+		if (evt.pointerType === 'touch' || (Platform.isMobile && evt.pointerType === 'pen')) return;
 
 		if (!evt.isPrimary || evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
 		if (host.sorted) return;
