@@ -97,12 +97,13 @@ vitest.
     escaped `\|` (including inside inline code spans, while unescaped `|` still splits per GFM
     §4.10), short rows, extra cells, and all 4 alignment forms (`---`, `:---`, `:---:`, `---:`).
   - `editTableCell` byte preservation on untouched cells, pipe escaping, trailing `\` guard,
-    trimming, newline-to-space, `<br>` preserved verbatim, short-row padding, and extra-cell
-    preservation.
-  - Row mutations (insert with `leadingIndent`, delete, duplicate including row `0` -> row `1`,
-    move, header-row refusals).
-  - Column mutations (insert before extra cells, delete including 1-column refusal and 2-to-1
-    pipe-optional Setext-heading guard, duplicate, move, alignment).
+    trimming, newline-to-space, `<br>` preserved verbatim, short-row padding, extra-cell
+    preservation, and pipe-optional outer-pipe guard when clearing edge cells (with `leadingIndent`).
+  - Row mutations (insert with `leadingIndent` and outer pipes, delete, duplicate including row `0`
+    -> row `1`, move, header-row refusals).
+  - Column mutations (insert before extra cells and at edges of pipe-optional tables, delete
+    including 1-column refusal and per-row 2-to-1 pipe-optional Setext-heading guard after
+    `leadingIndent`, duplicate, move including short-row padding and empty edge cells, alignment).
 - [ ] Write failing tests in `tests/core/format.test.ts` for `formatSelection(..., 'table')` on a
   blank line, mid-line, and with a non-empty selection.
 - [ ] Implement `src/core/table.ts`, `insertTable` in `src/core/format-lines.ts`, and `'table'` in
@@ -158,9 +159,11 @@ vitest.
   clicking it inserts a 2×2 table and dispatches the open-cell `(0, 0)` `StateEffect` in one
   transaction without flashing raw Markdown.
 - [ ] Add jsdom unit tests covering cell open/edit/close, text-block visit preservation on cell
-  focus, outer `changeFilter` refusal & `readOnly`, Enter on phone vs desktop/tablet (including
-  0-body-row tables), Shift+Enter `<br>`, Tab/Shift+Tab, Backspace on empty row, Escape not closing
-  the card, format bar routing, and the `Edit table in Markdown` command from modal focus.
+  focus and Obsidian modal focus (Add link and Command Palette), outer `changeFilter` refusal &
+  `readOnly`, Enter on phone vs desktop/tablet (including 0-body-row tables and end-of-notes
+  empty-row exit), Shift+Enter `<br>`, Tab/Shift+Tab and ArrowUp/ArrowDown at document boundaries,
+  Backspace on empty row, Escape not closing the card, undo removing the open cell's row or column,
+  format bar routing, and the `Edit table in Markdown` command from modal focus.
 - [ ] Run `npm run lint`, `npm run build`, `npm test`, and `node scripts/check-docs.mjs`.
 - [ ] Hands-on check on macOS (and Android emulator / iPhone if available) for cell typing, Enter,
   keyboard continuity, and undo.

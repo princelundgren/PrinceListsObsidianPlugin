@@ -81,8 +81,11 @@ hotkey.
     `notes-editor.ts` (`sourceText`, `dispatchTransactions`), `events.ts`, and `block-card.ts`.
     The outer `blur` handler ignores blurs whose `relatedTarget` is inside the editor's own
     `TableWidget` (so clicking a cell in a text block does not destroy the text editor or close the
-    visit). When focus later leaves both the cell and the outer editor, the cell controller invokes
-    the outer editor's visit close and sync.
+    visit). When focus moves to another element inside the view/block (outside both the cell and
+    the outer editor), the cell controller invokes the outer editor's visit close and sync. When
+    focus moves to an Obsidian modal (such as the command palette or Add link's search modal), do
+    not tear down a text-block editor; for Add link, capture the open cell's `(row, col, selection)`
+    before opening the modal and apply the link, then re-open and focus that cell on modal close.
 - **Preventing stuck-open cells and iOS keyboard drops (call):**
   - Prototype testing on iPhone showed two hazards: (1) a cell staying counted as open after losing
     focus, and (2) moving focus to another cell closing the on-screen keyboard if teardown blurred
@@ -132,14 +135,17 @@ line `1`).
   - Pasting a line break inside a cell converts newlines to spaces (while `Shift+Enter` inserts
     literal `<br>`).
 - **Row mutations:**
-  - **Insert row (above/below):** inserts a blank row prefixed with `leadingIndent` matching the
-    table's column count and outer pipe style (`|  |  |` when the table uses outer pipes). Header
-    row only allows insert below (at row `1`).
+  - **Insert row (above/below):** inserts a blank row prefixed with `leadingIndent` and outer pipes
+    (`|  |  |`) matching the table's column count. Header row only allows insert below (at row `1`).
   - **Delete row:** removes a body row's line (`row >= 1`). Refused on row `0` (header).
   - **Duplicate row:** copies the row's line and inserts it immediately below. Duplicating row `0`
     inserts the copy as row `1` (first body row, below the delimiter row).
   - **Move row:** moves a body row to a new body index (`fromRow >= 1 && toRow >= 1`, never above
     the delimiter row).
+- **Pipe-optional outer-pipe guard:** whenever any mutation leaves cell `0` empty on a row lacking
+  a leading pipe, prepend `|` after `leadingIndent` (e.g., `|  | b` or `  |  | b`); whenever it
+  leaves the last cell empty on a row lacking a trailing pipe, append `|` (e.g., `a |  |`). Blank
+  rows added by `insertTableRow` always include outer pipes (`|  |  |`) after `leadingIndent`.
 - **Column mutations:**
   - **Insert column (left/right):** inserts a new cell in every row and a `---` cell in the
     delimiter row. Short rows are padded up to the insertion index first. Inserting at
@@ -148,12 +154,14 @@ line `1`).
   - **Delete column:** removes the column's cell from every row and the delimiter row. If only 1
     column remains, Delete column is disabled in the menu (a GFM table cannot have 0 columns)
     **(call)**. When deleting reduces a table from 2 columns to 1, any row (header, delimiter, or
-    body) that has neither a leading nor a trailing pipe gets outer pipes (`| a |\n| --- |\n| c |`)
-    so the result remains a valid GFM table instead of becoming a Setext heading (without
-    double-wrapping rows that already have outer pipes).
+    body) that has neither a leading nor a trailing pipe gets outer pipes after `leadingIndent`
+    (`| a |\n| --- |\n| c |`) so the result remains a valid GFM table instead of becoming a Setext
+    heading (without double-wrapping rows that already have outer pipes).
   - **Duplicate column:** copies the column's cells (and delimiter alignment) immediately to the
     right.
-  - **Move column:** reorders the column across every row and the delimiter row.
+  - **Move column:** reorders the column across every row and the delimiter row (padding short rows
+    up to `Math.max(fromCol, toCol) + 1` when a moved cell exists, and leaving extra cells past
+    `colCount` untouched).
   - **Set alignment:** updates only that column's cell in the delimiter row (`---`, `:---`,
     `:---:`, `---:`), preserving other columns' delimiter text.
 - **Insert table (`formatSelection`):** inserts a 2×2 table (`|  |  |\n| --- | --- |\n|  |  |`).
@@ -179,7 +187,8 @@ line `1`).
 - **Keyboard navigation:**
   - **Tab / Shift+Tab:** move to the next / previous cell (wrapping across rows). Tab on the very
     last cell adds a new row and focuses its first cell **(call)**; Shift+Tab on `(0, 0)` exits to
-    the outer editor above the table.
+    the outer editor line above the table when one exists (staying in the cell if `block.from === 0`,
+    without mutating the document or popping into raw Markdown).
   - **Enter (owner):** handled via both `beforeinput` (`insertParagraph` / `insertLineBreak`,
     needed on iOS and iPadOS WebKit where `beforeinput` precedes `keydown`) and `keydown`,
     ignoring `event.isComposing`, deduplicating `beforeinput` + `keydown` for the same key press so
@@ -196,7 +205,8 @@ line `1`).
       caret lands outside the table's span and the table stays drawn).
   - **Shift+Enter (owner):** inserts `<br>` at the caret inside the cell on every platform.
   - **ArrowUp / ArrowDown:** move to the cell above / below (leaving the table for the outer editor
-    at the top or bottom edge).
+    line above or below when one exists; staying in the cell if the table is at the very start or
+    end of the notes, without mutating the document or popping into raw Markdown).
   - **Backspace in an empty body row:** when the caret is at position 0 of the first cell in an
     entirely empty body row, removes that row and moves focus to the last cell of the row above.
   - **Escape:** closes the open cell, calls `evt.stopPropagation()` (and `field-events.ts` /
@@ -206,8 +216,8 @@ line `1`).
   - **Cmd+A:** selects the open cell's text.
   - **Undo / Redo (Cmd+Z / Cmd+Shift+Z):** delegates to the outer notes editor's history so table
     edits, row/column changes, and surrounding notes share one undo stack. Redraws any cells changed
-    by undo; if undo or an external edit removes the open cell's row, closes the cell without
-    writing and focuses the outer editor.
+    by undo; if undo or an external edit removes the open cell's row or column (or the table
+    itself), closes the cell without writing and focuses the outer editor.
 - **Format bar and right-click text menu:**
   - The format bar stays visible under the notes while a cell is open. Inline formats (Bold, Italic,
     Strikethrough, Underline, Code, Add link, Add external link) and their shortcuts (`Cmd+B`,
