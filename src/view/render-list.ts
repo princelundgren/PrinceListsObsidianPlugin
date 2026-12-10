@@ -110,10 +110,17 @@ export function renderList(
 	const items = () => (list ??= el.createEl('ul', { cls: ITEMS_CLASS }));
 	// The card sits in a list too, so a redraw that keeps it finds it at the same depth.
 	const placeCard = (line: number, isItem: boolean): boolean => {
-		if (placed || !card || line < card.line) return false;
+		if (placed || !card) return false;
+		if (card.replaces) {
+			if (!isItem || line !== card.line) return false;
+			placed = true;
+			items().append(card.el);
+			return true;
+		}
+		if (line < card.line) return false;
 		placed = true;
 		items().append(card.el);
-		return isItem && line === card.line && card.replaces;
+		return false;
 	};
 	// The heading field sits where a heading does, outside the lists.
 	const placeField = (line: number, isHeading: boolean): boolean => {
@@ -186,7 +193,17 @@ export interface ListDrawn {
 // What hides rows in the view: archived items, Cmd+F's query, "Show starred only", lit tags and
 // collapsed headings, with the item or text on `keepLine` shown regardless of all but the first.
 export function rowFilter(view: PrinceListView, keepLine: number | null): RowFilter {
-	return { showArchived: view.showArchived, starredOnly: view.starredOnly, lit: view.litTags, archiveDelayMs: view.archiveDelay.ms, find: findOf(view.filter ?? ''), keepLine, collapsed: view.collapsed.lines() };
+	return {
+		showArchived: view.showArchived,
+		starredOnly: view.starredOnly,
+		lit: view.litTags,
+		archiveDelayMs: view.archiveDelay.ms,
+		find: findOf(view.filter ?? ''),
+		keepLine,
+		collapsed: view.collapsed.lines(),
+		sort: view.sortBy,
+		defaultReminderTime: view.overdueLook?.style.defaultReminderTime,
+	};
 }
 
 export function buildHeading(

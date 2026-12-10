@@ -16,6 +16,7 @@ import { addHeading, openHeadingField } from './heading-field';
 import { openHeadingTags } from './heading-tags';
 import type { PrinceListView } from './list-view';
 import { openListTags } from './list-tags';
+import { addSortMenuItem } from './list-sort';
 import { atLine, trackWhileShown } from './menu-anchor';
 import { selectRow } from './select';
 import { openNewText, TEXT_ICON } from './text-editor';
@@ -127,6 +128,7 @@ export function listMenu(view: PrinceListView, model: ListModel, section: Sectio
 			.onClick(() => view.toggleArchived()),
 	);
 	addStarredOnlyItem(menu, view.starredOnly, () => toggleStarredOnly(view));
+	addSortMenuItem(view, menu);
 	addCollapseAllEntries(view, model, menu);
 	menu.addSeparator();
 	menu.addItem((entry) =>

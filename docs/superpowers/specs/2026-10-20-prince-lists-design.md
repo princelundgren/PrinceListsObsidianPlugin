@@ -549,6 +549,13 @@ back only what was typed and leaves the empty line, which can be deleted like an
   one frame at 60 Hz. The owner couldn't see it on macOS or an iPhone **(owner, 2026-10-21)**
   ([spike 1](../notes/2026-10-21-spike-open.md)). Even if it showed, the plugin wouldn't fall back
   to patching.
+- **Links inside PrinceLists open a list straight in the list view, with no flash (owner,
+  2026-12-10).** Clicking an internal link in a list, the Schedule or an embedded `princelists`
+  block (including the block's header link) whose target is cached with the marker opens it
+  directly through `setViewState` in the pane `workspace.getLeaf` picks, recording a Back entry
+  when replacing another note or list. Links with a subpath (`#heading`, `^block`) open the list
+  at its top. Non-lists, unresolved links, uncached targets and a pane that chose "Open as
+  Markdown" for that list keep `openLinkText`.
 - **"Open as Markdown" and "Open as list"** are in the pane's ⋯ menu and are also commands.
   Choosing Markdown holds for that note in that pane until it is switched back or Obsidian
   restarts **(owner, 2026-10-21)**. Another list opened in the same pane still opens as a list,
@@ -1300,7 +1307,8 @@ From here on the document is for the builder.
 - **Back history:**
   - `setViewState` records a history entry when the view type changes, so Back would land on the
     same note as Markdown (observed).
-  - In the list view's `setState`, call super and then set `result.history = false`.
+  - In the list view's `setState`, call super and then set `result.history = false` on view-type
+    switches (and `true` when navigating directly from another note or list via a link).
     `ViewStateResult.history` is documented as something the view fills in. That `false` keeps
     the entry out is observed, not documented: spike 1's check 4 confirmed it in 1.14.4, and an
     Obsidian that recorded the entry anyway would cost only one extra Back stop.
@@ -1364,9 +1372,10 @@ Most of this is undocumented behavior seen in 1.14.4, so pin it with tests and a
   `Component` per rendered block: `addChild` it, then `removeChild` it on re-render or close.
   Without a Component, embeds don't load and Obsidian logs a memory leak (observed).
 - **The rendered output does nothing on click.**
-  - Delegate `a.internal-link` clicks, once on the view for every rendered block, to
-    `workspace.openLinkText(linktext, file.path, Keymap.isModEvent(evt))`, as Kanban's
-    `src/helpers/renderMarkdown.ts` does. Like Kanban, read `linktext` from the link's `data-href`,
+  - Delegate `a.internal-link` clicks, once on the view for every rendered block, to open a cached
+    list straight in the list view (`setViewState` on `workspace.getLeaf(Keymap.isModEvent(evt))`)
+    and fall back to `workspace.openLinkText(linktext, file.path, Keymap.isModEvent(evt))` for
+    everything else. Like Kanban, read `linktext` from the link's `data-href`,
     or its `href` when it has none: a Markdown-style link's `href` can be URL-encoded.
   - No page previews on hover **(owner, 2026-10-20)**. They would need the `hover-link` event,
     and Obsidian documents no payload for it, so they wait until it does (see "Not in step one").

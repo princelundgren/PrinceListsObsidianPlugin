@@ -235,6 +235,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 		}
 
 		if (!evt.isPrimary || evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
+		if (host.sorted) return;
 		endPress();
 		if (!target || target.closest(NOT_A_DRAG_ZONE)) return;
 		const selector = host.dragsHeadings ? `.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}` : `.${ITEM_CLASS}, .${TEXT_CLASS}`;

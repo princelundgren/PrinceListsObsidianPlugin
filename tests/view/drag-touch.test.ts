@@ -189,3 +189,28 @@ test('pointerup keeps swallowNextClick armed until the mobile click fallback ela
 	vi.advanceTimersByTime(450);
 	expect(host.swallowNextClick).toBe(false);
 });
+
+test('while sorted, holding an item selects it without lifting or dropping on move', () => {
+	const { host, item } = setUp();
+	(host as unknown as { sorted: boolean }).sorted = true;
+	touch(item, 'pointerdown', 0);
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.selectHold).toHaveBeenCalledWith(0);
+	expect(host.swallowNextClick).toBe(true);
+	touch(item, 'pointermove', 40);
+	touch(item, 'pointerup', 40);
+	expect(item.classList.contains('princelists-lifted')).toBe(false);
+	expect(host.drop).not.toHaveBeenCalled();
+});
+
+test('while sorted, holding a text block does not lift, select, or drop', () => {
+	const { host, text } = setUp();
+	(host as unknown as { sorted: boolean }).sorted = true;
+	touch(text, 'pointerdown', 0);
+	vi.advanceTimersByTime(HOLD_MS);
+	touch(text, 'pointermove', 40);
+	touch(text, 'pointerup', 40);
+	expect(host.selectHold).not.toHaveBeenCalled();
+	expect(text.classList.contains('princelists-lifted')).toBe(false);
+	expect(host.drop).not.toHaveBeenCalled();
+});

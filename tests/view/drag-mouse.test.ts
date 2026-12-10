@@ -380,3 +380,13 @@ test('on desktop, pen drags immediately like a mouse', () => {
 	window.dispatchEvent(makePointer('pointerup', 'pen', 20, 70));
 	expect(host.drop).toHaveBeenCalledWith(0, drop);
 });
+
+test('while sorted, dragging a row does not lift or drop', () => {
+	const { host, item0 } = setUp();
+	(host as unknown as { sorted: boolean }).sorted = true;
+	item0.dispatchEvent(makeMousePointer('pointerdown', 20, 10));
+	window.dispatchEvent(makeMousePointer('pointermove', 20, 70));
+	window.dispatchEvent(makeMousePointer('pointerup', 20, 70));
+	expect(item0.classList.contains('princelists-lifted')).toBe(false);
+	expect(host.drop).not.toHaveBeenCalled();
+});
