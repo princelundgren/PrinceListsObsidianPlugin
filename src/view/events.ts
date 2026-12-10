@@ -13,7 +13,8 @@ import { focusListTitleEnd, TITLE_ROW_CLASS } from './fields';
 import { notesText } from './editable-text';
 import { onBeforeInput, onChange, onFocusIn, onFocusOut, onInput, onKeyDown } from './field-events';
 import { LIST_TAG_BUTTON_CLASS, LIST_TAGS_CLASS, openListTags } from './list-tags';
-import { ARCHIVED_TOGGLE_CLASS, FILTER_TOGGLE_SELECTOR, STARRED_TOGGLE_CLASS, toggleStarredOnly } from './filter';
+import { openSortMenu } from './list-sort';
+import { ARCHIVED_TOGGLE_CLASS, FILTER_TOGGLE_SELECTOR, SORT_TOGGLE_CLASS, STARRED_TOGGLE_CLASS, toggleStarredOnly } from './filter';
 import { barActionAt, FORMAT_BAR_CLASS } from './format';
 import type { PrinceListView } from './list-view';
 import { showViewMenu } from './menu-press';
@@ -103,6 +104,11 @@ function onClick(view: PrinceListView, evt: MouseEvent, startedOnBackdrop = fals
 	}
 	if (target.closest(`.${STARRED_TOGGLE_CLASS}`)) {
 		toggleStarredOnly(view);
+		return;
+	}
+	const sortToggle = target.closest<HTMLElement>(`.${SORT_TOGGLE_CLASS}`);
+	if (sortToggle) {
+		openSortMenu(view, sortToggle);
 		return;
 	}
 	const listTags = target.closest<HTMLElement>(`.${LIST_TAGS_CLASS}`);

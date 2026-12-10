@@ -7,6 +7,7 @@ import type { InheritedTags } from '../core/inherited-tags';
 import type { Line } from '../core/lines';
 import type { ListModel } from '../core/parse';
 import type { RepeatDraft } from '../core/repeat-line';
+import type { ListSort } from '../core/sort';
 import type { ArchiveDelay } from '../obsidian/archive-delay';
 import type { OverdueLook } from '../obsidian/overdue-look';
 import type { Card } from './card';
@@ -61,6 +62,7 @@ export interface CardHost extends Component, RowHost {
 	outsideChanges: number;
 	viewClosed: boolean;
 	showArchived: boolean;
+	readonly sortBy?: ListSort;
 	lines(): readonly Line[];
 	parse(): { lines: readonly Line[]; model: Readonly<ListModel>; inherited: InheritedTags };
 	render(focusing?: Element | null): void;

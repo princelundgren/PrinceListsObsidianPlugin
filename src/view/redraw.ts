@@ -13,6 +13,7 @@ import { ADD_KEY_NAME } from './keys';
 import { captureRowFocus, restoreRowFocus } from './row-focus';
 import { paintFind } from './list-find';
 import { buildListTags, LIST_TAG_BUTTON_CLASS, LIST_TAGS_CLASS } from './list-tags';
+import { addSortToggle } from './list-sort';
 import type { PrinceListView } from './list-view';
 import { drawnRows, END_CLASS, OPEN_AS_MARKDOWN_CLASS, renderList, type CardPlace, type FieldPlace } from './render-list';
 import { drawSelection, focusList } from './select';
@@ -56,6 +57,7 @@ export function redraw(view: PrinceListView, focusing: Element | null): void {
 			view.filterField = buildFilterField(view, fresh);
 			addStarredToggle(view.filterField);
 			addArchivedToggle(view.filterField);
+			addSortToggle(view.filterField);
 		}
 		if (showsTagStrip(view)) {
 			const shown = { showArchived: view.showArchived, archiveDelayMs: view.archiveDelay.ms };
@@ -84,6 +86,7 @@ export function redraw(view: PrinceListView, focusing: Element | null): void {
 		view.listNoteEl = null;
 		view.filter = null;
 		view.starredOnly = false;
+		view.sortBy = 'none';
 		view.litTags = NO_LIT_TAGS;
 		view.tagStripExpanded = false;
 		view.filterField = null;

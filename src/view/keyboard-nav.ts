@@ -1,3 +1,4 @@
+import { Notice } from 'obsidian';
 import { groupState } from '../core/group-edits';
 import { keyboardStepDrop } from '../core/keyboard-move';
 import { contentStartLine, isListText } from '../obsidian/marker';
@@ -203,6 +204,10 @@ function moveRowByKey(view: PrinceListView, rowEl: HTMLElement, evt: KeyboardEve
 	const line = lineOf(rowEl);
 	if (line === null) return false;
 	evt.preventDefault();
+	if (view.sortBy && view.sortBy !== 'none') {
+		new Notice('Clear sort to reorder items.');
+		return true;
+	}
 	const shown = shownRows(view.listScrollEl);
 	const selected = view.selection.linesWith(line) ?? [];
 	const drop = keyboardStepDrop(shown, line, selected, direction);

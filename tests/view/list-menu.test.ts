@@ -71,6 +71,7 @@ describe('listMenu', () => {
 			'Tag list…',
 			'Show archived items',
 			'Show starred only',
+			'Sort…',
 			'---',
 			'Collapse all headings',
 			'---',

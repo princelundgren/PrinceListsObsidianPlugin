@@ -8,7 +8,7 @@ import { planHeadingDelete, planItemDelete, type PlannedDelete } from '../core/l
 import { itemAt, textBlockAt, type ListModel } from '../core/parse';
 import { planTextDelete } from '../core/text-actions';
 import { contentStartLine } from '../obsidian/marker';
-import { editInMarkdown } from '../obsidian/switch';
+import { editInMarkdown, openFileOrList } from '../obsidian/switch';
 import { addBlockCardItem, closeBlockCard, openBlockCard } from './block-card';
 import { addBlockHeading, commitBlockHeadingField, openBlockHeadingField, openBlockHeadingTags } from './block-heading';
 import { CARD_ACTIONS_CLASS, closeCard, isNewEmptyItem } from './card';
@@ -405,7 +405,7 @@ export function openBlockItemInList(block: ListBlock, line: number, closingEmpty
 			const targetLine = pending.line;
 			const lineText = targetLine === null ? undefined : block.lines()[targetLine]?.text;
 			if (targetLine === null || lineText === undefined) {
-				if (closingEmptySelf) await block.app.workspace.openLinkText(file.path, block.sourcePath, false);
+				if (closingEmptySelf) await openFileOrList(block.app, file, block.sourcePath, false);
 				else new Notice(CHANGED_ELSEWHERE_NOTICE);
 				return;
 			}

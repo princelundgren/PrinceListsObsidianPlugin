@@ -23,9 +23,17 @@ const mocks = vi.hoisted(() => ({
 	toggleSelectionTick: vi.fn(),
 	selectAllShown: vi.fn(() => true),
 	clearSelection: vi.fn(),
+	notice: vi.fn(),
 }));
 
-vi.mock('obsidian', () => ({ Platform: { isDesktop: true, isMobile: false } }));
+vi.mock('obsidian', () => ({
+	Notice: class {
+		constructor(message: string) {
+			mocks.notice(message);
+		}
+	},
+	Platform: { isDesktop: true, isMobile: false },
+}));
 vi.mock('../../src/obsidian/marker', () => ({ contentStartLine: () => 3, isListText: () => true }));
 vi.mock('../../src/view/card', () => ({ CARD_CLASS: 'princelists-card', openCard: mocks.openCard }));
 vi.mock('../../src/view/card-repeat', () => ({ isInRepeatPopover: () => false }));
@@ -228,6 +236,16 @@ describe('roving focus and keyboard navigation', () => {
 		expect(handleRowKeyDown(view, key(item2, 'ArrowUp', { altKey: true }))).toBe(true);
 		expect(mocks.queueDrop).toHaveBeenCalledTimes(1);
 		expect(mocks.queueDrop.mock.calls[0]?.[1]).toBe(5);
+	});
+
+	test('Alt+ArrowUp shows a notice and skips queueDrop while a view-only sort is active', () => {
+		const { view, item2 } = makeView();
+		view.sortBy = 'alpha';
+		syncRovingTabIndex(view);
+
+		expect(handleRowKeyDown(view, key(item2, 'ArrowUp', { altKey: true }))).toBe(true);
+		expect(mocks.queueDrop).not.toHaveBeenCalled();
+		expect(mocks.notice).toHaveBeenCalledWith('Clear sort to reorder items.');
 	});
 
 	test('Backspace and Delete delete the focused row or selection', () => {

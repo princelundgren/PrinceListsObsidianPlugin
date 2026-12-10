@@ -1,6 +1,7 @@
 import { Component, Keymap, MarkdownRenderer, Menu, type App } from 'obsidian';
 import { isWebAddress } from '../core/drawn-links';
 import { asInline, needsMarkdown } from '../core/inline';
+import { openInternalLink } from '../obsidian/switch';
 
 const INTERNAL_LINK = 'a.internal-link';
 export const NOTES_CHECKBOX_CLASS = 'task-list-item-checkbox';
@@ -45,17 +46,17 @@ export function renderInline(host: MarkdownHost, sourcePath: string, el: HTMLEle
 }
 
 // For a host's click listener. True when the click was on a link, which then does only what a link
-// does: an internal one opens through the workspace, as in Kanban's renderMarkdown, and any other
-// keeps the browser's default. In the notes editor, where the browser follows no link, a web address
-// opens through `window.open`, as Obsidian opens a clicked one. Either way it doesn't tick an item or
-// open a card.
+// does: an internal link to a cached list opens straight in the list view (no Markdown flash), any
+// other internal link opens through the workspace, and a web link keeps the browser's default. In
+// the notes editor, where the browser follows no link, a web address opens through `window.open`,
+// as Obsidian opens a clicked one. Either way it doesn't tick an item or open a card.
 export function handleLinkClick(app: App, sourcePath: string, evt: MouseEvent, target: HTMLElement): boolean {
 	const link = target.closest('a');
 	if (!link) return false;
 	if (link.matches(INTERNAL_LINK)) {
 		evt.preventDefault();
 		const linktext = linkText(link);
-		if (linktext) void app.workspace.openLinkText(linktext, sourcePath, Keymap.isModEvent(evt));
+		if (linktext) void openInternalLink(app, linktext, sourcePath, Keymap.isModEvent(evt));
 	} else if (link.isContentEditable) {
 		evt.preventDefault();
 		const href = link.getAttr('href');
