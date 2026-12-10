@@ -5,6 +5,7 @@ import { contentStartLine, isListText } from '../obsidian/marker';
 import { isInCardOverlay } from './card-host';
 import { isInRepeatPopover } from './card-repeat';
 import { copyItems, copyTextBlock, cutItems, cutTextBlock, pasteAt } from './clipboard-actions';
+import { copySection, cutSection } from './section-clip-actions';
 import { isInDateSelector } from './date-selector';
 import { isTextField, targetOf } from './dom';
 import type { PrinceListView } from './list-view';
@@ -14,7 +15,7 @@ import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
 import { fallbackIndexForLine, focusRowOrFallback, NAV_ROW_SELECTOR } from './row-focus';
 import { isInTagsPopover } from './tags-popover';
 
-/** Mod+C: copies the focused item, text block, or multi-selection of items. */
+/** Mod+C: copies the focused item, text block, section (when a heading is focused), or multi-selection of items. */
 export function copyFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boolean {
 	const sel = view.contentEl.win.getSelection();
 	if (sel && !sel.isCollapsed) return true;
@@ -38,10 +39,14 @@ export function copyFromKeyboard(view: PrinceListView, evt: KeyboardEvent): bool
 		void copyTextBlock(view, line);
 		return false;
 	}
+	if (rowEl.hasClass(HEADING_CLASS)) {
+		void copySection(view, line);
+		return false;
+	}
 	return true;
 }
 
-/** Mod+X: cuts the focused item, text block, or multi-selection of items. */
+/** Mod+X: cuts the focused item, text block, section (when a heading is focused), or multi-selection of items. */
 export function cutFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boolean {
 	const target = clipboardKeyTarget(view, evt);
 	if (!target) return true;
@@ -67,6 +72,10 @@ export function cutFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boole
 	}
 	if (rowEl.hasClass(TEXT_CLASS)) {
 		void cutTextBlock(view, line, { onCut });
+		return false;
+	}
+	if (rowEl.hasClass(HEADING_CLASS)) {
+		void cutSection(view, line, { onCut });
 		return false;
 	}
 	return true;

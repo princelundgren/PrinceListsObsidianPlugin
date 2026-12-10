@@ -7,8 +7,10 @@ import type { PrinceListView } from '../../src/view/list-view';
 
 const calls = vi.hoisted(() => ({
 	copyItems: vi.fn(),
+	copySection: vi.fn(),
 	copyTextBlock: vi.fn(),
 	cutItems: vi.fn(),
+	cutSection: vi.fn(),
 	cutTextBlock: vi.fn(),
 	pasteAt: vi.fn(),
 	focusRowOrFallback: vi.fn(),
@@ -36,6 +38,11 @@ vi.mock('../../src/view/clipboard-actions', () => ({
 	cutItems: calls.cutItems,
 	cutTextBlock: calls.cutTextBlock,
 	pasteAt: calls.pasteAt,
+}));
+
+vi.mock('../../src/view/section-clip-actions', () => ({
+	copySection: calls.copySection,
+	cutSection: calls.cutSection,
 }));
 
 vi.mock('../../src/view/row-focus', () => ({
@@ -148,6 +155,19 @@ describe('clipboard-keys', () => {
 
 		expect(pasteFromKeyboard(view, keyEvent(textEl))).toBe(false);
 		expect(calls.pasteAt).toHaveBeenLastCalledWith(view, { afterText: 5 }, expect.any(Object));
+	});
+
+	test('Mod+C and Mod+X copy and cut a focused heading section', () => {
+		const { view, headingEl } = makeListView(true);
+		expect(copyFromKeyboard(view, keyEvent(headingEl))).toBe(false);
+		expect(calls.copySection).toHaveBeenCalledWith(view, 3);
+
+		expect(cutFromKeyboard(view, keyEvent(headingEl))).toBe(false);
+		expect(calls.cutSection).toHaveBeenCalledWith(view, 3, expect.any(Object));
+		const onCut = (calls.cutSection.mock.calls[0]?.[2] as { onCut?: () => void } | undefined)?.onCut;
+		expect(typeof onCut).toBe('function');
+		onCut?.();
+		expect(calls.focusRowOrFallback).toHaveBeenCalledWith(view, null, 1, true);
 	});
 
 	test('Mod+C/X act on item-only selections, skip selections with a heading, and Mod+V pastes below selection', () => {

@@ -877,7 +877,7 @@ back only what was typed and leaves the empty line, which can be deleted like an
   and New heading below; Move to…, Cut,
   Copy, Paste below and Duplicate; Edit in Markdown; Delete item. The card's ⋯ has Move to…, Cut,
   Copy and Duplicate (unless new and empty), then Edit in Markdown and Delete item. The
-  heading menu groups Select; New item, New text, New heading below, Paste, Rename heading and Tag…; Edit in Markdown; Collapse or Expand all
+  heading menu groups Select; New item, New text, New heading below, Rename heading and Tag…; Move section to list…, Cut section, Copy section, Paste and Duplicate section; Edit in Markdown; Collapse or Expand all
   headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
   [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus),
   which also puts the most-used entries first and destructive ones last.
@@ -891,7 +891,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   rows](2026-11-07-select-several-design.md), "The actions";
   [move actions and clipboard](2026-12-10-move-and-clipboard-design.md)).
 - **Right-click a heading (call)** for the heading menu: New item, New text, New heading below,
-  Paste, Rename heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds
+  Rename heading, Tag…, Move section to list…, Cut section, Copy section, Paste, Duplicate section
+  and Delete heading, and Select **(owner, 2026-12-10)**. Step two adds
   Edit in Markdown, Collapse all headings and Expand all headings, and a menu on the list's
   background (step two's design, "Right-click menus"; Paste also appears in the background and list
   pane menus).
@@ -913,7 +914,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   ([selecting several rows](2026-11-07-select-several-design.md), "The bar"). The button's
   accessible name is "Item actions" **(call)**.
 - **On mobile, tapping a heading opens the heading menu:** New item, New text, New heading below,
-  Rename heading, Tag… and Delete heading **(owner, 2026-10-20)**, and Select, as on desktop **(call)**. Step two
+  Rename heading, Tag…, Move section to list…, Cut section, Copy section, Paste, Duplicate section
+  and Delete heading **(owner, 2026-12-10)**, and Select, as on desktop **(call)**. Step two
   adds Edit in Markdown, Collapse all headings and Expand all headings. It's a tap, not a
   long-press, so there is still no long-press menu. With a card open, the tap only closes the card
   ("Selecting and adding"). While selecting, the tap selects the heading instead, and the

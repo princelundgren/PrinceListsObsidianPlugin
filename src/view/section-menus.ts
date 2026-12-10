@@ -14,6 +14,7 @@ import { deleteHeadingAt } from './delete';
 import { addStarredOnlyItem, toggleStarredOnly } from './filter';
 import { addHeading, openHeadingField } from './heading-field';
 import { openHeadingTags } from './heading-tags';
+import { addSectionClipAndMoveEntries } from './item-clip-menu';
 import type { PrinceListView } from './list-view';
 import { openListTags } from './list-tags';
 import { addSortMenuItem } from './list-sort';
@@ -23,7 +24,13 @@ import { openNewText, TEXT_ICON } from './text-editor';
 import { enqueueAt, SAVE_FAILED_NOTICE } from './write';
 
 // The heading actions, from a right-click on desktop and a tap on mobile.
-export function headingMenu(view: PrinceListView, model: ListModel, section: Section, menu: Menu): void {
+export function headingMenu(
+	view: PrinceListView,
+	model: ListModel,
+	section: Section,
+	menu: Menu,
+	onDeferFocus?: (register: (cb: () => void) => void) => void,
+): void {
 	if (section.headingLine === null) return;
 	const anchor = trackWhileShown(view, section.headingLine, menu);
 	addSelectEntry(view, anchor, menu);
@@ -47,12 +54,6 @@ export function headingMenu(view: PrinceListView, model: ListModel, section: Sec
 	);
 	menu.addItem((entry) =>
 		entry
-			.setTitle('Paste')
-			.setIcon(PASTE_ICON)
-			.onClick(atLine(anchor, (line) => void pasteAt(view, { firstUnder: line }))),
-	);
-	menu.addItem((entry) =>
-		entry
 			.setTitle('Rename heading')
 			.setIcon('pencil')
 			.onClick(atLine(anchor, (line) => openHeadingField(view, line))),
@@ -64,6 +65,7 @@ export function headingMenu(view: PrinceListView, model: ListModel, section: Sec
 			.onClick(atLine(anchor, (line) => openHeadingTags(view, line))),
 	);
 	menu.addSeparator();
+	addSectionClipAndMoveEntries(view, anchor, menu, onDeferFocus);
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Edit in Markdown')

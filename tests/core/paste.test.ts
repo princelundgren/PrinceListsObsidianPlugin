@@ -77,11 +77,11 @@ describe('parsePastedItems', () => {
 		]);
 	});
 
-	test('strips heading and blockquote prefixes and skips bare thematic breaks', () => {
+	test('preserves headings as sections, strips blockquote prefixes, and skips bare thematic breaks', () => {
 		const raw = '## Groceries\n---\n> Remember bags\n***';
 		const blocks = parsePastedItems(raw, '\n');
 		expect(blocks.map((b) => b.map((l) => l.text))).toEqual([
-			['- [ ] Groceries'],
+			['## Groceries'],
 			['- [ ] Remember bags'],
 		]);
 	});
@@ -170,7 +170,7 @@ describe('parsePastedItems', () => {
 		const blocks = parsePastedItems(raw, '\n');
 		expect(blocks.map((b) => b.map((l) => l.text))).toEqual([
 			['- [ ] Buy milk'],
-			['- [ ] Section'],
+			['## Section'],
 			['- [ ] Quoted'],
 		]);
 	});
@@ -224,6 +224,25 @@ describe('planPasteItems', () => {
 		const planned = planPasteItems(text, 3, { afterText: 4 }, '- [ ] Pasted');
 		expect(planned).not.toBeNull();
 		expect(planned?.next).toContain('Intro paragraph\n\n- [ ] Pasted\n');
+	});
+
+	test('pastes a copied section preserving its heading and items', () => {
+		const text = `${FRONT}## Existing\n- [ ] Stay\n`;
+		const planned = planPasteItems(text, 3, { endOf: 3 }, '## Packing #trip ^h1\n- [x] Passport ^p1\n- [ ] Charger');
+		expect(planned).not.toBeNull();
+		expect(planned?.headings).toBe(1);
+		expect(planned?.inserted).toBe(2);
+		expect(planned?.next).toBe(`${FRONT}## Existing\n- [ ] Stay\n\n## Packing #trip\n- [x] Passport\n- [ ] Charger\n`);
+	});
+
+	test('normalizes setext headings to ATX, skips bare empty headings, and supports heading-only paste', () => {
+		const text = `${FRONT}- [ ] Existing\n`;
+		const setext = planPasteItems(text, 3, { after: 3 }, 'Trips ^h1\n===\n');
+		expect(setext?.headings).toBe(1);
+		expect(setext?.inserted).toBe(0);
+		expect(setext?.next).toBe(`${FRONT}- [ ] Existing\n\n# Trips\n`);
+
+		expect(parsePastedItems('##\n## ^h1\n', '\n')).toEqual([]);
 	});
 });
 
