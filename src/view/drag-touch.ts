@@ -269,9 +269,9 @@ export function enableTouchDrag(host: RowDragHost): void {
 					cancelClickSwallowTimer();
 					host.swallowNextClick = false;
 				}
-				// A press whose release never reached the view is over.
-				if (evt.isPrimary && press) {
-					if (press.swallowed) host.swallowNextClick = false;
+				// A press whose release never reached the view is over, and any settling drop finishes first.
+				if (evt.isPrimary) {
+					if (press?.swallowed) host.swallowNextClick = false;
 					endPress();
 				}
 			},

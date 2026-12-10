@@ -223,7 +223,7 @@ test('while sorted, holding an item resets swallowNextClick after pointerup fall
 });
 
 test('a new primary pointerdown anywhere abandons an orphaned swallowed press and clears swallowNextClick', () => {
-	const { host, item } = setUp();
+	const { host, item, text } = setUp();
 
 	// Abandoned by a new primary pen tap on a row.
 	pointer(item, 'pointerdown', 'pen', 0, { pointerId: 2 });
@@ -235,21 +235,26 @@ test('a new primary pointerdown anywhere abandons an orphaned swallowed press an
 	expect(host.swallowNextClick).toBe(false);
 
 	// Abandoned by a mouse pointerdown on a row.
-	pointer(item, 'pointerdown', 'pen', 0, { pointerId: 4 });
+	pointer(text, 'pointerdown', 'pen', 0, { pointerId: 4 });
 	vi.advanceTimersByTime(HOLD_MS);
 	expect(host.swallowNextClick).toBe(true);
-	pointer(item, 'pointerdown', 'mouse', 0, { pointerId: 5 });
+	expect(text.classList.contains('princelists-lifted')).toBe(true);
+	pointer(text, 'pointerdown', 'mouse', 0, { pointerId: 5 });
 	expect(host.swallowNextClick).toBe(false);
+	expect(text.classList.contains('princelists-lifted')).toBe(false);
 
 	// Abandoned by a primary tap outside rowsEl (e.g. selection bar or toolbar), while a non-primary second touch leaves it active.
 	const outside = document.body.appendChild(document.createElement('button'));
-	pointer(item, 'pointerdown', 'pen', 0, { pointerId: 6 });
+	pointer(text, 'pointerdown', 'pen', 0, { pointerId: 6 });
 	vi.advanceTimersByTime(HOLD_MS);
 	expect(host.swallowNextClick).toBe(true);
+	expect(text.classList.contains('princelists-lifted')).toBe(true);
 	pointer(outside, 'pointerdown', 'touch', 0, { pointerId: 7, isPrimary: false });
 	expect(host.swallowNextClick).toBe(true);
+	expect(text.classList.contains('princelists-lifted')).toBe(true);
 	pointer(outside, 'pointerdown', 'touch', 0, { pointerId: 8, isPrimary: true });
 	expect(host.swallowNextClick).toBe(false);
+	expect(text.classList.contains('princelists-lifted')).toBe(false);
 });
 
 test('while sorted, holding an item selects it without lifting or dropping on move', () => {
