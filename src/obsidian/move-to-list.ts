@@ -1,6 +1,7 @@
 import { FuzzySuggestModal, MarkdownView, Notice, type App, type FuzzyMatch, type TFile } from 'obsidian';
 import { VIEW_TYPE_LIST, VIEW_TYPE_MARKDOWN } from '../constants';
 import { UnsafeEditError } from '../core/edit-check';
+import type { OwnEdit } from '../core/follow';
 import { isMarkerValue } from '../core/frontmatter';
 import { countPhrase, headingChoices, planGroupDelete } from '../core/group-edits';
 import { inverse } from '../core/history';
@@ -317,7 +318,7 @@ function offerCrossListUndo(
 	count: number,
 	sourceBefore: string,
 	sourceAfter: string,
-	sourceEdit: ReturnType<typeof planGroupDelete> extends infer P ? (P extends { edit: infer E } ? E : never) : never,
+	sourceEdit: OwnEdit,
 	destBefore: string,
 	destAfter: string,
 ): void {
