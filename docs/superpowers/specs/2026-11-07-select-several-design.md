@@ -173,22 +173,26 @@ only documented Obsidian APIs are used.
 
 ## The bar
 
-- **Its buttons (owner, 2026-11-17):** Move to opens a menu of the list's headings ("The actions")
-  and Delete deletes, as the menu's entries do. Date opens a small menu of the selection menu's date
+- **Its buttons (owner, 2026-12-10):** Move to opens a menu of the list's headings plus Move to
+  list… (or opens Move to list… directly when the list has no headings and other lists exist), and
+  Delete deletes, as the menu's entries do. Date opens a small menu of the selection menu's date
   entries, and More one of the rest: Tick and Untick, Tag…, the star entries, New item below, New
-  text below, New heading below and Duplicate, so a mixed selection gets both Tick and Untick. Tag… opens the
-  selection's tag popover over the bar ([tagging a selection](2026-11-12-select-tags-design.md)). A
-  button whose entries all hide, such as Date with only headings selected, is disabled; Move to is
-  disabled while a heading is selected. This replaces Tick, Tag and Star as buttons of their own
-  **(owner, #450)**: with New as well, seven labeled buttons need a view 443 px wide, more than most
-  phones have.
+  text below, New heading below, Cut, Copy, Paste below and Duplicate, so a mixed selection gets
+  both Tick and Untick. Tag… opens the selection's tag popover over the bar
+  ([tagging a selection](2026-11-12-select-tags-design.md)). A button whose entries all hide, such
+  as Date with only headings selected, is disabled; Move to is disabled while a heading is selected
+  or when neither headings nor other lists exist. See
+  [move actions and clipboard](2026-12-10-move-and-clipboard-design.md).
 - **A press on a button whose menu shows closes the menu (owner, 2026-11-17),** as a second press
   on a menu button does elsewhere; a press on another button opens that one's. Space on the
   focused button closes it too **(owner, 2026-11-17)**. Enter doesn't: Obsidian's open menu takes
   Enter for its highlighted entry before the button hears it, and documents no way around that, so
   Escape closes the menu from the keyboard **(call)**.
-- **Move to, Date and More are menu buttons (owner, 2026-11-17):** `aria-haspopup="menu"`, and
-  `aria-expanded` true while the button's menu shows and false otherwise.
+- **Move to, Date and More are popup buttons (owner, 2026-12-10):** Date and More keep
+  `aria-haspopup="menu"` and `aria-expanded`; Move to uses `aria-haspopup="menu"` with
+  `aria-expanded` when the list has headings, and switches to `aria-haspopup="dialog"` (without
+  `aria-expanded`) when the list has no headings and clicking it opens the Move to list… picker
+  directly.
 - **Sized for a finger (owner, 2026-11-11):** each button, Done included, takes at least 48 by 48
   CSS pixels, with at least 8 between them **(call)**. That meets Apple's 44 by 44 points
   ([Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)) and Android's
