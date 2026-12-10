@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-07
+verified: 2026-12-10
 governs: [src/**, styles.css]
 tracking: ["#79"]
 ---
@@ -102,18 +102,17 @@ like touch, while a mouse or trackpad on a tablet drags and holds to select as o
   the bar showing **(owner, 2026-11-11)**.
   - **The held row shows as selected (owner, 2026-11-12),** not lifted: the lift's outline and
     background hid the highlight until the release.
-  - **By touch, a pressed row shows at once (owner, 2026-11-18),** with the lighter background a
-    right-clicked row has while its menu shows, until the hold selects it, the finger moves to
-    scroll, or the press ends, so the long hold has feedback from its start.
+  - **A pressed row shows at once (owner, 2026-11-18; with a mouse, owner, 2026-12-10),** with the
+    lighter background a right-clicked row has while its menu shows, until the hold selects it, the
+    pointer moves past the tolerance to scroll or drag, or the press ends, so the long hold has
+    feedback from its start.
   - **By touch,** the row lifts for the drag once the finger moves it. The release writes nothing
     and is no tap.
   - **With a mouse,** the press stays within the touch's 5 px tolerance until the hold time
-    **(call)**, and the row never lifts, since the browser's drag shows its own picture. Moving past
-    the tolerance before then selects nothing, and moving far enough starts the browser's drag,
-    which drags the row as today. The click that follows the release opens no card. Only the main
-    button with no modifier counts, and only on a row's or a heading's own area: not on its
-    checkbox or the zone beside it, a link, the collapse arrow, a field or inside the open card
-    **(call)**.
+    **(call)**. Moving past the tolerance before then selects nothing and starts the pointer drag
+    (step one, "Dragging"). The click that follows the release opens no card. Only the main button
+    with no modifier counts, and only on a row's or a heading's own area: not on its checkbox or
+    the zone beside it, a link, the collapse arrow, a field or inside the open card **(call)**.
 - **Select, first in a row's or a heading's menu (owner, 2026-11-11; step one, "Item actions"):**
   the right-click menu **(owner, 2026-11-11)** and the heading menu on mobile **(call)**, but not
   the open card's menus **(owner, 2026-11-17)**, which replaces a card's ⋯ having it **(call)**. It
