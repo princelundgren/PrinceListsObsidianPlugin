@@ -5,10 +5,11 @@ import type { PlacesBelow } from '../core/group-menu';
 import { itemAt, textBlockAt, type Section } from '../core/parse';
 import { isListText } from '../obsidian/marker';
 import { addItem } from './add-button';
-import { CARD_CLASS } from './card';
+import { CARD_ACTIONS_CLASS, CARD_CLASS, isNewEmptyItem } from './card';
 import { deleteItemAt, deleteTextAt } from './delete';
 import { NOTE_CLASS } from './fields';
 import { addHeading } from './heading-field';
+import { addItemClipAndMoveEntries, addTextClipEntries } from './item-clip-menu';
 import { itemQuickMenu } from './item-quick-menu';
 import type { PrinceListView } from './list-view';
 import { atLine, onMenuHide, trackWhileShown } from './menu-anchor';
@@ -25,24 +26,20 @@ import { openNewText, TEXT_ICON } from './text-editor';
 
 const MENU_TARGET_CLASS = 'princelists-menu-target';
 
-// What a row's insert entries do: where each new row goes after the row on a line, and its Duplicate.
+// What a row's insert entries do: where each new row goes after the row on a line.
 interface RowInserts {
 	places: (line: number) => PlacesBelow;
-	duplicate: (view: PrinceListView, line: number) => void;
 }
 
 const AFTER_ITEM: RowInserts = {
 	places: (line) => ({ item: { after: line }, text: { afterItem: line }, heading: { afterItem: line } }),
-	duplicate: (view, line) => duplicateItems(view, [line]),
 };
 
 const AFTER_TEXT: RowInserts = {
 	places: (line) => ({ item: { afterText: line }, text: { afterText: line }, heading: { afterText: line } }),
-	duplicate: duplicateText,
 };
 
-// A row's New item below, New text below, New heading below and Duplicate, after its own entries
-// (spec, "Item actions"; text design, "Adding and deleting").
+// A row's New item below, New text below and New heading below (spec, "Item actions"; text design, "Adding and deleting").
 function addInsertEntries(view: PrinceListView, anchor: TrackedLine, menu: Menu, inserts: RowInserts): void {
 	menu.addItem((entry) =>
 		entry
@@ -62,12 +59,6 @@ function addInsertEntries(view: PrinceListView, anchor: TrackedLine, menu: Menu,
 			.setIcon('heading')
 			.onClick(atLine(anchor, (line) => addHeading(view, inserts.places(line).heading))),
 	);
-	menu.addItem((entry) =>
-		entry
-			.setTitle('Duplicate')
-			.setIcon('copy')
-			.onClick(atLine(anchor, (line) => inserts.duplicate(view, line))),
-	);
 	menu.addSeparator();
 }
 
@@ -81,7 +72,7 @@ function addEditInMarkdownEntry(view: PrinceListView, anchor: TrackedLine, menu:
 	menu.addSeparator();
 }
 
-// Edit in Markdown and Delete item: the whole of the open card's menus, and the end of a row's.
+// Edit in Markdown and Delete item: the tail of both closed-row and open-card item menus.
 function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 	addEditInMarkdownEntry(view, anchor, menu);
 	menu.addItem((entry) =>
@@ -95,15 +86,15 @@ function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 // Opens a row's, heading's, text's or selection's menu anchored below `rowEl` for keyboard triggers
 // (Shift+F10 / ContextMenu), highlighting it while shown and restoring focus when dismissed.
 export function openRowMenuAt(view: PrinceListView, rowEl: HTMLElement): boolean {
-	const menu = menuAt(view, rowEl);
-	if (!menu) return false;
-	markWhileShown(rowEl, menu);
+	let deferred = false;
+	const file = view.file;
 	const line = lineOf(rowEl);
 	const fallback = fallbackIndexForLine(view, line);
 	const tracked = line === null ? null : view.editing.track(line);
-	onMenuHide(menu, () => {
+	const restoreFocus = () => {
 		const targetLine = tracked?.line ?? null;
 		if (tracked) view.editing.untrack(tracked);
+		if (view.viewClosed || view.file !== file) return;
 		const doc = view.contentEl.doc;
 		const active = doc.activeElement;
 		// Only restore if focus fell back to the page, the scroll container or a detached element;
@@ -111,6 +102,18 @@ export function openRowMenuAt(view: PrinceListView, rowEl: HTMLElement): boolean
 		const fellBack = !active || !active.isConnected || active === doc.body || active === view.listScrollEl;
 		if (!fellBack) return;
 		focusRowOrFallback(view, targetLine, fallback, false);
+	};
+	const menu = menuAt(view, rowEl, (register) => {
+		deferred = true;
+		register(restoreFocus);
+	});
+	if (!menu) {
+		if (tracked) view.editing.untrack(tracked);
+		return false;
+	}
+	markWhileShown(rowEl, menu);
+	onMenuHide(menu, () => {
+		if (!deferred) restoreFocus();
 	});
 	const { left, bottom, width } = rowEl.getBoundingClientRect();
 	showViewMenu(view, menu, () => menu.showAtPosition({ x: left, y: bottom, width, overlap: true }, rowEl.doc));
@@ -164,21 +167,27 @@ export function showCardMenu(view: PrinceListView, button: HTMLElement): void {
 	if (!item) return;
 	const menu = new Menu();
 	const anchor = trackWhileShown(view, item.titleLine, menu);
+	if (!isNewEmptyItem(view, item.titleLine)) {
+		addItemClipAndMoveEntries(view, anchor, menu, button, {
+			isOpenCard: true,
+			onDuplicate: (itemLine) => duplicateItems(view, [itemLine]),
+		});
+	}
 	itemMenu(view, anchor, menu);
 	const { left, bottom, width } = button.getBoundingClientRect();
 	showViewMenu(view, menu, () => menu.showAtPosition({ x: left, y: bottom, width, overlap: true, left: true }, button.doc));
 }
 
-function menuAt(view: PrinceListView, target: HTMLElement): Menu | null {
+function menuAt(view: PrinceListView, target: HTMLElement, onDeferFocus?: (register: (cb: () => void) => void) => void): Menu | null {
 	const textEl = target.closest<HTMLElement>(`.${TEXT_CLASS}`);
-	if (textEl) return textMenu(view, textEl);
+	if (textEl) return textMenu(view, textEl, onDeferFocus);
 	const row = target.closest<HTMLElement>(`.${ITEM_CLASS}`);
 	const heading = row ? null : target.closest(`.${HEADING_CLASS}`);
 	const line = row ? lineOf(row) : heading ? lineOf(heading) : null;
 	if (line === null) return null;
 	if (view.selection.linesWith(line)) {
 		const menu = new Menu();
-		addGroupEntries(view, menu);
+		addGroupEntries(view, menu, undefined, onDeferFocus);
 		return menu;
 	}
 	const { model } = view.parse();
@@ -193,21 +202,32 @@ function menuAt(view: PrinceListView, target: HTMLElement): Menu | null {
 			addSelectEntry(view, anchor, menu);
 			itemQuickMenu(view, item, row, anchor, menu, (tagLine) => openRowTags(view, tagLine));
 			addInsertEntries(view, anchor, menu, AFTER_ITEM);
+			addItemClipAndMoveEntries(view, anchor, menu, row, {
+				onDuplicate: (itemLine) => duplicateItems(view, [itemLine]),
+				onDeferFocus,
+			});
+		} else if (!isNewEmptyItem(view, item.titleLine)) {
+			const cardAnchor = row.querySelector<HTMLElement>(`.${CARD_ACTIONS_CLASS}`) ?? row;
+			addItemClipAndMoveEntries(view, anchor, menu, cardAnchor, {
+				isOpenCard: true,
+				onDuplicate: (itemLine) => duplicateItems(view, [itemLine]),
+			});
 		}
 		itemMenu(view, anchor, menu);
 	} else if (section) {
-		headingMenu(view, model, section, menu);
+		headingMenu(view, model, section, menu, onDeferFocus);
 	}
 	return menu;
 }
 
 // A text's own menu: an item's entries that fit a text, with Delete text.
-function textMenu(view: PrinceListView, textEl: HTMLElement): Menu | null {
+function textMenu(view: PrinceListView, textEl: HTMLElement, onDeferFocus?: (register: (cb: () => void) => void) => void): Menu | null {
 	const line = lineOf(textEl);
 	if (line === null || !textBlockAt(view.parse().model, line)) return null;
 	const menu = new Menu();
 	const anchor = trackWhileShown(view, line, menu);
 	addInsertEntries(view, anchor, menu, AFTER_TEXT);
+	addTextClipEntries(view, anchor, menu, (start) => duplicateText(view, start), onDeferFocus);
 	addEditInMarkdownEntry(view, anchor, menu);
 	menu.addItem((entry) =>
 		entry

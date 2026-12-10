@@ -18,13 +18,22 @@ const mocks = vi.hoisted(() => ({
 	deleteTextAt: vi.fn(),
 	deleteSelection: vi.fn(),
 	duplicateItems: vi.fn(),
+	duplicateSection: vi.fn(),
 	duplicateText: vi.fn(),
 	toggleSelectionTick: vi.fn(),
 	selectAllShown: vi.fn(() => true),
 	clearSelection: vi.fn(),
+	notice: vi.fn(),
 }));
 
-vi.mock('obsidian', () => ({ Platform: { isDesktop: true, isMobile: false } }));
+vi.mock('obsidian', () => ({
+	Notice: class {
+		constructor(message: string) {
+			mocks.notice(message);
+		}
+	},
+	Platform: { isDesktop: true, isMobile: false },
+}));
 vi.mock('../../src/obsidian/marker', () => ({ contentStartLine: () => 3, isListText: () => true }));
 vi.mock('../../src/view/card', () => ({ CARD_CLASS: 'princelists-card', openCard: mocks.openCard }));
 vi.mock('../../src/view/card-repeat', () => ({ isInRepeatPopover: () => false }));
@@ -49,6 +58,9 @@ vi.mock('../../src/view/selection-menu', () => ({
 	duplicateItems: mocks.duplicateItems,
 	duplicateText: mocks.duplicateText,
 	toggleSelectionTick: mocks.toggleSelectionTick,
+}));
+vi.mock('../../src/view/section-clip-actions', () => ({
+	duplicateSection: mocks.duplicateSection,
 }));
 vi.mock('../../src/view/tags-popover', () => ({ isInTagsPopover: () => false }));
 vi.mock('../../src/view/text-editor', () => ({ openTextEditor: mocks.openTextEditor }));
@@ -226,6 +238,16 @@ describe('roving focus and keyboard navigation', () => {
 		expect(mocks.queueDrop.mock.calls[0]?.[1]).toBe(5);
 	});
 
+	test('Alt+ArrowUp shows a notice and skips queueDrop while a view-only sort is active', () => {
+		const { view, item2 } = makeView();
+		view.sortBy = 'alpha';
+		syncRovingTabIndex(view);
+
+		expect(handleRowKeyDown(view, key(item2, 'ArrowUp', { altKey: true }))).toBe(true);
+		expect(mocks.queueDrop).not.toHaveBeenCalled();
+		expect(mocks.notice).toHaveBeenCalledWith('Clear sort to reorder items.');
+	});
+
 	test('Backspace and Delete delete the focused row or selection', () => {
 		const { view, item1, heading, textRow } = makeView();
 		syncRovingTabIndex(view);
@@ -245,7 +267,7 @@ describe('roving focus and keyboard navigation', () => {
 	});
 
 	test('Mod+A selects all and Mod+D duplicates, while passing through inside text fields', () => {
-		const { view, item1, textRow } = makeView();
+		const { view, heading, item1, textRow } = makeView();
 		syncRovingTabIndex(view);
 
 		expect(selectAllFromKeyboard(view, key(item1, 'a', { metaKey: true }))).toBe(false);
@@ -256,6 +278,9 @@ describe('roving focus and keyboard navigation', () => {
 
 		expect(duplicateFromKeyboard(view, key(textRow, 'd', { metaKey: true }))).toBe(false);
 		expect(mocks.duplicateText).toHaveBeenCalledWith(view, 6);
+
+		expect(duplicateFromKeyboard(view, key(heading, 'd', { metaKey: true }))).toBe(false);
+		expect(mocks.duplicateSection).toHaveBeenCalledWith(view, 4);
 
 		const input = document.body.createEl('textarea');
 		expect(selectAllFromKeyboard(view, key(input, 'a', { metaKey: true }))).toBe(true);

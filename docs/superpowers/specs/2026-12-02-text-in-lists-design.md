@@ -136,11 +136,12 @@ nothing is written in the background, and only documented Obsidian APIs are used
   text, or under its heading when it has none, and opens a collapsed section first, as New item
   does. Before the first heading, while there are no items, it doesn't show: a paragraph there is
   the list note.
-- **A text's right-click menu has an item's entries that fit a text (owner, 2026-12-02):** New item
-  below, New text below, New heading below and Duplicate, then Edit in Markdown, then Delete text.
-  Each new row goes after the text. Duplicate copies the text right below itself, dropping its block
-  id as an item's copy does, and shows an Undo message ("Text duplicated."). Select and
-  the item's tick, star and date entries don't apply to a text.
+- **A text's right-click menu has an item's entries that fit a text (owner, 2026-12-10):** New item
+  below, New text below and New heading below, then Cut, Copy, Paste below and Duplicate
+  ([move actions and clipboard](2026-12-10-move-and-clipboard-design.md)), then Edit in Markdown,
+  then Delete text. Each new row goes after the text. Duplicate copies the text right below itself,
+  dropping its block id as an item's copy does, and shows an Undo message ("Text duplicated.").
+  Select and the item's tick, star and date entries don't apply to a text.
 - **A new text writes nothing until something is typed (call).** The editor opens on an empty row
   the view draws, showing a gray "Text"; closing it empty leaves the file as it was. Spaces and
   empty lines alone are nothing, and are dropped as typed. Its first save writes the paragraph with

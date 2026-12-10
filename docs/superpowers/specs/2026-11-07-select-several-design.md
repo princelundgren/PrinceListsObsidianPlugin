@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-07
+verified: 2026-12-10
 governs: [src/**, styles.css]
 tracking: ["#79"]
 ---
@@ -22,8 +22,8 @@ still hold: an edit replaces only the lines it concerns, nothing is written in t
 only documented Obsidian APIs are used.
 
 **Keys:** Cmd in this design means Obsidian's `Mod` key, which is Ctrl on Windows and Linux.
-**Mobile** means phones and tablets used by touch, as in step one; a mouse or pen on a tablet is
-#126's.
+**Mobile** means phones and tablets (`Platform.isMobile`); a pen on mobile holds to select and drag
+like touch, while a mouse or trackpad on a tablet drags and holds to select as on desktop (#126).
 
 ## At a glance
 
@@ -102,18 +102,17 @@ only documented Obsidian APIs are used.
   the bar showing **(owner, 2026-11-11)**.
   - **The held row shows as selected (owner, 2026-11-12),** not lifted: the lift's outline and
     background hid the highlight until the release.
-  - **By touch, a pressed row shows at once (owner, 2026-11-18),** with the lighter background a
-    right-clicked row has while its menu shows, until the hold selects it, the finger moves to
-    scroll, or the press ends, so the long hold has feedback from its start.
+  - **A pressed row shows at once (owner, 2026-11-18; with a mouse, owner, 2026-12-10),** with the
+    lighter background a right-clicked row has while its menu shows, until the hold selects it, the
+    pointer moves past the tolerance to scroll or drag, or the press ends, so the long hold has
+    feedback from its start.
   - **By touch,** the row lifts for the drag once the finger moves it. The release writes nothing
     and is no tap.
   - **With a mouse,** the press stays within the touch's 5 px tolerance until the hold time
-    **(call)**, and the row never lifts, since the browser's drag shows its own picture. Moving past
-    the tolerance before then selects nothing, and moving far enough starts the browser's drag,
-    which drags the row as today. The click that follows the release opens no card. Only the main
-    button with no modifier counts, and only on a row's or a heading's own area: not on its
-    checkbox or the zone beside it, a link, the collapse arrow, a field or inside the open card
-    **(call)**.
+    **(call)**. Moving past the tolerance before then selects nothing and starts the pointer drag
+    (step one, "Dragging"). The click that follows the release opens no card. Only the main button
+    with no modifier counts, and only on a row's or a heading's own area: not on its checkbox or
+    the zone beside it, a link, the collapse arrow, a field or inside the open card **(call)**.
 - **Select, first in a row's or a heading's menu (owner, 2026-11-11; step one, "Item actions"):**
   the right-click menu **(owner, 2026-11-11)** and the heading menu on mobile **(call)**, but not
   the open card's menus **(owner, 2026-11-17)**, which replaces a card's ⋯ having it **(call)**. It
@@ -148,10 +147,13 @@ only documented Obsidian APIs are used.
   and on a heading it only ends selecting. So a plain click still opens an item while rows are
   selected, and Cmd+click adds one. With a card open it only closes the card (below).
 - **Checkboxes keep their look, and only the highlight marks a selected row (owner,
-  2026-11-12):** a filled selection circle looked like a ticked box. A tap on a checkbox or
-  beside it selects, so nothing is ticked by mistake. On desktop, with no card open, a plain
-  click there ends selecting and ticks that item, as a plain click on the row opens it **(owner,
-  2026-11-17)**.
+  2026-11-12):** a filled selection circle looked like a ticked box. While selecting, with no card
+  open, a plain click or a tap on a selected row's checkbox or beside it ticks every selected item
+  if the box was unticked, or unticks them all if it was ticked, with the same Undo message as the
+  menu's Tick and Untick, keeping the selection apart from rows a tick hides at once **(owner,
+  2026-12-10)**. On an unselected row's checkbox or beside it, a tap keeps selecting that row, and
+  on desktop a plain click ends selecting and ticks that item, as a plain click on the row opens it
+  **(owner, 2026-11-17)**.
 - **A bar replaces the floating "+" at the bottom of the pane:** Done, then Move to, Date, Delete
   and More. On desktop it takes the same place whether or not the floating "+" shows there
   **(call)**.
@@ -173,22 +175,26 @@ only documented Obsidian APIs are used.
 
 ## The bar
 
-- **Its buttons (owner, 2026-11-17):** Move to opens a menu of the list's headings ("The actions")
-  and Delete deletes, as the menu's entries do. Date opens a small menu of the selection menu's date
+- **Its buttons (owner, 2026-12-10):** Move to opens a menu of the list's headings plus Move to
+  list… (or opens Move to list… directly when the list has no headings and other lists exist), and
+  Delete deletes, as the menu's entries do. Date opens a small menu of the selection menu's date
   entries, and More one of the rest: Tick and Untick, Tag…, the star entries, New item below, New
-  text below, New heading below and Duplicate, so a mixed selection gets both Tick and Untick. Tag… opens the
-  selection's tag popover over the bar ([tagging a selection](2026-11-12-select-tags-design.md)). A
-  button whose entries all hide, such as Date with only headings selected, is disabled; Move to is
-  disabled while a heading is selected. This replaces Tick, Tag and Star as buttons of their own
-  **(owner, #450)**: with New as well, seven labeled buttons need a view 443 px wide, more than most
-  phones have.
+  text below, New heading below, Cut, Copy, Paste below and Duplicate, so a mixed selection gets
+  both Tick and Untick. Tag… opens the selection's tag popover over the bar
+  ([tagging a selection](2026-11-12-select-tags-design.md)). A button whose entries all hide, such
+  as Date with only headings selected, is disabled; Move to is disabled while a heading is selected
+  or when neither headings nor other lists exist. See
+  [move actions and clipboard](2026-12-10-move-and-clipboard-design.md).
 - **A press on a button whose menu shows closes the menu (owner, 2026-11-17),** as a second press
   on a menu button does elsewhere; a press on another button opens that one's. Space on the
   focused button closes it too **(owner, 2026-11-17)**. Enter doesn't: Obsidian's open menu takes
   Enter for its highlighted entry before the button hears it, and documents no way around that, so
   Escape closes the menu from the keyboard **(call)**.
-- **Move to, Date and More are menu buttons (owner, 2026-11-17):** `aria-haspopup="menu"`, and
-  `aria-expanded` true while the button's menu shows and false otherwise.
+- **Move to, Date and More are popup buttons (owner, 2026-12-10):** Date and More keep
+  `aria-haspopup="menu"` and `aria-expanded`; Move to uses `aria-haspopup="menu"` with
+  `aria-expanded` when the list has headings, and switches to `aria-haspopup="dialog"` (without
+  `aria-expanded`) when the list has no headings and clicking it opens the Move to list… picker
+  directly.
 - **Sized for a finger (owner, 2026-11-11):** each button, Done included, takes at least 48 by 48
   CSS pixels, with at least 8 between them **(call)**. That meets Apple's 44 by 44 points
   ([Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)) and Android's
@@ -323,8 +329,9 @@ Each in the pull request that makes it untrue:
   hold or Select starts selecting instead of only closing the card; while selecting, a tap
   selects instead of opening a card, Cmd+Enter adds below the selection, and the bar takes the
   floating "+"'s place.
-- **Step one, "Ticking":** a click with Cmd or Shift held, or a tap while selecting, on the
-  checkbox or beside it selects.
+- **Step one, "Ticking":** a click with Cmd or Shift held, or a tap on an unselected row while
+  selecting, on the checkbox or beside it selects; a plain click or a tap on a selected row's
+  checkbox or beside it ticks or unticks the selection.
 - **Step one, "Item actions":** the selection's menu, and Select in an item's and a heading's
   menus; while selecting, a tap on a heading selects it instead of opening the heading menu.
 - **Step one, "Dragging" and "Touch on mobile":** a hold that reaches the hold time, by touch or

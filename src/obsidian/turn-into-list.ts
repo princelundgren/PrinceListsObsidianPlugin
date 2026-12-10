@@ -1,5 +1,5 @@
 import { type App, Component, MarkdownView, Notice, type Plugin, type TFile, type WorkspaceLeaf } from 'obsidian';
-import { isMarkerValue } from '../core/frontmatter';
+import { isMarkerValue, isScheduleMarkerValue } from '../core/frontmatter';
 import { applyMarkerEdit, type MarkerRefusal, planMarker } from '../core/marker-edit';
 import { isListText, readFrontmatter } from './marker';
 import { openAsList } from './switch';
@@ -18,7 +18,8 @@ let endWait: (() => void) | null = null;
 // such a note under its `file:` path.
 export function canTurnIntoList(app: App, file: TFile): boolean {
 	if (file.extension !== 'md' || file.parent === null) return false;
-	return !isMarkerValue(app.metadataCache.getFileCache(file)?.frontmatter);
+	const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
+	return !isMarkerValue(frontmatter) && !isScheduleMarkerValue(frontmatter);
 }
 
 export async function turnIntoList(plugin: Plugin, file: TFile): Promise<void> {

@@ -1,4 +1,4 @@
-import { Platform, type Component } from 'obsidian';
+import type { Component } from 'obsidian';
 import { findsNothing, visibleSections, withoutRange, type ItemRow, type RowFilter, type SectionRows, type TextRow } from '../core/display';
 import type { LineRange } from '../core/follow';
 import type { Line } from '../core/lines';
@@ -27,9 +27,6 @@ export const OPEN_AS_MARKDOWN_CLASS = 'princelists-open-as-markdown';
 export const TITLE_AND_TAGS_CLASS = 'princelists-title-and-tags';
 /** The element holding a row's title text, which Find colors. */
 export const ITEM_TITLE_CLASS = 'princelists-item-title';
-// Rows drag with the mouse on desktop only (enableMouseDrag). On mobile, a hold on a row is kept
-// for the touch drag (1b).
-export const ROWS_DRAG = Platform.isDesktop;
 export const DRAGGING_CLASS = 'princelists-dragging';
 
 // A view or block that draws rows.
@@ -113,10 +110,17 @@ export function renderList(
 	const items = () => (list ??= el.createEl('ul', { cls: ITEMS_CLASS }));
 	// The card sits in a list too, so a redraw that keeps it finds it at the same depth.
 	const placeCard = (line: number, isItem: boolean): boolean => {
-		if (placed || !card || line < card.line) return false;
+		if (placed || !card) return false;
+		if (card.replaces) {
+			if (!isItem || line !== card.line) return false;
+			placed = true;
+			items().append(card.el);
+			return true;
+		}
+		if (line < card.line) return false;
 		placed = true;
 		items().append(card.el);
-		return isItem && line === card.line && card.replaces;
+		return false;
 	};
 	// The heading field sits where a heading does, outside the lists.
 	const placeField = (line: number, isHeading: boolean): boolean => {
@@ -189,7 +193,17 @@ export interface ListDrawn {
 // What hides rows in the view: archived items, Cmd+F's query, "Show starred only", lit tags and
 // collapsed headings, with the item or text on `keepLine` shown regardless of all but the first.
 export function rowFilter(view: PrinceListView, keepLine: number | null): RowFilter {
-	return { showArchived: view.showArchived, starredOnly: view.starredOnly, lit: view.litTags, archiveDelayMs: view.archiveDelay.ms, find: findOf(view.filter ?? ''), keepLine, collapsed: view.collapsed.lines() };
+	return {
+		showArchived: view.showArchived,
+		starredOnly: view.starredOnly,
+		lit: view.litTags,
+		archiveDelayMs: view.archiveDelay.ms,
+		find: findOf(view.filter ?? ''),
+		keepLine,
+		collapsed: view.collapsed.lines(),
+		sort: view.sortBy,
+		defaultReminderTime: view.overdueLook?.style.defaultReminderTime,
+	};
 }
 
 export function buildHeading(

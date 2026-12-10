@@ -4,8 +4,7 @@ import type { TrackedLine } from '../core/editing';
 import type { Line } from '../core/lines';
 import type { ItemBlock } from '../core/parse';
 import { setStar } from '../core/star';
-import { moveWhen, reminderOf, setReminder } from '../core/reminder';
-import { dayAfter, dayOf } from '../core/when';
+import { reminderOf, setReminder } from '../core/reminder';
 import { openCard } from './card';
 import type { CardHost } from './card-host';
 import { openRepeatPopover } from './card-repeat';
@@ -27,7 +26,6 @@ export function itemQuickMenu(
 ): void {
 	const text = (view.lines()[item.titleLine] as Line).text;
 	const { done, starred, when } = timelessItemRow(text, item.titleLine);
-	const setDay = (day: () => string) => atLine(anchor, (line) => queueLineEdit(view, line, (text) => moveWhen(text, day())));
 	menu.addItem((entry) =>
 		entry
 			.setTitle(done ? 'Untick' : 'Tick')
@@ -36,13 +34,10 @@ export function itemQuickMenu(
 	);
 	menu.addItem((entry) => entry.setTitle('Tag…').setIcon('tag').onClick(atLine(anchor, onTag)));
 	addStarEntry(view, anchor, menu, starred);
-	menu.addSeparator();
-	menu.addItem((entry) => entry.setTitle('Set date to today').setIcon('calendar-check').onClick(setDay(() => dayOf(new Date()))));
-	menu.addItem((entry) => entry.setTitle('Set date to tomorrow').setIcon('calendar-plus').onClick(setDay(() => dayAfter(new Date()))));
+	menu.addItem((entry) => entry.setTitle('Repeat…').setIcon('repeat').onClick(atLine(anchor, (line) => repeatPopover(view, line))));
 	menu.addItem((entry) => entry.setTitle('Set date…').setIcon('calendar').onClick(atLine(anchor, (line) => dateSelector(view, line))));
 	if (when !== null) menu.addItem((entry) => entry.setTitle('Remove date').setIcon('calendar-x').onClick(atLine(anchor, (line) => queueRemoveWhen(view, line))));
 	if (reminderOf(text) !== null) menu.addItem((entry) => entry.setTitle('Remove time').setIcon('bell-off').onClick(atLine(anchor, (line) => queueLineEdit(view, line, (text) => setReminder(text, null)))));
-	menu.addItem((entry) => entry.setTitle('Repeat…').setIcon('repeat').onClick(atLine(anchor, (line) => repeatPopover(view, line))));
 	menu.addSeparator();
 }
 

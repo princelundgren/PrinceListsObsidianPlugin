@@ -549,6 +549,13 @@ back only what was typed and leaves the empty line, which can be deleted like an
   one frame at 60 Hz. The owner couldn't see it on macOS or an iPhone **(owner, 2026-10-21)**
   ([spike 1](../notes/2026-10-21-spike-open.md)). Even if it showed, the plugin wouldn't fall back
   to patching.
+- **Links inside PrinceLists open a list straight in the list view, with no flash (owner,
+  2026-12-10).** Clicking an internal link in a list, the Schedule or an embedded `princelists`
+  block (including the block's header link) whose target is cached with the marker opens it
+  directly through `setViewState` in the pane `workspace.getLeaf` picks, recording a Back entry
+  when replacing another note or list. Links with a subpath (`#heading`, `^block`) open the list
+  at its top. Non-lists, unresolved links, uncached targets and a pane that chose "Open as
+  Markdown" for that list keep `openLinkText`.
 - **"Open as Markdown" and "Open as list"** are in the pane's ⋯ menu and are also commands.
   Choosing Markdown holds for that note in that pane until it is switched back or Obsidian
   restarts **(owner, 2026-10-21)**. Another list opened in the same pane still opens as a list,
@@ -621,8 +628,9 @@ back only what was typed and leaves the empty line, which can be deleted like an
   ("Selecting").
 - **With Cmd or Shift held, a click on the checkbox or beside it selects the row** instead of
   ticking it ([selecting several rows](2026-11-07-select-several-design.md), "Starting to select").
-  While selecting, a tap there selects too, and on desktop, with no card open, a plain click
-  ends selecting and ticks ("While selecting").
+  While selecting, with no card open, a plain click or a tap on a selected row's checkbox or
+  beside it ticks or unticks every selected item; on an unselected row, a tap selects it and on
+  desktop a plain click ends selecting and ticks that item ("While selecting").
 - **On mobile a one-line row is 40px tall (owner, 2026-11-05),** the size Obsidian 1.15 gives its
   undocumented `--touch-size-s`, so a tap doesn't land on the next row. Desktop keeps its rows
   denser.
@@ -834,12 +842,11 @@ back only what was typed and leaves the empty line, which can be deleted like an
 ### Item actions (owner)
 
 - **On desktop, right-click an item** for New item below, New text below, New heading below and
-  Delete item **(call)**, Duplicate, which copies it with its notes right below itself as a selection's
-  Duplicate does **(owner, 2026-11-17)**, and Select, which starts selecting with it **(owner,
-  2026-11-11)** ([selecting several rows](2026-11-07-select-several-design.md), "Starting to
-  select"). Delete item removes the item
-  and its notes, and its name says what goes **(owner, 2026-10-29)**. Step two adds Edit in
-  Markdown.
+  Delete item **(call)**, Duplicate, which copies it with its notes right below itself as a
+  selection's Duplicate does **(owner, 2026-11-17)**, and Select, which starts selecting with it
+  **(owner, 2026-11-11)** ([selecting several rows](2026-11-07-select-several-design.md), "Starting
+  to select"). Delete item removes the item and its notes, and its name says what goes **(owner,
+  2026-10-29)**. Step two adds Edit in Markdown.
 - **The right-clicked row or heading is marked while its own menu shows (owner, 2026-11-17),** with
   the background Obsidian gives a hovered file, `--nav-item-background-hover`, so it is clear which
   row the menu acts on. The mark goes when the menu closes; Select selects the row instead. It is
@@ -848,45 +855,48 @@ back only what was typed and leaves the empty line, which can be deleted like an
   aren't marked.
 - **A row's right-click menu also does what the item's card does (owner, 2026-10-29),** so an item
   needn't be opened for it: Tick or Untick, Tag…, which opens the tag popover against the row, as a
-  heading's Tag… does, with no card **(owner, 2026-12-02)**, Add star or Remove star, then Set date
-  to today, Set date to tomorrow, Set date…, Remove date when it has one, and Remove time while its
-  line has a `⏰` PrinceLists reads, then Repeat…, which opens the card with its repeat popover
-  ([repeating items](2026-11-13-repeating-items-design.md), "Setting a repeat"). Each entry says
+  heading's Tag… does, with no card **(owner, 2026-12-02)**, Add star or Remove star, Repeat…,
+  which opens the card with its repeat popover
+  ([repeating items](2026-11-13-repeating-items-design.md), "Setting a repeat"), then Set date…,
+  Remove date when it has one, and Remove time while its line has a `⏰` PrinceLists reads. Each entry says
   what the item holds when the menu opens, and does just that: Tick on an item ticked meanwhile does
   nothing. This replaces keeping the star on the card alone **(owner, 2026-10-27)**.
   - **Set date… opens the card with its date selector** (calendar reminders' design, "Setting
     it"), as Repeat… opens its repeat popover. On desktop the card's buttons are scrolled into view
     with it, since long notes can push them off-screen **(owner, 2026-11-17)**.
-  - **The card's ⋯ menu, and a right-click on the open card, hold only Edit in Markdown and Delete
-    item (owner, 2026-11-17).** The card shows the box and buttons for its tags, date, repeat and
-    star (step two's design, "When and the Schedule view"). On desktop "+" or Cmd+Enter adds an
-    item below it; on a phone, where "+" hides while a card is open, closing the card, holding its
-    row and choosing More → New item below does. This replaces menus that also held Select, Add star
-    or Remove star, Repeat…, New item below and New heading below **(owner, 2026-10-29 and
-    2026-11-11)**.
+  - **The card's ⋯ menu, and a right-click on the open card, hold Move to…, Cut, Copy and Duplicate
+    (hidden while the item is an unsaved new empty item), then Edit in Markdown and Delete item
+    (owner, 2026-12-10).** The card shows the box and buttons for its tags, date, repeat and star
+    (step two's design, "When and the Schedule view"). See
+    [move actions and clipboard](2026-12-10-move-and-clipboard-design.md).
   - **The words are the plugin's own (call):** ticking, as the README and the box say, rather than
     Tasks' "done" or Obsidian's "checkbox status"; the star entries' "Add star" and "Remove star";
     and "Remove", as in Remove image.
-- **The order (owner, 2026-11-11):** Select first, then Edit in Markdown and Delete each in a group
-  of its own at the end, so a near miss reaches neither. A row's menu groups Select; Tick, Tag… and
-  the star; the date entries, with Repeat…; New item below, New text below, New heading below and
-  Duplicate; Edit in Markdown; Delete item. The card's ⋯ has Edit in Markdown and Delete item. The heading menu
-  groups Select; New item, New text, New heading below, Rename heading and Tag…; Edit in Markdown;
-  Collapse or Expand all headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
+- **The order (owner, 2026-12-10):** Select first, then Edit in Markdown and Delete each in a group
+  of its own at the end, so a near miss reaches neither. A row's menu groups Select; Tick, Tag…,
+  the star, Repeat… and Set date… (with Remove date/time when set); New item below, New text below
+  and New heading below; Move to…, Cut,
+  Copy, Paste below and Duplicate; Edit in Markdown; Delete item. The card's ⋯ has Move to…, Cut,
+  Copy and Duplicate (unless new and empty), then Edit in Markdown and Delete item. The
+  heading menu groups Select; New item, New text, New heading below, Rename heading and Tag…; Move section to list…, Cut section, Copy section, Paste and Duplicate section; Edit in Markdown; Collapse or Expand all
+  headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
   [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus),
   which also puts the most-used entries first and destructive ones last.
 - **Right-clicking a selected row opens the selection's menu (owner, 2026-11-07),** one selected row
-  included **(owner, 2026-11-11)**, instead: Move to heading…, Tick and Untick, Tag…, Add star and
-  Remove star, the four date entries, New item below, New text below, New heading below and
-  Duplicate, and Delete, naming what goes. Each change acts on every selected item at once and shows
-  an Undo message; New item below, New text below and New heading below add one row under the
-  selection's last row and end selecting, and
+  included **(owner, 2026-11-11)**, instead: Move to heading…, Move to list…, Tick and Untick, Tag…,
+  Add star and Remove star, the four date entries, New item below, New text below and New heading
+  below, Cut, Copy, Paste below and Duplicate, and Delete, naming what goes. Each change acts on
+  every selected item at once and shows an Undo message; New item below, New text below, New heading
+  below and Paste below act under the selection's last row and end selecting, and
   a right-click on a row outside the selection opens that row's own menu ([selecting several
-  rows](2026-11-07-select-several-design.md), "The actions").
+  rows](2026-11-07-select-several-design.md), "The actions";
+  [move actions and clipboard](2026-12-10-move-and-clipboard-design.md)).
 - **Right-click a heading (call)** for the heading menu: New item, New text, New heading below,
-  Rename heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds Edit in Markdown,
-  Collapse all headings and Expand all headings, and a menu on the list's background (step two's
-  design, "Right-click menus").
+  Rename heading, Tag…, Move section to list…, Cut section, Copy section, Paste, Duplicate section
+  and Delete heading, and Select **(owner, 2026-12-10)**. Step two adds
+  Edit in Markdown, Collapse all headings and Expand all headings, and a menu on the list's
+  background (step two's design, "Right-click menus"; Paste also appears in the background and list
+  pane menus).
   - New item adds one as the first item under the heading. In a section without items, it goes
     after the section's content **(call)**: directly under the heading, a paragraph there would
     join the item as a lazy line, and a setext heading spans more than one line.
@@ -905,7 +915,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   ([selecting several rows](2026-11-07-select-several-design.md), "The bar"). The button's
   accessible name is "Item actions" **(call)**.
 - **On mobile, tapping a heading opens the heading menu:** New item, New text, New heading below,
-  Rename heading, Tag… and Delete heading **(owner, 2026-10-20)**, and Select, as on desktop **(call)**. Step two
+  Rename heading, Tag…, Move section to list…, Cut section, Copy section, Paste, Duplicate section
+  and Delete heading **(owner, 2026-12-10)**, and Select, as on desktop **(call)**. Step two
   adds Edit in Markdown, Collapse all headings and Expand all headings. It's a tap, not a
   long-press, so there is still no long-press menu. With a card open, the tap only closes the card
   ("Selecting and adding"). While selecting, the tap selects the heading instead, and the
@@ -934,7 +945,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
 
 ### Dragging (owner)
 
-- **Desktop (1a):** drag items with the mouse, within and between sections, using Pointer Events. An
+- **Mouse, trackpad and desktop pen (1a):** drag items with a mouse or trackpad on desktop or
+  mobile (tablets), and with a pen on desktop, within and between sections, using Pointer Events. An
   item's notes move with it. In step two, headings drag too, each with its whole section (step two's
   design, "Dragging a heading").
   - A press held still as long as a touch hold selects the row and starts selecting once that time
@@ -955,13 +967,24 @@ back only what was typed and leaves the empty line, which can be deleted like an
     (including into empty sections) with the same muted dashed landing box. Nothing writes to the
     Markdown file until release.
   - **The list scrolls at its edges while dragging,** on desktop as on mobile.
+  - **Dragging items across open list panes (#713):** on desktop (or with a mouse/trackpad on a
+    tablet), dragging an item or a multi-selected group of items outside its pane into another open
+    list pane in the same window (showing a different list that is not view-sorted) floats a ghost
+    clone across the pane boundary, live-shuffles a landing gap (or highlights an empty list) in the
+    target pane with edge-scrolling, and moves the items on drop using the same destination-first
+    write, rollback, and two-file Undo notice as **Move to list…**. Dragging back into the source
+    pane clears the ghost and resumes same-pane reordering. Headings and text blocks stay within
+    their own pane.
   - **A link or picture in a title drags as itself (call),** as in any note, not the row.
   - **A drag of a selected row moves every selected row,** as one block with one Undo, and a drag
     with a mouse and no hold, of a row outside the selection, drags it alone and clears the
     selection ([selecting several rows](2026-11-07-select-several-design.md), "Dragging the
     selection").
-- **Mobile (1b, owner):**
-  - Hold an item and then move to drag it.
+- **Mobile touch and pen (1b, owner):**
+  - Hold an item with a finger or a pen (such as Apple Pencil or a stylus on an iPad or Android
+    tablet) and then move to drag it. Pens on mobile use the hold-then-move gesture so swiping with
+    a pen still scrolls the list, while a mouse or trackpad on a tablet drags immediately as on
+    desktop (#126).
   - Holding an item row never opens a menu. The hold selects the row and starts selecting, and the
     row lifts once the finger moves it
     ([selecting several rows](2026-11-07-select-several-design.md), "Starting to select"). A
@@ -1295,7 +1318,8 @@ From here on the document is for the builder.
 - **Back history:**
   - `setViewState` records a history entry when the view type changes, so Back would land on the
     same note as Markdown (observed).
-  - In the list view's `setState`, call super and then set `result.history = false`.
+  - In the list view's `setState`, call super and then set `result.history = false` on view-type
+    switches (and `true` when navigating directly from another note or list via a link).
     `ViewStateResult.history` is documented as something the view fills in. That `false` keeps
     the entry out is observed, not documented: spike 1's check 4 confirmed it in 1.14.4, and an
     Obsidian that recorded the entry anyway would cost only one extra Back stop.
@@ -1359,9 +1383,10 @@ Most of this is undocumented behavior seen in 1.14.4, so pin it with tests and a
   `Component` per rendered block: `addChild` it, then `removeChild` it on re-render or close.
   Without a Component, embeds don't load and Obsidian logs a memory leak (observed).
 - **The rendered output does nothing on click.**
-  - Delegate `a.internal-link` clicks, once on the view for every rendered block, to
-    `workspace.openLinkText(linktext, file.path, Keymap.isModEvent(evt))`, as Kanban's
-    `src/helpers/renderMarkdown.ts` does. Like Kanban, read `linktext` from the link's `data-href`,
+  - Delegate `a.internal-link` clicks, once on the view for every rendered block, to open a cached
+    list straight in the list view (`setViewState` on `workspace.getLeaf(Keymap.isModEvent(evt))`)
+    and fall back to `workspace.openLinkText(linktext, file.path, Keymap.isModEvent(evt))` for
+    everything else. Like Kanban, read `linktext` from the link's `data-href`,
     or its `href` when it has none: a Markdown-style link's `href` can be URL-encoded.
   - No page previews on hover **(owner, 2026-10-20)**. They would need the `hover-link` event,
     and Obsidian documents no payload for it, so they wait until it does (see "Not in step one").
@@ -1394,8 +1419,8 @@ Most of this is undocumented behavior seen in 1.14.4, so pin it with tests and a
   `-webkit-user-select: none` and `-webkit-touch-callout: none`
   (`docs/superpowers/notes/2026-10-21-spike-touch.md`).
   - **The hold is 800 ms (owner, 2026-11-18, #489),** close to Obsidian's own, so on iOS the row
-    selects as Obsidian's haptic comes, not about a third of a second before it. A mouse's hold on
-    desktop is as long, as a hold selects the same way by touch or with a mouse.
+    selects as Obsidian's haptic comes, not about a third of a second before it. A mouse's hold is as
+    long on desktop and mobile alike, as a hold selects the same way by touch, pen or mouse.
   - Once a row is lifted, a non-passive `touchmove` handler calls `preventDefault` to stop
     scrolling.
   - A lift selects its row, and takes the selection it carries once the finger has moved more

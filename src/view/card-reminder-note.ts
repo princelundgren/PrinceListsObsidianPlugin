@@ -29,10 +29,8 @@ export function reminderStatusNote(input: ReminderStatusInput): string | null {
 }
 
 export function buildCardReminderNote(container: HTMLElement): HTMLElement {
-	const el = container.ownerDocument.createElement('div');
-	el.classList.add(CARD_REMINDER_NOTE_CLASS);
+	const el = container.createDiv({ cls: CARD_REMINDER_NOTE_CLASS });
 	el.hidden = true;
-	container.appendChild(el);
 	return el;
 }
 

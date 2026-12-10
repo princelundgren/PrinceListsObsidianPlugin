@@ -124,7 +124,11 @@ const TAG_STRIP_NAMES: Record<TagStripMode, string> = {
 	filtering: 'While filtering',
 };
 
-type SettingsHost = Plugin & { settings: PrinceListsSettings; settingChanged(key: keyof PrinceListsSettings): void };
+type SettingsHost = Plugin & {
+	settings: PrinceListsSettings;
+	settingChanged(key: keyof PrinceListsSettings): void;
+	createScheduleNote(): Promise<void>;
+};
 
 /** PrinceLists' page in Obsidian's settings. Obsidian saves a control's value to `data.json` itself. */
 export class PrinceListsSettingTab extends PluginSettingTab {
@@ -236,6 +240,14 @@ export class PrinceListsSettingTab extends PluginSettingTab {
 						aliases: ['Schedule tab'],
 						render: (setting) => {
 							setting.addButton((button) => button.setButtonText('Add to sidebar').onClick(() => void openSchedule(this.app.workspace)));
+						},
+					},
+					{
+						name: 'Schedule note',
+						desc: 'Creates a note that opens as the Schedule, so you can bookmark it or keep it with your lists.',
+						aliases: ['Create schedule note'],
+						render: (setting) => {
+							setting.addButton((button) => button.setButtonText('Create note').onClick(() => void this.host.createScheduleNote()));
 						},
 					},
 				],

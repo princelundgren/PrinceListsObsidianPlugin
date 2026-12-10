@@ -45,7 +45,9 @@ export class EditHistory {
 		const redo = this.redoSteps[this.redoSteps.length - 1];
 		// Neither an undo nor a redo may bring back an empty item or heading with nothing left to close
 		// it, so an insert nothing joined can't be redone, and a cancel leaves no step.
-		if (edit.history === 'undo' && top?.before === after) {
+		if (edit.history === 'clear') {
+			this.clear();
+		} else if (edit.history === 'undo' && top?.before === after) {
 			const undone = this.pop();
 			if (undone.joinLine === null) this.redoSteps.push(undone);
 		} else if (edit.history === 'redo' && redo?.before === before && redo.after === after) {

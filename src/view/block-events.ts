@@ -4,6 +4,7 @@ import { joinLines, splitLines } from '../core/lines';
 import { itemAt, parseList } from '../core/parse';
 import { backDayMessage } from '../core/when';
 import { contentStartLine } from '../obsidian/marker';
+import { openFileOrList } from '../obsidian/switch';
 import { addBlockCardItem, blockRowElement, closeBlockCard, handleBlockCardClick, openBlockCard } from './block-card';
 import { commitBlockHeadingField } from './block-heading';
 import { handleBlockCardContextMenu, openBlockItemInList, showBlockAddMenu, showBlockHeadingMenu, showBlockRowMenu, showBlockTextMenu } from './block-menu';
@@ -104,7 +105,7 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 					return;
 				}
 				if (!block.viewClosed && block.file === file) {
-					await block.app.workspace.openLinkText(file.path, notePath, newLeaf);
+					await openFileOrList(block.app, file, notePath, newLeaf);
 				}
 			});
 			return;
@@ -186,7 +187,7 @@ function onClick(block: ListBlock, notePath: string, evt: MouseEvent): void {
 		const newLeaf = Keymap.isModEvent(evt);
 		void block.enqueue(async () => {
 			if (!block.viewClosed && block.file === file) {
-				await block.app.workspace.openLinkText(file.path, notePath, newLeaf);
+				await openFileOrList(block.app, file, notePath, newLeaf);
 			}
 		});
 		return;

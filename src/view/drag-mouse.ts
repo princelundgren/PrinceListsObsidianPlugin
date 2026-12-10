@@ -1,15 +1,17 @@
+import { Platform } from 'obsidian';
 import type { ShownRow } from '../core/drop';
 import type { TrackedLine } from '../core/editing';
 import { edgeStep, MOVE_TOLERANCE_PX } from '../core/touch-drag';
 import { CARD_CLASS } from './card';
 import { COLLAPSE_CLASS } from './collapse';
 import { targetOf } from './dom';
+import { createCrossPaneSession, isPointInCrossTarget, isVisibleCrossTarget, type CrossPaneSession } from './cross-pane-drag';
 import { carry, COUNT_ATTR, liftInPlace, type RowDragHost } from './drag-host';
 import { createShuffleSession, hitOver, measureBoxes, type MeasuredBox, type ShuffleSession } from './drag-shuffle-dom';
 import { GALLERY_IMG_CLASS } from './gallery-tile';
 import { aimCarried, shownRows, type RowDrop } from './move';
 import { isInNestedBlock, ownClosest } from './own-rows';
-import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, lineOf, ROWS_DRAG, TEXT_CLASS, TICK_SELECTOR } from './render-list';
+import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS, TICK_SELECTOR } from './render-list';
 import { onElementWindow } from './window-return';
 
 const LIFTED_CLASS = 'princelists-lifted';
@@ -30,6 +32,7 @@ interface MouseLift {
 	originLeftAtLift: number;
 	shift: number;
 	drop: RowDrop | null;
+	crossPane: CrossPaneSession | null;
 	frame: number | null;
 	captured: boolean;
 }
@@ -45,11 +48,11 @@ interface MousePress {
 	lift: MouseLift | null;
 }
 
-// Dragging rows, headings and texts with a mouse or pen on desktop using Pointer Events (spec,
-// "Dragging"). The lifted row follows the pointer directly while surrounding rows shuffle smoothly
-// to open the landing slot.
+// Dragging rows, headings and texts with a mouse or trackpad on any platform, and with a pen on
+// desktop, using Pointer Events (spec, "Dragging"). On mobile, pens use the hold-then-move touch
+// drag so swiping still scrolls. The lifted row follows the pointer directly while surrounding rows
+// shuffle smoothly to open the landing slot.
 export function enableMouseDrag(host: RowDragHost): void {
-	if (!ROWS_DRAG) return;
 	const { component, rowsEl, edgeScroll } = host;
 	const scrollEl = edgeScroll?.scrollEl ?? null;
 	const scrollTop = (): number => scrollEl?.scrollTop ?? 0;
@@ -103,6 +106,8 @@ export function enableMouseDrag(host: RowDragHost): void {
 		releasePointer(ending, lift);
 		untrackLift(lift);
 		ending.row.removeAttribute(COUNT_ATTR);
+		lift.crossPane?.clear();
+		lift.crossPane = null;
 		lift.shuffle.clear();
 		ending.row.removeClass(LIFTED_CLASS);
 		ending.row.setCssProps({ [LIFT_OFFSET]: '', [LIFT_OFFSET_X]: '' });
@@ -140,13 +145,39 @@ export function enableMouseDrag(host: RowDragHost): void {
 		});
 		const line = lift.row.line;
 		const outside = isOutside(current);
+		const canCross =
+			line !== null &&
+			current.kind === 'item' &&
+			(host.crossPane?.canDragCrossPane(line, lift.others) ?? false);
+		if (canCross && host.crossPane) {
+			if (!lift.crossPane) {
+				const targets = host.crossPane.targets();
+				const entering = outside
+					? targets.some((target) => isVisibleCrossTarget(target, rowsEl.win))
+					: targets.some((target) => isPointInCrossTarget(target, rowsEl.win, current.x, current.y));
+				if (entering) {
+					lift.crossPane = createCrossPaneSession(current.row, rowsEl, host.crossPane);
+				}
+			}
+			if (lift.crossPane) {
+				const overCrossTarget = lift.crossPane.update(current.x, current.y);
+				if (!outside && !overCrossTarget) {
+					lift.crossPane.clear();
+					lift.crossPane = null;
+				}
+			}
+		} else if (lift.crossPane) {
+			lift.crossPane.clear();
+			lift.crossPane = null;
+		}
+		const inCross = Boolean(lift.crossPane);
 		const y = current.y - lift.shift - originTop() + scrollTop();
 		const over =
-			line === null || outside
+			line === null || outside || inCross
 				? null
 				: hitOver(lift.boxes, line, lift.others, current.x - originLeft(), y);
 		lift.drop = line === null || !over ? null : aimCarried(shownRows(rowsEl), { line, kind: current.kind }, lift.others, over);
-		lift.shuffle.update(line, lift.others, lift.drop, !outside);
+		lift.shuffle.update(line, lift.others, lift.drop, !outside && !inCross);
 	};
 
 	const step = (current: MousePress, scroll: NonNullable<RowDragHost['edgeScroll']>): number =>
@@ -156,10 +187,32 @@ export function enableMouseDrag(host: RowDragHost): void {
 
 	const keepScrolling = (current: MousePress): void => {
 		const lift = current.lift;
-		if (!edgeScroll || !lift || lift.frame !== null || step(current, edgeScroll) === 0) return;
+		if (!lift || lift.frame !== null) return;
+		if (lift.crossPane) {
+			if (lift.crossPane.scrollStep(current.y) === 0) return;
+			lift.frame = rowsEl.win.requestAnimationFrame(() => {
+				lift.frame = null;
+				if (current.lift !== lift) return;
+				if (!lift.crossPane) {
+					keepScrolling(current);
+					return;
+				}
+				const by = lift.crossPane.scrollStep(current.y);
+				if (by === 0) return;
+				const moved = lift.crossPane.scrollBy(by);
+				update(current);
+				if (moved) keepScrolling(current);
+			});
+			return;
+		}
+		if (!edgeScroll || step(current, edgeScroll) === 0) return;
 		lift.frame = rowsEl.win.requestAnimationFrame(() => {
 			lift.frame = null;
 			if (current.lift !== lift) return;
+			if (lift.crossPane) {
+				keepScrolling(current);
+				return;
+			}
 			const by = step(current, edgeScroll);
 			if (by === 0) return;
 			const before = edgeScroll.scrollEl.scrollTop;
@@ -211,6 +264,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 			originLeftAtLift: originLeft(),
 			shift,
 			drop: null,
+			crossPane: null,
 			frame: null,
 			captured,
 		};
@@ -221,7 +275,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 	};
 
 	component.registerDomEvent(rowsEl, 'pointerdown', (evt) => {
-		if (evt.pointerType === 'touch') return;
+		if (evt.pointerType === 'touch' || (Platform.isMobile && evt.pointerType === 'pen')) return;
 		const target = targetOf(evt);
 		if (target && isInNestedBlock(rowsEl, target)) return;
 		// A press anywhere on a text drags it (text design, "At a glance"), so a link or picture in it
@@ -234,6 +288,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 		}
 
 		if (!evt.isPrimary || evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
+		if (host.sorted) return;
 		endPress();
 		if (!target || target.closest(NOT_A_DRAG_ZONE)) return;
 		const selector = host.dragsHeadings ? `.${ITEM_CLASS}, .${HEADING_CLASS}, .${TEXT_CLASS}` : `.${ITEM_CLASS}, .${TEXT_CLASS}`;
@@ -283,11 +338,25 @@ export function enableMouseDrag(host: RowDragHost): void {
 			}
 			const line = lift.row.line;
 			const drop = lift.drop;
+			const crossPane = lift.crossPane;
 			const stillThere = ending.row.isConnected;
 			press = null;
 			ending.lift = null;
+			lift.crossPane = null;
 			releasePointer(ending, lift);
 			releaseClickSwallow();
+			if (crossPane?.hasDrop() && line !== null && stillThere && !(lift.others?.some((other) => other.line === null))) {
+				const carried = [line, ...(lift.others ?? []).map((other) => other.line as number)];
+				untrackLift(lift);
+				ending.row.removeAttribute(COUNT_ATTR);
+				lift.shuffle.clear();
+				ending.row.removeClass(LIFTED_CLASS);
+				ending.row.setCssProps({ [LIFT_OFFSET]: '', [LIFT_OFFSET_X]: '' });
+				clearPendingSettle();
+				flushSettle = crossPane.commit(carried);
+				return;
+			}
+			crossPane?.clear();
 			const onDrop =
 				line !== null && drop && stillThere
 					? () => {

@@ -17,8 +17,9 @@ const MIXED: GroupState = { ...NONE, items: 3, anyUnticked: true, anyTicked: tru
 
 describe('groupEntries', () => {
 	test('shows every entry for a mixed selection of items, in the menu order', () => {
-		expect(groupEntries(MIXED, true)).toEqual([
+		expect(groupEntries(MIXED, true, undefined, true)).toEqual([
 			'move',
+			'moveList',
 			'tick',
 			'untick',
 			'tag',
@@ -31,38 +32,53 @@ describe('groupEntries', () => {
 			'newItem',
 			'newText',
 			'newHeading',
+			'cut',
+			'copy',
+			'paste',
 			'duplicate',
+			'share',
 			'delete',
 		]);
 	});
 
 	test('shows only the entries that change something', () => {
 		const state = { ...NONE, items: 2, anyUnticked: true, anyStarred: true };
-		expect(groupEntries(state, true)).toEqual(['move', 'tick', 'tag', 'removeStar', 'today', 'tomorrow', 'pickDate', 'newItem', 'newText', 'newHeading', 'duplicate', 'delete']);
+		expect(groupEntries(state, true)).toEqual(['move', 'tick', 'tag', 'removeStar', 'today', 'tomorrow', 'pickDate', 'newItem', 'newText', 'newHeading', 'cut', 'copy', 'paste', 'duplicate', 'share', 'delete']);
 	});
 
-	test('hides Move to heading while a heading is selected', () => {
-		expect(groupEntries({ ...MIXED, headings: 1 }, true)).not.toContain('move');
+	test('hides Move to heading, Move to list, Cut, Copy and Duplicate while a heading is selected, keeping Paste and Share', () => {
+		const entries = groupEntries({ ...MIXED, headings: 1 }, true, undefined, true);
+		expect(entries).not.toContain('move');
+		expect(entries).not.toContain('moveList');
+		expect(entries).not.toContain('cut');
+		expect(entries).not.toContain('copy');
+		expect(entries).not.toContain('duplicate');
+		expect(entries).toContain('paste');
+		expect(entries).toContain('share');
 	});
 
-	test('hides Duplicate while a heading is selected', () => {
-		expect(groupEntries({ ...MIXED, headings: 1 }, true)).not.toContain('duplicate');
+	test('hides Move to heading in a list without headings, keeping Move to list when other lists exist', () => {
+		expect(groupEntries(MIXED, false, undefined, true)).not.toContain('move');
+		expect(groupEntries(MIXED, false, undefined, true)).toContain('moveList');
+		expect(groupEntries(MIXED, false, undefined, false)).not.toContain('moveList');
 	});
 
-	test('hides Move to heading in a list without headings', () => {
-		expect(groupEntries(MIXED, false)).not.toContain('move');
-	});
-
-	test('offers only Tag…, the new entries and Delete for a selection of headings', () => {
-		expect(groupEntries({ ...NONE, headings: 2 }, true)).toEqual(['tag', 'newItem', 'newText', 'newHeading', 'delete']);
+	test('offers only Tag…, the new entries, Paste, Share and Delete for a selection of headings', () => {
+		expect(groupEntries({ ...NONE, headings: 2 }, true)).toEqual(['tag', 'newItem', 'newText', 'newHeading', 'paste', 'share', 'delete']);
 	});
 
 	test('keeps to one group of entries when asked', () => {
 		expect(groupEntries(MIXED, true, 'date')).toEqual(['today', 'tomorrow', 'pickDate', 'removeDate']);
 		expect(groupEntries({ ...MIXED, anyTimed: true }, true, 'date')).toEqual(['today', 'tomorrow', 'pickDate', 'removeDate', 'removeTime']);
-		expect(groupEntries(MIXED, true, 'more')).toEqual(['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'duplicate']);
-		expect(groupEntries({ ...NONE, headings: 2 }, true, 'more')).toEqual(['tag', 'newItem', 'newText', 'newHeading']);
+		expect(groupEntries(MIXED, true, 'more')).toEqual(['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'cut', 'copy', 'paste', 'duplicate', 'share']);
+		expect(groupEntries({ ...NONE, headings: 2 }, true, 'more')).toEqual(['tag', 'newItem', 'newText', 'newHeading', 'paste', 'share']);
 		expect(groupEntries({ ...NONE, headings: 2 }, true, 'date')).toEqual([]);
+	});
+
+	test('enables Move to bar button when either Move to heading or Move to list is available', () => {
+		expect(barButtons(MIXED, false, true).move).toBe(true);
+		expect(barButtons(MIXED, false, false).move).toBe(false);
+		expect(barButtons({ ...MIXED, headings: 1 }, true, true).move).toBe(false);
 	});
 });
 

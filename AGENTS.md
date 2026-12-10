@@ -38,9 +38,18 @@ this project.
     full item cards, the desktop right-click menu and the Insert embedded list command to
     `princelists` code blocks,
     [Gallery view](docs/superpowers/specs/2026-12-07-gallery-view-design.md) adds a
-    frontmatter-persisted picture gallery toggle to lists, and
+    frontmatter-persisted picture gallery toggle to lists,
     [Card animations](docs/superpowers/specs/2026-12-09-card-animations-design.md) adds
-    smooth open and close animations to inline cards and the gallery modal.
+    smooth open and close animations to inline cards and the gallery modal,
+    [Move actions and clipboard](docs/superpowers/specs/2026-12-10-move-and-clipboard-design.md)
+    adds single-item Move to…, cross-list Move to list…, and Cut/Copy/Paste across the
+    list view, top-level embedded blocks and mobile,
+    [View-only sort](docs/superpowers/specs/2026-12-10-view-sort-design.md) adds a view-only Sort
+    control to the list view's filter row,
+    [Schedule note](docs/superpowers/specs/2026-12-10-schedule-note-design.md) opens the
+    Schedule from a vault note with `princelists: schedule` in its frontmatter, and
+    [Share](docs/superpowers/specs/2026-12-10-share-design.md) shares a list, section, selection,
+    item or the Schedule as clean plain text via the system share sheet or clipboard.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.

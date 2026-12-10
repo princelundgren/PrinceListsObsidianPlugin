@@ -10,6 +10,9 @@ import { dropTextEditor } from './text-editor';
  */
 export function clearList(view: PrinceListView): void {
 	view.addMenu?.close(false);
+	for (const modal of Array.from(view.activeModals)) modal.close();
+	view.activeModals.clear();
+	view.openModals = 0;
 	dismissCard(view);
 	dropTextEditor(view);
 	view.editing.reset();
@@ -21,6 +24,7 @@ export function clearList(view: PrinceListView): void {
 	view.headingField = null;
 	view.showArchived = false;
 	view.starredOnly = false;
+	view.sortBy = 'none';
 	view.litTags = NO_LIT_TAGS;
 	view.tagStripExpanded = false;
 	view.filter = null;

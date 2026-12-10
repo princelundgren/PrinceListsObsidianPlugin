@@ -26,11 +26,11 @@ variables, no `:has()`, and no reaching into Obsidian's own DOM.
   header row beside the list title link, right where new items appear. Clicking it inserts an empty
   item as the list's first item and opens its card with the cursor in the title, matching the `+`
   button in the list view; closing it while empty removes it again. Right-clicking `+` on desktop
-  offers **New item**, **New text** (when a text place exists), and **New heading**.
+  offers **New item**, **New text** (when a text place exists), **New heading**, and **Paste**.
 - **Full desktop right-click menu (owner).** Right-clicking a row in an embedded list on desktop
-  opens the same quick menu as in the list view (Tick/Untick, Tag..., Star, Set date to today /
-  tomorrow / Set date..., Remove date/time, Repeat..., New item below, Duplicate, Edit in Markdown,
-  Delete item), plus **Open in list** **(call)**.
+  opens the same quick menu as in the list view (Tick/Untick, Tag..., Star, Repeat..., Set date...,
+  Remove date/time, New item below, New text below, New heading below, Move to…, Cut, Copy, Paste
+  below, Duplicate, Edit in Markdown, Delete item), plus **Open in list** **(call)**.
 - **Nested blocks stay simple (owner).** A `princelists` block embedded inside a list's note or
   another item's notes keeps the lightweight inline title editor and adds **Open in list**, so a
   card never opens inside another card's notes editor.
@@ -84,10 +84,11 @@ variables, no `:has()`, and no reaching into Obsidian's own DOM.
   - On desktop, the inline tag field works inside the card (Obsidian mounts its `AbstractInputSuggest`
     list on `document.body`, outside the block); on mobile, tags use the tag sheet modal.
 - **Desktop right-click menu (owner):**
-  - Reuses `itemQuickMenu` (Tick/Untick, Tag..., Add/Remove star, Set date to today, Set date to
-    tomorrow, Set date..., Remove date, Remove time, Repeat...), followed by **New item below**,
-    **New text below**, **New heading below**, **Duplicate**, **Open in list**, **Edit in
-    Markdown**, and **Delete item**.
+  - Reuses `itemQuickMenu` (Tick/Untick, Tag..., Add/Remove star, Repeat..., Set date..., Remove
+    date, Remove time), followed by **New item below**, **New text below**, **New heading below**,
+    then **Move to…**, **Cut**, **Copy**, **Paste below**, **Duplicate**, **Open in list**, **Edit
+    in Markdown**, and **Delete item**
+    ([move actions and clipboard](2026-12-10-move-and-clipboard-design.md)).
   - Selecting **Set date...**, **Repeat...** or **Tag...** opens the item's card in the block with
     that control open, matching the list view.
 - **Headings (owner, 2026-12-06):** top-level embedded lists match the list view's heading muscle
@@ -95,14 +96,16 @@ variables, no `:has()`, and no reaching into Obsidian's own DOM.
   - Headings show collapse/expand arrows in the checkbox column; collapsing is local to the block,
     and adding or dropping an item into a collapsed section expands it.
   - Right-clicking a heading on desktop (or tapping it on mobile when no card is open) opens the
-    heading menu: **New item**, **New text**, **New heading below**, **Rename heading**, **Tag...**
-    (in Obsidian's tag modal so it is never clipped), **Edit in Markdown**, **Collapse all
-    headings** / **Expand all headings**, and **Delete heading** (with Undo).
+    heading menu: **New item**, **New text**, **New heading below**, **Rename heading**,
+    **Tag...** (in Obsidian's tag modal so it is never clipped), **Move section to list…** (when
+    other lists exist), **Cut section**, **Copy section**, **Paste**, **Duplicate section**,
+    **Edit in Markdown**, **Collapse all headings** / **Expand all headings**, and
+    **Delete heading** (with Undo).
   - Headings can be dragged to reorder sections, matching the list view.
 - **Text blocks between items (owner, 2026-12-06):** top-level embedded lists render, edit, drag
   and right-click text blocks between items just like the list view (**New item below**, **New text
-  below**, **New heading below**, **Duplicate**, **Edit in Markdown**, and **Delete text** with
-  Undo).
+  below**, **New heading below**, **Cut**, **Copy**, **Paste below**, **Duplicate**, **Edit in
+  Markdown**, and **Delete text** with Undo).
 - **Selecting several rows and the action bar (owner, 2026-12-07):** top-level embedded lists
   support the same multi-row selection as the list view (Cmd+click, Shift+click, mouse or touch
   hold, **Select** in a row or heading menu, Shift+Up / Shift+Down while focused, dragging a
@@ -112,7 +115,9 @@ variables, no `:has()`, and no reaching into Obsidian's own DOM.
   a long one **(call)**. **Set date…** and **Tag…** open in modals (`DateModal` and `TagModal`) so
   they are never clipped by the block's container **(call)**. Nested compact blocks do not select
   rows.
-- **Card `...` menu (call):** shows **Open in list**, **Edit in Markdown**, and **Delete item**.
+- **Card `...` menu (call):** shows **Move to…**, **Cut**, **Copy**, **Duplicate** (all four
+  hidden while the item is an unsaved new empty item), **Open in list**, **Edit in Markdown**, and
+  **Delete item**.
 - **Open in list (call):** reuses the Schedule view's `openItem` flow (`src/view/open-item.ts` and
   `showList`): opens the list in an existing tab or a new tab and opens that item's card there.
 

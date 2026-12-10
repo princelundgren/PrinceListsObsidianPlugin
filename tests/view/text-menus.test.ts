@@ -14,6 +14,8 @@ const { menus, notices, opened, added } = vi.hoisted(() => ({
 	added: [] as unknown[],
 }));
 vi.mock('obsidian', () => ({
+	FuzzySuggestModal: class {},
+	MarkdownView: class {},
 	Menu: class {
 		titles: string[] = [];
 		clicks = new Map<string, () => void>();
@@ -67,6 +69,7 @@ vi.mock('../../src/view/selection-menu', () => ({
 	addGroupEntries: () => {},
 	duplicateItems: () => {},
 	duplicateText: (_view: unknown, start: number) => added.push({ duplicate: start }),
+	listHasHeadings: () => false,
 }));
 vi.mock('../../src/view/add-button', () => ({ addItem: (_view: unknown, place: unknown) => added.push({ item: place }), followPlace: () => null }));
 vi.mock('../../src/view/heading-field', () => ({ addHeading: (_view: unknown, place: unknown) => added.push({ heading: place }), openHeadingField: () => {} }));
@@ -174,7 +177,20 @@ describe('New text', () => {
 describe("a text's menu", () => {
 	test("has an item's entries that fit a text, in an item's order", () => {
 		const { view, text } = setUp();
-		expect(rightClick(view, text).titles).toEqual(['New item below', 'New text below', 'New heading below', 'Duplicate', '---', 'Edit in Markdown', '---', 'Delete text']);
+		expect(rightClick(view, text).titles).toEqual([
+			'New item below',
+			'New text below',
+			'New heading below',
+			'---',
+			'Cut',
+			'Copy',
+			'Paste below',
+			'Duplicate',
+			'---',
+			'Edit in Markdown',
+			'---',
+			'Delete text',
+		]);
 	});
 
 	test('adds each new row after the text, duplicates it, and edits it in Markdown at its line', async () => {

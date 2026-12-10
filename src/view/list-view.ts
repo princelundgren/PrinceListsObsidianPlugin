@@ -17,11 +17,13 @@ import { serialQueue } from '../core/queue';
 import { RowSelection } from '../core/selection';
 import type { TagStripMode } from '../core/tag-strip-mode';
 import { NO_LIT_TAGS, type LitTags } from '../core/tags';
+import type { ListSort } from '../core/sort';
 import { dayOf } from '../core/when';
 import type { ArchiveDelay } from '../obsidian/archive-delay';
 import type { OverdueLook } from '../obsidian/overdue-look';
 import { contentStartLine, isGalleryList, isListText, listTags } from '../obsidian/marker';
 import type { PrinceListsSettings } from '../obsidian/settings';
+import { takeRecordHistory } from '../obsidian/switch';
 import { addItem, buildNewItemButton, syncNewItemButton } from './add-button';
 import type { AddMenu } from './add-menu';
 import type { Card } from './card';
@@ -75,6 +77,8 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 	showArchived = false;
 	/** Off each time a list opens, as showArchived is. */
 	starredOnly = false;
+	/** View-only sort order; resets to `'none'` when the list or filter row closes. */
+	sortBy: ListSort = 'none';
 	/** None each time a list opens, as starredOnly is. */
 	litTags: LitTags = NO_LIT_TAGS;
 	tagStripExpanded = false;
@@ -144,6 +148,8 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 	swallowNextClick = false;
 	/** The menu the view showed last, while it shows (spec, "Selecting and adding"). */
 	shownMenu: Menu | null = null;
+	openModals = 0;
+	readonly activeModals = new Set<Modal>();
 	// The list scrolls here, not in contentEl, so nothing relies on Obsidian's stylesheet scrolling
 	// `.view-content`. Not `scrollEl`: that may be a name Obsidian's views use at runtime.
 	readonly listScrollEl: HTMLElement;
@@ -256,7 +262,7 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 		const dragHost = listDragHost(this);
 		enableMouseDrag(dragHost);
 		if (Platform.isMobile) enableTouchDrag(dragHost);
-		if (Platform.isDesktop) enableMouseHold(this);
+		enableMouseHold(this);
 		this.newItemButton = buildNewItemButton(this, labelWithKey('New item', ADD_KEY_NAME), dragHost.edgeScroll);
 		const selectionBar = buildSelectionBar(this);
 		swallowClickAfterHold(this, selectionBar);
@@ -268,6 +274,9 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 	protected async onClose(): Promise<void> {
 		this.viewClosed = true;
 		this.addMenu?.close(false);
+		for (const modal of Array.from(this.activeModals)) modal.close();
+		this.activeModals.clear();
+		this.openModals = 0;
 		closeTagField(this);
 		closeTagSheet(this);
 		closeRepeatPopover(this);
@@ -303,10 +312,11 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 
 	// setViewState records a history entry when the view type changes, so Back would land on the
 	// same note as Markdown. `ViewStateResult.history` is documented; that `false` keeps the entry
-	// out is observed (1.14.4, spike 1's check 4).
+	// out is observed (1.14.4, spike 1's check 4). Navigating directly to another list opts in.
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
+		const history = takeRecordHistory(this.leaf);
 		await super.setState(state, result);
-		result.history = false;
+		result.history = history;
 	}
 
 	onPaneMenu(menu: Menu, source: string): void {
@@ -388,9 +398,10 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 		else this.render();
 	}
 
-	/** The toggle is part of the field, so archived items hide again with it. */
+	/** The toggles are part of the field, so archived items and sort reset with it. */
 	filterClosed(): void {
 		this.showArchived = false;
+		this.sortBy = 'none';
 	}
 
 	toggleArchived(): void {

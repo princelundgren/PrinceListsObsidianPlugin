@@ -87,7 +87,8 @@ menu, or an embedded `princelists` block inside a card's notes.
 |---|---|
 | `Alt+ArrowUp` / `Alt+ArrowDown` | Moves the focused item, text block, heading (whole section), or multi-row selection one shown step up or down, reusing the existing move primitives (`queueDrop` / `queueSectionMove` / `queueGroupMove`). Works while filtered, stepping relative to shown rows just as dragging does. Keeps focus and selection on the moved row(s) after re-render **(call)**. |
 | `Backspace` / `Delete` | Deletes the focused item, heading, text block, or multi-row selection (with the existing Undo notice and undo history), then moves focus to the next shown row, or the previous one if it was last **(call)**. |
-| `Mod+D` | Duplicates the focused item, text block, or multi-row selection of items (reusing `duplicateItems` / `duplicateText`), keeping focus on the active row **(call)**. |
+| `Mod+C` / `Mod+X` / `Mod+V` | Copies, cuts, or pastes the focused item, text block, whole section (when a heading is focused), or multi-row selection of items ([move actions and clipboard](2026-12-10-move-and-clipboard-design.md)) **(owner, 2026-12-10)**. |
+| `Mod+D` | Duplicates the focused item, text block, whole section (when a heading is focused), or multi-row selection of items (reusing `duplicateItems` / `duplicateText` / `duplicateSection`), keeping focus on the active row **(call)**. |
 
 ## Focus restoration and re-renders
 
@@ -109,9 +110,9 @@ menu, or an embedded `princelists` block inside a card's notes.
 ## Interaction with Obsidian and existing shortcuts
 
 - **Registered on `view.scope` vs. view DOM `keydown` (call).**
-  - `Mod+A` and `Mod+D` register on `view.scope` (in `src/view/keys.ts`), returning `true` whenever
-    focus is in a text field, card, editor or drawn list block so Obsidian and the browser keep
-    their normal behavior there.
+  - `Mod+A`, `Mod+C`, `Mod+X`, `Mod+V` and `Mod+D` register on `view.scope` (in `src/view/keys.ts`),
+    returning `true` whenever focus is in a text field, card, editor or drawn list block so Obsidian
+    and the browser keep their normal behavior there.
   - Row-level keys (`ArrowUp`, `ArrowDown`, `Home`, `End`, `ArrowLeft`, `ArrowRight`, `Enter`,
     `Space`, `Shift+F10`, `ContextMenu`, `Alt+ArrowUp`, `Alt+ArrowDown`, `Backspace`, `Delete`)
     run on the list view's delegated `keydown` handler when `target` is inside a shown row or

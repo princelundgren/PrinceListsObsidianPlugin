@@ -1,8 +1,14 @@
-import { MARKER_KEY } from '../constants';
+import { MARKER_KEY, SCHEDULE_MARKER } from '../constants';
 import { lineIndexAt } from './lines';
 
 export function isMarkerValue(yaml: unknown): boolean {
 	return typeof yaml === 'object' && yaml !== null && (yaml as Record<string, unknown>)[MARKER_KEY] === true;
+}
+
+export function isScheduleMarkerValue(yaml: unknown): boolean {
+	if (typeof yaml !== 'object' || yaml === null || Array.isArray(yaml)) return false;
+	const value = (yaml as Record<string, unknown>)[MARKER_KEY];
+	return typeof value === 'string' && value.trim().toLowerCase() === SCHEDULE_MARKER;
 }
 
 const OPENING_DELIMITER = /^---(\r\n|\n|\r)/;

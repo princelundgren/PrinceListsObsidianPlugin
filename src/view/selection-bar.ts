@@ -1,7 +1,9 @@
 import { Menu, setIcon, setTooltip } from 'obsidian';
 import { groupState } from '../core/group-edits';
 import { barButtons, type BarButton } from '../core/group-menu';
+import { MOVE_LIST_ICON } from '../constants';
 import { contentStartLine } from '../obsidian/marker';
+import { hasOtherLists, openMoveToList } from '../obsidian/move-to-list';
 import { targetOf } from './dom';
 import type { PrinceListView } from './list-view';
 import { onMenuHide } from './menu-anchor';
@@ -109,8 +111,19 @@ export function syncSelectionBar(view: SelectionHost): void {
 	if (view.selecting) {
 		const rows = view.selection.lines();
 		bar.el.setAttr('aria-label', `${rows.length} selected`);
-		const enabled = barButtons(groupState(view.text, contentStartLine(view.text), rows), listHasHeadings(view));
+		const hasHeadings = listHasHeadings(view);
+		const enabled = barButtons(groupState(view.text, contentStartLine(view.text), rows), hasHeadings, hasOtherLists(view.app, view.file?.path ?? null));
 		for (const [button, buttonEl] of bar.buttons) buttonEl.disabled = !enabled[button];
+		const moveBtn = bar.buttons.get('move');
+		if (moveBtn) {
+			if (hasHeadings) {
+				moveBtn.setAttr('aria-haspopup', 'menu');
+				moveBtn.setAttr('aria-expanded', bar.shown?.button === moveBtn ? 'true' : 'false');
+			} else {
+				moveBtn.setAttr('aria-haspopup', 'dialog');
+				moveBtn.removeAttribute('aria-expanded');
+			}
+		}
 	}
 	if (view.useModalPopovers) syncSelectionTagModal(view);
 	else syncTagsPopover(view as PrinceListView);
@@ -135,14 +148,17 @@ export function openSelectionTags(view: SelectionHost): void {
  */
 export function openMoveMenu(view: SelectionHost): void {
 	const button = bars.get(view)?.buttons.get('move');
-	if (button && !button.disabled) showMoveMenu(view, button);
+	if (button && !button.disabled && listHasHeadings(view)) showMoveMenu(view, button, false);
 }
 
-// Move to opens a menu of the list's headings over the button, and Date and More one of their
-// group's entries; Delete acts as the selection menu's entry does.
+// Move to opens a menu of the list's headings (plus Move to list… if other lists exist), or opens
+// Move to list… directly when the list has no headings. Date and More open their groups; Delete acts
+// as the selection menu's entry does.
 function act(view: SelectionHost, button: BarButton, buttonEl: HTMLElement): void {
-	if (button === 'move') showMoveMenu(view, buttonEl);
-	else if (button === 'delete') deleteSelection(view);
+	if (button === 'move') {
+		if (listHasHeadings(view)) showMoveMenu(view, buttonEl, true);
+		else openMoveToList(view, view.selection.lines(), { clearSelection: true });
+	} else if (button === 'delete') deleteSelection(view);
 	else showMenu(view, buttonEl, (menu) => addGroupEntries(view, menu, button));
 }
 
@@ -158,8 +174,19 @@ function leaveTagPopover(view: SelectionHost, buttonEl: HTMLElement): void {
 	closeTagsPopover(listView);
 }
 
-function showMoveMenu(view: SelectionHost, buttonEl: HTMLElement): void {
-	showMenu(view, buttonEl, (menu) => addMoveChoices(view, menu, (headingLine) => moveSelectionTo(view, headingLine)));
+function showMoveMenu(view: SelectionHost, buttonEl: HTMLElement, includeMoveToList: boolean): void {
+	showMenu(view, buttonEl, (menu) => {
+		addMoveChoices(view, menu, (headingLine) => moveSelectionTo(view, headingLine));
+		if (includeMoveToList && hasOtherLists(view.app, view.file?.path ?? null)) {
+			menu.addSeparator();
+			menu.addItem((item) =>
+				item
+					.setTitle('Move to list…')
+					.setIcon(MOVE_LIST_ICON)
+					.onClick(() => onMenuHide(menu, () => openMoveToList(view, view.selection.lines(), { clearSelection: true }))),
+			);
+		}
+	});
 }
 
 // A press on the button while its menu shows closes the menu instead of opening it again.
@@ -172,7 +199,7 @@ function showMenu(view: SelectionHost, buttonEl: HTMLElement, fill: (menu: Menu)
 		buttonEl.setAttr('aria-expanded', 'true');
 		onMenuHide(menu, () => {
 			if (bar.shown?.menu === menu) bar.shown = null;
-			if (bar.shown?.button !== buttonEl) buttonEl.setAttr('aria-expanded', 'false');
+			if (bar.shown?.button !== buttonEl && buttonEl.getAttr('aria-haspopup') === 'menu') buttonEl.setAttr('aria-expanded', 'false');
 		});
 	}
 	const { left, top, width } = buttonEl.getBoundingClientRect();

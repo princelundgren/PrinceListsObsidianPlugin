@@ -1,5 +1,7 @@
 import { Notice } from 'obsidian';
 import type { PlannedGroupEdit } from '../core/group-actions';
+import { planGroupTick } from '../core/group-edits';
+import { changeMessage } from '../core/group-menu';
 import { contentStartLine } from '../obsidian/marker';
 import { expandLanded } from './collapse';
 import { showUndoNotice } from './delete';
@@ -37,6 +39,8 @@ export function queueGroupAction<T extends PlannedGroupEdit>(
 	plan: (text: string, contentStart: number, rows: readonly number[]) => T | null,
 	message: (written: T) => string,
 	opens: number | null = null,
+	onWritten?: () => void,
+	onAfterRender?: () => void,
 ): void {
 	const file = view.file;
 	if (!file) return;
@@ -62,12 +66,27 @@ export function queueGroupAction<T extends PlannedGroupEdit>(
 			});
 			if (!written || view.viewClosed || view.file !== file) return;
 			expandLanded(view, landing);
+			onWritten?.();
 			// Obsidian's echo of the write returns early in setViewData, so the view draws the change.
 			view.render();
+			onAfterRender?.();
 			view.offerGroupUndo(message(written), before, written.next, written.edit);
 		} finally {
 			for (const row of tracked) view.editing.untrack(row);
 			if (landing) view.editing.untrack(landing);
 		}
 	});
+}
+
+/** Ticks or unticks every selected item in one write, with the same Undo message as the menu's Tick and Untick. */
+export function tickSelection(view: SelectionHost, done: boolean): void {
+	const rows = view.selection.lines();
+	if (rows.length === 0) return;
+	const change = done ? 'tick' : 'untick';
+	queueGroupAction(
+		view,
+		rows,
+		(text, start, lines) => planGroupTick(text, start, lines, done, new Date()),
+		(written) => changeMessage(change, written),
+	);
 }

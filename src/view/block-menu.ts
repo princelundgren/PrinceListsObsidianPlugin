@@ -8,13 +8,15 @@ import { planHeadingDelete, planItemDelete, type PlannedDelete } from '../core/l
 import { itemAt, textBlockAt, type ListModel } from '../core/parse';
 import { planTextDelete } from '../core/text-actions';
 import { contentStartLine } from '../obsidian/marker';
-import { editInMarkdown } from '../obsidian/switch';
+import { editInMarkdown, openFileOrList } from '../obsidian/switch';
 import { addBlockCardItem, closeBlockCard, openBlockCard } from './block-card';
 import { addBlockHeading, commitBlockHeadingField, openBlockHeadingField, openBlockHeadingTags } from './block-heading';
-import { closeCard, isNewEmptyItem } from './card';
+import { CARD_ACTIONS_CLASS, closeCard, isNewEmptyItem } from './card';
 import { openTagField } from './card-tags';
 import { revealCardTools } from './card-tools';
+import { PASTE_ICON, pasteAt } from './clipboard-actions';
 import { showUndoNotice } from './delete';
+import { addItemClipAndMoveEntries, addSectionClipAndMoveEntries, addTextClipEntries } from './item-clip-menu';
 import { itemQuickMenu } from './item-quick-menu';
 import type { ListBlock } from './list-block';
 import { atLine, onMenuHide, trackWhileShown } from './menu-anchor';
@@ -26,6 +28,7 @@ import { showPictureMenu } from './picture-menu';
 import { lineOf } from './render-list';
 import { clearSelection, selectRow } from './select';
 import { addGroupEntries } from './selection-menu';
+import { SHARE_ICON, shareBlockList, shareBlockSection } from './share-actions';
 import { closeTextEditor, openNewText, TEXT_ICON } from './text-editor';
 import { showTextMenu } from './text-menu';
 import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, SAVE_FAILED_NOTICE, writeAction, writePlanned } from './write';
@@ -61,6 +64,13 @@ export function handleBlockCardContextMenu(block: ListBlock, evt: MouseEvent, ta
 		evt.stopPropagation();
 		const menu = new Menu();
 		const anchor = trackWhileShown(block, line, menu);
+		if (!isNewEmptyItem(block, line)) {
+			const cardAnchor = block.card.el.querySelector<HTMLElement>(`.${CARD_ACTIONS_CLASS}`) ?? block.card.el;
+			addItemClipAndMoveEntries(block, anchor, menu, cardAnchor, {
+				isOpenCard: true,
+				onDuplicate: (itemLine) => duplicateBlockItem(block, itemLine),
+			});
+		}
 		addCardTailMenuItems(block, anchor, menu);
 		showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 		return true;
@@ -107,13 +117,10 @@ export function showBlockRowMenu(block: ListBlock, evt: MouseEvent, rowEl: HTMLE
 			.setIcon('heading')
 			.onClick(atLine(anchor, (line) => addBlockHeading(block, { afterItem: line }))),
 	);
-	menu.addItem((entry) =>
-		entry
-			.setTitle('Duplicate')
-			.setIcon('copy')
-			.onClick(atLine(anchor, (line) => duplicateBlockItem(block, line))),
-	);
 	menu.addSeparator();
+	addItemClipAndMoveEntries(block, anchor, menu, rowEl, {
+		onDuplicate: (line) => duplicateBlockItem(block, line),
+	});
 	addCardTailMenuItems(block, anchor, menu);
 	rowEl.addClass(MENU_TARGET_CLASS);
 	onMenuHide(menu, () => rowEl.removeClass(MENU_TARGET_CLASS));
@@ -169,6 +176,7 @@ export function showBlockHeadingMenu(block: ListBlock, evt: MouseEvent, headingE
 			.onClick(atLine(anchor, (line) => openBlockHeadingTags(block, line))),
 	);
 	menu.addSeparator();
+	addSectionClipAndMoveEntries(block, anchor, menu, undefined, (line) => void shareBlockSection(block, line));
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Edit in Markdown')
@@ -256,13 +264,8 @@ export function showBlockTextMenu(block: ListBlock, evt: MouseEvent, textEl: HTM
 			.setIcon('heading')
 			.onClick(atLine(anchor, (start) => addBlockHeading(block, { afterText: start }))),
 	);
-	menu.addItem((entry) =>
-		entry
-			.setTitle('Duplicate')
-			.setIcon('copy')
-			.onClick(atLine(anchor, (start) => duplicateBlockText(block, start))),
-	);
 	menu.addSeparator();
+	addTextClipEntries(block, anchor, menu, (start) => duplicateBlockText(block, start));
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Edit in Markdown')
@@ -311,6 +314,18 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 			.setTitle('New heading')
 			.setIcon('heading')
 			.onClick(() => addBlockHeading(block, currentPlaces().heading)),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Paste')
+			.setIcon(PASTE_ICON)
+			.onClick(() => void pasteAt(block, 'first')),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Share')
+			.setIcon(SHARE_ICON)
+			.onClick(() => void shareBlockList(block)),
 	);
 	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 }
@@ -361,6 +376,12 @@ export function showBlockCardActionsMenu(block: ListBlock, button: HTMLElement):
 	if (line === null) return;
 	const menu = new Menu();
 	const anchor = trackWhileShown(block, line, menu);
+	if (!isNewEmptyItem(block, line)) {
+		addItemClipAndMoveEntries(block, anchor, menu, button, {
+			isOpenCard: true,
+			onDuplicate: (itemLine) => duplicateBlockItem(block, itemLine),
+		});
+	}
 	addCardTailMenuItems(block, anchor, menu);
 	const { left, bottom, width } = button.getBoundingClientRect();
 	showViewMenu(block, menu, () => menu.showAtPosition({ x: left, y: bottom, width, overlap: true, left: true }, button.doc));
@@ -391,7 +412,7 @@ export function openBlockItemInList(block: ListBlock, line: number, closingEmpty
 			const targetLine = pending.line;
 			const lineText = targetLine === null ? undefined : block.lines()[targetLine]?.text;
 			if (targetLine === null || lineText === undefined) {
-				if (closingEmptySelf) await block.app.workspace.openLinkText(file.path, block.sourcePath, false);
+				if (closingEmptySelf) await openFileOrList(block.app, file, block.sourcePath, false);
 				else new Notice(CHANGED_ELSEWHERE_NOTICE);
 				return;
 			}

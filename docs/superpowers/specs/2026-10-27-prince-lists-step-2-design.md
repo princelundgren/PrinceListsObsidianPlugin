@@ -263,8 +263,9 @@ command. Nested blocks inside another list's notes keep the compact inline title
   offers Delete item too. Both show the Undo message, as Delete item does in the list view. The
   trash button deletes without saving what was typed in the field **(call)**, so Undo brings back
   the item as the file had it.
-- **Dragging** works within the block, within and between sections: with the mouse on desktop and
-  hold-and-move on mobile, with the list view's drop rules. Lifting an item closes an open
+- **Dragging** works within the block, within and between sections: with a mouse or trackpad on
+  desktop or mobile (and a pen on desktop), and hold-and-move for touch and mobile pens, with the
+  list view's drop rules. Lifting an item closes an open
   title field and saves it. Until then, a mouse press that can lift another item leaves the
   field open, without its focus, so the rows don't move under the press; the press's click
   closes it as any click does, and a release outside the block, or a drag that ends before
@@ -420,6 +421,8 @@ command. Nested blocks inside another list's notes keep the compact inline title
   that are open or done but not yet archived. A row shows its tags too, after the title and before
   the star (filtering by tag's design, "Rows"). A compact month calendar always sits above the list,
   showing dots for dated items and filtering to a tapped day ([Schedule calendar](2026-12-06-schedule-calendar-design.md)).
+  A vault note with `princelists: schedule` in its frontmatter also opens in the Schedule view
+  ([Schedule note](2026-12-10-schedule-note-design.md)).
 - **A list's ⋯ menu also has "Open schedule" (owner, 2026-10-27),** for anyone who keeps the
   ribbon hidden or doesn't know the command.
 - **So can a list's header (owner, 2026-11-05):** a `calendar-clock` view action named "Open
@@ -497,10 +500,11 @@ command. Nested blocks inside another list's notes keep the compact inline title
   then opens the list with no card.
 - **It's a view in the right sidebar (owner, 2026-11-02),** a tab with its `calendar-clock` icon
   beside core views such as Backlinks and Outline, so it stays beside the list in use. The ribbon
-  icon, the command, and a list's menu item and header button open it there with `ensureSideLeaf`,
-  or show it where it already is, such as in a main-area tab kept from an earlier version. It's a
-  static view (`navigation` false), so a link in a row opens in the main area rather than in its
-  place, and the file that was active stays active while it has focus (observed in 1.14.5).
+  icon, the command, and a list's menu item and header button open it there with
+  `getRightLeaf(false)` and `setViewState`, or show it where it already is, such as in a main-area
+  tab kept from an earlier version (independent of file-backed Schedule notes). It's a static view
+  (`navigation` false), so a link in a row opens in the main area rather than in its place, and the
+  file that was active stays active while it has focus (observed in 1.14.5).
   - **Its tab is added when the user turns the plugin on (owner, 2026-11-04),** in
     `onUserEnable` (`@since` 1.7.2), which Obsidian's docs name as the place to open a plugin's
     view. It's added without being shown, unless a Schedule is open already. It isn't added when
@@ -544,8 +548,9 @@ command. Nested blocks inside another list's notes keep the compact inline title
   That covers its items with their notes, hidden archived items and content the plugin leaves alone.
 - **A section ends at the next heading of any level (call),** as step one's sections do, so
   dragging a `##` doesn't take a `###` below it along.
-- **It's started as an item drag is:** with the mouse on desktop, and by holding and then moving
-  on mobile, where a tap still opens the heading menu. While selecting, a tap selects the heading
+- **It's started as an item drag is:** with a mouse or trackpad on desktop or mobile (and a pen on
+  desktop), and by holding and then moving for touch and mobile pens, where a tap still opens the
+  heading menu. While selecting, a tap selects the heading
   ([selecting several rows](2026-11-07-select-several-design.md), "While selecting").
   The drag closes an open card first. A heading whose name field is open doesn't drag **(call)**.
 - **A section drops only between sections (call):** before another heading, or at the end of the
@@ -801,6 +806,10 @@ the plugin as it was before the page existed, except the Add button's, below, an
 - **Schedule in sidebar:** "Puts the Schedule back in the right sidebar if you closed it." Its
   alias is "Schedule tab". An "Add to sidebar" button that opens the Schedule as the ribbon icon
   does, so a closed tab is easy to get back. A button saves nothing.
+- **Schedule note (owner, 2026-12-10):** "Creates a note that opens as the Schedule, so you can
+  bookmark it or keep it with your lists." Its alias is "Create schedule note". A "Create note"
+  button that creates a `princelists: schedule` note and opens it in a new tab
+  ([Schedule note](2026-12-10-schedule-note-design.md)).
 
 #### Calendar sync
 

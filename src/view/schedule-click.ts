@@ -7,26 +7,32 @@ import type { ScheduledItem, ScheduleGroup } from '../core/schedule';
 import { backDayMessage } from '../core/when';
 import { editListFile } from '../obsidian/file-edit';
 import { contentStartLine } from '../obsidian/marker';
-import { openAsList } from '../obsidian/switch';
+import { openAsList, openAsMarkdown } from '../obsidian/switch';
 import { closeCard } from './card';
 import { targetOf } from './dom';
 import { FIND_BUTTON_CLASS, STARRED_TOGGLE_CLASS, toggleFilter, toggleStarredOnly } from './filter';
 import { PrinceListView } from './list-view';
 import { handleLinkClick } from './notes';
 import { openItem } from './open-item';
-import { HEADING_CLASS, ITEM_CLASS, TICK_SELECTOR } from './render-list';
+import { HEADING_CLASS, ITEM_CLASS, OPEN_AS_MARKDOWN_CLASS, TICK_SELECTOR } from './render-list';
 import { LIST_HEADING_CLASS } from './schedule-row';
 import { handleScheduleCalendarClick } from './schedule-calendar';
 import { listRead } from './schedule-lists';
 import type { ScheduleView } from './schedule-view';
+import { shareSchedule } from './share-actions';
 import { stripClick } from './tag-strip';
 import { CHANGED_ELSEWHERE_NOTICE, tryEdit } from './write';
 
 export const GROUP_BUTTON_CLASS = 'princelists-group-button';
+export const SHARE_BUTTON_CLASS = 'princelists-share-button';
 
 /** Handles a click anywhere in the Schedule: its buttons, group headings, list headings and rows. */
 export function onScheduleClick(view: ScheduleView, evt: MouseEvent): void {
 	const target = targetOf(evt);
+	if (target?.closest(`.${OPEN_AS_MARKDOWN_CLASS}`) && view.file) {
+		void openAsMarkdown(view.leaf, view.file);
+		return;
+	}
 	if (target && (stripClick(view, target) || handleScheduleCalendarClick(view, target))) return;
 	if (target?.closest(`.${GROUP_BUTTON_CLASS}`)) {
 		view.layout.setByList(!view.layout.byList());
@@ -34,6 +40,10 @@ export function onScheduleClick(view: ScheduleView, evt: MouseEvent): void {
 	}
 	if (target?.closest(`.${FIND_BUTTON_CLASS}`)) {
 		toggleFilter(view);
+		return;
+	}
+	if (target?.closest(`.${SHARE_BUTTON_CLASS}`)) {
+		void shareSchedule(view.contentEl.win, view.shareInput());
 		return;
 	}
 	if (target?.closest(`.${STARRED_TOGGLE_CLASS}`)) {

@@ -25,3 +25,9 @@ test('ignores other files and folders with the name', () => {
 test('treats names as case-insensitive, as macOS and iOS disks are', () => {
 	expect(nextUntitledName(new Set(['untitled list.md']))).toBe('Untitled list 1');
 });
+
+test('supports a custom base name such as Schedule', () => {
+	expect(nextUntitledName(new Set(), 'Schedule')).toBe('Schedule');
+	expect(nextUntitledName(new Set(['schedule.md']), 'Schedule')).toBe('Schedule 1');
+	expect(nextUntitledName(new Set(['Schedule.md', 'Schedule 1.md']), 'Schedule')).toBe('Schedule 2');
+});
