@@ -222,6 +222,19 @@ test('while sorted, holding an item resets swallowNextClick after pointerup fall
 	expect(host.swallowNextClick).toBe(false);
 });
 
+test('a new pointerdown abandoning an orphaned swallowed press clears swallowNextClick', () => {
+	const { host, item } = setUp();
+	pointer(item, 'pointerdown', 'pen', 0, { pointerId: 2 });
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.swallowNextClick).toBe(true);
+
+	// Release of pointerId 2 never arrived; a new short tap with pointerId 3 abandons it.
+	pointer(item, 'pointerdown', 'pen', 0, { pointerId: 3 });
+	expect(host.swallowNextClick).toBe(false);
+	pointer(window, 'pointerup', 'pen', 0, { pointerId: 3 });
+	expect(host.swallowNextClick).toBe(false);
+});
+
 test('while sorted, holding an item selects it without lifting or dropping on move', () => {
 	const { host, item } = setUp();
 	(host as unknown as { sorted: boolean }).sorted = true;

@@ -248,6 +248,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		const isPen = evt.pointerType === 'pen';
 		if (isPen && (evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey)) return;
 		// A press whose release never reached the view is over.
+		if (press?.swallowed) host.swallowNextClick = false;
 		endPress();
 		// A heading or a text lifts alone, and so does a dragged selection's held row; the other rows stay
 		// until the drop redraws.
