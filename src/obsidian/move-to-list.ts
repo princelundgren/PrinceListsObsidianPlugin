@@ -22,6 +22,7 @@ export interface MoveToListOptions {
 
 /** True when the vault has at least one PrinceLists note other than `currentPath`. */
 export function hasOtherLists(app: App, currentPath: string | null): boolean {
+	if (!currentPath) return false;
 	const files = app?.vault?.getMarkdownFiles?.();
 	if (!files) return false;
 	return files.some((file) => file.path !== currentPath && isMarkerValue(app.metadataCache?.getFileCache(file)?.frontmatter));
@@ -85,7 +86,7 @@ function createPickerModal<T>(
  */
 export function openMoveToList(view: SelectionHost, rows: readonly number[], options: MoveToListOptions = {}): void {
 	const sourceFile = view.file;
-	if (!sourceFile || rows.length === 0) {
+	if (view.viewClosed || !sourceFile || rows.length === 0) {
 		options.onFinish?.();
 		return;
 	}
@@ -296,6 +297,7 @@ async function runCrossListMove(
 			return;
 		}
 		view.onFileWritten?.(destFile.path);
+		if (view.viewClosed || view.file !== sourceFile) return;
 		if (options.clearSelection) clearSelection(view);
 		view.render();
 		offerCrossListUndo(view, sourceFile, destFile, blocks.length, sourceBefore, sourcePlan.next, sourcePlan.edit, destBefore, destPlan.next);
@@ -351,7 +353,7 @@ function offerCrossListUndo(
 			}
 			const restoredDest = await editListFile(view.app, destFile, destAfter, destBefore, null);
 			if (restoredDest === 'written') view.onFileWritten?.(destFile.path);
-			view.render();
+			if (!view.viewClosed && view.file === sourceFile) view.render();
 			if (restoredDest !== 'written') {
 				new Notice(`Restored this list, but ${destFile.basename} changed so the moved items weren't removed there.`);
 			}

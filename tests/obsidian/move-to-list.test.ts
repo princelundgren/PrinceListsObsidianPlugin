@@ -289,4 +289,23 @@ describe('move-to-list', () => {
 
 		expect(state.cardClosed).toBe(0);
 	});
+
+	test('refuses two-file Undo without modifying either list if destination changed after the move', async () => {
+		const src = `${FRONT}- [ ] Move me\n- [ ] Stay\n`;
+		const dest = `${FRONT}- [ ] Existing\n`;
+		const { view, files } = makeEnv(src, dest);
+		let finished = false;
+
+		openMoveToList(view, [3], { onFinish: () => (finished = true) });
+		state.modals[0]?.pick(0);
+		await vi.waitFor(() => expect(finished).toBe(true));
+
+		const editedDest = `${files.get('Dest.md')}- [ ] Added later\n`;
+		files.set('Dest.md', editedDest);
+		state.undoCallbacks[0]?.();
+		await vi.waitFor(() => expect(state.notices).toContain("A list changed since that move, so it can't be undone."));
+
+		expect(files.get('Dest.md')).toBe(editedDest);
+		expect(files.get('Source.md')).toBe(`${FRONT}- [ ] Stay\n`);
+	});
 });

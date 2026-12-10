@@ -87,12 +87,14 @@ function itemMenu(view: PrinceListView, anchor: TrackedLine, menu: Menu): void {
 // (Shift+F10 / ContextMenu), highlighting it while shown and restoring focus when dismissed.
 export function openRowMenuAt(view: PrinceListView, rowEl: HTMLElement): boolean {
 	let deferred = false;
+	const file = view.file;
 	const line = lineOf(rowEl);
 	const fallback = fallbackIndexForLine(view, line);
 	const tracked = line === null ? null : view.editing.track(line);
 	const restoreFocus = () => {
 		const targetLine = tracked?.line ?? null;
 		if (tracked) view.editing.untrack(tracked);
+		if (view.viewClosed || view.file !== file) return;
 		const doc = view.contentEl.doc;
 		const active = doc.activeElement;
 		// Only restore if focus fell back to the page, the scroll container or a detached element;
