@@ -12,7 +12,11 @@ function isSidebarSchedule(leaf: WorkspaceLeaf): boolean {
 export async function openSchedule(workspace: Workspace): Promise<void> {
 	const open = workspace.getLeavesOfType(VIEW_TYPE_SCHEDULE).find(isSidebarSchedule);
 	if (!open) {
-		await workspace.ensureSideLeaf(VIEW_TYPE_SCHEDULE, 'right', { active: true });
+		const leaf = workspace.getRightLeaf(false);
+		if (!leaf) return;
+		await leaf.setViewState({ type: VIEW_TYPE_SCHEDULE, active: true });
+		await workspace.revealLeaf(leaf);
+		workspace.setActiveLeaf(leaf, { focus: true });
 		return;
 	}
 	await workspace.revealLeaf(open);
@@ -22,7 +26,9 @@ export async function openSchedule(workspace: Workspace): Promise<void> {
 /** Adds the Schedule as a right-sidebar tab without showing it, unless one is open in the sidebar already. */
 export async function addScheduleTab(workspace: Workspace): Promise<void> {
 	if (workspace.getLeavesOfType(VIEW_TYPE_SCHEDULE).some(isSidebarSchedule)) return;
-	await workspace.ensureSideLeaf(VIEW_TYPE_SCHEDULE, 'right', { active: false, reveal: false });
+	const leaf = workspace.getRightLeaf(false);
+	if (!leaf) return;
+	await leaf.setViewState({ type: VIEW_TYPE_SCHEDULE, active: false });
 }
 
 export async function createScheduleNote(app: App, folder: TFolder): Promise<TFile> {

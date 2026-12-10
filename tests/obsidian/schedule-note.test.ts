@@ -74,52 +74,59 @@ describe('openSchedule and addScheduleTab', () => {
 		} as unknown as WorkspaceLeaf;
 	}
 
-	test('openSchedule ignores file-backed Schedule leaves and opens the right sidebar', async () => {
+	test('openSchedule ignores file-backed Schedule leaves and opens a new right-sidebar leaf', async () => {
 		const noteLeaf = makeLeaf('Schedule.md');
-		const ensureSideLeaf = vi.fn().mockResolvedValue(undefined);
+		const setViewState = vi.fn().mockResolvedValue(undefined);
+		const rightLeaf = { setViewState } as unknown as WorkspaceLeaf;
+		const getRightLeaf = vi.fn().mockReturnValue(rightLeaf);
 		const revealLeaf = vi.fn().mockResolvedValue(undefined);
 		const setActiveLeaf = vi.fn();
 		const workspace = {
 			getLeavesOfType: () => [noteLeaf],
-			ensureSideLeaf,
+			getRightLeaf,
 			revealLeaf,
 			setActiveLeaf,
 		} as unknown as Workspace;
 
 		await openSchedule(workspace);
-		expect(ensureSideLeaf).toHaveBeenCalledWith(VIEW_TYPE_SCHEDULE, 'right', { active: true });
-		expect(revealLeaf).not.toHaveBeenCalled();
+		expect(getRightLeaf).toHaveBeenCalledWith(false);
+		expect(setViewState).toHaveBeenCalledWith({ type: VIEW_TYPE_SCHEDULE, active: true });
+		expect(revealLeaf).toHaveBeenCalledWith(rightLeaf);
+		expect(setActiveLeaf).toHaveBeenCalledWith(rightLeaf, { focus: true });
 	});
 
 	test('openSchedule reveals an existing sidebar Schedule even when a Schedule note is open', async () => {
 		const noteLeaf = makeLeaf('Schedule.md');
 		const sidebarLeaf = makeLeaf();
-		const ensureSideLeaf = vi.fn().mockResolvedValue(undefined);
+		const getRightLeaf = vi.fn();
 		const revealLeaf = vi.fn().mockResolvedValue(undefined);
 		const setActiveLeaf = vi.fn();
 		const workspace = {
 			getLeavesOfType: () => [noteLeaf, sidebarLeaf],
-			ensureSideLeaf,
+			getRightLeaf,
 			revealLeaf,
 			setActiveLeaf,
 		} as unknown as Workspace;
 
 		await openSchedule(workspace);
-		expect(ensureSideLeaf).not.toHaveBeenCalled();
+		expect(getRightLeaf).not.toHaveBeenCalled();
 		expect(revealLeaf).toHaveBeenCalledWith(sidebarLeaf);
 		expect(setActiveLeaf).toHaveBeenCalledWith(sidebarLeaf, { focus: true });
 	});
 
 	test('addScheduleTab still adds the sidebar tab when only a Schedule note is open', async () => {
 		const noteLeaf = makeLeaf('Schedule.md');
-		const ensureSideLeaf = vi.fn().mockResolvedValue(undefined);
+		const setViewState = vi.fn().mockResolvedValue(undefined);
+		const rightLeaf = { setViewState } as unknown as WorkspaceLeaf;
+		const getRightLeaf = vi.fn().mockReturnValue(rightLeaf);
 		const workspace = {
 			getLeavesOfType: () => [noteLeaf],
-			ensureSideLeaf,
+			getRightLeaf,
 		} as unknown as Workspace;
 
 		await addScheduleTab(workspace);
-		expect(ensureSideLeaf).toHaveBeenCalledWith(VIEW_TYPE_SCHEDULE, 'right', { active: false, reveal: false });
+		expect(getRightLeaf).toHaveBeenCalledWith(false);
+		expect(setViewState).toHaveBeenCalledWith({ type: VIEW_TYPE_SCHEDULE, active: false });
 	});
 });
 
@@ -186,9 +193,15 @@ describe('registerAutoSwitch with Schedule notes', () => {
 		await Promise.resolve();
 		expect(setViewState).toHaveBeenCalledWith({ type: VIEW_TYPE_LIST, state: { file: 'Tasks.md' } });
 
-		// Explicit openAsSchedule clears the Markdown choice.
+		// Explicit openAsSchedule clears the Markdown choice so auto-switch fires again later.
 		setViewState.mockClear();
 		await openAsSchedule(leaf, scheduleFile);
+		expect(setViewState).toHaveBeenCalledWith({ type: VIEW_TYPE_SCHEDULE, state: { file: 'Schedule.md' } });
+
+		setViewState.mockClear();
+		activeView = new FakeMarkdownView(leaf, scheduleFile, '---\nprincelists: schedule\n---\n');
+		listeners.get('active-leaf-change')?.();
+		await Promise.resolve();
 		expect(setViewState).toHaveBeenCalledWith({ type: VIEW_TYPE_SCHEDULE, state: { file: 'Schedule.md' } });
 	});
 });

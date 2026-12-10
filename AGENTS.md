@@ -40,7 +40,7 @@ this project.
     [Gallery view](docs/superpowers/specs/2026-12-07-gallery-view-design.md) adds a
     frontmatter-persisted picture gallery toggle to lists,
     [Card animations](docs/superpowers/specs/2026-12-09-card-animations-design.md) adds
-    smooth open and close animations to inline cards and the gallery modal, and
+    smooth open and close animations to inline cards and the gallery modal,
     [Move actions and clipboard](docs/superpowers/specs/2026-12-10-move-and-clipboard-design.md)
     adds single-item Move to…, cross-list Move to list…, and Cut/Copy/Paste across the
     list view, top-level embedded blocks and mobile, and

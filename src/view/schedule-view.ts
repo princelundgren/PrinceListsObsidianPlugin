@@ -58,6 +58,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	override navigation = false;
 	/** True when a file loaded into this view no longer carries `princelists: schedule`. */
 	notASchedule = false;
+	private closed = false;
 	lists = new Map<string, ReadList>();
 	readonly rows = new WeakMap<Element, ScheduledItem>();
 	readonly headings = new WeakMap<Element, ScheduleGroup>();
@@ -168,9 +169,15 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 
 	override async onUnloadFile(file: TFile): Promise<void> {
 		await super.onUnloadFile(file);
+		const wasNotASchedule = this.notASchedule;
 		this.navigation = false;
 		this.notASchedule = false;
 		this.headingEl.textContent = 'Schedule';
+		if (wasNotASchedule && !this.closed) {
+			this.drawn = null;
+			this.drawnCalendar = null;
+			this.render();
+		}
 	}
 
 	override async onRename(file: TFile): Promise<void> {
@@ -180,6 +187,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 
 	async onOpen(): Promise<void> {
 		await super.onOpen();
+		this.closed = false;
 		this.contentEl.addClass('princelists-content', 'princelists-schedule');
 		this.containerEl.toggleClass('princelists-clears-status-bar', !Platform.isMobile);
 		this.contentEl.toggleClass('princelists-is-mobile', Platform.isMobile);
@@ -228,6 +236,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	}
 
 	async onClose(): Promise<void> {
+		this.closed = true;
 		// A refresh still reading draws nothing once it finishes.
 		this.refreshes++;
 		this.drawn = null;

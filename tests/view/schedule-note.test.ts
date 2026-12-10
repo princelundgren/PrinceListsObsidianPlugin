@@ -225,3 +225,28 @@ test('ScheduleView onPaneMenu includes Open as Markdown only when backed by a fi
 	await view.onLoadFile(file);
 	expect(titlesFor()).toContain('Open as Markdown');
 });
+
+test('ScheduleView restores Schedule UI when unloading a not-a-schedule file or when its marker returns', async () => {
+	const { view, cacheListeners } = makeView('---\ntags: []\n---\nPlain');
+	await view.onOpen();
+	const file = { path: 'Plain.md', basename: 'Plain' } as TFile;
+	await view.onLoadFile(file);
+	expect(view.notASchedule).toBe(true);
+	expect(view.contentEl.querySelector<HTMLButtonElement>('.princelists-group-button')?.hidden).toBe(true);
+	expect(view.contentEl.querySelector<HTMLButtonElement>('.princelists-find-button')?.hidden).toBe(true);
+
+	// Restoring the marker while open recovers immediately.
+	for (const cb of cacheListeners) cb(file, '---\nprincelists: schedule\n---\n', {});
+	expect(view.notASchedule).toBe(false);
+	expect(view.contentEl.querySelector<HTMLButtonElement>('.princelists-group-button')?.hidden).toBe(false);
+	expect(view.contentEl.querySelector(`.${OPEN_AS_MARKDOWN_CLASS}`)).toBeNull();
+
+	// Unloading while in the fallback state also restores controls and clears the fallback button.
+	await view.onLoadFile(file);
+	expect(view.notASchedule).toBe(true);
+	await view.onUnloadFile(file);
+	expect(view.notASchedule).toBe(false);
+	expect(view.contentEl.querySelector<HTMLButtonElement>('.princelists-group-button')?.hidden).toBe(false);
+	expect(view.contentEl.querySelector<HTMLButtonElement>('.princelists-find-button')?.hidden).toBe(false);
+	expect(view.contentEl.querySelector(`.${OPEN_AS_MARKDOWN_CLASS}`)).toBeNull();
+});
