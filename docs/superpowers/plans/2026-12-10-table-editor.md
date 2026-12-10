@@ -100,12 +100,13 @@ vitest.
     §4.10), short rows, extra cells, and all 4 alignment forms (`---`, `:---`, `:---:`, `---:`).
   - `editTableCell` byte preservation on untouched cells, pipe escaping, trailing `\` guard,
     trimming, newline-to-space, `<br>` preserved verbatim, short-row padding, extra-cell
-    preservation, and pipe-optional outer-pipe guard when clearing edge cells (with `leadingIndent`).
+    preservation, and pipe-optional outer-pipe guard when clearing edge cells (including mixed
+    per-row `indent`).
   - Row mutations (insert with `leadingIndent` and outer pipes, delete, duplicate including row `0`
     -> row `1`, move, header-row refusals).
   - Column mutations (insert before extra cells and at edges of pipe-optional tables, delete
-    including 1-column refusal and per-row 2-to-1 pipe-optional Setext-heading guard after
-    `leadingIndent`, duplicate, move including short-row padding and empty edge cells, alignment).
+    including 1-column refusal and per-row 2-to-1 pipe-optional Setext-heading guard after each
+    row's `indent`, duplicate, move including short-row padding and empty edge cells, alignment).
 - [ ] Write failing tests in `tests/core/format.test.ts` for `formatSelection(..., 'table')` on a
   blank line, mid-line, and with a non-empty selection.
 - [ ] Implement `src/core/table.ts`, `insertTable` in `src/core/format-lines.ts`, and `'table'` in
