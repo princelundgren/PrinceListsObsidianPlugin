@@ -1,10 +1,11 @@
-import { sanitizeItemLines, withoutBlockId, withoutParagraphBlockId } from './duplicate';
+import { plainNotesLines } from './checklist';
+import { sanitizeItemLines, tasksIds, withoutBlockId, withoutParagraphBlockId } from './duplicate';
 import { blockKeys, modelBlockKeys, replaceRun, sameBlocks, UnsafeEditError } from './edit-check';
 import { splitAtx } from './edit-headings';
 import { gapEnd, isBlankAt } from './edit-lines';
 import { moveEdit, type OwnEdit } from './follow';
 import type { PlannedGroupEdit } from './group-actions';
-import { BARE_BLOCK_ID } from './item-line';
+import { BARE_BLOCK_ID, parseItemLine } from './item-line';
 import { dominantEol, joinLines, spliceLines, splitLines, type Line } from './lines';
 import { isBlank, parseList, type ListModel, type Section, type TextBlock } from './parse';
 
@@ -19,13 +20,7 @@ export interface PlannedSectionInsert {
  * heading). Returns null when `headingLine` does not name a heading in the list.
  */
 export function extractSectionLines(text: string, contentStart: number, headingLine: number): Line[] | null {
-	const lines = splitLines(text);
-	const model = parseList(lines, contentStart);
-	const section = sectionAt(model, headingLine);
-	if (!section) return null;
-	const start = section.headingLine as number;
-	const slice = trimTrailingBlankLines(lines.slice(start, section.endLine));
-	return slice.length === 0 ? null : slice;
+	return extractSectionLinesFrom(splitLines(text), contentStart, headingLine);
 }
 
 /**
@@ -34,9 +29,18 @@ export function extractSectionLines(text: string, contentStart: number, headingL
  */
 export function extractSectionText(text: string, contentStart: number, headingLine: number): string | null {
 	const lines = splitLines(text);
-	const sectionLines = extractSectionLines(text, contentStart, headingLine);
+	const sectionLines = extractSectionLinesFrom(lines, contentStart, headingLine);
 	if (!sectionLines) return null;
 	return sectionLines.map((line) => line.text).join(dominantEol(lines));
+}
+
+function extractSectionLinesFrom(lines: readonly Line[], contentStart: number, headingLine: number): Line[] | null {
+	const model = parseList(lines, contentStart);
+	const section = sectionAt(model, headingLine);
+	if (!section) return null;
+	const start = section.headingLine as number;
+	const slice = trimTrailingBlankLines(lines.slice(start, section.endLine));
+	return slice.length === 0 ? null : slice;
 }
 
 /**
@@ -49,16 +53,21 @@ export function planSectionDelete(text: string, contentStart: number, headingLin
 	const section = sectionAt(model, headingLine);
 	if (!section) return null;
 	const start = section.headingLine as number;
-	const end = isBlankAt(lines, start - 1) ? gapEnd(lines, section.endLine) : section.endLine;
+	let delStart = start;
+	const end = start === contentStart || isBlankAt(lines, start - 1) ? gapEnd(lines, section.endLine) : section.endLine;
+	if (end === lines.length) {
+		while (delStart > contentStart && isBlankAt(lines, delStart - 1)) delStart--;
+	}
 	const removed = modelBlockKeys(lines, model)
 		.filter((block) => (block.start <= start && start < block.end) || (block.start >= start && block.end <= section.endLine))
 		.map((block) => block.key);
-	const edited = replaceRun(lines, model, start, end, [], { removed });
-	const inserted = edited.length - (lines.length - (end - start));
+	const edited = replaceRun(lines, model, delStart, end, [], { removed });
+	const sep = Math.max(0, edited.length - (lines.length - (end - delStart)));
 	const where = lines.map((_, line) => {
-		if (line < start) return line < edited.length ? line : null;
+		if (line < delStart) return line < edited.length ? line : null;
 		if (line < end) return null;
-		return line - (end - start) + inserted;
+		const next = line - (end - delStart) + sep;
+		return next < edited.length ? next : null;
 	});
 	return { next: joinLines(edited), edit: moveEdit(where) };
 }
@@ -107,13 +116,23 @@ function sanitizeSectionLines(lines: readonly Line[], model: ListModel, section:
 		model.texts.filter((block) => block.start >= start && block.end <= section.endLine).map((block) => [block.start, block]),
 	);
 
+	const sectionDroppedIds = new Set<string>();
+	for (const item of section.items) {
+		const itemLines = [item.titleLine, ...plainNotesLines(lines, item)].filter((lineAt) =>
+			parseItemLine((lines[lineAt] as Line).text),
+		);
+		for (const lineAt of itemLines) {
+			for (const id of tasksIds((lines[lineAt] as Line).text)) sectionDroppedIds.add(id);
+		}
+	}
+
 	const out: Line[] = [];
 	out.push(...sanitizeHeadingLines(lines.slice(start, headingEnd), eol));
 	let at = headingEnd;
 	while (at < section.endLine) {
 		const item = itemsByStart.get(at);
 		if (item) {
-			out.push(...sanitizeItemLines(lines, item, eol, true));
+			out.push(...sanitizeItemLines(lines, item, eol, true, sectionDroppedIds));
 			at = item.endLine;
 			continue;
 		}
@@ -184,10 +203,15 @@ function insertSectionLines(
 	for (const [lead, trail] of paddings) {
 		const edited = spliceLines(lines, at, 0, [...lead, ...sectionLines, ...trail]);
 		if (sameBlocks(blockKeys(edited, model.contentStart), expected)) {
-			const added = edited.length - lines.length;
+			const insertedCount = lead.length + sectionLines.length + trail.length;
 			return {
 				next: joinLines(edited),
-				edit: moveEdit(lines.map((_, line) => (line < at ? line : line + added))),
+				edit: moveEdit(
+					lines.map((_, line) => {
+						const next = line < at ? line : line + insertedCount;
+						return next < edited.length ? next : null;
+					}),
+				),
 				headingLine: at + lead.length,
 			};
 		}

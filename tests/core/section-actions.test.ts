@@ -76,22 +76,32 @@ describe('planSectionDelete', () => {
 		expect(followLine(4, inv)).toBe(4);
 	});
 
-	test('deletes the first section cleanly', () => {
+	test('keeps MoveEdit in bounds when deleting the only section with trailing whitespace and no final newline', () => {
+		const text = `${FRONT}## Only\n- [ ] A\n   `;
+		const planned = planSectionDelete(text, START, 3);
+		expect(planned).not.toBeNull();
+		expect(planned?.next).toBe('---\nprincelists: true\n---');
+		expect(followLine(2, planned!.edit)).toBe(2);
+		expect(followLine(3, planned!.edit)).toBeNull();
+		expect(followLine(5, planned!.edit)).toBeNull();
+	});
+
+	test('deletes the first section cleanly without leaving a leading blank line', () => {
 		const text = `${FRONT}## First\n- [ ] A\n\n## Second\n- [ ] B\n`;
 		const planned = planSectionDelete(text, START, 3);
-		expect(planned?.next).toBe(`${FRONT}\n## Second\n- [ ] B\n`);
+		expect(planned?.next).toBe(`${FRONT}## Second\n- [ ] B\n`);
 	});
 
 	test('deletes the last section cleanly without leaving dangling blanks', () => {
 		const text = `${FRONT}## First\n- [ ] A\n\n## Last\n- [ ] B\n`;
 		const planned = planSectionDelete(text, START, 6);
-		expect(planned?.next).toBe(`${FRONT}## First\n- [ ] A\n\n`);
+		expect(planned?.next).toBe(`${FRONT}## First\n- [ ] A\n`);
 	});
 
 	test('deletes an empty section', () => {
 		const text = `${FRONT}## Empty\n\n## Keep\n- [ ] A\n`;
 		const planned = planSectionDelete(text, START, 3);
-		expect(planned?.next).toBe(`${FRONT}\n## Keep\n- [ ] A\n`);
+		expect(planned?.next).toBe(`${FRONT}## Keep\n- [ ] A\n`);
 	});
 
 	test('returns null when line is not a heading', () => {
@@ -101,12 +111,12 @@ describe('planSectionDelete', () => {
 });
 
 describe('planSectionDuplicate', () => {
-	test('duplicates heading, items unticked, strips block and Tasks ids, keeps tags and notes', () => {
-		const text = `${FRONT}## Packing #trip ^h1\nRemember bags ^t1\n\n- [x] Passport ✅ 2026-12-01 🆔 p1 ^i1\n    - [x] Sub check\n    Keep note\n- [ ] Charger ⛔ p1\n\n## Next\n- [ ] Stay\n`;
+	test('duplicates heading, items unticked, strips block/Tasks ids and intra-section depends-on, keeps external depends-on', () => {
+		const text = `${FRONT}## Packing #trip ^h1\nRemember bags ^t1\n\n- [x] Passport ✅ 2026-12-01 🆔 p1 ^i1\n    - [x] Sub check\n    Keep note\n- [ ] Charger ⛔ p1,ext1\n\n## Next\n- [ ] Stay 🆔 ext1\n`;
 		const planned = planSectionDuplicate(text, START, 3);
 		expect(planned).not.toBeNull();
 		expect(planned?.next).toBe(
-			`${FRONT}## Packing #trip ^h1\nRemember bags ^t1\n\n- [x] Passport ✅ 2026-12-01 🆔 p1 ^i1\n    - [x] Sub check\n    Keep note\n- [ ] Charger ⛔ p1\n\n## Packing #trip\nRemember bags\n\n- [ ] Passport\n    - [ ] Sub check\n    Keep note\n- [ ] Charger ⛔ p1\n\n## Next\n- [ ] Stay\n`,
+			`${FRONT}## Packing #trip ^h1\nRemember bags ^t1\n\n- [x] Passport ✅ 2026-12-01 🆔 p1 ^i1\n    - [x] Sub check\n    Keep note\n- [ ] Charger ⛔ p1,ext1\n\n## Packing #trip\nRemember bags\n\n- [ ] Passport\n    - [ ] Sub check\n    Keep note\n- [ ] Charger ⛔ ext1\n\n## Next\n- [ ] Stay 🆔 ext1\n`,
 		);
 		expect(planned?.headingLine).toBe(11);
 		// Inverse edit for Undo maps every newly inserted line to null and shifts lines after back.

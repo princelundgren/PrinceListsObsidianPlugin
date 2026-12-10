@@ -77,12 +77,21 @@ function copyOf(original: readonly Line[], item: ItemBlock, eol: '\n' | '\r\n'):
  * dropped ids) while keeping the rest of its text. When `untick` is true, also unticks the item
  * and its checklist (for Duplicate); when false, preserves ticked state and checklists (for Paste).
  */
-export function sanitizeItemLines(original: readonly Line[], item: ItemBlock, eol: '\n' | '\r\n', untick: boolean): Line[] {
+export function sanitizeItemLines(
+	original: readonly Line[],
+	item: ItemBlock,
+	eol: '\n' | '\r\n',
+	untick: boolean,
+	extraDropped?: ReadonlySet<string>,
+): Line[] {
 	const lines = untick ? untickChecklist(original, item) : original;
 	const plain = new Set(plainNotesLines(lines, item));
 	const ends = blockEnds(lines, item);
 	const itemLines = [item.titleLine, ...plain].filter((at) => parseItemLine((lines[at] as Line).text));
-	const dropped = new Set(itemLines.flatMap((at) => tasksIds((lines[at] as Line).text)));
+	const dropped = new Set([
+		...itemLines.flatMap((at) => tasksIds((lines[at] as Line).text)),
+		...(extraDropped ?? []),
+	]);
 	const title = lines[item.titleLine] as Line;
 	const titleBase = untick ? untickLine(title.text) : title.text;
 	const copy: Line[] = [{ text: withoutItemBlockId(withoutTasksIds(titleBase, dropped)), eol: title.eol }];
@@ -159,7 +168,7 @@ export function withoutBlockId(text: string): string {
 }
 
 // The values of an item line's Tasks id fields.
-function tasksIds(text: string): string[] {
+export function tasksIds(text: string): string[] {
 	const parts = parseItemLine(text);
 	if (!parts) return [];
 	const { fields } = splitTail(parts.tail);

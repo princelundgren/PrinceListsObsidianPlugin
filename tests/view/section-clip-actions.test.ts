@@ -7,6 +7,7 @@ import { parseList } from '../../src/core/parse';
 import { serialQueue } from '../../src/core/queue';
 import { RowSelection } from '../../src/core/selection';
 import type { SelectionHost } from '../../src/view/selection-host';
+import { CHANGED_ELSEWHERE_NOTICE } from '../../src/view/write';
 
 const state = vi.hoisted(() => ({
 	notices: [] as string[],
@@ -38,7 +39,12 @@ const { copySection, cutSection, duplicateSection } = await import('../../src/vi
 
 const FRONT = '---\nprincelists: true\n---\n';
 
-function makeView(initial: string, clipboard: { writeText: (t: string) => Promise<void> }, openCardLine?: number) {
+function makeView(
+	initial: string,
+	clipboard: { writeText: (t: string) => Promise<void> },
+	openCardLine?: number,
+	onSave?: (view: SelectionHost) => Promise<void>,
+) {
 	let fileText = initial;
 	const editing = new ListEditing(() => 3);
 	editing.text = initial;
@@ -79,7 +85,9 @@ function makeView(initial: string, clipboard: { writeText: (t: string) => Promis
 			const lines = splitLines(editing.text);
 			return { lines, model: parseList(lines, 3) };
 		},
-		save: vi.fn(async () => {}),
+		save: vi.fn(async () => {
+			if (onSave) await onSave(view);
+		}),
 		render: vi.fn(),
 		enqueue,
 		offerGroupUndo: (message: string, before: string, after: string) => {
@@ -129,10 +137,55 @@ describe('section clipboard and duplicate actions', () => {
 
 		expect(written).toBe('## Packing\n- [ ] Passport');
 		expect(state.cardClosed).toBe(1);
-		expect(getFileText()).toBe(`${FRONT}\n## Keep\n- [ ] Stay\n`);
+		expect(getFileText()).toBe(`${FRONT}## Keep\n- [ ] Stay\n`);
 		expect(undoOffers[0]?.message).toBe('Section cut.');
 		expect(onCut).toHaveBeenCalledTimes(1);
 		expect(onFinish).toHaveBeenCalledTimes(1);
+	});
+
+	test('copySection and cutSection save unsaved edits in an open card before extracting text', async () => {
+		let written = '';
+		const initial = `${FRONT}## Packing\n- [ ] Passport\n\n## Keep\n- [ ] Stay\n`;
+		const updated = `${FRONT}## Packing\n- [ ] Passport (updated)\n\n## Keep\n- [ ] Stay\n`;
+		const { view, getFileText } = makeView(
+			initial,
+			{
+				writeText: async (t) => {
+					written = t;
+				},
+			},
+			4,
+			async (v) => {
+				v.editing.text = updated;
+				await v.app.vault.process(v.file!, () => updated);
+			},
+		);
+
+		expect(await copySection(view, 3)).toBe(true);
+		expect(written).toBe('## Packing\n- [ ] Passport (updated)');
+
+		written = '';
+		await cutSection(view, 3);
+		await flush();
+		expect(written).toBe('## Packing\n- [ ] Passport (updated)');
+		expect(getFileText()).toBe(`${FRONT}## Keep\n- [ ] Stay\n`);
+	});
+
+	test('cutSection aborts delete if the list changes during clipboard write', async () => {
+		const initial = `${FRONT}## Packing\n- [ ] Passport\n`;
+		const synced = `${FRONT}## Packing\n- [ ] Passport\n- [ ] Synced item\n`;
+		let viewRef: SelectionHost | undefined;
+		const { view, getFileText } = makeView(initial, {
+			writeText: async () => {
+				if (viewRef) viewRef.editing.text = synced;
+			},
+		});
+		viewRef = view;
+		await cutSection(view, 3);
+		await flush();
+
+		expect(getFileText()).toBe(initial);
+		expect(state.notices).toContain(CHANGED_ELSEWHERE_NOTICE);
 	});
 
 	test('cutSection deletes nothing when clipboard write fails', async () => {

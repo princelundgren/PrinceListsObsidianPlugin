@@ -39,12 +39,26 @@ function isCardInSection(view: SelectionHost, headingLine: number): boolean {
 
 /** Copies the whole section starting at `headingLine` as raw Markdown to the clipboard. */
 export async function copySection(view: SelectionHost, headingLine: number): Promise<boolean> {
-	if (!view.file || !isListText(view.text)) return false;
-	const text = extractSectionText(view.text, contentStartLine(view.text), headingLine);
-	if (text === null) return false;
-	if (!(await writeClipboard(view, text))) return false;
-	new Notice('Section copied.');
-	return true;
+	const file = view.file;
+	if (!file || !isListText(view.text)) return false;
+	const tracked = view.editing.track(headingLine);
+	try {
+		if (tracked.line !== null && isCardInSection(view, tracked.line)) {
+			if (!(await safeSave(view))) return false;
+			if (view.viewClosed || view.file !== file) return false;
+		}
+		if (tracked.line === null) {
+			new Notice(CHANGED_ELSEWHERE_NOTICE);
+			return false;
+		}
+		const text = extractSectionText(view.text, contentStartLine(view.text), tracked.line);
+		if (text === null) return false;
+		if (!(await writeClipboard(view, text))) return false;
+		new Notice('Section copied.');
+		return true;
+	} finally {
+		view.editing.untrack(tracked);
+	}
 }
 
 /** Copies the whole section at `headingLine` first; only if clipboard write succeeds, deletes it with Undo. */
@@ -58,29 +72,27 @@ export async function cutSection(
 		options.onFinish?.();
 		return;
 	}
-	const text = extractSectionText(view.text, contentStartLine(view.text), headingLine);
-	if (text === null) {
-		options.onFinish?.();
-		return;
-	}
 	const tracked = view.editing.track(headingLine);
 	let queued = false;
 	try {
-		if (!(await writeClipboard(view, text))) return;
-		if (view.viewClosed || view.file !== file) return;
-		if (tracked.line === null) {
-			new Notice(CHANGED_ELSEWHERE_NOTICE);
-			return;
-		}
-		if (isCardInSection(view, tracked.line)) {
+		if (tracked.line !== null && isCardInSection(view, tracked.line)) {
 			if (!(await safeSave(view))) return;
 			if (view.viewClosed || view.file !== file) return;
-			if (tracked.line !== null && isCardInSection(view, tracked.line)) closeCard(view);
 		}
 		if (tracked.line === null) {
 			new Notice(CHANGED_ELSEWHERE_NOTICE);
 			return;
 		}
+		const sourceBefore = view.text;
+		const text = extractSectionText(sourceBefore, contentStartLine(sourceBefore), tracked.line);
+		if (text === null) return;
+		if (!(await writeClipboard(view, text))) return;
+		if (view.viewClosed || view.file !== file) return;
+		if (tracked.line === null || view.text !== sourceBefore) {
+			new Notice(CHANGED_ELSEWHERE_NOTICE);
+			return;
+		}
+		if (isCardInSection(view, tracked.line)) closeCard(view);
 		queued = true;
 		queueGroupAction(
 			view,

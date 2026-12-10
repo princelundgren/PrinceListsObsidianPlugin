@@ -179,7 +179,7 @@ describe('openMoveSectionToList', () => {
 		expect(view.openModals).toBe(0);
 		expect(onFinish).toHaveBeenCalledTimes(1);
 		expect(files.get('Dest.md')).toBe(`${FRONT}## Inbox\n- [ ] Existing\n\n## Packing\nNote\n\n- [x] Passport ^p1\n- [ ] Charger\n`);
-		expect(files.get('Source.md')).toBe(`${FRONT}## Keep\n- [ ] Stay\n\n`);
+		expect(files.get('Source.md')).toBe(`${FRONT}## Keep\n- [ ] Stay\n`);
 		expect(writtenPaths).toEqual(['Source.md', 'Dest.md']);
 		expect(state.notices).toContain('Section moved to Dest.');
 		expect(state.undoCallbacks.length).toBe(1);
