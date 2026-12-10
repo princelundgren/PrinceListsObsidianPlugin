@@ -93,7 +93,6 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 	private readonly scrollEl = this.contentEl.createDiv({ cls: 'princelists-scroll' });
 	private readonly groupButton: HTMLElement;
 	private readonly findButton: HTMLElement;
-	private readonly shareButton: HTMLElement;
 	private readonly filterSlotEl: HTMLElement;
 	private readonly calendarSlotEl: HTMLElement;
 	// Drawn again on each change, apart from the title, the find field and the calendar, which keep focus.
@@ -119,9 +118,9 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 		setIcon(this.findButton, FILTER_ICON);
 		setTooltip(this.findButton, labelWithKey('Filter schedule', FIND_KEY_NAME));
 		syncFilterButton(this.findButton, this);
-		this.shareButton = titleRow.createEl('button', { cls: SHARE_BUTTON_CLASS });
-		setIcon(this.shareButton, SHARE_ICON);
-		setTooltip(this.shareButton, 'Share schedule');
+		const shareButton = titleRow.createEl('button', { cls: SHARE_BUTTON_CLASS });
+		setIcon(shareButton, SHARE_ICON);
+		setTooltip(shareButton, 'Share schedule');
 		this.filterSlotEl = sizer.createDiv();
 		this.calendarSlotEl = sizer.createDiv();
 		this.groupsEl = sizer.createDiv();
