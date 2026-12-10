@@ -21,6 +21,7 @@ import { atLine, onMenuHide } from './menu-anchor';
 import { copySection, cutSection, duplicateSection } from './section-clip-actions';
 import type { SelectionHost } from './selection-host';
 import { listHasHeadings } from './selection-menu';
+import { SHARE_ICON, shareItem } from './share-actions';
 
 export interface ItemClipMenuOptions {
 	isOpenCard?: boolean;
@@ -29,8 +30,8 @@ export interface ItemClipMenuOptions {
 }
 
 /**
- * Adds Move to…, Cut, Copy, Paste below, and Duplicate to an item's menu in either PrinceListView
- * or a top-level embedded ListBlock.
+ * Adds Move to…, Cut, Copy, Paste below, Duplicate and Share to an item's menu in either
+ * PrinceListView or a top-level embedded ListBlock.
  */
 export function addItemClipAndMoveEntries(
 	view: SelectionHost,
@@ -122,6 +123,12 @@ export function addItemClipAndMoveEntries(
 				),
 		);
 	}
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Share')
+			.setIcon(SHARE_ICON)
+			.onClick(atLine(anchor, (line) => void shareItem(view, line))),
+	);
 	menu.addSeparator();
 }
 
@@ -169,14 +176,15 @@ export function addTextClipEntries(
 }
 
 /**
- * Adds Move section to list…, Cut section, Copy section, Paste, and Duplicate section to a
- * heading's menu in either PrinceListView or a top-level embedded ListBlock.
+ * Adds Move section to list…, Cut section, Copy section, Paste, Duplicate section and Share section
+ * to a heading's menu in either PrinceListView or a top-level embedded ListBlock.
  */
 export function addSectionClipAndMoveEntries(
 	view: SelectionHost,
 	anchor: TrackedLine,
 	menu: Menu,
 	onDeferFocus?: (register: (cb: () => void) => void) => void,
+	onShareSection?: (line: number) => void,
 ): void {
 	const file = view.file;
 	if (hasOtherLists(view.app, file?.path ?? null)) {
@@ -233,5 +241,13 @@ export function addSectionClipAndMoveEntries(
 			.setIcon(DUPLICATE_ICON)
 			.onClick(atLine(anchor, (line) => duplicateSection(view, line))),
 	);
+	if (onShareSection) {
+		menu.addItem((entry) =>
+			entry
+				.setTitle('Share section')
+				.setIcon(SHARE_ICON)
+				.onClick(atLine(anchor, onShareSection)),
+		);
+	}
 	menu.addSeparator();
 }

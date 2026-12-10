@@ -9,6 +9,7 @@ import { toggleGalleryView } from './gallery-toggle';
 import { openListTags } from './list-tags';
 import { addSortMenuItem } from './list-sort';
 import type { PrinceListView } from './list-view';
+import { SHARE_ICON, shareList } from './share-actions';
 
 /** Adds the list's items to its pane menu, after Obsidian's own. */
 export function addListPaneItems(view: PrinceListView, menu: Menu): void {
@@ -18,6 +19,12 @@ export function addListPaneItems(view: PrinceListView, menu: Menu): void {
 				.setTitle('Paste')
 				.setIcon(PASTE_ICON)
 				.onClick(() => void pasteAt(view, 'first')),
+		);
+		menu.addItem((item) =>
+			item
+				.setTitle('Share')
+				.setIcon(SHARE_ICON)
+				.onClick(() => void shareList(view)),
 		);
 		menu.addItem((item) => item.setTitle('Tag list…').setIcon('tag').onClick(() => openListTags(view)));
 		menu.addItem((item) =>

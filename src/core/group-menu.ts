@@ -4,7 +4,7 @@ import type { HeadingPlace, ItemPlace } from './list-actions';
 import type { TextPlace } from './text-actions';
 
 /** An entry of the selection's menu. */
-export type GroupEntry = 'move' | 'moveList' | 'tick' | 'untick' | 'tag' | 'addStar' | 'removeStar' | 'today' | 'tomorrow' | 'pickDate' | 'removeDate' | 'removeTime' | 'newItem' | 'newText' | 'newHeading' | 'cut' | 'copy' | 'paste' | 'duplicate' | 'delete';
+export type GroupEntry = 'move' | 'moveList' | 'tick' | 'untick' | 'tag' | 'addStar' | 'removeStar' | 'today' | 'tomorrow' | 'pickDate' | 'removeDate' | 'removeTime' | 'newItem' | 'newText' | 'newHeading' | 'cut' | 'copy' | 'paste' | 'duplicate' | 'share' | 'delete';
 
 /** The entries the bar's Date and More buttons each show in a menu. */
 export type EntryGroup = 'date' | 'more';
@@ -14,13 +14,13 @@ export type GroupChange = 'tick' | 'untick' | 'addStar' | 'removeStar' | 'setDat
 
 const ENTRY_GROUPS: Record<EntryGroup, readonly GroupEntry[]> = {
 	date: ['today', 'tomorrow', 'pickDate', 'removeDate', 'removeTime'],
-	more: ['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'cut', 'copy', 'paste', 'duplicate'],
+	more: ['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'cut', 'copy', 'paste', 'duplicate', 'share'],
 };
 
 /**
  * The entries for a selection that holds `state`, in the menu's order, or only `only`'s group of them.
  * An entry with nothing to change hides. Move, Move to list, Cut, Copy and Duplicate show only while
- * no heading is selected; Paste stays available when headings are selected.
+ * no heading is selected; Paste and Share stay available when headings are selected.
  */
 export function groupEntries(state: GroupState, listHasHeadings: boolean, only?: EntryGroup, hasOtherLists = false): GroupEntry[] {
 	const itemsOnly = state.items > 0 && state.headings === 0;
@@ -44,6 +44,7 @@ export function groupEntries(state: GroupState, listHasHeadings: boolean, only?:
 		copy: itemsOnly,
 		paste: state.items + state.headings > 0,
 		duplicate: itemsOnly,
+		share: state.items + state.headings > 0,
 		delete: state.items + state.headings > 0,
 	};
 	const order = only ? ENTRY_GROUPS[only] : (Object.keys(shows) as GroupEntry[]);
