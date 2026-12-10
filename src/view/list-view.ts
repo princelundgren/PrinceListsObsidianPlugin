@@ -262,7 +262,7 @@ export class PrinceListView extends TextFileView implements FilterHost, CardHost
 		const dragHost = listDragHost(this);
 		enableMouseDrag(dragHost);
 		if (Platform.isMobile) enableTouchDrag(dragHost);
-		if (Platform.isDesktop) enableMouseHold(this);
+		enableMouseHold(this);
 		this.newItemButton = buildNewItemButton(this, labelWithKey('New item', ADD_KEY_NAME), dragHost.edgeScroll);
 		const selectionBar = buildSelectionBar(this);
 		swallowClickAfterHold(this, selectionBar);

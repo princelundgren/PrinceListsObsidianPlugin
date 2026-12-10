@@ -1,4 +1,4 @@
-import { Platform, type Component } from 'obsidian';
+import type { Component } from 'obsidian';
 import { findsNothing, visibleSections, withoutRange, type ItemRow, type RowFilter, type SectionRows, type TextRow } from '../core/display';
 import type { LineRange } from '../core/follow';
 import type { Line } from '../core/lines';
@@ -27,9 +27,6 @@ export const OPEN_AS_MARKDOWN_CLASS = 'princelists-open-as-markdown';
 export const TITLE_AND_TAGS_CLASS = 'princelists-title-and-tags';
 /** The element holding a row's title text, which Find colors. */
 export const ITEM_TITLE_CLASS = 'princelists-item-title';
-// Rows drag with the mouse on desktop only (enableMouseDrag). On mobile, a hold on a row is kept
-// for the touch drag (1b).
-export const ROWS_DRAG = Platform.isDesktop;
 export const DRAGGING_CLASS = 'princelists-dragging';
 
 // A view or block that draws rows.
