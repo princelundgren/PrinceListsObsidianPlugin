@@ -22,8 +22,8 @@ still hold: an edit replaces only the lines it concerns, nothing is written in t
 only documented Obsidian APIs are used.
 
 **Keys:** Cmd in this design means Obsidian's `Mod` key, which is Ctrl on Windows and Linux.
-**Mobile** means phones and tablets used by touch, as in step one; a mouse or pen on a tablet is
-#126's.
+**Mobile** means phones and tablets (`Platform.isMobile`); a pen on mobile holds to select and drag
+like touch, while a mouse or trackpad on a tablet drags and holds to select as on desktop (#126).
 
 ## At a glance
 

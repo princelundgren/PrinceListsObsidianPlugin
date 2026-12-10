@@ -1,3 +1,4 @@
+import { Platform } from 'obsidian';
 import { HOLD_MS, isInPlace, type PointerMark } from '../core/touch-drag';
 import { CARD_CLASS, isNewEmptyItem } from './card';
 import { COLLAPSE_CLASS } from './collapse';
@@ -22,7 +23,7 @@ interface MousePress extends PointerMark {
  * main button, with no modifier, shows the row as pressed and, if held in place as long as a touch
  * hold, selects the row as a touch hold does, with the open card's item. The card closes at the
  * release, or as a drag starts. Moving past the tolerance first, or starting a drag, forgets the
- * press. The click that follows the release is swallowed. Desktop only.
+ * press. The click that follows the release is swallowed.
  */
 export function enableMouseHold(view: SelectionHost): void {
 	const rowsEl = view.selectionRowsEl;
@@ -46,7 +47,8 @@ export function enableMouseHold(view: SelectionHost): void {
 	view.registerDomEvent(rowsEl, 'pointerdown', (evt) => {
 		forgetPress();
 		cardToClose = false;
-		if (evt.pointerType !== 'mouse' || evt.button !== 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey) return;
+		const allowed = evt.pointerType === 'mouse' || (Platform.isDesktop && evt.pointerType === 'pen');
+		if (!allowed || !evt.isPrimary || evt.button !== 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey) return;
 		const target = targetOf(evt);
 		if (!target || target.closest(NOT_A_HOLD_ZONE)) return;
 		const row = ownClosest(rowsEl, target, `.${ITEM_CLASS}, .${HEADING_CLASS}`);

@@ -97,7 +97,7 @@ export function registerBlockCardEvents(block: ListBlock, rootEl: HTMLElement): 
 	registerCardTagLine(block);
 	registerFileRedraws(block);
 	registerPictureEvents(block);
-	if (Platform.isDesktop) enableMouseHold(block);
+	enableMouseHold(block);
 
 	block.registerDomEvent(rootEl, 'mousedown', (evt) => onMouseDown(block, evt));
 	block.registerDomEvent(rootEl, 'pointerdown', (evt) => onPointerDown(block, evt));

@@ -96,9 +96,11 @@ variables, no `:has()`, and no reaching into Obsidian's own DOM.
   - Headings show collapse/expand arrows in the checkbox column; collapsing is local to the block,
     and adding or dropping an item into a collapsed section expands it.
   - Right-clicking a heading on desktop (or tapping it on mobile when no card is open) opens the
-    heading menu: **New item**, **New text**, **New heading below**, **Paste**, **Rename heading**,
-    **Tag...** (in Obsidian's tag modal so it is never clipped), **Edit in Markdown**, **Collapse
-    all headings** / **Expand all headings**, and **Delete heading** (with Undo).
+    heading menu: **New item**, **New text**, **New heading below**, **Rename heading**,
+    **Tag...** (in Obsidian's tag modal so it is never clipped), **Move section to list…** (when
+    other lists exist), **Cut section**, **Copy section**, **Paste**, **Duplicate section**,
+    **Edit in Markdown**, **Collapse all headings** / **Expand all headings**, and
+    **Delete heading** (with Undo).
   - Headings can be dragged to reorder sections, matching the list view.
 - **Text blocks between items (owner, 2026-12-06):** top-level embedded lists render, edit, drag
   and right-click text blocks between items just like the list view (**New item below**, **New text

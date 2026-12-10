@@ -5,8 +5,10 @@ import { HOLD_MS, MOVE_TOLERANCE_PX } from '../../src/core/touch-drag';
 import { PRESSED_CLASS } from '../../src/view/row-classes';
 import type { SelectionHost } from '../../src/view/selection-host';
 
+const platform = vi.hoisted(() => ({ isDesktop: true, isMobile: false, isPhone: false }));
+
 vi.mock('obsidian', () => ({
-	Platform: { isDesktop: true, isMobile: false, isPhone: false },
+	Platform: platform,
 	setIcon: () => {},
 	setTooltip: () => {},
 }));
@@ -70,6 +72,8 @@ afterEach(() => {
 	for (const cb of cleanups.splice(0)) cb();
 	restoreMigrate?.();
 	restoreMigrate = null;
+	platform.isDesktop = true;
+	platform.isMobile = false;
 	vi.useRealTimers();
 });
 
@@ -94,11 +98,16 @@ function makePointer(
 	const { pointerType = 'mouse', ...mouseInit } = init;
 	const evt = new win.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: 10, clientY: 10, ...mouseInit });
 	Object.defineProperty(evt, 'pointerType', { value: pointerType });
+	Object.defineProperty(evt, 'isPrimary', { value: true });
 	return evt;
 }
 
+function makePointerDown(win: GlobalWin, pointerType = 'mouse'): Event {
+	return makePointer(win, 'pointerdown', { pointerType });
+}
+
 function makeMouseDown(win: GlobalWin): Event {
-	return makePointer(win, 'pointerdown');
+	return makePointerDown(win, 'mouse');
 }
 
 function makeHost(): { host: SelectionHost; rowsEl: HTMLElement; headingRow: HTMLElement; itemRow: HTMLElement } {
@@ -290,5 +299,31 @@ describe('enableMouseHold pressed feedback (#524)', () => {
 		itemRow.classList.add('princelists-card');
 		itemRow.dispatchEvent(makeMouseDown(window));
 		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+	});
+});
+
+describe('enableMouseHold pointer types (#126)', () => {
+	test('selects on mouse hold on mobile tablets, while leaving mobile pen to touch drag', () => {
+		platform.isDesktop = false;
+		platform.isMobile = true;
+		const { itemRow } = makeHost();
+
+		itemRow.dispatchEvent(makePointerDown(window, 'pen'));
+		vi.advanceTimersByTime(HOLD_MS + 50);
+		expect(selectOnHoldSpy).not.toHaveBeenCalled();
+
+		itemRow.dispatchEvent(makePointerDown(window, 'mouse'));
+		vi.advanceTimersByTime(HOLD_MS + 50);
+		expect(selectOnHoldSpy).toHaveBeenCalledTimes(1);
+	});
+
+	test('selects on pen hold on desktop', () => {
+		platform.isDesktop = true;
+		platform.isMobile = false;
+		const { itemRow } = makeHost();
+
+		itemRow.dispatchEvent(makePointerDown(window, 'pen'));
+		vi.advanceTimersByTime(HOLD_MS + 50);
+		expect(selectOnHoldSpy).toHaveBeenCalledTimes(1);
 	});
 });

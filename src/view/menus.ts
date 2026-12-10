@@ -215,7 +215,7 @@ function menuAt(view: PrinceListView, target: HTMLElement, onDeferFocus?: (regis
 		}
 		itemMenu(view, anchor, menu);
 	} else if (section) {
-		headingMenu(view, model, section, menu);
+		headingMenu(view, model, section, menu, onDeferFocus);
 	}
 	return menu;
 }
