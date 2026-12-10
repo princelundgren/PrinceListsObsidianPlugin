@@ -43,8 +43,8 @@ export interface RowDragHost {
 
 // Both mouse drag and mobile touch/pen drag scroll the list at its edges.
 export function listDragHost(view: PrinceListView): RowDragHost {
-	// The item whose card the latest lift closed, which a touch hold selects with the held row; a mouse
-	// hold closes the card itself (hold-mouse.ts), so only mobile keeps it.
+	// The item whose card the latest lift closed, which a mobile touch or pen hold selects with the
+	// held row; a mouse hold closes the card itself (hold-mouse.ts), so only a mobile hold keeps it.
 	let cardItem: TrackedLine | null = null;
 	const forgetCardItem = (): void => {
 		if (cardItem) view.editing.untrack(cardItem);

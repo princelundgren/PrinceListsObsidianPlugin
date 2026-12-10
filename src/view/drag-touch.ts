@@ -17,6 +17,8 @@ const LIFTED_CLASS = 'princelists-lifted';
 const PRESSED_CLASS = 'princelists-pressed';
 const LIFT_OFFSET = '--princelists-lift';
 const LIFT_OFFSET_X = '--princelists-lift-x';
+// Outlasts async compatibility click synthesis after touch/pen pointerup on mobile WebViews.
+const CLICK_SWALLOW_FALLBACK_MS = 500;
 
 interface Lift {
 	/** The dragged item's title line, heading's line or text's first, as the drawn rows number it; null once it can't drop. */
@@ -78,12 +80,12 @@ export function enableTouchDrag(host: RowDragHost): void {
 		swallowTimer = null;
 	};
 
-	const releaseClickSwallow = (): void => {
+	const releaseClickSwallow = (delayMs = 0): void => {
 		cancelClickSwallowTimer();
 		swallowTimer = rowsEl.win.setTimeout(() => {
 			swallowTimer = null;
 			host.swallowNextClick = false;
-		}, 0);
+		}, delayMs);
 	};
 
 	const clearPendingSettle = (): void => {
@@ -111,13 +113,13 @@ export function enableTouchDrag(host: RowDragHost): void {
 	const endLift = (ending: Press): void => {
 		const lift = ending.lift;
 		if (!lift) return;
+		ending.lift = null;
 		releasePointer(ending, lift);
 		untrackLift(lift);
 		ending.row.removeAttribute(COUNT_ATTR);
 		lift.shuffle?.clear();
 		ending.row.removeClass(LIFTED_CLASS);
 		ending.row.setCssProps({ [LIFT_OFFSET]: '', [LIFT_OFFSET_X]: '' });
-		ending.lift = null;
 	};
 
 	const endPress = (): void => {
@@ -269,7 +271,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 			if (rowsEl.win !== win || !press || press.pointerId !== evt.pointerId) return;
 			const ending = press;
 			const lift = ending.lift;
-			if (lift) releaseClickSwallow();
+			if (lift) releaseClickSwallow(CLICK_SWALLOW_FALLBACK_MS);
 			if (!lift || !lift.armed || !lift.shuffle) {
 				endPress();
 				return;
@@ -315,7 +317,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		});
 	});
 	component.registerDomEvent(rowsEl, 'lostpointercapture', (evt) => {
-		if (press?.lift && press.pointerId === evt.pointerId) {
+		if (evt.target === rowsEl && press?.lift?.captured && press.pointerId === evt.pointerId) {
 			releaseClickSwallow();
 			endPress();
 		}

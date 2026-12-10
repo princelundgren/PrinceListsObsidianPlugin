@@ -149,8 +149,12 @@ test('ignores secondary pen buttons, modified pen presses, and mouse presses', (
 	expect(host.selectHold).not.toHaveBeenCalled();
 });
 
-test('window blur and lostpointercapture cancel a lifted pen drag and reset swallowNextClick', () => {
+test('window blur and rowsEl lostpointercapture cancel a lifted pen drag and reset swallowNextClick', () => {
 	const { host, rowsEl, text } = setUp();
+	const capturedIds = new Set<number>();
+	rowsEl.setPointerCapture = vi.fn((id: number) => capturedIds.add(id));
+	rowsEl.hasPointerCapture = vi.fn((id: number) => capturedIds.has(id));
+	rowsEl.releasePointerCapture = vi.fn((id: number) => capturedIds.delete(id));
 
 	pointer(text, 'pointerdown', 'pen', 0);
 	vi.advanceTimersByTime(HOLD_MS);
@@ -165,9 +169,23 @@ test('window blur and lostpointercapture cancel a lifted pen drag and reset swal
 	vi.advanceTimersByTime(HOLD_MS);
 	expect(text.classList.contains('princelists-lifted')).toBe(true);
 	expect(host.swallowNextClick).toBe(true);
+	// A bubbled lostpointercapture from a child does not abort rowsEl's capture.
+	text.dispatchEvent(new PointerEvent('lostpointercapture', { bubbles: true, pointerId: 2 }));
+	expect(text.classList.contains('princelists-lifted')).toBe(true);
 	rowsEl.dispatchEvent(new PointerEvent('lostpointercapture', { bubbles: true, pointerId: 2 }));
 	expect(text.classList.contains('princelists-lifted')).toBe(false);
 	vi.advanceTimersByTime(10);
 	expect(host.swallowNextClick).toBe(false);
 	expect(host.drop).not.toHaveBeenCalled();
+});
+
+test('pointerup keeps swallowNextClick armed until the mobile click fallback elapses', () => {
+	const { host, text } = setUp();
+	pointer(text, 'pointerdown', 'pen', 0);
+	vi.advanceTimersByTime(HOLD_MS);
+	pointer(window, 'pointerup', 'pen', 0);
+	vi.advanceTimersByTime(100);
+	expect(host.swallowNextClick).toBe(true);
+	vi.advanceTimersByTime(450);
+	expect(host.swallowNextClick).toBe(false);
 });
