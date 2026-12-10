@@ -10,10 +10,9 @@ import { GALLERY_TILE_CLASS } from './gallery-tile';
 import { aimCarried, shownRows, type RowDrop } from './move';
 import { ownClosest } from './own-rows';
 import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
+import { PRESSED_CLASS } from './row-classes';
 
 const LIFTED_CLASS = 'princelists-lifted';
-// From the finger going down until the hold, a scroll or the release, so the hold shows from its start.
-const PRESSED_CLASS = 'princelists-pressed';
 const LIFT_OFFSET = '--princelists-lift';
 const LIFT_OFFSET_X = '--princelists-lift-x';
 

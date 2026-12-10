@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import './obsidian-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { HOLD_MS } from '../../src/core/touch-drag';
+import { HOLD_MS, MOVE_TOLERANCE_PX } from '../../src/core/touch-drag';
+import { PRESSED_CLASS } from '../../src/view/row-classes';
 import type { SelectionHost } from '../../src/view/selection-host';
 
 vi.mock('obsidian', () => ({
@@ -33,7 +34,7 @@ vi.mock('../../src/view/card', () => ({
 	isNewEmptyItem: () => false,
 }));
 
-const { HEADING_CLASS, ITEM_CLASS, LINE_ATTR } = await import('../../src/view/render-list');
+const { DRAGGING_CLASS, HEADING_CLASS, ITEM_CLASS, LINE_ATTR } = await import('../../src/view/render-list');
 const { enableMouseHold } = await import('../../src/view/hold-mouse');
 
 type GlobalWin = Window & typeof globalThis;
@@ -85,10 +86,19 @@ function makeSecondWindow(): { secondWin: GlobalWin; secondDoc: Document } {
 	return { secondWin, secondDoc };
 }
 
-function makeMouseDown(win: GlobalWin): Event {
-	const evt = new win.MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, clientX: 10, clientY: 10 });
-	Object.defineProperty(evt, 'pointerType', { value: 'mouse' });
+function makePointer(
+	win: GlobalWin,
+	type: string,
+	init: MouseEventInit & { pointerType?: string } = {},
+): Event {
+	const { pointerType = 'mouse', ...mouseInit } = init;
+	const evt = new win.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: 10, clientY: 10, ...mouseInit });
+	Object.defineProperty(evt, 'pointerType', { value: pointerType });
 	return evt;
+}
+
+function makeMouseDown(win: GlobalWin): Event {
+	return makePointer(win, 'pointerdown');
 }
 
 function makeHost(): { host: SelectionHost; rowsEl: HTMLElement; headingRow: HTMLElement; itemRow: HTMLElement } {
@@ -197,5 +207,88 @@ describe('enableMouseHold window migration (#655)', () => {
 		window.dispatchEvent(new MouseEvent('pointerup'));
 		vi.advanceTimersByTime(HOLD_MS + 50);
 		expect(selectOnHoldSpy).not.toHaveBeenCalled();
+	});
+});
+
+describe('enableMouseHold pressed feedback (#524)', () => {
+	test('marks an item or heading as pressed on mouse down and clears on pointerup', () => {
+		const { itemRow, headingRow } = makeHost();
+
+		itemRow.dispatchEvent(makeMouseDown(window));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(true);
+		window.dispatchEvent(new MouseEvent('pointerup'));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+
+		headingRow.dispatchEvent(makeMouseDown(window));
+		expect(headingRow.classList.contains(PRESSED_CLASS)).toBe(true);
+		window.dispatchEvent(new MouseEvent('pointerup'));
+		expect(headingRow.classList.contains(PRESSED_CLASS)).toBe(false);
+	});
+
+	test('clears pressed when the hold selects the row', () => {
+		const { itemRow } = makeHost();
+
+		itemRow.dispatchEvent(makeMouseDown(window));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(true);
+		vi.advanceTimersByTime(HOLD_MS);
+		expect(selectOnHoldSpy).toHaveBeenCalledTimes(1);
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+	});
+
+	test('clears pressed when moving past tolerance or when a drag starts', () => {
+		const { rowsEl, itemRow } = makeHost();
+
+		itemRow.dispatchEvent(makeMouseDown(window));
+		itemRow.dispatchEvent(makePointer(window, 'pointermove', { clientX: 10 + MOVE_TOLERANCE_PX, clientY: 10 }));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(true);
+
+		itemRow.dispatchEvent(makePointer(window, 'pointermove', { clientX: 10 + MOVE_TOLERANCE_PX + 2, clientY: 10 }));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+
+		itemRow.dispatchEvent(makeMouseDown(window));
+		rowsEl.classList.add(DRAGGING_CLASS);
+		itemRow.dispatchEvent(makePointer(window, 'pointermove', { clientX: 10, clientY: 10 }));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+	});
+
+	test('clears pressed on pointercancel, pointerleave, blur and cleanup', () => {
+		const { rowsEl, itemRow } = makeHost();
+
+		for (const cancel of [
+			() => rowsEl.dispatchEvent(makePointer(window, 'pointercancel')),
+			() => rowsEl.dispatchEvent(makePointer(window, 'pointerleave')),
+			() => window.dispatchEvent(new Event('blur')),
+		]) {
+			itemRow.dispatchEvent(makeMouseDown(window));
+			expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(true);
+			cancel();
+			expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+		}
+
+		itemRow.dispatchEvent(makeMouseDown(window));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(true);
+		for (const cb of cleanups.splice(0)) cb();
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+	});
+
+	test('ignores non-mouse, secondary/modified clicks, open cards and non-hold zones', () => {
+		const { itemRow } = makeHost();
+		const link = itemRow.appendChild(document.createElement('a'));
+
+		itemRow.dispatchEvent(makePointer(window, 'pointerdown', { pointerType: 'touch' }));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+
+		itemRow.dispatchEvent(makePointer(window, 'pointerdown', { button: 2 }));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+
+		itemRow.dispatchEvent(makePointer(window, 'pointerdown', { metaKey: true }));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+
+		link.dispatchEvent(makeMouseDown(window));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+
+		itemRow.classList.add('princelists-card');
+		itemRow.dispatchEvent(makeMouseDown(window));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
 	});
 });

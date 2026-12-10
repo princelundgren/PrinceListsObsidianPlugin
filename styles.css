@@ -364,7 +364,7 @@ textarea.princelists-heading-field {
 }
 
 /* A right-clicked row or heading while its menu shows, a row or heading while its tag popover is
-   open, and one a finger presses until its hold selects it: as a hovered file in Obsidian's file
+   open, and one a pointer presses until its hold selects it: as a hovered file in Obsidian's file
    list, lighter than a selected row, and reaching into the side margin as one does. */
 .princelists-menu-target:not(.princelists-selected),
 .princelists-pressed:not(.princelists-selected),
