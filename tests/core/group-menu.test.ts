@@ -36,16 +36,17 @@ describe('groupEntries', () => {
 			'copy',
 			'paste',
 			'duplicate',
+			'share',
 			'delete',
 		]);
 	});
 
 	test('shows only the entries that change something', () => {
 		const state = { ...NONE, items: 2, anyUnticked: true, anyStarred: true };
-		expect(groupEntries(state, true)).toEqual(['move', 'tick', 'tag', 'removeStar', 'today', 'tomorrow', 'pickDate', 'newItem', 'newText', 'newHeading', 'cut', 'copy', 'paste', 'duplicate', 'delete']);
+		expect(groupEntries(state, true)).toEqual(['move', 'tick', 'tag', 'removeStar', 'today', 'tomorrow', 'pickDate', 'newItem', 'newText', 'newHeading', 'cut', 'copy', 'paste', 'duplicate', 'share', 'delete']);
 	});
 
-	test('hides Move to heading, Move to list, Cut, Copy and Duplicate while a heading is selected, keeping Paste', () => {
+	test('hides Move to heading, Move to list, Cut, Copy and Duplicate while a heading is selected, keeping Paste and Share', () => {
 		const entries = groupEntries({ ...MIXED, headings: 1 }, true, undefined, true);
 		expect(entries).not.toContain('move');
 		expect(entries).not.toContain('moveList');
@@ -53,6 +54,7 @@ describe('groupEntries', () => {
 		expect(entries).not.toContain('copy');
 		expect(entries).not.toContain('duplicate');
 		expect(entries).toContain('paste');
+		expect(entries).toContain('share');
 	});
 
 	test('hides Move to heading in a list without headings, keeping Move to list when other lists exist', () => {
@@ -61,15 +63,15 @@ describe('groupEntries', () => {
 		expect(groupEntries(MIXED, false, undefined, false)).not.toContain('moveList');
 	});
 
-	test('offers only Tag…, the new entries, Paste and Delete for a selection of headings', () => {
-		expect(groupEntries({ ...NONE, headings: 2 }, true)).toEqual(['tag', 'newItem', 'newText', 'newHeading', 'paste', 'delete']);
+	test('offers only Tag…, the new entries, Paste, Share and Delete for a selection of headings', () => {
+		expect(groupEntries({ ...NONE, headings: 2 }, true)).toEqual(['tag', 'newItem', 'newText', 'newHeading', 'paste', 'share', 'delete']);
 	});
 
 	test('keeps to one group of entries when asked', () => {
 		expect(groupEntries(MIXED, true, 'date')).toEqual(['today', 'tomorrow', 'pickDate', 'removeDate']);
 		expect(groupEntries({ ...MIXED, anyTimed: true }, true, 'date')).toEqual(['today', 'tomorrow', 'pickDate', 'removeDate', 'removeTime']);
-		expect(groupEntries(MIXED, true, 'more')).toEqual(['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'cut', 'copy', 'paste', 'duplicate']);
-		expect(groupEntries({ ...NONE, headings: 2 }, true, 'more')).toEqual(['tag', 'newItem', 'newText', 'newHeading', 'paste']);
+		expect(groupEntries(MIXED, true, 'more')).toEqual(['tick', 'untick', 'tag', 'addStar', 'removeStar', 'newItem', 'newText', 'newHeading', 'cut', 'copy', 'paste', 'duplicate', 'share']);
+		expect(groupEntries({ ...NONE, headings: 2 }, true, 'more')).toEqual(['tag', 'newItem', 'newText', 'newHeading', 'paste', 'share']);
 		expect(groupEntries({ ...NONE, headings: 2 }, true, 'date')).toEqual([]);
 	});
 

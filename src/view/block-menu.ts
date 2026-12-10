@@ -28,6 +28,7 @@ import { showPictureMenu } from './picture-menu';
 import { lineOf } from './render-list';
 import { clearSelection, selectRow } from './select';
 import { addGroupEntries } from './selection-menu';
+import { SHARE_ICON, shareBlockList, shareBlockSection } from './share-actions';
 import { closeTextEditor, openNewText, TEXT_ICON } from './text-editor';
 import { showTextMenu } from './text-menu';
 import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, SAVE_FAILED_NOTICE, writeAction, writePlanned } from './write';
@@ -175,7 +176,7 @@ export function showBlockHeadingMenu(block: ListBlock, evt: MouseEvent, headingE
 			.onClick(atLine(anchor, (line) => openBlockHeadingTags(block, line))),
 	);
 	menu.addSeparator();
-	addSectionClipAndMoveEntries(block, anchor, menu);
+	addSectionClipAndMoveEntries(block, anchor, menu, undefined, (line) => void shareBlockSection(block, line));
 	menu.addItem((entry) =>
 		entry
 			.setTitle('Edit in Markdown')
@@ -319,6 +320,12 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 			.setTitle('Paste')
 			.setIcon(PASTE_ICON)
 			.onClick(() => void pasteAt(block, 'first')),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Share')
+			.setIcon(SHARE_ICON)
+			.onClick(() => void shareBlockList(block)),
 	);
 	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 }

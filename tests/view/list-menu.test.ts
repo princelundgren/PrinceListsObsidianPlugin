@@ -68,6 +68,7 @@ describe('listMenu', () => {
 			'New text',
 			'New heading',
 			'Paste',
+			'Share',
 			'Tag list…',
 			'Show archived items',
 			'Show starred only',
