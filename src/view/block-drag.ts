@@ -49,11 +49,11 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 		set swallowNextClick(value: boolean) {
 			block.swallowNextClick = value;
 		},
-		beforeLift: () => {
+		beforeLift: (forHold = false) => {
 			if (block.compact) closeBlockField(block, true);
 			else {
 				forgetCardItem();
-				const line = Platform.isMobile && block.card && !isNewEmptyItem(block, block.selected) ? block.selected : null;
+				const line = forHold && Platform.isMobile && block.card && !isNewEmptyItem(block, block.selected) ? block.selected : null;
 				cardItem = line === null ? null : block.editing.track(line);
 				commitBlockHeadingField(block);
 				closeTextEditor(block, null);

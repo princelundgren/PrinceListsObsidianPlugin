@@ -22,7 +22,7 @@ export interface RowDragHost {
 	readonly dragsHeadings: boolean;
 	/** Set when a row lifts, so the click that ends the press isn't a tap. */
 	swallowNextClick: boolean;
-	beforeLift(): void;
+	beforeLift(forHold?: boolean): void;
 	/** The dragged row's line as the drawn rows number it, which the drop is aimed with; null once it can't drop, such as when the row is gone or, in a block, after any draw. */
 	track(line: number): TrackedLine;
 	untrack(tracked: TrackedLine): void;
@@ -41,7 +41,7 @@ export interface RowDragHost {
 	readonly selectsOnHold: boolean;
 }
 
-// Both desktop mouse drag and mobile touch drag scroll the list at its edges.
+// Both mouse drag and mobile touch/pen drag scroll the list at its edges.
 export function listDragHost(view: PrinceListView): RowDragHost {
 	// The item whose card the latest lift closed, which a touch hold selects with the held row; a mouse
 	// hold closes the card itself (hold-mouse.ts), so only mobile keeps it.
@@ -50,6 +50,7 @@ export function listDragHost(view: PrinceListView): RowDragHost {
 		if (cardItem) view.editing.untrack(cardItem);
 		cardItem = null;
 	};
+	view.register(forgetCardItem);
 	return {
 		component: view,
 		rowsEl: view.listScrollEl,
@@ -62,14 +63,17 @@ export function listDragHost(view: PrinceListView): RowDragHost {
 		set swallowNextClick(value: boolean) {
 			view.swallowNextClick = value;
 		},
-		beforeLift: () => {
+		beforeLift: (forHold = false) => {
 			forgetCardItem();
-			const line = Platform.isMobile && view.card ? view.selected : null;
+			const line = forHold && Platform.isMobile && view.card ? view.selected : null;
 			cardItem = line === null ? null : view.editing.track(line);
 			closeCard(view, { animate: false });
 		},
 		track: (line) => view.editing.track(line),
-		untrack: (tracked) => view.editing.untrack(tracked),
+		untrack: (tracked) => {
+			forgetCardItem();
+			view.editing.untrack(tracked);
+		},
 		dragged: (line) => view.selection.linesWith(line),
 		endSelection: () => clearSelection(view),
 		drop: (line, drop) => {

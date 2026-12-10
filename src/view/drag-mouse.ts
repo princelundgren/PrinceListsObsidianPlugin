@@ -1,3 +1,4 @@
+import { Platform } from 'obsidian';
 import type { ShownRow } from '../core/drop';
 import type { TrackedLine } from '../core/editing';
 import { edgeStep, MOVE_TOLERANCE_PX } from '../core/touch-drag';
@@ -9,7 +10,7 @@ import { createShuffleSession, hitOver, measureBoxes, type MeasuredBox, type Shu
 import { GALLERY_IMG_CLASS } from './gallery-tile';
 import { aimCarried, shownRows, type RowDrop } from './move';
 import { isInNestedBlock, ownClosest } from './own-rows';
-import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, lineOf, ROWS_DRAG, TEXT_CLASS, TICK_SELECTOR } from './render-list';
+import { forgetDrawn, HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS, TICK_SELECTOR } from './render-list';
 import { onElementWindow } from './window-return';
 
 const LIFTED_CLASS = 'princelists-lifted';
@@ -45,11 +46,11 @@ interface MousePress {
 	lift: MouseLift | null;
 }
 
-// Dragging rows, headings and texts with a mouse or pen on desktop using Pointer Events (spec,
-// "Dragging"). The lifted row follows the pointer directly while surrounding rows shuffle smoothly
-// to open the landing slot.
+// Dragging rows, headings and texts with a mouse or trackpad on any platform, and with a pen on
+// desktop, using Pointer Events (spec, "Dragging"). On mobile, pens use the hold-then-move touch
+// drag so swiping still scrolls. The lifted row follows the pointer directly while surrounding rows
+// shuffle smoothly to open the landing slot.
 export function enableMouseDrag(host: RowDragHost): void {
-	if (!ROWS_DRAG) return;
 	const { component, rowsEl, edgeScroll } = host;
 	const scrollEl = edgeScroll?.scrollEl ?? null;
 	const scrollTop = (): number => scrollEl?.scrollTop ?? 0;
@@ -221,7 +222,7 @@ export function enableMouseDrag(host: RowDragHost): void {
 	};
 
 	component.registerDomEvent(rowsEl, 'pointerdown', (evt) => {
-		if (evt.pointerType === 'touch') return;
+		if (evt.pointerType === 'touch' || (Platform.isMobile && evt.pointerType === 'pen')) return;
 		const target = targetOf(evt);
 		if (target && isInNestedBlock(rowsEl, target)) return;
 		// A press anywhere on a text drags it (text design, "At a glance"), so a link or picture in it
