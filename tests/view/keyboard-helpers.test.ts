@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
 
 vi.mock('obsidian', () => ({
 	AbstractInputSuggest: class {},
+	FuzzySuggestModal: class {},
+	MarkdownView: class {},
 	Modal: class {},
 	Menu: class {
 		addItem(cb: (item: unknown) => unknown): this {
