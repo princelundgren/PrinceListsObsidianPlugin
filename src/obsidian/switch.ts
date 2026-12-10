@@ -61,9 +61,7 @@ async function switchToList(leaf: WorkspaceLeaf, file: TFile): Promise<void> {
 const recordHistory = new WeakMap<WorkspaceLeaf, symbol>();
 
 export function takeRecordHistory(leaf: WorkspaceLeaf): boolean {
-	const record = recordHistory.has(leaf);
-	recordHistory.delete(leaf);
-	return record;
+	return recordHistory.delete(leaf);
 }
 
 // Through setViewState, never openFile: Markdown is the view `.md` files open in.
