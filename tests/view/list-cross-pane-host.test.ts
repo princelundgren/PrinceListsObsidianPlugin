@@ -13,6 +13,12 @@ const { moveItemsToListAt, shownSelectionBar } = vi.hoisted(() => ({
 
 vi.mock('obsidian', () => ({
 	Platform: { isMobile: false, isDesktop: true, isPhone: false },
+	getFrontMatterInfo: (text: string) => {
+		const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+		if (!m) return { exists: false, frontmatter: '', from: 0, to: 0, contentStart: 0 };
+		return { exists: true, frontmatter: m[1] ?? '', from: 4, to: 4 + (m[1]?.length ?? 0), contentStart: m[0].length };
+	},
+	parseYaml: (yaml: string) => (yaml.includes('princelists: true') ? { princelists: true } : {}),
 }));
 vi.mock('../../src/obsidian/move-to-list', () => ({ moveItemsToListAt }));
 vi.mock('../../src/view/card', () => ({ closeCard: () => {} }));
@@ -31,7 +37,7 @@ function makeRect(top: number, bottom: number): DOMRect {
 function makeView(
 	text: string,
 	path: string,
-	options: { sortBy?: string; win?: Window; selectionSize?: number; leaves?: { view: unknown }[] } = {},
+	options: { sortBy?: string; win?: Window; selectionSize?: number; viewClosed?: boolean; leaves?: { view: unknown }[] } = {},
 ) {
 	const containerEl = document.body.appendChild(document.createElement('div'));
 	const listScrollEl = containerEl.appendChild(document.createElement('div'));
@@ -43,6 +49,7 @@ function makeView(
 		containerEl,
 		listScrollEl,
 		sortBy: options.sortBy ?? 'none',
+		viewClosed: options.viewClosed ?? false,
 		selection: { size: options.selectionSize ?? 0 },
 		parse: () => ({ model: parseList(splitLines(text), 3) }),
 		app: {
@@ -78,6 +85,8 @@ describe('listCrossPaneHost', () => {
 		const sortedView = makeView(`${FRONT}- [ ] Sorted\n`, 'Sorted.md', { sortBy: 'due' });
 		const sameFileView = makeView(`${FRONT}- [ ] Dup\n`, 'Source.md');
 		const popoutView = makeView(`${FRONT}- [ ] Popout\n`, 'Popout.md', { win: {} as Window });
+		const closedView = makeView(`${FRONT}- [ ] Closed\n`, 'Closed.md', { viewClosed: true });
+		const nonListTextView = makeView('# Regular note\nNot a list\n', 'Plain.md');
 		const nonListView = { file: { path: 'Other.md' } };
 
 		const leaves: { view: unknown }[] = [];
@@ -89,6 +98,8 @@ describe('listCrossPaneHost', () => {
 			{ view: sortedView },
 			{ view: sameFileView },
 			{ view: popoutView },
+			{ view: closedView },
+			{ view: nonListTextView },
 			{ view: nonListView },
 		);
 

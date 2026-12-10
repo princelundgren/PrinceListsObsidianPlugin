@@ -4,6 +4,7 @@ import type { TrackedLine } from '../core/editing';
 import { splitLines } from '../core/lines';
 import { itemPlaceLine } from '../core/list-actions';
 import { itemAt } from '../core/parse';
+import { isListText } from '../obsidian/marker';
 import { moveItemsToListAt } from '../obsidian/move-to-list';
 import { closeCard } from './card';
 import type { CrossPaneHost, CrossPaneTarget } from './cross-pane-drag';
@@ -164,7 +165,7 @@ export function listCrossPaneHost(view: PrinceListView, forgetCardItem: () => vo
 				if (other === view || !('listScrollEl' in other)) continue;
 				const targetView = other as PrinceListView;
 				const targetFile = targetView.file;
-				if (!targetFile || targetFile.path === currentPath) continue;
+				if (!targetFile || targetFile.path === currentPath || targetView.viewClosed || !isListText(targetView.text)) continue;
 				if (targetView.listScrollEl.win !== sourceWin) continue;
 				result.push({
 					containerEl: targetView.containerEl,

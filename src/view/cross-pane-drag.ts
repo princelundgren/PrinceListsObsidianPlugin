@@ -173,9 +173,10 @@ export function createCrossPaneSession(
 		},
 		scrollStep(y) {
 			if (!active) return 0;
-			const top = active.target.scrollEl.getBoundingClientRect().top;
-			const bottom = active.target.visibleBottom();
-			return bottom > top ? edgeStep(y, top, bottom) : 0;
+			const rect = active.target.scrollEl.getBoundingClientRect();
+			const visibleBottom = active.target.visibleBottom();
+			const bottom = visibleBottom > rect.top ? Math.min(rect.bottom, visibleBottom) : rect.bottom;
+			return bottom > rect.top ? edgeStep(y, rect.top, bottom) : 0;
 		},
 		scrollBy(by) {
 			if (!active || by === 0) return false;
