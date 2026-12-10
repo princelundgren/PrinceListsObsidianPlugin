@@ -282,4 +282,12 @@ describe('clipboard-actions', () => {
 		});
 		expect(duplicatedLine).toBeNull();
 	});
+
+	test('pasteAt announces heading and item counts when pasting a copied section', async () => {
+		const { view, getDisk } = makeView(`${FRONT}## Existing\n- [ ] Stay\n`);
+		state.clipText = '## Packing\n- [ ] Passport\n- [ ] Charger';
+		await pasteAt(view, { endOf: 3 });
+		expect(getDisk()).toBe(`${FRONT}## Existing\n- [ ] Stay\n\n## Packing\n- [ ] Passport\n- [ ] Charger\n`);
+		expect(state.notices).toEqual(['2 items and 1 heading pasted.']);
+	});
 });

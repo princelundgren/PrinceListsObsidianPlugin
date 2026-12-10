@@ -24,6 +24,7 @@ export function clearList(view: PrinceListView): void {
 	view.headingField = null;
 	view.showArchived = false;
 	view.starredOnly = false;
+	view.sortBy = 'none';
 	view.litTags = NO_LIT_TAGS;
 	view.tagStripExpanded = false;
 	view.filter = null;

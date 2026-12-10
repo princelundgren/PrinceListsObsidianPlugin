@@ -6,30 +6,58 @@ import type { ArchiveDelay } from '../../src/obsidian/archive-delay';
 import type { OverdueLook } from '../../src/obsidian/overdue-look';
 import './obsidian-dom';
 
-vi.mock('obsidian', () => ({
-	AbstractInputSuggest: class {},
-	Component: class {},
-	FuzzySuggestModal: class {},
-	ItemView: class {
+vi.mock('obsidian', () => {
+	class ItemView {
 		contentEl = document.body.createDiv();
 		containerEl = document.body.createDiv();
 		app = { scope: {} };
 		constructor(public leaf: unknown) {}
 		removeChild(): void {}
-	},
-	MarkdownRenderChild: class {},
-	Modal: class {},
-	Platform: { isMobile: false, isPhone: false },
-	Scope: class {
-		register(): void {}
-	},
-	TextFileView: class {},
-	debounce: (fn: (...args: unknown[]) => void) => Object.assign(fn, { cancel: () => undefined }),
-	getLanguage: () => 'en',
-	prepareSimpleSearch: (word: string) => (text: string) => (text.toLowerCase().includes(word.toLowerCase()) ? { score: 0, matches: [[0, word.length]] } : null),
-	setIcon: () => undefined,
-	setTooltip: (el: HTMLElement, text: string) => el.setAttribute('aria-label', text),
-}));
+		onOpen(): Promise<void> {
+			return Promise.resolve();
+		}
+		onClose(): Promise<void> {
+			return Promise.resolve();
+		}
+		onPaneMenu(): void {}
+	}
+	class FileView extends ItemView {
+		allowNoFile = false;
+		navigation = true;
+		file: unknown = null;
+		setState(): Promise<void> {
+			return Promise.resolve();
+		}
+		onLoadFile(): Promise<void> {
+			return Promise.resolve();
+		}
+		onUnloadFile(): Promise<void> {
+			return Promise.resolve();
+		}
+		onRename(): Promise<void> {
+			return Promise.resolve();
+		}
+	}
+	return {
+		AbstractInputSuggest: class {},
+		Component: class {},
+		FileView,
+		FuzzySuggestModal: class {},
+		ItemView,
+		MarkdownRenderChild: class {},
+		Modal: class {},
+		Platform: { isMobile: false, isPhone: false },
+		Scope: class {
+			register(): void {}
+		},
+		TextFileView: class {},
+		debounce: (fn: (...args: unknown[]) => void) => Object.assign(fn, { cancel: () => undefined }),
+		getLanguage: () => 'en',
+		prepareSimpleSearch: (word: string) => (text: string) => (text.toLowerCase().includes(word.toLowerCase()) ? { score: 0, matches: [[0, word.length]] } : null),
+		setIcon: () => undefined,
+		setTooltip: (el: HTMLElement, text: string) => el.setAttribute('aria-label', text),
+	};
+});
 
 const {
 	buildSelectedDayHeader,

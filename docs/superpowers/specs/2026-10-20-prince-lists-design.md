@@ -549,6 +549,13 @@ back only what was typed and leaves the empty line, which can be deleted like an
   one frame at 60 Hz. The owner couldn't see it on macOS or an iPhone **(owner, 2026-10-21)**
   ([spike 1](../notes/2026-10-21-spike-open.md)). Even if it showed, the plugin wouldn't fall back
   to patching.
+- **Links inside PrinceLists open a list straight in the list view, with no flash (owner,
+  2026-12-10).** Clicking an internal link in a list, the Schedule or an embedded `princelists`
+  block (including the block's header link) whose target is cached with the marker opens it
+  directly through `setViewState` in the pane `workspace.getLeaf` picks, recording a Back entry
+  when replacing another note or list. Links with a subpath (`#heading`, `^block`) open the list
+  at its top. Non-lists, unresolved links, uncached targets and a pane that chose "Open as
+  Markdown" for that list keep `openLinkText`.
 - **"Open as Markdown" and "Open as list"** are in the pane's ⋯ menu and are also commands.
   Choosing Markdown holds for that note in that pane until it is switched back or Obsidian
   restarts **(owner, 2026-10-21)**. Another list opened in the same pane still opens as a list,
@@ -871,7 +878,7 @@ back only what was typed and leaves the empty line, which can be deleted like an
   and New heading below; Move to…, Cut,
   Copy, Paste below and Duplicate; Edit in Markdown; Delete item. The card's ⋯ has Move to…, Cut,
   Copy and Duplicate (unless new and empty), then Edit in Markdown and Delete item. The
-  heading menu groups Select; New item, New text, New heading below, Paste, Rename heading and Tag…; Edit in Markdown; Collapse or Expand all
+  heading menu groups Select; New item, New text, New heading below, Rename heading and Tag…; Move section to list…, Cut section, Copy section, Paste and Duplicate section; Edit in Markdown; Collapse or Expand all
   headings **(call)**; Delete heading. That is more groups than the three or so in Apple's
   [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus),
   which also puts the most-used entries first and destructive ones last.
@@ -885,7 +892,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   rows](2026-11-07-select-several-design.md), "The actions";
   [move actions and clipboard](2026-12-10-move-and-clipboard-design.md)).
 - **Right-click a heading (call)** for the heading menu: New item, New text, New heading below,
-  Paste, Rename heading, Tag… and Delete heading, and Select **(owner, 2026-11-11)**. Step two adds
+  Rename heading, Tag…, Move section to list…, Cut section, Copy section, Paste, Duplicate section
+  and Delete heading, and Select **(owner, 2026-12-10)**. Step two adds
   Edit in Markdown, Collapse all headings and Expand all headings, and a menu on the list's
   background (step two's design, "Right-click menus"; Paste also appears in the background and list
   pane menus).
@@ -907,7 +915,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
   ([selecting several rows](2026-11-07-select-several-design.md), "The bar"). The button's
   accessible name is "Item actions" **(call)**.
 - **On mobile, tapping a heading opens the heading menu:** New item, New text, New heading below,
-  Rename heading, Tag… and Delete heading **(owner, 2026-10-20)**, and Select, as on desktop **(call)**. Step two
+  Rename heading, Tag…, Move section to list…, Cut section, Copy section, Paste, Duplicate section
+  and Delete heading **(owner, 2026-12-10)**, and Select, as on desktop **(call)**. Step two
   adds Edit in Markdown, Collapse all headings and Expand all headings. It's a tap, not a
   long-press, so there is still no long-press menu. With a card open, the tap only closes the card
   ("Selecting and adding"). While selecting, the tap selects the heading instead, and the
@@ -936,7 +945,8 @@ back only what was typed and leaves the empty line, which can be deleted like an
 
 ### Dragging (owner)
 
-- **Desktop (1a):** drag items with the mouse, within and between sections, using Pointer Events. An
+- **Mouse, trackpad and desktop pen (1a):** drag items with a mouse or trackpad on desktop or
+  mobile (tablets), and with a pen on desktop, within and between sections, using Pointer Events. An
   item's notes move with it. In step two, headings drag too, each with its whole section (step two's
   design, "Dragging a heading").
   - A press held still as long as a touch hold selects the row and starts selecting once that time
@@ -962,8 +972,11 @@ back only what was typed and leaves the empty line, which can be deleted like an
     with a mouse and no hold, of a row outside the selection, drags it alone and clears the
     selection ([selecting several rows](2026-11-07-select-several-design.md), "Dragging the
     selection").
-- **Mobile (1b, owner):**
-  - Hold an item and then move to drag it.
+- **Mobile touch and pen (1b, owner):**
+  - Hold an item with a finger or a pen (such as Apple Pencil or a stylus on an iPad or Android
+    tablet) and then move to drag it. Pens on mobile use the hold-then-move gesture so swiping with
+    a pen still scrolls the list, while a mouse or trackpad on a tablet drags immediately as on
+    desktop (#126).
   - Holding an item row never opens a menu. The hold selects the row and starts selecting, and the
     row lifts once the finger moves it
     ([selecting several rows](2026-11-07-select-several-design.md), "Starting to select"). A
@@ -1297,7 +1310,8 @@ From here on the document is for the builder.
 - **Back history:**
   - `setViewState` records a history entry when the view type changes, so Back would land on the
     same note as Markdown (observed).
-  - In the list view's `setState`, call super and then set `result.history = false`.
+  - In the list view's `setState`, call super and then set `result.history = false` on view-type
+    switches (and `true` when navigating directly from another note or list via a link).
     `ViewStateResult.history` is documented as something the view fills in. That `false` keeps
     the entry out is observed, not documented: spike 1's check 4 confirmed it in 1.14.4, and an
     Obsidian that recorded the entry anyway would cost only one extra Back stop.
@@ -1361,9 +1375,10 @@ Most of this is undocumented behavior seen in 1.14.4, so pin it with tests and a
   `Component` per rendered block: `addChild` it, then `removeChild` it on re-render or close.
   Without a Component, embeds don't load and Obsidian logs a memory leak (observed).
 - **The rendered output does nothing on click.**
-  - Delegate `a.internal-link` clicks, once on the view for every rendered block, to
-    `workspace.openLinkText(linktext, file.path, Keymap.isModEvent(evt))`, as Kanban's
-    `src/helpers/renderMarkdown.ts` does. Like Kanban, read `linktext` from the link's `data-href`,
+  - Delegate `a.internal-link` clicks, once on the view for every rendered block, to open a cached
+    list straight in the list view (`setViewState` on `workspace.getLeaf(Keymap.isModEvent(evt))`)
+    and fall back to `workspace.openLinkText(linktext, file.path, Keymap.isModEvent(evt))` for
+    everything else. Like Kanban, read `linktext` from the link's `data-href`,
     or its `href` when it has none: a Markdown-style link's `href` can be URL-encoded.
   - No page previews on hover **(owner, 2026-10-20)**. They would need the `hover-link` event,
     and Obsidian documents no payload for it, so they wait until it does (see "Not in step one").
@@ -1396,8 +1411,8 @@ Most of this is undocumented behavior seen in 1.14.4, so pin it with tests and a
   `-webkit-user-select: none` and `-webkit-touch-callout: none`
   (`docs/superpowers/notes/2026-10-21-spike-touch.md`).
   - **The hold is 800 ms (owner, 2026-11-18, #489),** close to Obsidian's own, so on iOS the row
-    selects as Obsidian's haptic comes, not about a third of a second before it. A mouse's hold on
-    desktop is as long, as a hold selects the same way by touch or with a mouse.
+    selects as Obsidian's haptic comes, not about a third of a second before it. A mouse's hold is as
+    long on desktop and mobile alike, as a hold selects the same way by touch, pen or mouse.
   - Once a row is lifted, a non-passive `touchmove` handler calls `preventDefault` to stop
     scrolling.
   - A lift selects its row, and takes the selection it carries once the finger has moved more

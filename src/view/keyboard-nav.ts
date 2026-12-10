@@ -1,3 +1,4 @@
+import { Notice } from 'obsidian';
 import { groupState } from '../core/group-edits';
 import { keyboardStepDrop } from '../core/keyboard-move';
 import { contentStartLine, isListText } from '../obsidian/marker';
@@ -15,6 +16,7 @@ import { queueDrop, shownRows } from './move';
 import { ownClosest } from './own-rows';
 import { HEADING_CLASS, ITEM_CLASS, lineOf, TEXT_CLASS } from './render-list';
 import { focusRowAt, focusRowOrFallback, NAV_ROW_SELECTOR, scrollRowOnNextRedraw, shownNavRows } from './row-focus';
+import { duplicateSection } from './section-clip-actions';
 import { clearSelection, selectAllShown } from './select';
 import { deleteSelection, duplicateItems, duplicateText, toggleSelectionTick } from './selection-menu';
 import { isInTagsPopover } from './tags-popover';
@@ -80,7 +82,7 @@ export function selectAllFromKeyboard(view: PrinceListView, evt: KeyboardEvent):
 	return false;
 }
 
-/** Mod+D: duplicates the focused item, text block or selection when focus is outside fields and editors. */
+/** Mod+D: duplicates the focused item, text block, section (when a heading is focused), or selection when focus is outside fields and editors. */
 export function duplicateFromKeyboard(view: PrinceListView, evt: KeyboardEvent): boolean {
 	if (!isListText(view.text) || view.shownMenu || view.addMenu?.isOpen() || evt.isComposing) return true;
 	const target = targetOf(evt);
@@ -101,6 +103,10 @@ export function duplicateFromKeyboard(view: PrinceListView, evt: KeyboardEvent):
 	}
 	if (rowEl.hasClass(TEXT_CLASS)) {
 		duplicateText(view, line);
+		return false;
+	}
+	if (rowEl.hasClass(HEADING_CLASS)) {
+		duplicateSection(view, line);
 		return false;
 	}
 	return true;
@@ -198,6 +204,10 @@ function moveRowByKey(view: PrinceListView, rowEl: HTMLElement, evt: KeyboardEve
 	const line = lineOf(rowEl);
 	if (line === null) return false;
 	evt.preventDefault();
+	if (view.sortBy && view.sortBy !== 'none') {
+		new Notice('Clear sort to reorder items.');
+		return true;
+	}
 	const shown = shownRows(view.listScrollEl);
 	const selected = view.selection.linesWith(line) ?? [];
 	const drop = keyboardStepDrop(shown, line, selected, direction);
