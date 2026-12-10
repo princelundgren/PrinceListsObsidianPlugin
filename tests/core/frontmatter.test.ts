@@ -1,10 +1,19 @@
 import { expect, test } from 'vitest';
-import { isMarkerValue, isYamlMapping, lineAfterFrontmatter, opensWithFrontmatter } from '../../src/core/frontmatter';
+import { isMarkerValue, isScheduleMarkerValue, isYamlMapping, lineAfterFrontmatter, opensWithFrontmatter } from '../../src/core/frontmatter';
 
 test('isMarkerValue accepts only the YAML boolean true', () => {
 	expect(isMarkerValue({ princelists: true })).toBe(true);
-	for (const yaml of [{ princelists: 'true' }, { princelists: 1 }, { princelists: false }, null, undefined, 'princelists: true', {}]) {
+	for (const yaml of [{ princelists: 'true' }, { princelists: 'schedule' }, { princelists: 1 }, { princelists: false }, null, undefined, 'princelists: true', {}]) {
 		expect(isMarkerValue(yaml)).toBe(false);
+	}
+});
+
+test('isScheduleMarkerValue accepts only the string schedule (trimmed, case-insensitive)', () => {
+	for (const yaml of [{ princelists: 'schedule' }, { princelists: 'Schedule' }, { princelists: '  SCHEDULE  ' }]) {
+		expect(isScheduleMarkerValue(yaml)).toBe(true);
+	}
+	for (const yaml of [{ princelists: true }, { princelists: false }, { princelists: 'list' }, { princelists: '' }, ['schedule'], null, undefined, 'schedule', {}]) {
+		expect(isScheduleMarkerValue(yaml)).toBe(false);
 	}
 });
 

@@ -35,11 +35,11 @@ import {
 	GoogleTokenManager,
 } from './obsidian/google-auth';
 import { askFirstSignInDiff } from './view/calendar-modals';
-import { isListText } from './obsidian/marker';
+import { isListText, isScheduleText } from './obsidian/marker';
 import { OverdueLook } from './obsidian/overdue-look';
-import { addScheduleTab, openSchedule } from './obsidian/open-schedule';
+import { addScheduleTab, createScheduleNote, openNewScheduleNote, openSchedule } from './obsidian/open-schedule';
 import { DEFAULT_SETTINGS, type PrinceListsSettings, PrinceListsSettingTab } from './obsidian/settings';
-import { openAsList, openAsMarkdown, registerAutoSwitch } from './obsidian/switch';
+import { openAsList, openAsMarkdown, openAsSchedule, registerAutoSwitch } from './obsidian/switch';
 import { canTurnIntoList, turnIntoList } from './obsidian/turn-into-list';
 import { canTurnIntoNote, turnIntoNote } from './obsidian/turn-into-note';
 import { openFilter } from './view/filter';
@@ -174,6 +174,11 @@ export default class PrinceListsPlugin extends Plugin {
 			callback: () => void openSchedule(this.app.workspace),
 		});
 		this.addCommand({
+			id: 'create-schedule-note',
+			name: 'Create schedule note',
+			callback: () => void this.createScheduleNote(),
+		});
+		this.addCommand({
 			id: 'toggle-gallery-view',
 			name: 'Toggle gallery view',
 			checkCallback: (checking) => {
@@ -251,14 +256,25 @@ export default class PrinceListsPlugin extends Plugin {
 				return true;
 			},
 		});
+		this.addCommand({
+			id: 'open-as-schedule',
+			name: 'Open as schedule',
+			checkCallback: (checking) => {
+				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+				if (!view?.file || !isScheduleText(view.getViewData())) return false;
+				if (!checking) void openAsSchedule(view.leaf, view.file);
+				return true;
+			},
+		});
 		// On mobile, where Cmd+F needs a keyboard. The Schedule's filter too, so one hotkey filters in both.
 		this.addCommand({
 			id: 'find-in-list',
 			name: 'Filter list',
 			checkCallback: (checking) => {
 				const { workspace } = this.app;
+				const schedule = workspace.getActiveViewOfType(ScheduleView);
 				const list = workspace.getActiveViewOfType(PrinceListView);
-				const view = workspace.getActiveViewOfType(ScheduleView) ?? (list?.file && isListText(list.text) ? list : null);
+				const view = (schedule && !schedule.notASchedule ? schedule : null) ?? (list?.file && isListText(list.text) ? list : null);
 				if (!view) return false;
 				if (!checking) openFilter(view);
 				return true;
@@ -268,27 +284,36 @@ export default class PrinceListsPlugin extends Plugin {
 			id: 'open-as-markdown',
 			name: 'Open as Markdown',
 			checkCallback: (checking) => {
-				const view = this.app.workspace.getActiveViewOfType(PrinceListView);
+				const view = this.app.workspace.getActiveViewOfType(PrinceListView) ?? this.app.workspace.getActiveViewOfType(ScheduleView);
 				if (!view?.file) return false;
 				if (!checking) void openAsMarkdown(view.leaf, view.file);
 				return true;
 			},
 		});
 
-		// The list view adds "Open as Markdown" in its own onPaneMenu. `file-menu` also fires for
+		// The list and Schedule views add "Open as Markdown" in their own onPaneMenu. `file-menu` also fires for
 		// links and the file explorer, so only the pane's own file counts.
 		this.registerEvent(
 			this.app.workspace.on('file-menu', (menu, file, _source, leaf) => {
 				const view = leaf?.view;
 				if (!(view instanceof MarkdownView) || !view.file || view.file !== file) return;
-				if (!isListText(view.getViewData())) return;
-				const listFile = view.file;
-				menu.addItem((item) =>
-					item
-						.setTitle('Open as list')
-						.setIcon(RIBBON_ICON)
-						.onClick(() => void openAsList(view.leaf, listFile)),
-				);
+				const text = view.getViewData();
+				const paneFile = view.file;
+				if (isListText(text)) {
+					menu.addItem((item) =>
+						item
+							.setTitle('Open as list')
+							.setIcon(RIBBON_ICON)
+							.onClick(() => void openAsList(view.leaf, paneFile)),
+					);
+				} else if (isScheduleText(text)) {
+					menu.addItem((item) =>
+						item
+							.setTitle('Open as schedule')
+							.setIcon(SCHEDULE_ICON)
+							.onClick(() => void openAsSchedule(view.leaf, paneFile)),
+					);
+				}
 			}),
 		);
 	}
@@ -389,6 +414,14 @@ export default class PrinceListsPlugin extends Plugin {
 		return this.enqueueNewList(async () => {
 			const file = await createList(this.app, await folder());
 			if (request === this.newListRequests) await openNewList(this.app, file);
+		});
+	}
+
+	createScheduleNote(): Promise<void> {
+		const request = ++this.newListRequests;
+		return this.enqueueNewList(async () => {
+			const file = await createScheduleNote(this.app, await this.folderForNewLists());
+			if (request === this.newListRequests) await openNewScheduleNote(this.app, file);
 		});
 	}
 }
