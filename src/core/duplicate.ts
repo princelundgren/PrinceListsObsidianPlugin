@@ -69,13 +69,23 @@ export function planTextDuplicate(text: string, contentStart: number, start: num
 }
 
 function copyOf(original: readonly Line[], item: ItemBlock, eol: '\n' | '\r\n'): Line[] {
-	const lines = untickChecklist(original, item);
+	return sanitizeItemLines(original, item, eol, true);
+}
+
+/**
+ * Copies `item`'s lines, stripping block ids and Tasks `🆔` ids (and `⛔` references to those
+ * dropped ids) while keeping the rest of its text. When `untick` is true, also unticks the item
+ * and its checklist (for Duplicate); when false, preserves ticked state and checklists (for Paste).
+ */
+export function sanitizeItemLines(original: readonly Line[], item: ItemBlock, eol: '\n' | '\r\n', untick: boolean): Line[] {
+	const lines = untick ? untickChecklist(original, item) : original;
 	const plain = new Set(plainNotesLines(lines, item));
 	const ends = blockEnds(lines, item);
 	const itemLines = [item.titleLine, ...plain].filter((at) => parseItemLine((lines[at] as Line).text));
 	const dropped = new Set(itemLines.flatMap((at) => tasksIds((lines[at] as Line).text)));
 	const title = lines[item.titleLine] as Line;
-	const copy: Line[] = [{ text: withoutItemBlockId(withoutTasksIds(untickLine(title.text), dropped)), eol: title.eol }];
+	const titleBase = untick ? untickLine(title.text) : title.text;
+	const copy: Line[] = [{ text: withoutItemBlockId(withoutTasksIds(titleBase, dropped)), eol: title.eol }];
 	for (let at = item.titleLine + 1; at < item.endLine; at++) {
 		const line = lines[at] as Line;
 		if (!plain.has(at)) copy.push(line);

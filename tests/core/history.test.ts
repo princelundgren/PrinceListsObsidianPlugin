@@ -91,6 +91,15 @@ describe('EditHistory', () => {
 		expect(history.undo(t0)?.next).toBe(t2);
 	});
 
+	test('a clear mark empties both undo and redo stacks', () => {
+		const history = new EditHistory();
+		history.wrote(t0, t1, tick);
+		history.wrote(t1, t0, { ...textEdit(t1, t0), history: 'undo' });
+		history.wrote(t0, t3, { ...textEdit(t0, t3), history: 'clear' });
+		expect(history.undo(t3)).toBeNull();
+		expect(history.redo(t3)).toBeNull();
+	});
+
 	test("a cancel that doesn't take its insert back exactly clears the history", () => {
 		const history = new EditHistory();
 		history.wrote(t2, t0, textEdit(t2, t0));
