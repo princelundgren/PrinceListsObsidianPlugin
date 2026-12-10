@@ -43,7 +43,9 @@ this project.
     smooth open and close animations to inline cards and the gallery modal, and
     [Move actions and clipboard](docs/superpowers/specs/2026-12-10-move-and-clipboard-design.md)
     adds single-item Move to…, cross-list Move to list…, and Cut/Copy/Paste across the
-    list view, top-level embedded blocks and mobile.
+    list view, top-level embedded blocks and mobile, and
+    [View-only sort](docs/superpowers/specs/2026-12-10-view-sort-design.md) adds a view-only Sort
+    control to the list view's filter row.
     - Decisions marked **(owner)** are the maintainer's. Don't change one without an issue the
       maintainer agrees to.
     - Decisions marked **(call)** are open to a better argument.
