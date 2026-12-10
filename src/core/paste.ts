@@ -1,6 +1,8 @@
 import type { Node } from 'commonmark';
-import { sanitizeItemLines } from './duplicate';
+import { sanitizeItemLines, withoutBlockId } from './duplicate';
 import { blockKey, blockKeys, modelBlockKeys, sameBlocks, UnsafeEditError } from './edit-check';
+import { splitAtx } from './edit-headings';
+import { isBlankAt } from './edit-lines';
 import { ownEdit, type OwnEdit } from './follow';
 import { BARE_BLOCK_ID, parseItemLine } from './item-line';
 import { dominantEol, joinLines, spliceLines, splitLines, type Line } from './lines';
@@ -14,18 +16,22 @@ export interface ExtractedCopy {
 	kind: 'item' | 'text';
 }
 
+export interface PastedBlock {
+	type: 'item' | 'heading';
+	lines: Line[];
+}
+
 export interface PlannedPaste {
 	next: string;
 	edit: OwnEdit;
 	inserted: number;
+	headings: number;
 	firstLine: number;
 }
 
 export type PastePlace = ItemPlace | { endOf: number | null };
 
 const BULLET_PREFIX = /^[ \t]*(?:[-*+]|\d+[.)])(?:[ \t]+|$)/;
-const HEADING_PREFIX = /^[ \t]*#{1,6}(?:[ \t]+|$)/;
-const HEADING_TRAIL = /[ \t]+#+[ \t]*$/;
 const QUOTE_PREFIX = /^[ \t]*>[ \t]?/;
 const FENCE_OPEN = /^[ \t]*(`{3,}|~{3,})/;
 const TABLE_DELIMITER_ROW = /^ {0,3}\|?[ \t]*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
@@ -73,30 +79,37 @@ export function extractMoveBlocks(text: string, contentStart: number, rows: read
 }
 
 /**
- * Parses clipboard text with CommonMark and emits only valid item blocks (each starting with `- [ ]`
- * or `- [x]`, sanitized of duplicate block/Tasks ids while preserving ticked state, dates, and tags).
+ * Parses clipboard text with CommonMark and emits valid item and heading blocks (sanitized of
+ * duplicate block/Tasks ids while preserving ticked state, dates, tags, and Markdown headings).
  */
-export function parsePastedItems(raw: string, eol: '\n' | '\r\n'): Line[][] {
+export function parsePastedBlocks(raw: string, eol: '\n' | '\r\n'): PastedBlock[] {
 	const rawLines = dedentClipboard(splitLines(raw.replace(/\r\n|\r/g, '\n')).map((l) => l.text));
 	if (rawLines.length === 0) return [];
 	const doc = parseMarkdown(rawLines.join('\n'));
-	const blocks: Line[][] = [];
+	const blocks: PastedBlock[] = [];
 	for (let node = doc.firstChild; node; node = node.next) {
-		blocks.push(...nodeToItemBlocks(node, rawLines, eol));
+		blocks.push(...nodeToPastedBlocks(node, rawLines, eol));
 	}
 	return blocks;
 }
 
 /**
- * Plans inserting clipboard `raw` as sanitized items at `place`. Returns null if `raw` yields no
- * items or `place` is gone; throws UnsafeEditError if the surrounding list would not read as before.
+ * Convenience wrapper returning the line arrays of `parsePastedBlocks`.
+ */
+export function parsePastedItems(raw: string, eol: '\n' | '\r\n'): Line[][] {
+	return parsePastedBlocks(raw, eol).map((block) => block.lines);
+}
+
+/**
+ * Plans inserting clipboard `raw` as sanitized items and headings at `place`. Returns null if `raw`
+ * yields no blocks or `place` is gone; throws UnsafeEditError if surrounding blocks would change.
  */
 export function planPasteItems(text: string, contentStart: number, place: PastePlace, raw: string): PlannedPaste | null {
 	const lines = splitLines(text);
 	const eol = dominantEol(lines);
-	const blocks = parsePastedItems(raw, eol);
+	const blocks = parsePastedBlocks(raw, eol);
 	if (blocks.length === 0) return null;
-	return insertItemBlocks(lines, contentStart, place, blocks, eol);
+	return insertPastedBlocks(lines, contentStart, place, blocks, eol);
 }
 
 /**
@@ -112,33 +125,51 @@ export function planAppendItems(
 	if (itemBlocks.length === 0) return null;
 	const lines = splitLines(text);
 	const eol = dominantEol(lines);
-	const normalized = itemBlocks.map((block) => block.map((line) => ({ text: line.text, eol })));
-	return insertItemBlocks(lines, contentStart, { endOf: headingLine }, normalized, eol);
+	const normalized: PastedBlock[] = itemBlocks.map((block) => ({
+		type: 'item',
+		lines: block.map((line) => ({ text: line.text, eol })),
+	}));
+	return insertPastedBlocks(lines, contentStart, { endOf: headingLine }, normalized, eol);
 }
 
-function insertItemBlocks(
+function insertPastedBlocks(
 	lines: readonly Line[],
 	contentStart: number,
 	place: PastePlace,
-	blocks: readonly Line[][],
+	blocks: readonly PastedBlock[],
 	eol: '\n' | '\r\n',
 ): PlannedPaste | null {
 	const model = parseList(lines, contentStart);
 	const at = resolvePasteIndex(lines, model, place);
 	if (at === null) return null;
-	const run = blocks.flat();
+	const blank: Line = { text: '', eol };
+	const run: Line[] = [];
+	for (let i = 0; i < blocks.length; i++) {
+		const block = blocks[i] as PastedBlock;
+		if (i > 0 && block.type === 'heading') run.push(blank);
+		run.push(...block.lines);
+	}
 	const expected = [
 		...modelBlockKeys(lines, model).map((b) => b.key),
-		...blocks.map((block) => blockKey('item', block.map((line) => line.text))),
+		...blocks.map((block) => blockKey(block.type, block.lines.map((line) => line.text))),
 	];
-	const blank: Line = { text: '', eol };
-	// Try without extra blanks first, then trailing, leading, or both so edit-check stays valid.
-	const paddings: [Line[], Line[]][] = [
-		[[], []],
-		[[], [blank]],
-		[[blank], []],
-		[[blank], [blank]],
-	];
+	const startsWithHeading = blocks[0]?.type === 'heading' && at > model.contentStart && !isBlankAt(lines, at - 1);
+	// Try without extra blanks first (or leading blank before a heading), then other paddings so edit-check stays valid.
+	const paddings: [Line[], Line[]][] = startsWithHeading
+		? [
+				[[blank], []],
+				[[], []],
+				[[blank], [blank]],
+				[[], [blank]],
+			]
+		: [
+				[[], []],
+				[[], [blank]],
+				[[blank], []],
+				[[blank], [blank]],
+			];
+	const inserted = blocks.filter((b) => b.type === 'item').length;
+	const headings = blocks.filter((b) => b.type === 'heading').length;
 	for (const [lead, trail] of paddings) {
 		const edited = spliceLines(lines, at, 0, [...lead, ...run, ...trail]);
 		if (sameBlocks(blockKeys(edited, model.contentStart), expected)) {
@@ -147,7 +178,8 @@ function insertItemBlocks(
 			return {
 				next,
 				edit: ownEdit(at, before, next, 'insert'),
-				inserted: blocks.length,
+				inserted,
+				headings,
 				firstLine: at + lead.length,
 			};
 		}
@@ -194,18 +226,18 @@ function firstLineIn(lines: readonly Line[], model: ListModel, section: Section)
 	return model.sections[1]?.headingLine ?? lines.length;
 }
 
-function nodeToItemBlocks(node: Node, rawLines: readonly string[], eol: '\n' | '\r\n'): Line[][] {
+function nodeToPastedBlocks(node: Node, rawLines: readonly string[], eol: '\n' | '\r\n'): PastedBlock[] {
 	const [[startLine], [endLine]] = node.sourcepos;
 	const slice = rawLines.slice(startLine - 1, endLine);
 	switch (node.type) {
 		case 'list': {
-			const out: Line[][] = [];
+			const out: PastedBlock[] = [];
 			for (let item = node.firstChild; item; item = item.next) {
 				const [[iStart], [iEnd]] = item.sourcepos;
 				const itemSlice = trimTrailingBlankStrings(rawLines.slice(iStart - 1, iEnd));
 				if (itemSlice.length > 0) {
 					const converted = convertListItem(itemSlice, eol);
-					if (converted) out.push(converted);
+					if (converted) out.push({ type: 'item', lines: converted });
 				}
 			}
 			return out;
@@ -216,19 +248,23 @@ function nodeToItemBlocks(node: Node, rawLines: readonly string[], eol: '\n' | '
 				while (cleaned.length > 1 && BARE_BLOCK_ID.test((cleaned[cleaned.length - 1] as string).trim())) cleaned.pop();
 				const candidate: Line[] = [{ text: '- [ ] Table', eol }, ...cleaned.map((l) => ({ text: l === '' ? '' : `    ${l}`, eol }))];
 				const item = parseList(candidate, 0).sections[0]?.items[0];
-				return [item ? sanitizeItemLines(candidate, item, eol, false) : candidate];
+				return [{ type: 'item', lines: item ? sanitizeItemLines(candidate, item, eol, false) : candidate }];
 			}
-			return slice.filter((l) => !isBlank(l)).flatMap((l) => plainLineToItem(l.trim(), eol));
+			return slice
+				.filter((l) => !isBlank(l))
+				.flatMap((l) => plainLineToItem(l.trim(), eol))
+				.map((lines) => ({ type: 'item' as const, lines }));
 		}
 		case 'heading': {
-			const content = slice.filter((l) => !isBlank(l) && !/^[ \t]*(?:=+|-+)[ \t]*$/.test(l));
-			return content.flatMap((l) => plainLineToItem(l.replace(HEADING_PREFIX, '').replace(HEADING_TRAIL, '').trim(), eol));
+			const heading = sanitizePastedHeading(node.level, slice, eol);
+			return heading ? [{ type: 'heading', lines: heading }] : [];
 		}
 		case 'block_quote':
 			return slice
 				.map((l) => l.replace(QUOTE_PREFIX, '').trim())
 				.filter((l) => l !== '')
-				.flatMap((l) => plainLineToItem(l, eol));
+				.flatMap((l) => plainLineToItem(l, eol))
+				.map((lines) => ({ type: 'item' as const, lines }));
 		case 'thematic_break':
 			return [];
 		case 'code_block':
@@ -245,11 +281,27 @@ function nodeToItemBlocks(node: Node, rawLines: readonly string[], eol: '\n' | '
 			}
 			const notes = body.map((l) => ({ text: l === '' ? '' : `    ${l}`, eol }));
 			const label = node.type === 'html_block' ? 'HTML' : 'Code';
-			return [[{ text: `- [ ] ${label}`, eol }, ...notes]];
+			return [{ type: 'item', lines: [{ text: `- [ ] ${label}`, eol }, ...notes] }];
 		}
 		default:
 			return [];
 	}
+}
+
+function sanitizePastedHeading(level: number, slice: readonly string[], eol: '\n' | '\r\n'): Line[] | null {
+	if (slice.length === 1) {
+		const cleaned = withoutBlockId((slice[0] as string).trimStart()).trimEnd();
+		const atx = splitAtx(cleaned);
+		if (atx) return atx.content.trim() === '' ? null : [{ text: cleaned, eol }];
+	}
+	const content = slice
+		.filter((line) => !isBlank(line) && !/^[ \t]*(?:=+|-+)[ \t]*$/.test(line))
+		.map((line) => withoutBlockId(line).trim())
+		.filter((line) => line !== '')
+		.join(' ');
+	if (content === '') return null;
+	const hashes = '#'.repeat(Math.min(6, Math.max(1, level || 2)));
+	return [{ text: `${hashes} ${content}`, eol }];
 }
 
 function plainLineToItem(text: string, eol: '\n' | '\r\n'): Line[][] {

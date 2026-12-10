@@ -147,12 +147,12 @@ function insideQuotes(text: string, depth: number): string {
 }
 
 // A paragraph's last line without its block id, unless that would make it an underline or a rule.
-function withoutParagraphBlockId(text: string): string {
+export function withoutParagraphBlockId(text: string): string {
 	const without = withoutBlockId(text);
 	return UNDERLINE_OR_RULE.test(insideQuotes(without, Infinity)) ? text : without;
 }
 
-function withoutBlockId(text: string): string {
+export function withoutBlockId(text: string): string {
 	const trimmed = text.trimEnd();
 	const blockId = BLOCK_ID_PATTERN.exec(trimmed);
 	return blockId ? trimmed.slice(0, blockId.index) : text;
