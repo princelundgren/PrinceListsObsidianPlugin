@@ -18,6 +18,7 @@ import {
 import { atLine, onMenuHide } from './menu-anchor';
 import type { SelectionHost } from './selection-host';
 import { listHasHeadings } from './selection-menu';
+import { SHARE_ICON, shareItem } from './share-actions';
 
 export interface ItemClipMenuOptions {
 	isOpenCard?: boolean;
@@ -26,8 +27,8 @@ export interface ItemClipMenuOptions {
 }
 
 /**
- * Adds Move to…, Cut, Copy, Paste below, and Duplicate to an item's menu in either PrinceListView
- * or a top-level embedded ListBlock.
+ * Adds Move to…, Cut, Copy, Paste below, Duplicate and Share to an item's menu in either
+ * PrinceListView or a top-level embedded ListBlock.
  */
 export function addItemClipAndMoveEntries(
 	view: SelectionHost,
@@ -119,6 +120,12 @@ export function addItemClipAndMoveEntries(
 				),
 		);
 	}
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Share')
+			.setIcon(SHARE_ICON)
+			.onClick(atLine(anchor, (line) => void shareItem(view, line))),
+	);
 	menu.addSeparator();
 }
 

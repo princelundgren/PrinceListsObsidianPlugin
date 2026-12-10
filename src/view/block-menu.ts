@@ -28,6 +28,7 @@ import { showPictureMenu } from './picture-menu';
 import { lineOf } from './render-list';
 import { clearSelection, selectRow } from './select';
 import { addGroupEntries } from './selection-menu';
+import { SHARE_ICON, shareBlockList, shareBlockSection } from './share-actions';
 import { closeTextEditor, openNewText, TEXT_ICON } from './text-editor';
 import { showTextMenu } from './text-menu';
 import { CHANGED_ELSEWHERE_NOTICE, enqueueAt, SAVE_FAILED_NOTICE, writeAction, writePlanned } from './write';
@@ -167,6 +168,12 @@ export function showBlockHeadingMenu(block: ListBlock, evt: MouseEvent, headingE
 			.setTitle('Paste')
 			.setIcon(PASTE_ICON)
 			.onClick(atLine(anchor, (line) => void pasteAt(block, { firstUnder: line }))),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Share section')
+			.setIcon(SHARE_ICON)
+			.onClick(atLine(anchor, (line) => void shareBlockSection(block, line))),
 	);
 	menu.addItem((entry) =>
 		entry
@@ -324,6 +331,12 @@ export function showBlockAddMenu(block: ListBlock, evt: MouseEvent): void {
 			.setTitle('Paste')
 			.setIcon(PASTE_ICON)
 			.onClick(() => void pasteAt(block, 'first')),
+	);
+	menu.addItem((entry) =>
+		entry
+			.setTitle('Share')
+			.setIcon(SHARE_ICON)
+			.onClick(() => void shareBlockList(block)),
 	);
 	showViewMenu(block, menu, () => menu.showAtMouseEvent(evt));
 }

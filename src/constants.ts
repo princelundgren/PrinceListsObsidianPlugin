@@ -15,3 +15,4 @@ export const PASTE_ICON = 'clipboard-check';
 export const DUPLICATE_ICON = 'copy-plus';
 export const MOVE_HEADING_ICON = 'list-end';
 export const MOVE_LIST_ICON = 'folder-input';
+export const SHARE_ICON = 'share-2';

@@ -6,6 +6,7 @@ import { isFiltered, type Find } from '../core/display';
 import type { OverdueStyle } from '../core/overdue';
 import { byList, filterScheduleItems, scheduleFindsNothing, scheduleStripTags, shownScheduleGroups, unarchived, type ScheduledItem, type ScheduleGroup } from '../core/schedule';
 import { calendarDayMarkers, dayFindsNothing, fullDayLabel, itemsForDay } from '../core/schedule-calendar';
+import type { SharedScheduleInput } from '../core/share';
 import type { TagStripMode } from '../core/tag-strip-mode';
 import { litForStrip, NO_LIT_TAGS, type LitTags } from '../core/tags';
 import { dayOf } from '../core/when';
@@ -25,6 +26,7 @@ import { clearSelectedDayOnEscape, drawSelectedDay, handleScheduleCalendarKeyDow
 import { GROUP_BUTTON_CLASS, onScheduleClick } from './schedule-click';
 import { isList, listChanged, listDeleted, listRenamed, readList, type ReadList } from './schedule-lists';
 import { buildListHeading, buildScheduleRow, LIST_NAME_CLASS, ROW_LIST_CLASS } from './schedule-row';
+import { SHARE_ICON, shareSchedule } from './share-actions';
 import { buildTagStrip, clampTagStripInView, showsTagStrip } from './tag-strip';
 import { onWindowReturn } from './window-return';
 
@@ -225,6 +227,36 @@ export class ScheduleView extends ItemView implements MarkdownHost, FilterHost {
 	onPaneMenu(menu: Menu, source: string): void {
 		super.onPaneMenu(menu, source);
 		addStarredOnlyItem(menu, this.starredOnly, () => toggleStarredOnly(this));
+		menu.addItem((item) =>
+			item
+				.setTitle('Share')
+				.setIcon(SHARE_ICON)
+				.onClick(() => void shareSchedule(this.contentEl.win, this.shareInput())),
+		);
+	}
+
+	private shareInput(): SharedScheduleInput {
+		const now = new Date();
+		const today = dayOf(now);
+		const dated = [...this.lists.values()].flatMap((list) => unarchived(list.items, now, this.archiveDelay.ms));
+		const defaultTime = this.overdueLook.style.defaultReminderTime;
+		const filter = { find: findOf(this.filter ?? ''), starredOnly: this.starredOnly, lit: this.litTags };
+		const filtered = filterScheduleItems(dated, filter);
+		const grouped = this.layout.byList();
+		if (this.selectedDay !== null) {
+			return {
+				mode: 'day',
+				dayLabel: fullDayLabel(this.selectedDay, getLanguage()),
+				items: itemsForDay(filtered, this.selectedDay, defaultTime),
+				byList: grouped,
+			};
+		}
+		const groups = shownScheduleGroups(filtered, today, isFiltered(filter), new Set(), defaultTime);
+		return {
+			mode: 'groups',
+			groups: groups.map(({ group, items }) => ({ name: GROUP_NAMES[group], items })),
+			byList: grouped,
+		};
 	}
 
 	render(): void {

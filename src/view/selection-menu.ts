@@ -17,6 +17,7 @@ import { clearSelection } from './select';
 import { openSelectionDate } from './selection-date';
 import { openMoveMenu, openSelectionTags } from './selection-bar';
 import type { SelectionHost } from './selection-host';
+import { SHARE_ICON, shareSelection } from './share-actions';
 import { TEXT_ICON } from './text-editor';
 
 type GroupPlan = (text: string, contentStart: number, rows: readonly number[]) => PlannedGroupChange | null;
@@ -138,6 +139,7 @@ const PARTS: Record<GroupEntry, string> = {
 	copy: 'clip',
 	paste: 'clip',
 	duplicate: 'clip',
+	share: 'clip',
 	delete: 'delete',
 };
 
@@ -161,6 +163,7 @@ const ENTRY_LOOKS: Record<Exclude<GroupEntry, 'delete'>, { title: string; icon: 
 	copy: { title: 'Copy', icon: COPY_ICON },
 	paste: { title: 'Paste below', icon: PASTE_ICON },
 	duplicate: { title: 'Duplicate', icon: DUPLICATE_ICON },
+	share: { title: 'Share', icon: SHARE_ICON },
 };
 
 function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 'move' | 'moveList' | 'cut'>): void {
@@ -199,6 +202,9 @@ function act(view: SelectionHost, entry: Exclude<GroupEntry, 'delete' | 'tag' | 
 		}
 		case 'duplicate':
 			return duplicateItems(view, view.selection.lines());
+		case 'share':
+			void shareSelection(view);
+			return;
 	}
 }
 
