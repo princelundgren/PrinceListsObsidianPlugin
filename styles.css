@@ -445,6 +445,7 @@ textarea.princelists-heading-field {
 
 .princelists-ghost-source {
 	opacity: 0;
+	pointer-events: none;
 }
 
 /* Empty destination list highlight while dragging an item over it from another pane. */

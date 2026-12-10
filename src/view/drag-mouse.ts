@@ -151,10 +151,10 @@ export function enableMouseDrag(host: RowDragHost): void {
 			(host.crossPane?.canDragCrossPane(line, lift.others) ?? false);
 		if (canCross && host.crossPane) {
 			if (!lift.crossPane) {
-				const eligible = host.crossPane.targets().filter((target) => isVisibleCrossTarget(target, rowsEl.win));
-				const entering =
-					eligible.length > 0 &&
-					(outside || eligible.some((target) => isPointInCrossTarget(target, rowsEl.win, current.x, current.y)));
+				const targets = host.crossPane.targets();
+				const entering = outside
+					? targets.some((target) => isVisibleCrossTarget(target, rowsEl.win))
+					: targets.some((target) => isPointInCrossTarget(target, rowsEl.win, current.x, current.y));
 				if (entering) {
 					lift.crossPane = createCrossPaneSession(current.row, rowsEl, host.crossPane);
 				}
@@ -192,7 +192,11 @@ export function enableMouseDrag(host: RowDragHost): void {
 			if (lift.crossPane.scrollStep(current.y) === 0) return;
 			lift.frame = rowsEl.win.requestAnimationFrame(() => {
 				lift.frame = null;
-				if (current.lift !== lift || !lift.crossPane) return;
+				if (current.lift !== lift) return;
+				if (!lift.crossPane) {
+					keepScrolling(current);
+					return;
+				}
 				const by = lift.crossPane.scrollStep(current.y);
 				if (by === 0) return;
 				const moved = lift.crossPane.scrollBy(by);
@@ -204,7 +208,11 @@ export function enableMouseDrag(host: RowDragHost): void {
 		if (!edgeScroll || step(current, edgeScroll) === 0) return;
 		lift.frame = rowsEl.win.requestAnimationFrame(() => {
 			lift.frame = null;
-			if (current.lift !== lift || lift.crossPane) return;
+			if (current.lift !== lift) return;
+			if (lift.crossPane) {
+				keepScrolling(current);
+				return;
+			}
 			const by = step(current, edgeScroll);
 			if (by === 0) return;
 			const before = edgeScroll.scrollEl.scrollTop;

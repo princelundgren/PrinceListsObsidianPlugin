@@ -144,7 +144,7 @@ function visibleBottom(view: PrinceListView): HTMLElement {
 	return view.containerEl.createDiv({ cls: 'princelists-visible-bottom' });
 }
 
-function listCrossPaneHost(view: PrinceListView, forgetCardItem: () => void): CrossPaneHost {
+export function listCrossPaneHost(view: PrinceListView, forgetCardItem: () => void): CrossPaneHost {
 	return {
 		canDragCrossPane: (line, others) => {
 			const { model } = view.parse();
@@ -167,6 +167,7 @@ function listCrossPaneHost(view: PrinceListView, forgetCardItem: () => void): Cr
 				if (!targetFile || targetFile.path === currentPath) continue;
 				if (targetView.listScrollEl.win !== sourceWin) continue;
 				result.push({
+					containerEl: targetView.containerEl,
 					rowsEl: targetView.listScrollEl,
 					scrollEl: targetView.listScrollEl,
 					visibleBottom: () => {

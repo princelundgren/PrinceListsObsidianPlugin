@@ -24,6 +24,7 @@ const LIFT_X = '--princelists-lift-x';
 const LIFT_Y = '--princelists-lift';
 
 export interface CrossPaneTarget {
+	readonly containerEl: HTMLElement;
 	readonly rowsEl: HTMLElement;
 	readonly scrollEl: HTMLElement;
 	/** Bottom edge of the visible scroll area in viewport coordinates. */
@@ -59,25 +60,32 @@ interface ActiveTarget {
 	place: ItemPlace | null;
 }
 
-/** True when `target` is a visible, unsorted pane in `sourceWin` (excludes hidden background tabs). */
-export function isVisibleCrossTarget(target: CrossPaneTarget, sourceWin: Window): boolean {
-	if (target.sorted || !target.rowsEl.isConnected || target.rowsEl.win !== sourceWin) return false;
+function visibleRect(target: CrossPaneTarget, sourceWin: Window): DOMRect | null {
+	if (target.sorted || !target.rowsEl.isConnected || target.rowsEl.win !== sourceWin) return null;
 	const rect = target.rowsEl.getBoundingClientRect();
-	return rect.width > 0 && rect.height > 0;
+	return rect.width > 0 && rect.height > 0 ? rect : null;
 }
 
-/** True when `(x, y)` lies inside `target`'s visible list area in `sourceWin`. */
+/** True when `target` is a visible, unsorted pane in `sourceWin` (excludes hidden background tabs). */
+export function isVisibleCrossTarget(target: CrossPaneTarget, sourceWin: Window): boolean {
+	return visibleRect(target, sourceWin) !== null;
+}
+
+/** True when `(x, y)` lies inside `target`'s visible, unoccluded list area in `sourceWin`. */
 export function isPointInCrossTarget(
 	target: CrossPaneTarget,
 	sourceWin: Window,
 	x: number,
 	y: number,
 ): boolean {
-	if (!isVisibleCrossTarget(target, sourceWin)) return false;
-	const rect = target.rowsEl.getBoundingClientRect();
+	const rect = visibleRect(target, sourceWin);
+	if (!rect) return false;
 	const visibleBottom = target.visibleBottom();
 	const bottom = visibleBottom > rect.top ? Math.min(rect.bottom, visibleBottom) : rect.bottom;
-	return x >= rect.left && x <= rect.right && y >= rect.top && y <= bottom;
+	if (x < rect.left || x > rect.right || y < rect.top || y > bottom) return false;
+	const top = target.rowsEl.doc.elementFromPoint?.(x, y);
+	if (top && !target.containerEl.contains(top)) return false;
+	return true;
 }
 
 /**

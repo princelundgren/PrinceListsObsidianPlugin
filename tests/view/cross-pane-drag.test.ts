@@ -71,6 +71,7 @@ function setUp(options: { destEmpty?: boolean; destSorted?: boolean; dragged?: n
 
 	const dropItems = vi.fn<(rows: readonly number[], place: ItemPlace) => void>();
 	const target: CrossPaneTarget = {
+		containerEl: destRows,
 		rowsEl: destRows,
 		scrollEl: destRows,
 		visibleBottom: () => 200,
@@ -232,5 +233,46 @@ describe('cross-pane desktop drag', () => {
 		expect(document.body.querySelector(`.${GHOST_CLASS}`)).toBeNull();
 		window.dispatchEvent(makePointer('pointerup', 420, 35));
 		expect(dropItems).not.toHaveBeenCalled();
+	});
+
+	test('ignores occluded destination panes when elementFromPoint returns an overlay outside the target', () => {
+		const { destRows, src0, dropItems } = setUp();
+		const overlay = document.body.appendChild(document.createElement('div'));
+		const hadOwn = Object.prototype.hasOwnProperty.call(document, 'elementFromPoint');
+		const prevDesc = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+		Object.defineProperty(document, 'elementFromPoint', { value: () => overlay, configurable: true, writable: true });
+		try {
+			src0.dispatchEvent(makePointer('pointerdown', 100, 20));
+			window.dispatchEvent(makePointer('pointermove', 420, 35));
+			expect(destRows.querySelector(`.${DROP_SLOT_CLASS}.is-visible`)).toBeNull();
+			window.dispatchEvent(makePointer('pointerup', 420, 35));
+			expect(dropItems).not.toHaveBeenCalled();
+		} finally {
+			if (hadOwn && prevDesc) Object.defineProperty(document, 'elementFromPoint', prevDesc);
+			else Reflect.deleteProperty(document, 'elementFromPoint');
+		}
+	});
+
+	test('edge-scrolls the destination pane when hovering near its bottom edge', () => {
+		const { destRows, src0 } = setUp();
+		const frames: FrameRequestCallback[] = [];
+		const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+			frames.push(cb);
+			return frames.length;
+		});
+		const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+		try {
+			src0.dispatchEvent(makePointer('pointerdown', 100, 20));
+			// Move near bottom edge of destRows (height 200, edge zone is last ~48px).
+			window.dispatchEvent(makePointer('pointermove', 420, 195));
+			expect(frames.length).toBeGreaterThan(0);
+			const before = destRows.scrollTop;
+			frames.shift()?.(16);
+			expect(destRows.scrollTop).toBeGreaterThan(before);
+			window.dispatchEvent(makePointer('pointerup', 420, 195));
+		} finally {
+			rafSpy.mockRestore();
+			cancelSpy.mockRestore();
+		}
 	});
 });
