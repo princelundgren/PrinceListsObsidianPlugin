@@ -80,7 +80,9 @@ vi.mock('../../src/view/move', () => ({
 	},
 }));
 
-const { copyItems, cutItems, openSingleMoveHeadingMenu, pasteAt } = await import('../../src/view/clipboard-actions');
+const { copyItems, copyTextBlock, cutItems, cutTextBlock, duplicateOpenItem, openSingleMoveHeadingMenu, pasteAt } = await import(
+	'../../src/view/clipboard-actions'
+);
 
 const FRONT = '---\nprincelists: true\n---\n';
 
@@ -219,5 +221,62 @@ describe('clipboard-actions', () => {
 		state.menus[2]?.hide();
 		expect(movedToListLine).toBe(4);
 		expect(closed).toBe(2);
+	});
+
+	test('copyTextBlock and cutTextBlock copy raw text and skip deletion on clipboard failure', async () => {
+		const { view } = makeView(`${FRONT}## Section\nA note line\nSecond line\n\n- [ ] Task\n`);
+		expect(await copyTextBlock(view, 4)).toBe(true);
+		expect(state.clipText).toBe('A note line\nSecond line');
+		expect(state.notices).toContain('Text copied.');
+
+		state.clipWriteFail = true;
+		await cutTextBlock(view, 4);
+		expect(state.groupActions).toHaveLength(0);
+
+		state.clipWriteFail = false;
+		await cutTextBlock(view, 4);
+		expect(state.clipText).toBe('A note line\nSecond line');
+		expect(state.groupActions).toHaveLength(1);
+		expect(state.groupActions[0]?.rows).toEqual([4]);
+		expect(state.groupActions[0]?.message).toBe('Text cut.');
+	});
+
+	test('duplicateOpenItem saves open card before duplicating and aborts on save failure or close', async () => {
+		const { view } = makeView(`${FRONT}- [ ] Draft\n`);
+		let saved = 0;
+		let duplicatedLine: number | null = null;
+		(view as unknown as { card: object; selected: number; save: () => Promise<void> }).card = {};
+		(view as unknown as { card: object; selected: number }).selected = 3;
+		(view as unknown as { save: () => Promise<void> }).save = async () => {
+			saved++;
+		};
+
+		await duplicateOpenItem(view, 3, (line) => {
+			duplicatedLine = line;
+		});
+		expect(saved).toBe(1);
+		expect(duplicatedLine).toBe(3);
+
+		duplicatedLine = null;
+		(view as unknown as { save: () => Promise<void> }).save = async () => {
+			throw new Error('disk full');
+		};
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			await duplicateOpenItem(view, 3, (line) => {
+				duplicatedLine = line;
+			});
+		} finally {
+			errSpy.mockRestore();
+		}
+		expect(duplicatedLine).toBeNull();
+
+		(view as unknown as { save: () => Promise<void> }).save = async () => {
+			(view as unknown as { viewClosed: boolean }).viewClosed = true;
+		};
+		await duplicateOpenItem(view, 3, (line) => {
+			duplicatedLine = line;
+		});
+		expect(duplicatedLine).toBeNull();
 	});
 });

@@ -238,6 +238,10 @@ export function openSingleMoveHeadingMenu(
 	} = {},
 ): void {
 	const file = view.file;
+	if (view.viewClosed || !file) {
+		options.onClose?.();
+		return;
+	}
 	const menu = new Menu();
 	const tracked = trackWhileShown(view, line, menu);
 	let acted = false;
@@ -249,6 +253,10 @@ export function openSingleMoveHeadingMenu(
 	};
 	addMoveChoices(view, menu, (headingLine) => {
 		acted = true;
+		if (view.viewClosed || view.file !== file) {
+			options.onClose?.();
+			return;
+		}
 		const currentLine = tracked.line;
 		if (currentLine === null) {
 			new Notice(CHANGED_ELSEWHERE_NOTICE);

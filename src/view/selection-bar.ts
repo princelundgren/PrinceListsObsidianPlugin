@@ -148,7 +148,7 @@ export function openSelectionTags(view: SelectionHost): void {
  */
 export function openMoveMenu(view: SelectionHost): void {
 	const button = bars.get(view)?.buttons.get('move');
-	if (button && !button.disabled) showMoveMenu(view, button, false);
+	if (button && !button.disabled && listHasHeadings(view)) showMoveMenu(view, button, false);
 }
 
 // Move to opens a menu of the list's headings (plus Move to list… if other lists exist), or opens

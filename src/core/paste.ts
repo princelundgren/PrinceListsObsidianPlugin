@@ -306,9 +306,16 @@ function dedentClipboard(lines: readonly string[]): string[] {
 	while (end > start && isBlank(lines[end - 1] as string)) end--;
 	const trimmed = lines.slice(start, end);
 	if (trimmed.length === 0) return [];
-	const indents = trimmed.filter((l) => !isBlank(l)).map((l) => leadingColumns(l));
-	const minIndent = Math.min(...indents);
-	const dedented = minIndent > 0 ? trimmed.map((l) => (isBlank(l) ? '' : stripIndent(l, minIndent))) : [...trimmed];
+	let minIndent = Infinity;
+	for (const line of trimmed) {
+		if (isBlank(line)) continue;
+		const cols = leadingColumns(line);
+		if (cols < minIndent) {
+			minIndent = cols;
+			if (minIndent === 0) break;
+		}
+	}
+	const dedented = minIndent > 0 && minIndent !== Infinity ? trimmed.map((l) => (isBlank(l) ? '' : stripIndent(l, minIndent))) : [...trimmed];
 	const first = dedented[0] as string;
 	if (leadingColumns(first) >= 4) dedented[0] = first.trimStart();
 	return dedented;
