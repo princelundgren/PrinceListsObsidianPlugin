@@ -967,6 +967,14 @@ back only what was typed and leaves the empty line, which can be deleted like an
     (including into empty sections) with the same muted dashed landing box. Nothing writes to the
     Markdown file until release.
   - **The list scrolls at its edges while dragging,** on desktop as on mobile.
+  - **Dragging items across open list panes (#713):** on desktop (or with a mouse/trackpad on a
+    tablet), dragging an item or a multi-selected group of items outside its pane into another open
+    list pane in the same window (showing a different list that is not view-sorted) floats a ghost
+    clone across the pane boundary, live-shuffles a landing gap (or highlights an empty list) in the
+    target pane with edge-scrolling, and moves the items on drop using the same destination-first
+    write, rollback, and two-file Undo notice as **Move to list…**. Dragging back into the source
+    pane clears the ghost and resumes same-pane reordering. Headings and text blocks stay within
+    their own pane.
   - **A link or picture in a title drags as itself (call),** as in any note, not the row.
   - **A drag of a selected row moves every selected row,** as one block with one Undo, and a drag
     with a mouse and no hold, of a row outside the selection, drags it alone and clears the
