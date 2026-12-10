@@ -1,6 +1,12 @@
 import { Platform, type Component } from 'obsidian';
+import { VIEW_TYPE_LIST } from '../constants';
 import type { TrackedLine } from '../core/editing';
+import { splitLines } from '../core/lines';
+import { itemPlaceLine } from '../core/list-actions';
+import { itemAt } from '../core/parse';
+import { moveItemsToListAt } from '../obsidian/move-to-list';
 import { closeCard } from './card';
+import type { CrossPaneHost, CrossPaneTarget } from './cross-pane-drag';
 import type { PrinceListView } from './list-view';
 import { queueDrop, type RowDrop } from './move';
 import { clearSelection, selectOnHold } from './select';
@@ -41,6 +47,8 @@ export interface RowDragHost {
 	selectHold(line: number): void;
 	/** Whether `selectHold` selects the row, which then shows the hold instead of the lift. */
 	readonly selectsOnHold: boolean;
+	/** Optional cross-pane drag support for moving items into another open list pane. */
+	readonly crossPane?: CrossPaneHost;
 }
 
 // Both mouse drag and mobile touch/pen drag scroll the list at its edges.
@@ -91,6 +99,7 @@ export function listDragHost(view: PrinceListView): RowDragHost {
 			forgetCardItem();
 			selectOnHold(view, line, card);
 		},
+		crossPane: listCrossPaneHost(view, forgetCardItem),
 	};
 }
 
@@ -133,4 +142,55 @@ function listEdgeScroll(view: PrinceListView): NonNullable<RowDragHost['edgeScro
 // view, and Obsidian puts its height in --view-bottom-spacing.
 function visibleBottom(view: PrinceListView): HTMLElement {
 	return view.containerEl.createDiv({ cls: 'princelists-visible-bottom' });
+}
+
+function listCrossPaneHost(view: PrinceListView, forgetCardItem: () => void): CrossPaneHost {
+	return {
+		canDragCrossPane: (line, others) => {
+			const { model } = view.parse();
+			if (itemAt(model, line) === undefined) return false;
+			for (const other of others ?? []) {
+				if (other.line === null || itemAt(model, other.line) === undefined) return false;
+			}
+			return true;
+		},
+		targets: () => {
+			const currentPath = view.file?.path;
+			if (!currentPath) return [];
+			const sourceWin = view.listScrollEl.win;
+			const result: CrossPaneTarget[] = [];
+			for (const leaf of view.app.workspace.getLeavesOfType(VIEW_TYPE_LIST)) {
+				const other = leaf.view;
+				if (other === view || !('listScrollEl' in other)) continue;
+				const targetView = other as PrinceListView;
+				const targetFile = targetView.file;
+				if (!targetFile || targetFile.path === currentPath) continue;
+				if (targetView.listScrollEl.win !== sourceWin) continue;
+				result.push({
+					rowsEl: targetView.listScrollEl,
+					scrollEl: targetView.listScrollEl,
+					visibleBottom: () => {
+						const bar = shownSelectionBar(targetView);
+						if (bar) return bar.getBoundingClientRect().top;
+						const marker = targetView.containerEl.querySelector<HTMLElement>('.princelists-visible-bottom');
+						const markerTop = marker?.getBoundingClientRect().top ?? 0;
+						const rect = targetView.listScrollEl.getBoundingClientRect();
+						return markerTop > rect.top ? markerTop : rect.bottom;
+					},
+					sorted: targetView.sortBy !== 'none',
+					dropItems: (rows, place) => {
+						forgetCardItem();
+						const anchorLine = itemPlaceLine(place);
+						const anchorText = anchorLine === null ? null : (splitLines(targetView.text)[anchorLine]?.text ?? null);
+						const expectedLine = anchorLine !== null && anchorText !== null ? { line: anchorLine, text: anchorText } : null;
+						void moveItemsToListAt(view, targetFile, place, rows, {
+							clearSelection: view.selection.size > 0,
+							expectedLine,
+						});
+					},
+				});
+			}
+			return result;
+		},
+	};
 }
