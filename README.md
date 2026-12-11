@@ -36,7 +36,7 @@ From the ribbon, a folder, or a note you already have.
 
 ### Find
 
-Filter a list by text, with the words it finds colored, and bring back ticked items.
+Filter a list by text, with the words it finds colored, bring back ticked items, or sort the view without changing the file.
 
 ![In a todo list, an item is ticked and grays out, then the filter icon in the pane's header opens a field, its toggle brings back three items ticked days ago with blue checkboxes, and typing book leaves the three items that mention it, with the word colored in each, until the filter icon closes the field again](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/filter.gif)
 
@@ -98,9 +98,9 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 
 **Lists**
 
-- **Any note can be a list:** make one, or turn a note with checkboxes into one.
+- **Any note can be a list:** make one, or turn a note with checkboxes into one. Links to lists open straight in the list view.
 - **Back to Markdown** with **Open as Markdown**, or for good with **Turn into note**.
-- **Sections** come from headings: drag them, or collapse one or all.
+- **Sections** come from headings: drag them, collapse one or all, or duplicate, cut, copy and move a whole section to another list.
 - **A note for the list** sits under its title.
 - **Texts between items:** a paragraph among the items, such as a separator or a reminder, shows as text. Click it to edit it, drag it like an item, or add one with **New text below**.
 - **Gallery view:** switch any list between rows and a picture gallery from its pane menu or the **Toggle gallery view** command. Each item shows the first vault picture or video from its notes (or a placeholder card), and clicking a tile opens its full card in a centered dialog. The choice saves in frontmatter (`princelists-view: gallery`) so it syncs across devices.
@@ -109,14 +109,15 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 **Items**
 
 - **Add** with the floating **+**, drag the **+** to where the item goes, or hold or right-click **+** for a menu to add an item, text, heading or new list.
-- **Drag** to reorder.
+- **Drag** to reorder within a list, or across open list panes on desktop.
+- **Move and clipboard:** use **Move to…** to move an item to another section, **Move to list…** to send it to another list, or **Cut**, **Copy** and **Paste** across lists.
 - **Star** an item and give it a date. Once the date has passed, an item you haven't ticked shows it's late.
 - **A time on its date:** choose **Add time** from the date on an item's card, then set the time; rows and the Schedule show the time after the date, and the Schedule lists a day's items by time. **Remove time** in the right-click menus takes it off.
 - **Repeat** every few days, weeks, months or years; a ticked item comes back open once its date has come and you next open its list or the Schedule.
 - **Tags** on an item, from its card or right-click menu; a tag in a heading (`## Office #work`) counts for its section, and one in the list's `tags` property for every item.
 - **Select several** by holding an item, or with Cmd+click and Shift+click, to move, date, tick, tag, star, duplicate or delete them at once.
 - **Tick and forget:** ticked items hide after a day, or the time you choose.
-- **Find** items by title, notes or date, with the words it finds colored, and show only starred items, or archived ones too.
+- **Find and sort:** filter items by title, notes or date with matches colored, show only starred or archived items, or use **Sort** to view a list by date, starred first, A–Z or unticked first without rewriting the file.
 - **Filter by tag** from the strip above the list, or show the items with **No tag**. Long strips fold to two rows with **+N more**.
 - **Duplicate** an item with its notes.
 - **Delete** with Undo.
