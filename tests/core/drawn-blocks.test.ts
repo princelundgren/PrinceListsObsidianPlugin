@@ -97,6 +97,10 @@ describe('drawnBlocks', () => {
 	test('gives the blocks in order', () => {
 		expect(found('$$\nx\n$$\n\n<div>\n</div>\n\n```\ny\n```').map((block) => block.kind)).toEqual(['math', 'html', 'code']);
 	});
+
+	test('draws a table whose piped delimiter row has trailing spaces', () => {
+		expect(found('| A | B |\n| --- | --- |   \n| 1 | 2 |')).toEqual([{ lines: { start: 0, end: 3 }, kind: 'table' }]);
+	});
 });
 
 describe('spanCrossed', () => {

@@ -48,12 +48,15 @@ const TABLE_CELL_OFFSET = 2;
 // Replaces a blank line with a 2x2 table, or inserts one as its own block below a non-empty line.
 export function insertTable(text: string, start: number, end: number): FormatEdit {
 	const { from, to, lines } = selectedLines(text, start, end);
+	const before = text.slice(0, from);
+	const hasPrecedingText = before.length > 0 && !/(?:^|\n)[ \t]*\n$/.test(before);
+	const prefix = hasPrecedingText ? '\n' : '';
 	const after = text.slice(to);
 	const hasFollowingText = after.length > 1 && !/^\n[ \t]*(?:\n|$)/.test(after);
 	const suffix = hasFollowingText ? '\n' : '';
 	if (lines.every((line) => line.trim() === '')) {
-		const caret = from + TABLE_CELL_OFFSET;
-		return { from, to, insert: `${EMPTY_TABLE}${suffix}`, selectionStart: caret, selectionEnd: caret };
+		const caret = from + prefix.length + TABLE_CELL_OFFSET;
+		return { from, to, insert: `${prefix}${EMPTY_TABLE}${suffix}`, selectionStart: caret, selectionEnd: caret };
 	}
 	const insert = `\n\n${EMPTY_TABLE}${suffix}`;
 	const caret = to + 2 + TABLE_CELL_OFFSET;
