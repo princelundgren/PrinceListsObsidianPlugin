@@ -1,10 +1,10 @@
 <h1 align="center">PrinceLists</h1>
 
-<p align="center"><b>Clean, touch-friendly todo lists for Obsidian — with drag-and-drop, rich notes, a Schedule calendar, and calendar sync.</b></p>
+<p align="center"><b>Clean, touch-friendly todo lists for Obsidian — with drag-and-drop, rich notes, a Schedule calendar and calendar sync.</b></p>
 
 ![Obsidian with the Groceries list open, the items' tags above the list, two items ticked and fresh basil's notes open with a link and a checklist, beside the Schedule, which shows a month calendar above overdue and today's dated items from several lists](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/overview.webp)
 
-Turn any Obsidian note into a fast, visual todo list with sections, rich Markdown item notes, a picture gallery view, a unified Schedule, and optional calendar alerts — all backed by plain Markdown with zero lock-in.
+Turn any Obsidian note into a fast, visual todo list with sections, rich Markdown item notes, a picture gallery view, a unified Schedule and optional calendar alerts — all backed by plain Markdown with zero lock-in.
 
 ## Quick start
 
@@ -71,7 +71,7 @@ Hold an item, add others, and act on them all at once.
 
 ### Notes
 
-Every item has rich Markdown notes — with checklists, inline-editable tables, resizable pictures, and a format toolbar.
+Every item has rich Markdown notes — with checklists, inline-editable tables, resizable pictures and a format toolbar.
 
 <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/notes.webp" alt="An open item whose notes hold bold text, a link, a checklist, a table and a picture, with the format bar under the notes" width="520">
 
@@ -95,7 +95,7 @@ Made for touch, with the same lists.
 
 ### Lists inside notes
 
-Embed a list in any note — tick, reorder, and edit full item cards right in place.
+Embed a list in any note — tick, reorder and edit full item cards right in place.
 
 ````markdown
 ```princelists
@@ -120,7 +120,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Sections** come from headings: drag them, collapse one or all, or duplicate, cut, copy and move a whole section to another list.
 - **A note for the list** sits under its title.
 - **Texts between items:** a paragraph among the items, such as a separator or a reminder, shows as text. Click it to edit it, drag it like an item, or add one with **New text below**.
-- **Gallery view:** switch any list between rows and a picture gallery (saved in frontmatter as `princelists-view: gallery` so it syncs across devices); each tile shows the first photo or video from its notes and opens the full card in a dialog.
+- **Gallery view:** switch any list between rows and a picture gallery from its pane menu or **Toggle gallery view** (saved in frontmatter as `princelists-view: gallery` so it syncs across devices); each tile shows the first photo or video from its notes and opens the full card in a dialog.
 - **Share** a list, section, selection, item or the Schedule as clean plain text (keeping stars, dates, reminders, repeats and tags while stripping frontmatter and internal IDs) via the system share sheet on iOS and iPadOS, or the clipboard on desktop and Android.
 
 **Items**
@@ -159,7 +159,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Right-click menus** on items, headings, texts, pictures and the list.
 - **Made for touch:** finger-sized buttons, and hold to select or drag.
 - **Fits your theme,** light or dark.
-- **Settings:** organized into Lists, Schedule, Calendar sync and Appearance sections with a live color preview and each dropdown's default marked — covering new-list folder, archive timing, overdue labels, date/star/tag colors, card animations, tag strip layout, floating **+** placement, Schedule shortcuts, default reminder time and optional calendar sync.
+- **Settings:** organized into Lists, Schedule, Calendar sync and Appearance sections with a live color preview and each dropdown's default marked — covering new-list folder, archive timing, overdue labels, date/star/tag colors, card animations, tag strip layout, floating **+** placement, Schedule buttons, default reminder time and optional calendar sync.
 
 ## How a list is stored
 
@@ -193,7 +193,7 @@ The full format is in the [design](docs/superpowers/specs/2026-10-20-prince-list
 
 - **Private:** PrinceLists works only on notes Obsidian opens (your vault's, and on desktop a note you open from outside it), with no telemetry, no analytics, and no network requests by default. A picture linked from the web loads through Obsidian's renderer as in any note.
   - **CalDAV sync (optional):** when connected, sends your vault name (for the calendar name) and dated item titles, times and `obsidian://` list links (including vault name and note path) over HTTPS to the server you choose (and the calendar-home hosts it directs to), using a revocable app password stored per device in Obsidian's secret store (shared across plugins in the same vault; never in `data.json`).
-  - **Google Calendar sync (optional):** sign-in opens Google's OAuth consent screen (`accounts.google.com`) requesting only `calendar.app.created` (read/write on PrinceLists' own calendar only) and `calendar.calendarlist.readonly` (read-only at sign-in to locate PrinceLists' calendar), exchanges the authorization code and refresh token through the stateless PrinceLists OAuth proxy at `princelists-auth.princeworks.app` (source in `infra/proxy/`, stores no tokens, logs no requests, with Cloud Run ingress request logs excluded), stores the OAuth refresh token per device in Obsidian's secret store (shared across plugins in the same vault; never in `data.json`), revokes tokens via `oauth2.googleapis.com` when you delete the calendar, and sends all calendar events directly from Obsidian to `https://www.googleapis.com/calendar/v3/...` (never through the proxy).
+  - **Google Calendar sync (optional):** sign-in opens Google's OAuth consent screen (`accounts.google.com`) requesting only `calendar.app.created` (read/write on PrinceLists' own calendar only) and `calendar.calendarlist.readonly` (read-only at sign-in to locate PrinceLists' calendar), exchanges the authorization code and refresh token through the stateless PrinceLists OAuth proxy at `princelists-auth.princeworks.app` (source in `infra/proxy/`, stores no tokens, logs no requests, with Cloud Run ingress request logs excluded), stores the OAuth refresh token per device in Obsidian's secret store (shared across plugins in the same vault; never in `data.json`), revokes tokens via `oauth2.googleapis.com` when you delete the calendar, and sends your vault name (for the calendar name) and dated item titles, times and `obsidian://` list links (including vault name and note path) directly from Obsidian to `https://www.googleapis.com/calendar/v3/...` (never through the proxy).
   - **Vault enumeration:** to find your lists, the Schedule goes through your vault's list of notes, and reads only the lists.
   - **Clipboard access:** only when you ask. Copy image, Copy text, Cut, Copy and Share (where the platform has no system share sheet) write to it. Paste and Paste as plain text in the right-click menu read it, and what you paste with Cmd+V is read from your paste. On iOS and iPadOS, **Share** hands the plain text to the system share sheet instead, with no network request from the plugin. PrinceLists never reads the clipboard by itself.
 - **Calendar sync:** disconnect **Calendar sync** in Settings (and delete its calendar if you no longer want notifications) before turning off or uninstalling PrinceLists, and tick repeating items with a time in PrinceLists rather than in the Tasks plugin so the next repeat's reminder is scheduled. Disconnecting removes all calendar sign-in details from the device, whether you choose **Keep calendar** or **Delete calendar**. With Google Calendar, **Keep calendar** disconnects only the current device (you can revoke all devices in your Google Account settings), while **Delete calendar** deletes the calendar and revokes Google access across all devices.
