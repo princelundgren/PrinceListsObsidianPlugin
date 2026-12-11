@@ -262,9 +262,10 @@ demo vault on the emulator and end it with `adb forward --remove tcp:<port>`.
 Only the maintainer releases.
 
 1. **Check the pictures and the README, in the pull request that bumps the version.**
-   - Compare the README's pictures and `docs/listing/` with the release, and retake with the scripts
-     any whose view of the plugin changed. The README loads its pictures from `main`, so a retake
-     shows there once it merges.
+   - If any pull request since the last tag changed the UI or design, regenerate **all** README
+     pictures, GIFs and `docs/listing/` shots (both `--desktop` and the phone scenes) with the
+     scripts rather than picking scenes by hand, since subtle UI changes are easy to miss across
+     scenes. The README loads its pictures from `main`, so a retake shows there once it merges.
    - Compare each retaken GIF's last frame with its alt text in the README. A GIF that scrolls
      a fixed distance can stop short of what the alt text says once the demo vault grows.
    - Compare the README's text (Full feature list, Good to know, Quick start) with the pull requests
