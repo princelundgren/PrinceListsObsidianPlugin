@@ -1,10 +1,36 @@
 <h1 align="center">PrinceLists</h1>
 
-<p align="center"><b>Todo lists for Obsidian, kept as plain Markdown notes.</b></p>
+<p align="center"><b>Clean, touch-friendly todo lists for Obsidian — with drag-and-drop, rich notes, a Schedule calendar and calendar sync.</b></p>
 
 ![Obsidian with the Groceries list open, the items' tags above the list, two items ticked and fresh basil's notes open with a link and a checklist, beside the Schedule, which shows a month calendar above overdue and today's dated items from several lists](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/overview.webp)
 
-PrinceLists turns a note into a todo list, and the Schedule shows what's coming up across all your lists.
+Turn any Obsidian note into a fast, visual todo list — for daily tasks, groceries, project checklists or recipe and packing boards — with zero lock-in.
+
+- **Dedicated task-app feel inside Obsidian:** drag-and-drop cards, sections, gallery view and smooth touch controls on desktop, tablet and phone.
+- **Real device alerts even while Obsidian is closed:** optional Google Calendar, Apple iCloud, Fastmail, Nextcloud or CalDAV sync puts dated items in your calendar app.
+- **Surgical plain-Markdown edits:** only the lines you change are touched — frontmatter, formatting and untouched lines stay byte-for-byte as you wrote them.
+- **Works alongside the Tasks plugin:** uses Tasks' `⏳` scheduled dates and leaves other Tasks fields intact with no migration needed.
+
+## Quick start
+
+1. **Install** PrinceLists from Settings → Community plugins → Browse, and enable it. It's [listed in Obsidian's community directory](https://community.obsidian.md/plugins/princelists).
+2. **Make a list** from the ribbon, a folder or a note you already have.
+3. **Add items** with the **+**. Click one to add notes, a star or a date.
+
+| Click the list icon in the ribbon | Right-click a folder in the sidebar | Right-click a note to turn it into a list |
+| --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/new-list-ribbon.webp" alt="The pointer on the list icon in Obsidian's ribbon, with its tooltip Create new list" width="220"> | <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/new-list-folder.webp" alt="A folder's right-click menu in the file explorer, with New list highlighted" width="220"> | <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/turn-into-list.webp" alt="A note's right-click menu in the file explorer, with Turn into list highlighted" width="220"> |
+
+Already have a note with checkboxes? Right-click it and choose **Turn into list**. Items already ticked hide at once, and **Show archived items** shows them.
+
+<details>
+<summary>Install by hand instead</summary>
+
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/princelundgren/PrinceListsObsidianPlugin/releases/latest).
+2. Put them in `<vault>/.obsidian/plugins/princelists/`, where `<vault>` is your vault's folder.
+3. In Settings → Community plugins, turn on community plugins if Restricted mode is on, and enable PrinceLists under Installed plugins.
+
+</details>
 
 ## A quick tour
 
@@ -26,15 +52,7 @@ Switch any list to a picture gallery, with each tile showing the first photo or 
 
 ![The Weeknight dinners list in gallery view beside the file explorer, showing recipe photo tiles under This week and Ideas headings with dates, stars, tags and a placeholder card](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/gallery.webp)
 
-### Make a list
-
-From the ribbon, a folder, or a note you already have.
-
-| Click the list icon in the ribbon | Right-click a folder in the sidebar | Right-click a note to turn it into a list |
-| --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/new-list-ribbon.webp" alt="The pointer on the list icon in Obsidian's ribbon, with its tooltip Create new list" width="220"> | <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/new-list-folder.webp" alt="A folder's right-click menu in the file explorer, with New list highlighted" width="220"> | <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/turn-into-list.webp" alt="A note's right-click menu in the file explorer, with Turn into list highlighted" width="220"> |
-
-### Find
+### Find and sort
 
 Filter a list by text, with the words it finds colored, bring back ticked items, or sort the view without changing the file.
 
@@ -54,19 +72,19 @@ Hold an item, add others, and act on them all at once.
 
 ### Notes
 
-Every item has notes, with full Markdown and a toolbar.
+Every item has rich Markdown notes — with checklists, inline-editable tables, resizable pictures and a format toolbar.
 
 <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/notes.webp" alt="An open item whose notes hold bold text, a link, a checklist, a table and a picture, with the format bar under the notes" width="520">
 
 ### Schedule
 
-Dated items from all your lists, in one sidebar.
+Dated items from all your lists — in the sidebar or as a note you can bookmark.
 
 ![The Schedule in the right sidebar shows a month calendar above dated items from several lists and scrolls through them, grouped by list, under Overdue, Today and Upcoming](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/schedule.gif)
 
 ### Calendar sync
 
-Connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account so your calendar app alerts you on every device.
+Connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account so your calendar app alerts you on every device — even while Obsidian is closed.
 
 ![Obsidian's settings open on PrinceLists' Calendar sync section, showing the default reminder time, the calendar service selector and the guided setup fields for connecting an account](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/calendar-sync.webp)
 
@@ -78,7 +96,7 @@ Made for touch, with the same lists.
 
 ### Lists inside notes
 
-Embed a list in any note, and tick it there.
+Embed a list in any note — tick, reorder and edit full item cards right in place.
 
 ````markdown
 ```princelists
@@ -103,8 +121,8 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Sections** come from headings: drag them, collapse one or all, or duplicate, cut, copy and move a whole section to another list.
 - **A note for the list** sits under its title.
 - **Texts between items:** a paragraph among the items, such as a separator or a reminder, shows as text. Click it to edit it, drag it like an item, or add one with **New text below**.
-- **Gallery view:** switch any list between rows and a picture gallery from its pane menu or the **Toggle gallery view** command. Each item shows the first vault picture or video from its notes (or a placeholder card), and clicking a tile opens its full card in a centered dialog. The choice saves in frontmatter (`princelists-view: gallery`) so it syncs across devices.
-- **Share** a list, a section, a selection, a single item or the Schedule as readable plain text (keeping stars, dates, reminders, repeats and tags while stripping frontmatter and internal IDs) from their menus or the Schedule's share button: opens the system share sheet on iOS and iPadOS, or copies to the clipboard on desktop and Android.
+- **Gallery view:** switch any list between rows and a picture gallery from its pane menu or **Toggle gallery view** (saved in frontmatter as `princelists-view: gallery` so it syncs across devices); each tile shows the first photo or video from its notes and opens the full card in a dialog.
+- **Share** a list, section, selection, item or the Schedule as clean plain text (keeping stars, dates, reminders, repeats and tags while stripping frontmatter and internal IDs) via the system share sheet on iOS and iPadOS, or the clipboard on desktop and Android.
 
 **Items**
 
@@ -112,7 +130,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Drag** to reorder within a list, or across open list panes on desktop.
 - **Move and clipboard:** use **Move to…** to move an item to another section, **Move to list…** to send it to another list, or **Cut**, **Copy** and **Paste** across lists.
 - **Star** an item and give it a date. Once the date has passed, an item you haven't ticked shows it's late.
-- **A time on its date:** choose **Add time** from the date on an item's card, then set the time; rows and the Schedule show the time after the date, and the Schedule lists a day's items by time. **Remove time** in the right-click menus takes it off.
+- **A time on its date:** choose **Add time** from the date on an item's card, then set the time; rows and the Schedule show the time after the date, and the Schedule lists a day's items by time. With Calendar sync on, timed items alert at that time and date-only items alert at your default reminder time. **Remove time** in the right-click menus takes it off.
 - **Repeat** every few days, weeks, months or years; a ticked item comes back open once its date has come and you next open its list or the Schedule.
 - **Tags** on an item, from its card or right-click menu; a tag in a heading (`## Office #work`) counts for its section, and one in the list's `tags` property for every item.
 - **Select several** by holding an item, or with Cmd+click and Shift+click, to move, date, tick, tag, star, duplicate or delete them at once.
@@ -120,19 +138,20 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Find and sort:** filter items by title, notes or date with matches colored, show only starred or archived items, or use **Sort** to view a list by date, starred first, A–Z or unticked first without rewriting the file.
 - **Filter by tag** from the strip above the list, or show the items with **No tag**. Long strips fold to two rows with **+N more**.
 - **Duplicate** an item with its notes.
-- **Delete** with Undo.
+- **Undo** on deletes, moves and bulk actions.
 
 **Notes on an item**
 
 - **Edited like a note,** with Markdown shown only where the cursor is.
-- **Any Markdown:** links, checklists, inline-editable tables (with plus buttons, drag handles and row/column menus) and code, with a toolbar.
+- **Any Markdown:** links, checklists and code, with a format toolbar.
+- **Inline table editor:** insert tables from the toolbar's Table button, edit cells in place, add rows or columns with plus buttons, drag handles to reorder, sort columns or run **Edit table in Markdown**.
 - **Paste from the web** as Markdown.
 - **Pictures:** paste or drop them in, click to select and zoom full-screen in a lightbox, drag the corner handle to resize (`|width`), click the code button to edit the link, or right-click to **Reset size** or **Swap file…**.
 
 **Across lists**
 
-- **The Schedule** shows a month calendar above your dated items—grouped under Overdue, Today and Upcoming, by list or in date order with **Sort by date**—so you can spot busy days and tap a day to filter to it. The ribbon icon opens it in the sidebar, and a note with `princelists: schedule` in its frontmatter (created with **Create schedule note** or from Settings) opens the Schedule as a regular vault note you can bookmark or place beside your lists.
-- **Calendar sync (optional):** connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account under Settings → PrinceLists → Calendar sync to keep dated items in a dedicated PrinceLists calendar so your calendar app alerts you on every device, even while Obsidian is closed. Off until you connect an account.
+- **The Schedule** pairs a month calendar with dated items from all your lists (grouped under Overdue, Today and Upcoming, by list or with **Sort by date**). Open it in the sidebar from the ribbon, or as a vault note with `princelists: schedule` in frontmatter (**Create schedule note** or Settings).
+- **Calendar sync (optional):** connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account under Settings → PrinceLists → Calendar sync to keep dated items in a dedicated PrinceLists calendar so your calendar app alerts you on every device, even while Obsidian is closed. You can also run **Sync all reminders now** from the command palette. Off until you connect an account.
 - **A list inside another note** can be inserted with the **Insert embedded list** command, ticked, reordered, selected in groups, and edited in place with full item cards (notes, tags, stars, dates, reminders and repeats).
 - **Works with Tasks:** dates use the Tasks plugin's format.
 
@@ -140,26 +159,9 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 
 - **Shortcuts:** Arrow keys, Home and End move between rows, Enter opens or edits, Space ticks or collapses a heading, Shift+F10 opens the row menu, Alt+Up/Down reorders, Backspace/Delete deletes, Cmd+A selects all, Cmd+D duplicates, Cmd+Enter adds an item, Cmd+F filters, Cmd+Shift+A shows or hides archived items, and Cmd+Z undoes. Use Ctrl on Windows and Linux (Option for Alt on macOS).
 - **Right-click menus** on items, headings, texts, pictures and the list.
-- **Made for touch:** finger-sized buttons, and hold to select or drag.
+- **Desktop, tablet and phone:** finger-sized touch targets, hold to select or drag on phones and tablets, and pen, mouse or trackpad dragging on tablets.
 - **Fits your theme,** light or dark.
-- **Settings,** in Lists, Schedule, Calendar sync and Appearance sections, with a preview of the colors and each dropdown's default marked: a folder for new lists, when ticked items hide, what an overdue item's date says and its color, the colors of today's and upcoming dates, the star's color, the tag color, card animations, the tag strip, where the floating **+** shows, a Schedule button in each list's header, the Schedule back in the sidebar if you closed it, a button to create a Schedule note, the default time for date-only reminders, and optional calendar sync.
-
-## Quick start
-
-1. **Install** PrinceLists from Settings → Community plugins → Browse, and enable it. It's [listed in Obsidian's community directory](https://community.obsidian.md/plugins/princelists).
-2. **Make a list** with the list icon in the ribbon, or right-click a folder and choose **New list**.
-3. **Add items** with the **+**. Click one to add notes, a star or a date.
-
-Already have a note with checkboxes? Right-click it and choose **Turn into list**. Items already ticked hide at once, and **Show archived items** shows them.
-
-<details>
-<summary>Install by hand instead</summary>
-
-1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/princelundgren/PrinceListsObsidianPlugin/releases/latest).
-2. Put them in `<vault>/.obsidian/plugins/princelists/`, where `<vault>` is your vault's folder.
-3. In Settings → Community plugins, turn on community plugins if Restricted mode is on, and enable PrinceLists under Installed plugins.
-
-</details>
+- **Settings:** organized into Lists, Schedule, Calendar sync and Appearance sections with a live color preview and each dropdown's default marked — covering new-list folder, archive timing, overdue labels, date/star/tag colors, card animations, tag strip layout, floating **+** placement, Schedule buttons, default reminder time and optional calendar sync.
 
 ## How a list is stored
 
@@ -191,7 +193,9 @@ The full format is in the [design](docs/superpowers/specs/2026-10-20-prince-list
 
 ## Good to know
 
-- **Private:** PrinceLists works only on notes Obsidian opens: your vault's, and on desktop a note you open from outside it. No telemetry, no analytics, and no network requests by default. If you choose to connect **Calendar sync**, PrinceLists sends your vault name (for the calendar name) and your vault's dated item titles, times and `obsidian://` list links (which include the vault name and note path) over HTTPS. With CalDAV, those go to the server you choose (and the calendar-home hosts that server directs it to), using a revocable app password stored per device in Obsidian's secret store (shared across plugins in the same vault; never in `data.json`). With **Google Calendar**, sign-in opens Google's OAuth consent screen (`accounts.google.com`) requesting only `calendar.app.created` (read/write events on PrinceLists' own calendar only) and `calendar.calendarlist.readonly` (read-only calendar list at sign-in to locate PrinceLists' calendar), exchanges the authorization code and refresh token through the stateless PrinceLists OAuth proxy at `princelists-auth.princeworks.app` (source in `infra/proxy/`, stores no tokens, logs no requests, with Cloud Run ingress request logs excluded), stores the OAuth refresh token per device in Obsidian's secret store (shared across plugins in the same vault; never in `data.json`), revokes tokens via `oauth2.googleapis.com` when you delete the calendar, and sends all calendar events directly from Obsidian to `https://www.googleapis.com/calendar/v3/...` (never through the proxy). A picture linked from the web loads as in any note. What Obsidian's plugin directory notes:
+- **Private:** PrinceLists works only on notes Obsidian opens (your vault's, and on desktop a note you open from outside it), with no telemetry, no analytics, and no network requests by default. A picture linked from the web loads through Obsidian's renderer as in any note.
+  - **CalDAV sync (optional):** when connected, sends your vault name (for the calendar name) and dated item titles, times and `obsidian://` list links (including vault name and note path) over HTTPS to the server you choose (and the calendar-home hosts it directs to), using a revocable app password stored per device in Obsidian's secret store (shared across plugins in the same vault; never in `data.json`).
+  - **Google Calendar sync (optional):** sign-in opens Google's OAuth consent screen (`accounts.google.com`) requesting only `calendar.app.created` (read/write on PrinceLists' own calendar only) and `calendar.calendarlist.readonly` (read-only at sign-in to locate PrinceLists' calendar), exchanges the authorization code and refresh token through the stateless PrinceLists OAuth proxy at `princelists-auth.princeworks.app` (source in `infra/proxy/`, stores no tokens, logs no requests, with Cloud Run ingress request logs excluded), stores the OAuth refresh token per device in Obsidian's secret store (shared across plugins in the same vault; never in `data.json`), revokes tokens via `oauth2.googleapis.com` when you delete the calendar, and sends your vault name (for the calendar name) and dated item titles, times and `obsidian://` list links (including vault name and note path) directly from Obsidian to `https://www.googleapis.com/calendar/v3/...` (never through the proxy).
   - **Vault enumeration:** to find your lists, the Schedule goes through your vault's list of notes, and reads only the lists.
   - **Clipboard access:** only when you ask. Copy image, Copy text, Cut, Copy and Share (where the platform has no system share sheet) write to it. Paste and Paste as plain text in the right-click menu read it, and what you paste with Cmd+V is read from your paste. On iOS and iPadOS, **Share** hands the plain text to the system share sheet instead, with no network request from the plugin. PrinceLists never reads the clipboard by itself.
 - **Calendar sync:** disconnect **Calendar sync** in Settings (and delete its calendar if you no longer want notifications) before turning off or uninstalling PrinceLists, and tick repeating items with a time in PrinceLists rather than in the Tasks plugin so the next repeat's reminder is scheduled. Disconnecting removes all calendar sign-in details from the device, whether you choose **Keep calendar** or **Delete calendar**. With Google Calendar, **Keep calendar** disconnects only the current device (you can revoke all devices in your Google Account settings), while **Delete calendar** deletes the calendar and revokes Google access across all devices.
