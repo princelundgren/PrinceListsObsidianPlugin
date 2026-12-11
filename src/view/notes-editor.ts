@@ -139,10 +139,10 @@ export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLE
 					blur: (evt, editor) => {
 						// Moving to another window or app keeps the visit, and focus comes back to it.
 						if (!editor.dom.doc.hasFocus()) return;
+						clearSelectedPictures(editor);
 						// FocusEvent types it as an EventTarget; between elements it is an Element or null.
 						const related = evt.relatedTarget as Node | null;
 						if (isTableWidgetEvent(editor, related)) return;
-						clearSelectedPictures(editor);
 						current.close(related?.instanceOf(HTMLElement) ? related : null);
 						sync(editor);
 					},

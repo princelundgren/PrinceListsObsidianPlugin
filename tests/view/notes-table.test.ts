@@ -170,6 +170,7 @@ describe('TableWidget and inline cell editor', () => {
 
 	test('Escape closes the cell and stops propagation, and Edit table in Markdown switches to raw Markdown', () => {
 		const { hostEl } = makeEditor('| A | B |\n| --- | --- |\n| 1 | 2 |');
+		hostEl.tabIndex = -1;
 		const cell = hostEl.querySelector<HTMLElement>(`.${NOTES_TABLE_CELL_CLASS}[data-row="1"][data-col="0"]`)!;
 		cell.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
 		expect(canEditActiveTableAsMarkdown(document)).toBe(true);
