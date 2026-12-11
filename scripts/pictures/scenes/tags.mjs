@@ -1,11 +1,12 @@
 // In Groceries, lemons is opened and gets the curry tag from the tag button, picked from the
 // suggestions, then #curry in the tag strip leaves the five items for the curry, under their headings.
 import { titleOf } from '../listing.mjs';
-import { boundsOf, drawnMouse, hover, middleOf, paneClip, pressEnter, pressEscape, showAlone, sleep, type, undoingChanges } from '../page.mjs';
+import { boundsOf, drawnMouse, hover, middleOf, paneClip, pressEnter, showAlone, sleep, type, undoingChanges } from '../page.mjs';
 import { pointer } from '../pointer.mjs';
 import { recordGif } from '../record.mjs';
 
 const REST = { x: 520, y: 120 };
+const EMPTY = { x: 618, y: 180 };
 const ITEM = 'lemons';
 const TAG = 'curry';
 
@@ -50,12 +51,12 @@ async function tagAndFilter(session) {
 	await sleep(900);
 	await pressEnter(session);
 	await sleep(600);
-	// Off the tag button, whose tooltip would stay on after the card closes.
-	await mouse.glide(title.x + 40, title.y + title.height / 2, 500);
-	await sleep(400);
-	await pressEscape(session);
+	// Click empty scroll margin twice to close the tag popover and then the card without focus rings.
+	await mouse.glide(EMPTY.x, EMPTY.y, 500);
+	await sleep(200);
+	await mouse.click();
 	await sleep(300);
-	await pressEscape(session);
+	await mouse.click();
 	await sleep(700);
 	const stripTag = middleOf(await boundsOf(session, '.princelists-strip-tag', `#${TAG}`));
 	await mouse.glide(stripTag.x, stripTag.y, 800);

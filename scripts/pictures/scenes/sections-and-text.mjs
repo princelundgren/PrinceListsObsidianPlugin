@@ -2,7 +2,7 @@
 // then New text is dragged under Weekend for a short note, and + is dragged twice to add two items
 // under it.
 import { rowOf } from '../listing.mjs';
-import { boundsOf, drawnMouse, headingBounds, hover, middleOf, paneClip, pressEnter, pressEscape, setFolders, showAlone, sleep, type, undoingChanges } from '../page.mjs';
+import { boundsOf, drawnMouse, headingBounds, hover, middleOf, paneClip, setFolders, showAlone, sleep, type, undoingChanges } from '../page.mjs';
 import { pointer } from '../pointer.mjs';
 import { recordGif } from '../record.mjs';
 
@@ -10,8 +10,9 @@ const HEADING = 'Weekend';
 const NOTE = 'Pick two for Saturday morning.';
 const FIRST_ITEM = 'wash the car';
 const SECOND_ITEM = 'mow the lawn';
-// Right of the list's description, clear of every row.
+// Right of the list's description, clear of every row; EMPTY is in the scroll container's margin.
 const REST = { x: 760, y: 118 };
+const EMPTY = { x: 812, y: 180 };
 
 const scene = {
 	name: 'sections-and-text',
@@ -54,6 +55,13 @@ async function createAndOrganize(session) {
 		await sleep(500);
 	};
 
+	const closeByClickingOutside = async (pauseMs) => {
+		await mouse.glide(EMPTY.x, EMPTY.y, 450);
+		await sleep(120);
+		await mouse.click();
+		await sleep(pauseMs);
+	};
+
 	await pointer(session, REST.x, REST.y, 'move');
 	await sleep(600);
 
@@ -66,8 +74,7 @@ async function createAndOrganize(session) {
 	await sleep(450);
 	await type(session, HEADING);
 	await sleep(250);
-	await pressEnter(session);
-	await sleep(700);
+	await closeByClickingOutside(600);
 
 	// 2. Drag the new heading up below Work.
 	const weekend = await headingBounds(session, HEADING);
@@ -95,25 +102,21 @@ async function createAndOrganize(session) {
 	await sleep(500);
 	await type(session, NOTE);
 	await sleep(400);
-	await pressEscape(session);
-	await sleep(700);
+	await closeByClickingOutside(600);
 
 	// 4. Drag + under the text to add two items.
 	const noteBounds = await boundsOf(session, '.princelists-text', NOTE);
 	await dragPlusBelow(noteBounds);
 	await type(session, FIRST_ITEM);
 	await sleep(250);
-	await pressEscape(session);
-	await sleep(650);
+	await closeByClickingOutside(550);
 
 	const firstRow = await rowOf(session, FIRST_ITEM);
 	await dragPlusBelow(firstRow);
 	await type(session, SECOND_ITEM);
 	await sleep(250);
-	await pressEscape(session);
-	await sleep(700);
-
-	await mouse.glide(REST.x, REST.y, 600);
+	await closeByClickingOutside(300);
+	await mouse.glide(REST.x, REST.y, 400);
 	await sleep(1800);
 }
 
