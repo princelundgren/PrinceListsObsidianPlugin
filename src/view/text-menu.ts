@@ -8,6 +8,8 @@ import { showViewMenu } from './menu-press';
 import { insertNoteLink } from './note-link-modal';
 import { NOTES_BLOCK_CLASS } from './notes-blocks';
 import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
+import { activeTableCellText, NOTES_TABLE_CLASS } from './notes-table';
+import { NOTES_TABLE_CELL_EDITOR_CLASS } from './notes-table-cell';
 
 interface FormatItem {
 	format: Format;
@@ -52,9 +54,14 @@ export function showTextMenu(view: CardHost, evt: MouseEvent, target: HTMLElemen
 	return true;
 }
 
-// A drawn block, such as a table, has no caret in it for the menu to act at.
+// A drawn block has no caret in it for the menu to act at, except an open table cell editor.
 function editableAt(view: CardHost, target: HTMLElement): EditableText | null {
-	if (target.closest(`.${NOTES_BLOCK_CLASS}`)) return null;
+	if (target.closest(`.${NOTES_TABLE_CELL_EDITOR_CLASS}`)) {
+		const notesEl = target.closest(`.${NOTES_CODEMIRROR_CLASS}`);
+		const editor = notesEl?.instanceOf(HTMLElement) ? EditorView.findFromDOM(notesEl) : null;
+		return editor ? activeTableCellText(editor) : null;
+	}
+	if (target.closest(`.${NOTES_BLOCK_CLASS}, .${NOTES_TABLE_CLASS}`)) return null;
 	const notesEl = target.closest(`.${NOTES_CODEMIRROR_CLASS}`);
 	const editor = notesEl?.instanceOf(HTMLElement) ? EditorView.findFromDOM(notesEl) : null;
 	if (editor) return notesText(view, editor);

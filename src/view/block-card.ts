@@ -55,6 +55,7 @@ import { insertNoteLink } from './note-link-modal';
 import { NOTES_CHECKBOX_SELECTOR, NOTES_DRAWN_CHECKBOX_SELECTOR } from './notes';
 import { registerFileRedraws } from './notes-drawing';
 import { applyNotesFormat } from './notes-keys';
+import { activeTableCellText, hasNotesFocus } from './notes-table';
 import { eventInNestedBlock, isInNestedBlock } from './own-rows';
 import { registerPictureEvents } from './pictures';
 import { registerPopoverPress } from './popover-press';
@@ -196,7 +197,7 @@ export function handleBlockCardClick(block: ListBlock, evt: MouseEvent, target: 
 		evt.stopPropagation();
 		const action = barActionAt(target);
 		if (action) {
-			if (action === 'noteLink') insertNoteLink(block, notesText(block, block.textEditor.editor));
+			if (action === 'noteLink') insertNoteLink(block, activeTableCellText(block.textEditor.editor) ?? notesText(block, block.textEditor.editor));
 			else applyNotesFormat(block.textEditor.editor, action);
 			return true;
 		}
@@ -208,14 +209,14 @@ export function handleBlockCardClick(block: ListBlock, evt: MouseEvent, target: 
 	if (!card || !card.el.contains(target)) return false;
 	// Keep clicks inside an open card from letting Live Preview switch the code block to raw Markdown.
 	evt.stopPropagation();
-	if (target.hasClass(FORMAT_BAR_CLASS) && !card.editor?.hasFocus) {
+	if (target.hasClass(FORMAT_BAR_CLASS) && !hasNotesFocus(card.editor)) {
 		focusCardNotesEnd(block);
 		return true;
 	}
 	const action = barActionAt(target);
 	if (action) {
 		if (card.editor) {
-			if (action === 'noteLink') insertNoteLink(block, notesText(block, card.editor));
+			if (action === 'noteLink') insertNoteLink(block, activeTableCellText(card.editor) ?? notesText(block, card.editor));
 			else applyNotesFormat(card.editor, action);
 		}
 		return true;
@@ -267,7 +268,7 @@ function onMouseDown(block: ListBlock, evt: MouseEvent): void {
 	const target = targetOf(evt);
 	if (!target) return;
 	if (target.closest(`.${FORMAT_BAR_CLASS}`)) evt.preventDefault();
-	else if (!Platform.isMobile && block.card?.editor?.hasFocus && target.closest(`.${CARD_TOOLS_CLASS}`)) evt.preventDefault();
+	else if (!Platform.isMobile && hasNotesFocus(block.card?.editor) && target.closest(`.${CARD_TOOLS_CLASS}`)) evt.preventDefault();
 }
 
 function onPointerDown(block: ListBlock, evt: PointerEvent): void {
@@ -369,7 +370,7 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 	const target = evt.targetNode;
 	if (block.textEditor && target?.instanceOf(HTMLElement) && block.textEditor.el.contains(target)) {
 		evt.stopPropagation();
-		if (evt.key === 'Escape' && !evt.isComposing) {
+		if (evt.key === 'Escape' && !evt.isComposing && !evt.defaultPrevented) {
 			evt.preventDefault();
 			closeTextEditor(block, null);
 		}
@@ -421,7 +422,7 @@ function onKeyDown(block: ListBlock, evt: KeyboardEvent): void {
 	if (evt.isComposing) return;
 	const grid = block.datePopover?.controls.grid;
 	if (grid?.el.contains(target) && monthGridKeyDown(grid, evt)) return;
-	if (evt.key === 'Escape') {
+	if (evt.key === 'Escape' && !evt.defaultPrevented) {
 		if (target === block.tagField?.input) {
 			evt.preventDefault();
 			escapeTagField(block);

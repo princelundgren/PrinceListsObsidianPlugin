@@ -63,7 +63,7 @@ export function onKeyDown(view: PrinceListView, evt: KeyboardEvent): void {
 			return;
 		}
 	}
-	if (evt.key === 'Escape') {
+	if (evt.key === 'Escape' && !evt.defaultPrevented) {
 		if (target === view.filterField?.inputEl) {
 			filterKeyDown(view, evt);
 		} else if (target === view.tagField?.input) {

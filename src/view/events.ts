@@ -22,6 +22,7 @@ import { cancelHoldMenu, showCardMenu, showContextMenu, showHeadingMenu } from '
 import { insertNoteLink } from './note-link-modal';
 import { handleLinkClick, handleLinkMenu, NOTES_CHECKBOX_SELECTOR, NOTES_DRAWN_CHECKBOX_SELECTOR } from './notes';
 import { applyNotesFormat } from './notes-keys';
+import { activeTableCellText, hasNotesFocus } from './notes-table';
 import { eventInNestedBlock, isInNestedBlock, pathUnder } from './own-rows';
 import { showPictureMenu } from './picture-menu';
 import { registerPictureEvents } from './pictures';
@@ -129,7 +130,7 @@ function onClick(view: PrinceListView, evt: MouseEvent, startedOnBackdrop = fals
 	if (handleLinkClick(view.app, view.sourcePath, evt, target)) return;
 	if (onSelectClick(view, evt, target)) return;
 	// The room the card's hidden format bar keeps is part of its notes.
-	if (target.hasClass(FORMAT_BAR_CLASS) && view.card?.el.contains(target) && !view.card.editor?.hasFocus) {
+	if (target.hasClass(FORMAT_BAR_CLASS) && view.card?.el.contains(target) && !hasNotesFocus(view.card.editor)) {
 		focusCardNotesEnd(view);
 		return;
 	}
@@ -137,7 +138,7 @@ function onClick(view: PrinceListView, evt: MouseEvent, startedOnBackdrop = fals
 	if (action) {
 		const editor = barEditor(view, target);
 		if (!editor) return;
-		if (action === 'noteLink') insertNoteLink(view, notesText(view, editor));
+		if (action === 'noteLink') insertNoteLink(view, activeTableCellText(editor) ?? notesText(view, editor));
 		else applyNotesFormat(editor, action);
 		return;
 	}
@@ -228,7 +229,7 @@ function keepFocusBesideTitle(evt: MouseEvent): void {
 // buttons that took focus could pull them from under the pointer before the click. The notes keep
 // focus through the click. A phone's tap lowers the keyboard for the date selector.
 function keepNotesFocused(view: PrinceListView, evt: MouseEvent): void {
-	if (Platform.isMobile || !view.card?.editor?.hasFocus) return;
+	if (Platform.isMobile || !hasNotesFocus(view.card?.editor)) return;
 	if (targetOf(evt)?.closest(`.${CARD_TOOLS_CLASS}`)) evt.preventDefault();
 }
 
