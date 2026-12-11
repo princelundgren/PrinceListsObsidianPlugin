@@ -23,8 +23,8 @@ export interface ParsedTable {
 	rows: readonly ParsedTableRow[];
 }
 
-// Same GFM delimiter rule as src/core/drawn-blocks.ts.
-const TABLE_DELIMITER = /^\s*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?[ \t]*$/;
+// GFM delimiter row rule, shared with src/core/drawn-blocks.ts.
+export const TABLE_DELIMITER = /^\s*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?[ \t]*$/;
 const LEADING_WS = /^[ \t]*/;
 
 export function parseTable(lines: readonly string[]): ParsedTable | null {
@@ -66,7 +66,7 @@ export function editTableCell(lines: readonly string[], row: number, col: number
 		const escaped = formatCellValue(nextDisplay, false);
 		const trimmed = line.replace(/[ \t]+$/, '');
 		const suffix = line.slice(trimmed.length);
-		const sep = parsedRow.hasTrailingPipe ? '' : ' |';
+		const sep = parsedRow.hasTrailingPipe || (parsedRow.hasLeadingPipe && parsedRow.cells.length === 0) ? '' : ' |';
 		const padded = `${trimmed}${sep}${'  |'.repeat(missing)} ${escaped} |${suffix}`;
 		return replaceLine(lines, lineIndex, padded);
 	}
@@ -219,6 +219,9 @@ function parseRow(line: string): ParsedTableRow {
 	}
 
 	const hasLeadingPipe = pipes[0] === indent.length;
+	if (hasLeadingPipe && pipes.length === 1 && trimmedEnd === indent.length + 1) {
+		return { indent, hasLeadingPipe: true, hasTrailingPipe: false, cells: [] };
+	}
 	const lastPipe = pipes[pipes.length - 1];
 	const hasTrailingPipe = lastPipe !== undefined && lastPipe === trimmedEnd - 1 && !(hasLeadingPipe && pipes.length === 1);
 

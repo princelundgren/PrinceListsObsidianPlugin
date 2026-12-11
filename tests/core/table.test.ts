@@ -172,6 +172,7 @@ describe('column mutations', () => {
 		expect(parseTable(reduced)?.colCount).toBe(1);
 
 		expect(parseTable(['| A | B | ', '| --- | --- |   ', '| 1 | 2 |'])?.colCount).toBe(2);
+		expect(parseTable(['|', '| --- |'])).toBeNull();
 	});
 
 	test('duplicateTableColumn copies cells and delimiter alignment to the right', () => {
