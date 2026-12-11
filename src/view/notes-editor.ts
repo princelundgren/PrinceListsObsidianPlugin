@@ -21,6 +21,7 @@ import { notesFind } from './notes-find';
 import { notesKeymap } from './notes-keys';
 import { clearSelectedPictures, handlePictureClick, handlePictureMouseDown, handlePicturePointerDown, pictureControlsLifecycle } from './notes-picture-controls';
 import type { NotesSource } from './notes-source';
+import { clearLastTableForEditor, hasNotesFocus, isTableWidgetEvent, registerNotesVisitClose } from './notes-table';
 import { UNSAFE_EDIT_NOTICE } from './write';
 
 export const NOTES_CODEMIRROR_CLASS = 'princelists-notes-codemirror';
@@ -80,7 +81,7 @@ export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLE
 	// The visit's own lines while one lasts; with focus and none, a new visit's; otherwise the notes as parsed.
 	const sourceText = (editor: EditorView): string | null => {
 		if (current.visitStart() !== null) return current.visitText();
-		return editor.hasFocus ? openVisit() : (current.read()?.markdown ?? null);
+		return hasNotesFocus(editor) ? openVisit() : (current.read()?.markdown ?? null);
 	};
 	const sync = (editor: EditorView): void => {
 		const markdown = sourceText(editor);
@@ -100,6 +101,7 @@ export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLE
 				ViewPlugin.define((viewRef) => ({
 					destroy: () => {
 						openEditors.get(view)?.delete(viewRef);
+						clearLastTableForEditor(viewRef);
 					},
 				})),
 				historySlot.of(history()),
@@ -137,9 +139,10 @@ export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLE
 					blur: (evt, editor) => {
 						// Moving to another window or app keeps the visit, and focus comes back to it.
 						if (!editor.dom.doc.hasFocus()) return;
-						clearSelectedPictures(editor);
 						// FocusEvent types it as an EventTarget; between elements it is an Element or null.
 						const related = evt.relatedTarget as Node | null;
+						if (isTableWidgetEvent(editor, related)) return;
+						clearSelectedPictures(editor);
 						current.close(related?.instanceOf(HTMLElement) ? related : null);
 						sync(editor);
 					},
@@ -218,9 +221,13 @@ export function showNotesEditor(view: CardHost, source: NotesSource, area: HTMLE
 			}
 			if (!isVisitFromChange) return;
 			isVisitFromChange = false;
-			if (!editor.hasFocus) current.close(null);
+			if (!hasNotesFocus(editor)) current.close(null);
 			sync(editor);
 		},
+	});
+	registerNotesVisitClose(editor, (related) => {
+		current.close(related);
+		sync(editor);
 	});
 	trackEditorRoot(view, editor);
 	resyncs.set(editor, (next) => {

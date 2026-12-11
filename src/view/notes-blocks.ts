@@ -3,6 +3,13 @@ import { Decoration, EditorView, keymap, WidgetType, type Command, type Decorati
 import { drawnBlocks, spanCrossed, type DrawnBlock } from '../core/drawn-blocks';
 import { targetOf } from './dom';
 import type { CardHost } from './card-host';
+import {
+	activeTableEffect,
+	openTableCellEffect,
+	TableWidget,
+	type ActiveTableSpan,
+	type OpenCellRequest,
+} from './notes-table';
 import { renderIntoWidget, unloadWidget } from './notes-widgets';
 import { LIST_BLOCK_CLASS, pathUnder } from './own-rows';
 import { ITEM_CLASS } from './render-list';
@@ -33,36 +40,82 @@ export interface Span {
 interface PlacedBlock extends Span {
 	kind: DrawnBlock['kind'];
 	markdown: string;
+	raw: string;
 }
 
 interface FieldValue extends DrawnBlocks {
 	blocks: readonly PlacedBlock[];
 	hasFocus: boolean;
+	activeTable: ActiveTableSpan | null;
+	readOnly: boolean;
 }
 
 const focusChanged = StateEffect.define<boolean>();
 
 /**
  * The notes' tables, code, callouts, math, embeds and HTML blocks, each drawn whole by Obsidian's
- * renderer in a block widget, except the ones the selection touches while the editor has focus,
- * which show their Markdown. Links in them resolve as in `sourcePath`.
+ * renderer in a block widget (tables via `TableWidget`), except the ones the selection touches while
+ * the editor has focus, which show their Markdown. Links in them resolve as in `sourcePath`.
  */
 export function drawnBlocksField(view: CardHost, sourcePath: string): StateField<DrawnBlocks> {
-	const draw = (blocks: readonly PlacedBlock[], hasFocus: boolean, selection: EditorSelection): FieldValue => {
-		const drawn = blocks.filter((block) => !hasFocus || !selection.ranges.some((range) => range.from <= block.to && range.to >= block.from));
-		const ranges: Range<Decoration>[] = drawn.map((block) =>
-			Decoration.replace({ block: true, widget: new BlockWidget(block.markdown, block.kind, view, sourcePath) }).range(block.from, block.to),
+	const draw = (
+		blocks: readonly PlacedBlock[],
+		hasFocus: boolean,
+		selection: EditorSelection,
+		activeTable: ActiveTableSpan | null,
+		pendingOpen: OpenCellRequest | null,
+		readOnly: boolean,
+	): FieldValue => {
+		const isKeptTable = (block: PlacedBlock): boolean =>
+			block.kind === 'table' &&
+			((activeTable !== null && activeTable.from <= block.to && activeTable.to >= block.from) ||
+				(pendingOpen !== null && pendingOpen.from >= block.from && pendingOpen.from <= block.to));
+		const drawn = blocks.filter(
+			(block) => isKeptTable(block) || !hasFocus || !selection.ranges.some((range) => range.from <= block.to && range.to >= block.from),
 		);
-		return { blocks, hasFocus, decorations: Decoration.set(ranges), spans: drawn };
+		const ranges: Range<Decoration>[] = drawn.map((block) => {
+			if (block.kind === 'table') {
+				const openReq = pendingOpen && pendingOpen.from >= block.from && pendingOpen.from <= block.to ? pendingOpen : null;
+				return Decoration.replace({
+					block: true,
+					widget: new TableWidget(block.raw, block.from, block.to, view, sourcePath, openReq, readOnly),
+				}).range(block.from, block.to);
+			}
+			return Decoration.replace({ block: true, widget: new BlockWidget(block.markdown, block.kind, view, sourcePath) }).range(
+				block.from,
+				block.to,
+			);
+		});
+		return { blocks, hasFocus, activeTable, readOnly, decorations: Decoration.set(ranges), spans: drawn };
 	};
 	return StateField.define<FieldValue>({
-		create: (state) => draw(placedBlocks(state.doc), false, state.selection),
+		create: (state) => draw(placedBlocks(state.doc), false, state.selection, null, null, state.readOnly),
 		update: (value, tr) => {
 			const blocks = tr.docChanged ? placedBlocks(tr.state.doc) : value.blocks;
-			let { hasFocus } = value;
-			for (const effect of tr.effects) if (effect.is(focusChanged)) hasFocus = effect.value;
-			if (blocks === value.blocks && hasFocus === value.hasFocus && !tr.selection) return value;
-			return draw(blocks, hasFocus, tr.state.selection);
+			let { hasFocus, activeTable } = value;
+			if (activeTable && tr.docChanged) {
+				activeTable = { from: tr.changes.mapPos(activeTable.from, -1), to: tr.changes.mapPos(activeTable.to, 1) };
+			}
+			let pendingOpen: OpenCellRequest | null = null;
+			for (const effect of tr.effects) {
+				if (effect.is(focusChanged)) hasFocus = effect.value;
+				else if (effect.is(activeTableEffect)) activeTable = effect.value;
+				else if (effect.is(openTableCellEffect)) {
+					pendingOpen = effect.value;
+					if (pendingOpen) activeTable = { from: pendingOpen.from, to: pendingOpen.from };
+				}
+			}
+			if (
+				blocks === value.blocks &&
+				hasFocus === value.hasFocus &&
+				activeTable === value.activeTable &&
+				tr.state.readOnly === value.readOnly &&
+				!pendingOpen &&
+				!tr.selection
+			) {
+				return value;
+			}
+			return draw(blocks, hasFocus, tr.state.selection, activeTable, pendingOpen, tr.state.readOnly);
 		},
 		// A StateField can't read the view's focus, so the focus change comes to it as an effect.
 		provide: (field) => [
@@ -91,12 +144,11 @@ function stopAtBlock(field: StateField<DrawnBlocks>, forward: boolean): Command 
 }
 
 function placedBlocks(doc: Text): PlacedBlock[] {
-	return drawnBlocks(doc.toString()).map(({ lines, kind, markdown }) => ({
-		from: doc.line(lines.start + 1).from,
-		to: doc.line(lines.end).to,
-		kind,
-		markdown,
-	}));
+	return drawnBlocks(doc.toString()).map(({ lines, kind, markdown }) => {
+		const from = doc.line(lines.start + 1).from;
+		const to = doc.line(lines.end).to;
+		return { from, to, kind, markdown, raw: doc.sliceString(from, to) };
+	});
 }
 
 // Drawn again only when its own Markdown changes, so typing elsewhere leaves it, and its embeds, be.

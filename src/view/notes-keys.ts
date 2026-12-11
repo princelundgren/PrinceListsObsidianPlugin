@@ -4,6 +4,7 @@ import { syntaxTree } from '@codemirror/language';
 import type { EditorState, Extension, SelectionRange } from '@codemirror/state';
 import { keymap, type Command, type EditorView } from '@codemirror/view';
 import { formatSelection, type Format } from '../core/format';
+import { activeTableCellText, openTableCellEffect } from './notes-table';
 
 // Cmd+Enter stays the list's add, and Escape the view's, which closes the card; only Tab indents.
 const LIST_KEYS = new Set(['Mod-Enter', 'Escape', 'Mod-[', 'Mod-]']);
@@ -36,8 +37,23 @@ function formatCommand(format: Format): Command {
 export function applyNotesFormat(editor: EditorView, format: Format): void {
 	const { state } = editor;
 	if (state.readOnly) return;
+	const cellText = activeTableCellText(editor);
+	if (cellText) {
+		cellText.format(format);
+		return;
+	}
 	const { from, to } = state.selection.main;
 	const edit = formatSelection(state.doc.toString(), from, to, format);
+	if (format === 'table') {
+		const tableFrom = edit.from + (edit.insert.startsWith('\n\n') ? 2 : 0);
+		editor.dispatch({
+			changes: { from: edit.from, to: edit.to, insert: edit.insert },
+			selection: { anchor: tableFrom },
+			effects: openTableCellEffect.of({ from: tableFrom, row: 0, col: 0 }),
+			userEvent: 'input.format',
+		});
+		return;
+	}
 	editor.dispatch({
 		changes: { from: edit.from, to: edit.to, insert: edit.insert },
 		selection: { anchor: edit.selectionStart, head: edit.selectionEnd },

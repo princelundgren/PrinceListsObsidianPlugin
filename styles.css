@@ -4130,3 +4130,123 @@ button.princelists-gallery-overlay-close:not(:focus-visible) {
 .princelists-is-mobile .princelists-gallery-dialog .princelists-card-title {
 	padding-inline-end: 44px;
 }
+
+/* Inline table editor in notes (#213) */
+.princelists-table-wrap {
+	position: relative;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-rows: auto auto auto;
+	align-items: stretch;
+	margin-block: var(--size-4-2);
+	max-inline-size: 100%;
+}
+
+.princelists-table-scroll {
+	grid-column: 1 / 3;
+	grid-row: 1 / 3;
+	overflow-x: auto;
+	max-inline-size: 100%;
+	padding-top: var(--size-4-4);
+	padding-inline-start: var(--size-4-4);
+}
+
+.princelists-table-scroll:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 2px;
+	border-radius: var(--radius-s);
+}
+
+.princelists-table {
+	border-collapse: collapse;
+	border-spacing: 0;
+	width: auto;
+	min-inline-size: 100%;
+	table-layout: auto;
+}
+
+.princelists-table th,
+.princelists-table td {
+	position: relative;
+	border: 1px solid var(--background-modifier-border);
+	padding: var(--size-2-2) var(--size-4-2);
+	vertical-align: top;
+	min-inline-size: 4.5em;
+	overflow-wrap: break-word;
+	background-color: var(--background-primary);
+}
+
+.princelists-table th {
+	background-color: var(--background-secondary);
+	font-weight: var(--font-semibold);
+}
+
+.princelists-table th[data-align='left'],
+.princelists-table td[data-align='left'] {
+	text-align: left;
+}
+
+.princelists-table th[data-align='center'],
+.princelists-table td[data-align='center'] {
+	text-align: center;
+}
+
+.princelists-table th[data-align='right'],
+.princelists-table td[data-align='right'] {
+	text-align: right;
+}
+
+.princelists-table-cell-content {
+	min-block-size: max(1.5em, 24px);
+	line-height: var(--line-height-normal);
+}
+
+.princelists-table-cell-content p {
+	margin: 0;
+}
+
+.princelists-table-cell-content a,
+.princelists-table-cell-content code {
+	overflow-wrap: anywhere;
+}
+
+.princelists-table-cell.is-open {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	padding: var(--size-2-2) var(--size-4-2);
+}
+
+.princelists-table-cell-editor {
+	min-block-size: max(1.5em, 24px);
+}
+
+.princelists-table-cell-editor .cm-scroller {
+	font-family: inherit;
+	font-size: inherit;
+	line-height: var(--line-height-normal);
+}
+
+.princelists-table-cell-editor .cm-content {
+	padding: 0;
+	caret-color: var(--text-normal);
+}
+
+.princelists-table-cell-editor .cm-line {
+	padding: 0;
+}
+
+.princelists-table-cell-editor.cm-focused {
+	outline: none;
+}
+
+@media (pointer: coarse) {
+	.princelists-table-scroll {
+		padding-top: 44px;
+		padding-inline-start: 44px;
+	}
+
+	.princelists-table-cell-content,
+	.princelists-table-cell-editor {
+		min-block-size: 44px;
+	}
+}

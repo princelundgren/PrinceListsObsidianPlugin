@@ -42,6 +42,7 @@ import type { HeadingField } from './heading-field';
 import type { DraftBase } from './line-edit';
 import { applyOwnText, outsideChange } from './list-follow';
 import { hideViewMenu } from './menu-press';
+import { hasNotesFocus } from './notes-table';
 import { LIST_BLOCK_CLASS } from './own-rows';
 import { showStarColor, showTagColor } from './row-marks';
 import { clearSelection } from './select';
@@ -522,9 +523,9 @@ export class ListBlock extends MarkdownRenderChild implements CardHost, Selectio
 		if (this.card) {
 			const title = this.card.el.querySelector<HTMLTextAreaElement>(`.${CARD_TITLE_CLASS}`);
 			if (title && this.contentEl.doc.activeElement === title) return { text: title.value, field: 'title' };
-			if (this.card.editor?.hasFocus) return { text: this.card.editor.state.doc.toString(), field: 'notes' };
+			if (hasNotesFocus(this.card.editor) && this.card.editor) return { text: this.card.editor.state.doc.toString(), field: 'notes' };
 		}
-		if (this.textEditor?.editor.hasFocus) return { text: this.textEditor.editor.state.doc.toString(), field: 'notes' };
+		if (hasNotesFocus(this.textEditor?.editor) && this.textEditor) return { text: this.textEditor.editor.state.doc.toString(), field: 'notes' };
 		return null;
 	}
 

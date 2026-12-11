@@ -46,6 +46,7 @@ import { openFilter } from './view/filter';
 import { toggleGalleryView } from './view/gallery-toggle';
 import { ListBlock } from './view/list-block';
 import { syncAddButtons, syncButtons } from './view/list-buttons';
+import { canEditActiveTableAsMarkdown, editActiveTableAsMarkdown } from './view/notes-table';
 import { PrinceListView } from './view/list-view';
 import { ScheduleView } from './view/schedule-view';
 import { followTagStripMode } from './view/tag-strip';
@@ -287,6 +288,16 @@ export default class PrinceListsPlugin extends Plugin {
 				const view = this.app.workspace.getActiveViewOfType(PrinceListView) ?? this.app.workspace.getActiveViewOfType(ScheduleView);
 				if (!view?.file) return false;
 				if (!checking) void openAsMarkdown(view.leaf, view.file);
+				return true;
+			},
+		});
+		this.addCommand({
+			id: 'edit-table-in-markdown',
+			name: 'Edit table in Markdown',
+			checkCallback: (checking) => {
+				const doc = this.app.workspace.getMostRecentLeaf()?.view.containerEl.doc ?? activeDocument;
+				if (!canEditActiveTableAsMarkdown(doc)) return false;
+				if (!checking) editActiveTableAsMarkdown(doc);
 				return true;
 			},
 		});
