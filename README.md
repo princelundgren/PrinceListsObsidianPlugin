@@ -124,7 +124,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 **Notes on an item**
 
 - **Edited like a note,** with Markdown shown only where the cursor is.
-- **Any Markdown:** links, checklists, tables and code, with a toolbar.
+- **Any Markdown:** links, checklists, inline-editable tables (with plus buttons, drag handles and row/column menus) and code, with a toolbar.
 - **Paste from the web** as Markdown.
 - **Pictures:** paste or drop them in, click to select and zoom full-screen in a lightbox, drag the corner handle to resize (`|width`), click the code button to edit the link, or right-click to **Reset size** or **Swap file…**.
 
