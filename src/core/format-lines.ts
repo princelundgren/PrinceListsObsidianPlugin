@@ -49,7 +49,7 @@ const TABLE_CELL_OFFSET = 2;
 export function insertTable(text: string, start: number, end: number): FormatEdit {
 	const { from, to, lines } = selectedLines(text, start, end);
 	const after = text.slice(to);
-	const hasFollowingText = after.length > 0 && !after.startsWith('\n\n');
+	const hasFollowingText = after.length > 1 && !/^\n[ \t]*(?:\n|$)/.test(after);
 	const suffix = hasFollowingText ? '\n' : '';
 	if (lines.every((line) => line.trim() === '')) {
 		const caret = from + TABLE_CELL_OFFSET;

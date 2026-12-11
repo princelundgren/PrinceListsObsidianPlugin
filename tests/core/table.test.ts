@@ -136,7 +136,7 @@ describe('row mutations', () => {
 	});
 
 	test('isTableRowEmpty checks visible cells only', () => {
-		const table = parseTable(['| A | B |', '| --- | --- |', '|  |   |', '| x |  |'])!;
+		const table = parseTable(['| A | B |', '| --- | --- |', '|  |   | extra |', '| x |  |'])!;
 		expect(isTableRowEmpty(table, 0)).toBe(false);
 		expect(isTableRowEmpty(table, 1)).toBe(true);
 		expect(isTableRowEmpty(table, 2)).toBe(false);
@@ -165,6 +165,13 @@ describe('column mutations', () => {
 		const next = deleteTableColumn(mixed, 1)!;
 		expect(next).toEqual(['  | a |', '| --- |', ' | c |']);
 		expect(parseTable(next)?.colCount).toBe(1);
+
+		const leadingOnly = ['| A | B', '| --- | ---', '| 1 | 2'];
+		const reduced = deleteTableColumn(leadingOnly, 1)!;
+		expect(reduced).toEqual(['| A |', '| --- |', '| 1 |']);
+		expect(parseTable(reduced)?.colCount).toBe(1);
+
+		expect(parseTable(['| A | B | ', '| --- | --- |   ', '| 1 | 2 |'])?.colCount).toBe(2);
 	});
 
 	test('duplicateTableColumn copies cells and delimiter alignment to the right', () => {
