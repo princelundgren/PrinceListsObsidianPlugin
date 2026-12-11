@@ -146,6 +146,9 @@ describe('table handle drag-and-drop', () => {
 		const headerHandle = hostEl.querySelector<HTMLElement>(`.${TABLE_ROW_HANDLE_CLASS}[data-row="0"]`)!;
 		headerHandle.dispatchEvent(pointerEvent('pointerdown', { clientX: 5, clientY: 20 }));
 		document.dispatchEvent(pointerEvent('pointermove', { clientX: 5, clientY: 80 }));
+		expect(headerHandle.dataset.dragged).toBeUndefined();
+		expect(hostEl.querySelector(`.${TABLE_DRAGGING_CLASS}`)).toBeNull();
+		expect(hostEl.querySelector(`.${TABLE_DROP_LINE_CLASS}`)).toBeNull();
 		document.dispatchEvent(pointerEvent('pointerup', { clientX: 5, clientY: 80 }));
 		expect(editor.state.doc.toString()).toBe('| A | B |\n| --- | --- |\n| 1 | 2 |');
 
@@ -198,5 +201,34 @@ describe('table handle drag-and-drop', () => {
 		expect(hostEl.querySelector(`.${TABLE_DROP_LINE_CLASS}`)).toBeNull();
 		document.dispatchEvent(pointerEvent('pointerup', { clientX: 8, clientY: 103 }));
 		expect(editor.state.doc.toString()).toBe('| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |');
+	});
+
+	test('keeps active drag when a second pointer touches another handle and targets uneven row spans', () => {
+		const { editor, hostEl } = makeEditor('| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |');
+		const row1 = hostEl.querySelector<HTMLElement>('tbody tr[data-row="1"]')!;
+		const row2 = hostEl.querySelector<HTMLElement>('tbody tr[data-row="2"]')!;
+		vi.spyOn(row1, 'getBoundingClientRect').mockReturnValue({ top: 40, bottom: 240, left: 0, right: 200, width: 200, height: 200, x: 0, y: 40, toJSON: () => ({}) });
+		vi.spyOn(row2, 'getBoundingClientRect').mockReturnValue({ top: 240, bottom: 280, left: 0, right: 200, width: 200, height: 40, x: 0, y: 240, toJSON: () => ({}) });
+
+		const handle1 = hostEl.querySelector<HTMLElement>(`.${TABLE_ROW_HANDLE_CLASS}[data-row="1"]`)!;
+		const handle2 = hostEl.querySelector<HTMLElement>(`.${TABLE_ROW_HANDLE_CLASS}[data-row="2"]`)!;
+		handle2.dispatchEvent(pointerEvent('pointerdown', { clientX: 5, clientY: 260, pointerId: 1 }));
+		document.dispatchEvent(pointerEvent('pointermove', { clientX: 5, clientY: 220, pointerId: 1 }));
+		handle1.dispatchEvent(pointerEvent('pointerdown', { clientX: 5, clientY: 100, pointerId: 2 }));
+		document.dispatchEvent(pointerEvent('pointerup', { clientX: 5, clientY: 220, pointerId: 1 }));
+
+		expect(editor.state.doc.toString()).toBe('| A | B |\n| --- | --- |\n| 3 | 4 |\n| 1 | 2 |');
+	});
+
+	test('capture-phase Escape stops propagation before descendant listeners run', () => {
+		const { hostEl } = makeEditor('| A | B |\n| --- | --- |\n| 1 | 2 |');
+		const onEscape = vi.fn();
+		hostEl.addEventListener('keydown', onEscape);
+		const col0Handle = hostEl.querySelector<HTMLElement>(`.${TABLE_COL_HANDLE_CLASS}[data-col="0"]`)!;
+		col0Handle.dispatchEvent(pointerEvent('pointerdown', { clientX: 50, clientY: 5 }));
+		document.dispatchEvent(pointerEvent('pointermove', { clientX: 80, clientY: 5 }));
+		col0Handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+		expect(onEscape).not.toHaveBeenCalled();
 	});
 });

@@ -119,7 +119,7 @@ Compared with Obsidian's own editor side by side on desktop:
   line that starts with `>`, so a tick there couldn't be saved.
 - **A box inside a drawn big block draws disabled (owner),** such as one in a callout or an embedded
   note: step two's count in "Ticking checklists" can't line it up with its line, since it reads no
-  list item behind `>`, and tables, code, math, HTML and another note's embed hold no checklist line
+  list item behind `>`, and code, math, HTML and another note's embed hold no checklist line
   of these notes. A click on one shows the block's Markdown, where its `[ ]` can be typed.
 
 ## Keys and touch
