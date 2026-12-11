@@ -164,6 +164,9 @@ export function attachTableControls(host: TableControllerHost): { refresh: (tabl
 		if (!handle) return;
 		evt.preventDefault();
 		evt.stopPropagation();
+		clearHold();
+		releasePressHighlight();
+		if (swallowClick || handle.dataset.dragged === '1') return;
 		openHandleMenu(host, handle);
 	});
 
@@ -261,10 +264,16 @@ function openHandleMenu(host: TableControllerHost, handle: HTMLElement): void {
 	} else {
 		return;
 	}
-	const clearMenuHighlight = highlightTableAxis(host.tableEl, handle);
-	onMenuHide(menu, clearMenuHighlight);
+	let clearMenuHighlight: (() => void) | null = null;
+	onMenuHide(menu, () => {
+		clearMenuHighlight?.();
+		clearMenuHighlight = null;
+	});
 	const rect = handle.getBoundingClientRect();
-	showViewMenu(host.view, menu, () => menu.showAtPosition({ x: rect.left, y: rect.bottom }, handle.doc));
+	showViewMenu(host.view, menu, () => {
+		menu.showAtPosition({ x: rect.left, y: rect.bottom }, handle.doc);
+		clearMenuHighlight = highlightTableAxis(host.tableEl, handle);
+	});
 }
 
 export function addTableCellMenuItems(menu: Menu, host: TableControllerHost, row: number, col: number, evt: MouseEvent): void {

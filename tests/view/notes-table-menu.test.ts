@@ -323,4 +323,34 @@ describe('table plus buttons and handle menus', () => {
 		expect(addRow.disabled).toBe(false);
 		expect(handle.disabled).toBe(false);
 	});
+
+	test('showTextMenu handles open cell, read-only closed cell, handle targets, and disabled sort on 1-body-row table', () => {
+		const { editor, hostEl, setReadOnly } = makeEditor('| Item | Qty |\n| --- | --- |\n| Pear | 10 |');
+		editor.dom.classList.add(NOTES_CODEMIRROR_CLASS);
+		const view = { contentEl: hostEl, shownMenu: null, card: null } as unknown as CardHost;
+		const cell = hostEl.querySelector<HTMLElement>(`.${NOTES_TABLE_CELL_CLASS}[data-row="1"][data-col="0"]`)!;
+		const handle = hostEl.querySelector<HTMLButtonElement>(`.${TABLE_ROW_HANDLE_CLASS}[data-row="1"]`)!;
+
+		// Handle target is ignored by showTextMenu (handled by table-menu's own contextmenu listener)
+		expect(showTextMenu(view, new MouseEvent('contextmenu', { clientX: 20, clientY: 30, cancelable: true }), handle)).toBe(false);
+
+		// 1-body-row table disables Sort by column A-Z / Z-A
+		expect(showTextMenu(view, new MouseEvent('contextmenu', { clientX: 20, clientY: 30, cancelable: true }), cell)).toBe(true);
+		expect(lastMenuItems.find((i) => i.title === 'Sort by column A-Z')?.disabled).toBe(true);
+		expect(lastMenuItems.find((i) => i.title === 'Sort by column Z-A')?.disabled).toBe(true);
+
+		// Open cell editor shows formatting/clipboard items plus table Row/Column/Sort items
+		cell.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+		const openEditor = cell.querySelector<HTMLElement>('.princelists-table-cell-editor')!;
+		expect(showTextMenu(view, new MouseEvent('contextmenu', { clientX: 20, clientY: 30, cancelable: true }), openEditor)).toBe(true);
+		expect(lastMenuItems.map((i) => i.title)).toEqual(
+			expect.arrayContaining(['Bold', 'Copy', 'Row…', 'Column…', 'Sort by column A-Z', 'Sort by column Z-A']),
+		);
+
+		// Read-only closed cell returns false
+		editor.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		setReadOnly(true);
+		const closedCell = hostEl.querySelector<HTMLElement>(`.${NOTES_TABLE_CELL_CLASS}[data-row="1"][data-col="1"]`)!;
+		expect(showTextMenu(view, new MouseEvent('contextmenu', { clientX: 20, clientY: 30, cancelable: true }), closedCell)).toBe(false);
+	});
 });

@@ -4369,7 +4369,7 @@ button.princelists-gallery-overlay-close:not(:focus-visible) {
 }
 
 .princelists-table-wrap button.princelists-table-row-handle {
-	right: calc(100% + 3px);
+	inset-inline-end: calc(100% + 3px);
 	top: 50%;
 	transform: translateY(-50%);
 	width: 16px;
@@ -4437,7 +4437,7 @@ button.princelists-gallery-overlay-close:not(:focus-visible) {
 	}
 
 	.princelists-table-wrap button.princelists-table-row-handle {
-		right: calc(100% + 2px);
+		inset-inline-end: calc(100% + 2px);
 	}
 }
 

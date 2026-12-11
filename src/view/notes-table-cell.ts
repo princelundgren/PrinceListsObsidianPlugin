@@ -278,6 +278,12 @@ export class CellEditorController {
 
 	private onBeforeInput(evt: InputEvent, editor: EditorView): boolean {
 		if (evt.isComposing) return false;
+		if (evt.inputType === 'historyUndo' || evt.inputType === 'historyRedo') {
+			evt.preventDefault();
+			evt.stopPropagation();
+			this.callbacks.onUndo(evt.inputType === 'historyRedo');
+			return true;
+		}
 		if (evt.inputType !== 'insertParagraph' && evt.inputType !== 'insertLineBreak') return false;
 		evt.preventDefault();
 		evt.stopPropagation();
@@ -321,7 +327,15 @@ function normalizeCellNewlines(tr: Transaction): Transaction | readonly Transact
 	tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
 		specs.push({ from: fromA, to: toA, insert: inserted.toString().replace(/\r?\n/g, ' ') });
 	});
-	return tr.startState.update({ changes: specs, userEvent: tr.annotation(Transaction.userEvent) });
+	const changes = tr.startState.changes(specs);
+	return tr.startState.update({
+		changes,
+		selection: tr.selection && changes.newLength === tr.newDoc.length ? tr.selection : undefined,
+		effects: tr.effects,
+		scrollIntoView: tr.scrollIntoView,
+		annotations: tr.annotation(Transaction.addToHistory) === false ? Transaction.addToHistory.of(false) : undefined,
+		userEvent: tr.annotation(Transaction.userEvent),
+	});
 }
 
 export function runOuterHistory(outer: EditorView, isRedo: boolean): void {

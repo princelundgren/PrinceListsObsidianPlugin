@@ -98,7 +98,9 @@ export function drawnBlocksField(view: CardHost, sourcePath: string): StateField
 			const blocks = tr.docChanged ? placedBlocks(tr.state.doc) : value.blocks;
 			let { hasFocus, activeTable } = value;
 			if (activeTable && tr.docChanged) {
-				activeTable = { from: tr.changes.mapPos(activeTable.from, -1), to: tr.changes.mapPos(activeTable.to, 1) };
+				const from = tr.changes.mapPos(activeTable.from, -1);
+				const to = tr.changes.mapPos(activeTable.to, 1);
+				activeTable = from < to ? { from, to } : null;
 			}
 			let pendingOpen: OpenCellRequest | null = null;
 			for (const effect of tr.effects) {
@@ -108,6 +110,9 @@ export function drawnBlocksField(view: CardHost, sourcePath: string): StateField
 					pendingOpen = effect.value;
 					if (pendingOpen) activeTable = { from: pendingOpen.from, to: pendingOpen.from };
 				}
+			}
+			if (activeTable && !blocks.some((b) => b.kind === 'table' && activeTable!.from <= b.to && activeTable!.to >= b.from)) {
+				activeTable = null;
 			}
 			if (
 				blocks === value.blocks &&
