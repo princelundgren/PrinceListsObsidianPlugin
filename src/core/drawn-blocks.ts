@@ -6,6 +6,7 @@ import { maskBlocks } from './mask';
 import { pieceText } from './note-pieces';
 import { isBlank } from './parse';
 import { pictureLinks } from './picture-links';
+import { TABLE_DELIMITER } from './table';
 import { wikiLinks } from './wiki-links';
 
 /**
@@ -22,8 +23,6 @@ export interface DrawnBlock {
 const CALLOUT = /^[ \t]*>[ \t]*\[![^\]]+\]/;
 const HTML_COMMENT = /^[ \t]*<!--/;
 const CODE_INDENT = '    ';
-// GFM's delimiter row, as @lezer/markdown, the notes editor's parser, reads it.
-const TABLE_DELIMITER = /^\s*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$/;
 
 /**
  * The tables, code blocks, callouts, `$$` blocks, embeds alone on their line other than pictures, and

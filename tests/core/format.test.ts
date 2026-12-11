@@ -175,3 +175,18 @@ describe('formatSelection: code block', () => {
 		expect(format('‸~~~\nhello\n~~~‸', 'codeBlock')).toBe('```\n‸~~~\nhello\n~~~‸\n```');
 	});
 });
+
+describe('formatSelection: table', () => {
+	test('replaces a blank line with a 2x2 table', () => {
+		expect(format('‸', 'table')).toBe('| ‸ |  |\n| --- | --- |\n|  |  |');
+		expect(format('before\n\n‸\n\nafter', 'table')).toBe('before\n\n| ‸ |  |\n| --- | --- |\n|  |  |\n\nafter');
+		expect(format('before\n‸\nafter', 'table')).toBe('before\n\n| ‸ |  |\n| --- | --- |\n|  |  |\n\nafter');
+	});
+
+	test('inserts a 2x2 table as its own block below when invoked mid-line or with a selection', () => {
+		expect(format('hello ‸world', 'table')).toBe('hello world\n\n| ‸ |  |\n| --- | --- |\n|  |  |');
+		expect(format('hello ‸world‸\nnext', 'table')).toBe('hello world\n\n| ‸ |  |\n| --- | --- |\n|  |  |\n\nnext');
+		expect(format('hello ‸world\n', 'table')).toBe('hello world\n\n| ‸ |  |\n| --- | --- |\n|  |  |\n');
+		expect(format('hello ‸world\n  \nnext', 'table')).toBe('hello world\n\n| ‸ |  |\n| --- | --- |\n|  |  |\n  \nnext');
+	});
+});
