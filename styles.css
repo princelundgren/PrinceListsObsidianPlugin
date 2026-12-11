@@ -4301,11 +4301,6 @@ button.princelists-gallery-overlay-close:not(:focus-visible) {
 	min-block-size: 24px;
 }
 
-.princelists-table-wrap button.princelists-table-add-col:focus-visible,
-.princelists-table-wrap button.princelists-table-add-row:focus-visible {
-	opacity: 1;
-}
-
 @media (hover: hover) {
 	.princelists-table-wrap button.princelists-table-add-col:hover,
 	.princelists-table-wrap button.princelists-table-add-row:hover {
@@ -4378,10 +4373,6 @@ button.princelists-gallery-overlay-close:not(:focus-visible) {
 	min-block-size: 24px;
 }
 
-.princelists-table-wrap button.princelists-table-handle:focus-visible {
-	opacity: 0.85;
-}
-
 @media (hover: hover) {
 	.princelists-table-wrap button.princelists-table-handle:hover {
 		opacity: 1;
@@ -4396,6 +4387,17 @@ button.princelists-gallery-overlay-close:not(:focus-visible) {
 	background-color: var(--interactive-accent);
 	border-color: var(--interactive-accent);
 	color: var(--text-on-accent);
+}
+
+@media (hover: none), (pointer: coarse) {
+	.princelists-table-wrap button.princelists-table-add-col,
+	.princelists-is-mobile .princelists-table-wrap button.princelists-table-add-col,
+	.princelists-table-wrap button.princelists-table-add-row,
+	.princelists-is-mobile .princelists-table-wrap button.princelists-table-add-row,
+	.princelists-table-wrap button.princelists-table-handle,
+	.princelists-is-mobile .princelists-table-wrap button.princelists-table-handle {
+		opacity: 0.85;
+	}
 }
 
 @media (pointer: coarse) {
@@ -4413,19 +4415,16 @@ button.princelists-gallery-overlay-close:not(:focus-visible) {
 	.princelists-is-mobile .princelists-table-wrap button.princelists-table-add-col {
 		width: 44px;
 		min-inline-size: 44px;
-		opacity: 0.85;
 	}
 
 	.princelists-table-wrap button.princelists-table-add-row,
 	.princelists-is-mobile .princelists-table-wrap button.princelists-table-add-row {
 		height: 44px;
 		min-block-size: 44px;
-		opacity: 0.85;
 	}
 
 	.princelists-table-wrap button.princelists-table-handle,
 	.princelists-is-mobile .princelists-table-wrap button.princelists-table-handle {
-		opacity: 0.85;
 		width: 44px;
 		height: 44px;
 		min-inline-size: 44px;
