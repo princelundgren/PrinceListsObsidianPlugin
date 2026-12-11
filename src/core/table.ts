@@ -24,7 +24,7 @@ export interface ParsedTable {
 }
 
 // Same GFM delimiter rule as src/core/drawn-blocks.ts.
-const TABLE_DELIMITER = /^\s*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$/;
+const TABLE_DELIMITER = /^\s*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?[ \t]*$/;
 const LEADING_WS = /^[ \t]*/;
 
 export function parseTable(lines: readonly string[]): ParsedTable | null {
@@ -63,7 +63,7 @@ export function editTableCell(lines: readonly string[], row: number, col: number
 
 	if (col >= parsedRow.cells.length) {
 		const missing = col - parsedRow.cells.length;
-		const escaped = formatCellValue(nextDisplay, true);
+		const escaped = formatCellValue(nextDisplay, false);
 		const trimmed = line.replace(/[ \t]+$/, '');
 		const suffix = line.slice(trimmed.length);
 		const sep = parsedRow.hasTrailingPipe ? '' : ' |';
@@ -117,7 +117,7 @@ export function moveTableRow(lines: readonly string[], fromRow: number, toRow: n
 export function insertTableColumn(lines: readonly string[], atCol: number): string[] | null {
 	const table = parseTable(lines);
 	if (!table || atCol < 0 || atCol > table.colCount) return null;
-	return lines.map((line, i) => {
+	return lines.map((_, i) => {
 		const isDelim = i === 1;
 		const parsedRow = i === 0 ? table.rows[0]! : isDelim ? table.delimiter : table.rows[i - 1]!;
 		const values = padCells(parsedRow, table.colCount, isDelim);
@@ -131,12 +131,12 @@ export function deleteTableColumn(lines: readonly string[], col: number): string
 	const table = parseTable(lines);
 	if (!table || table.colCount <= 1 || col < 0 || col >= table.colCount) return null;
 	const nextColCount = table.colCount - 1;
-	return lines.map((line, i) => {
+	return lines.map((_, i) => {
 		const isDelim = i === 1;
 		const parsedRow = i === 0 ? table.rows[0]! : isDelim ? table.delimiter : table.rows[i - 1]!;
 		const values = parsedRow.cells.map((c) => c.raw);
 		if (col < values.length) values.splice(col, 1);
-		const forceOuter = nextColCount === 1 && !parsedRow.hasLeadingPipe && !parsedRow.hasTrailingPipe;
+		const forceOuter = nextColCount === 1 && !parsedRow.hasTrailingPipe;
 		return rebuildRow(parsedRow, values, nextColCount, forceOuter);
 	});
 }
@@ -144,7 +144,7 @@ export function deleteTableColumn(lines: readonly string[], col: number): string
 export function duplicateTableColumn(lines: readonly string[], col: number): string[] | null {
 	const table = parseTable(lines);
 	if (!table || col < 0 || col >= table.colCount) return null;
-	return lines.map((line, i) => {
+	return lines.map((_, i) => {
 		const isDelim = i === 1;
 		const parsedRow = i === 0 ? table.rows[0]! : isDelim ? table.delimiter : table.rows[i - 1]!;
 		const values = padCells(parsedRow, Math.max(col + 1, Math.min(parsedRow.cells.length, table.colCount)), isDelim);
@@ -321,7 +321,7 @@ function rebuildRow(row: ParsedTableRow, values: readonly string[], visibleCount
 	const needsLeading = forceOuter || row.hasLeadingPipe || values.length === 0 || values[0] === '';
 	const lastVisibleIdx = Math.min(values.length, visibleCount) - 1;
 	const needsTrailing = forceOuter || row.hasTrailingPipe || values.length === 0 || (lastVisibleIdx >= 0 && values[lastVisibleIdx] === '');
-	const body = values.map((v) => (v === '' ? '' : v)).join(' | ');
+	const body = values.join(' | ');
 	const left = needsLeading ? '| ' : '';
 	const right = needsTrailing ? ' |' : '';
 	return `${row.indent}${left}${body}${right}`;

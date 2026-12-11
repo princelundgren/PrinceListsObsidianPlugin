@@ -23,7 +23,7 @@ const CALLOUT = /^[ \t]*>[ \t]*\[![^\]]+\]/;
 const HTML_COMMENT = /^[ \t]*<!--/;
 const CODE_INDENT = '    ';
 // GFM's delimiter row, as @lezer/markdown, the notes editor's parser, reads it.
-const TABLE_DELIMITER = /^\s*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$/;
+const TABLE_DELIMITER = /^\s*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?[ \t]*$/;
 
 /**
  * The tables, code blocks, callouts, `$$` blocks, embeds alone on their line other than pictures, and
