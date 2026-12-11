@@ -10,8 +10,9 @@ const MOVED = 'renew passport';
 const MOVED_BELOW = 'call the plumber about the kitchen tap';
 const ADDED_BELOW = 'book a dentist appointment';
 const ITEM = 'build a raised bed';
-// Right of the list's description, clear of every row.
+// Right of the list's description, clear of every row; EMPTY is in the scroll container's margin.
 const REST = { x: 760, y: 118 };
+const EMPTY = { x: 812, y: 180 };
 
 const scene = {
 	name: 'list-desktop',
@@ -97,9 +98,11 @@ async function tickMoveAndAdd(session) {
 	await pressEnter(session);
 	await type(session, '8 corner brackets');
 	await sleep(1200);
-	await pressEscape(session);
-	await sleep(900);
-	await mouse.glide(REST.x, REST.y, 600);
+	await mouse.glide(EMPTY.x, EMPTY.y, 600);
+	await sleep(150);
+	await mouse.click();
+	await sleep(300);
+	await mouse.glide(REST.x, REST.y, 400);
 	await sleep(1800);
 }
 

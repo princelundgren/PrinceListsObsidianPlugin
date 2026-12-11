@@ -208,3 +208,11 @@ test('styles.css clips animating cards, aligns closing rows, and animates galler
 	expect(styles).toContain('.princelists-gallery-overlay.princelists-no-card-animations,\n.princelists-gallery-overlay.princelists-no-card-animations .princelists-gallery-dialog {\n\ttransition: none;\n}');
 	expect(styles).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\n\t\.princelists-gallery-overlay,\n\t\.princelists-gallery-dialog \{\n\t\ttransition: none;\n\t\}\n\}/);
 });
+
+test('styles.css gives focused rows, headings, and texts side padding via --princelists-reach', () => {
+	const focusVisible = styles.match(/\.princelists-item:not\(\.princelists-card\):focus-visible,\n\.princelists-heading:focus-visible,\n\.princelists-text:focus-visible \{([^}]*)\}/)?.[1];
+	expect(focusVisible).toContain('--princelists-reach: var(--size-4-2);');
+	const textReach = styles.match(/\n\.princelists-text \{\n\tmargin-inline: calc\(-1 \* var\(--princelists-reach, 0px\)\);([^}]*)\}/)?.[1];
+	expect(textReach).toContain('padding-inline-start: calc(var(--princelists-reach, 0px) + var(--checkbox-size) + var(--size-4-2));');
+	expect(textReach).toContain('padding-inline-end: var(--princelists-reach, 0px);');
+});

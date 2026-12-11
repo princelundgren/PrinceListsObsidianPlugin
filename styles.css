@@ -109,6 +109,12 @@ textarea.princelists-title {
 	line-height: var(--line-height-normal);
 }
 
+.princelists-text {
+	margin-inline: calc(-1 * var(--princelists-reach, 0px));
+	padding-inline-start: calc(var(--princelists-reach, 0px) + var(--checkbox-size) + var(--size-4-2));
+	padding-inline-end: var(--princelists-reach, 0px);
+}
+
 /* A long URL wraps instead of widening the pane on mobile. */
 .princelists-list-note,
 .princelists-untouched,
@@ -1194,6 +1200,7 @@ button.princelists-notes-picture-btn svg {
 .princelists-item:not(.princelists-card):focus-visible,
 .princelists-heading:focus-visible,
 .princelists-text:focus-visible {
+	--princelists-reach: var(--size-4-2);
 	outline: 2px solid var(--interactive-accent);
 	outline-offset: -2px;
 	border-radius: var(--radius-s);
