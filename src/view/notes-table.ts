@@ -244,7 +244,6 @@ class TableController implements TableControllerHost {
 				runOuterHistory(this.outer, isRedo);
 				if (!this.wrap.isConnected && this.outer.dom.isConnected) this.outer.focus();
 			},
-			onFocusOut: (related) => this.handleFocusOut(related),
 		});
 
 		this.renderAll();
@@ -256,12 +255,17 @@ class TableController implements TableControllerHost {
 
 		this.component.registerDomEvent(this.wrap, 'mousedown', (evt) => this.onMouseDown(evt));
 		this.component.registerDomEvent(this.wrap, 'focusout', (evt) => {
-			if (this.isTransitioning || this.openPos || this.view.shownMenu !== null) return;
+			if (this.isTransitioning || this.view.shownMenu !== null) return;
 			if (!this.wrap.doc.hasFocus()) return;
 			const related = evt.relatedTarget as Node | null;
 			const el = related?.instanceOf(HTMLElement) ? related : null;
-			if (el && (this.outer.dom.contains(el) || isObsidianModal(el))) return;
-			visitCloseByEditor.get(this.outer)?.(el);
+			if (el && isObsidianModal(el)) return;
+			if (el && this.wrap.contains(el)) {
+				if (el === this.scroll && this.openPos) this.closeCell(false);
+				return;
+			}
+			if (this.openPos) this.closeCell(false);
+			if (!el || !this.outer.dom.contains(el)) visitCloseByEditor.get(this.outer)?.(el);
 		});
 		onElementWindow(this.component, this.wrap, (win) => {
 			this.component.registerDomEvent(win.document, 'focusin', (evt) => {
@@ -289,13 +293,15 @@ class TableController implements TableControllerHost {
 			this.closeCell(true, true);
 			return;
 		}
-		if (this.pendingOpenAfterMutation && this.openPos) {
+		const resized = !prevTable || prevTable.rows.length !== this.table.rows.length || prevTable.colCount !== this.table.colCount;
+		if (resized && this.pendingOpenAfterMutation && this.openPos) {
 			this.openPos = { ...this.pendingOpenAfterMutation };
 		}
 		if (this.openPos && (this.openPos.row >= this.table.rows.length || this.openPos.col >= this.table.colCount)) {
-			this.closeCell(true, true);
+			this.closeCell(false, true);
+			if (this.wrap.isConnected) this.scroll.focus();
 		}
-		if (!prevTable || prevTable.rows.length !== this.table.rows.length || prevTable.colCount !== this.table.colCount) {
+		if (resized) {
 			this.rebuildKeepingOpen();
 		} else {
 			this.patchCells(prevTable, this.table);
@@ -431,7 +437,13 @@ class TableController implements TableControllerHost {
 		const row = Number(cell.dataset.row);
 		const col = Number(cell.dataset.col);
 		if (Number.isNaN(row) || Number.isNaN(col)) return;
-		if (this.openPos?.row === row && this.openPos?.col === col) return;
+		if (this.openPos?.row === row && this.openPos?.col === col) {
+			if (!this.cellEditor.view?.dom.contains(target)) {
+				evt.preventDefault();
+				this.cellEditor.focus();
+			}
+			return;
+		}
 		evt.preventDefault();
 		this.openCell(row, col, true);
 	}
@@ -448,14 +460,6 @@ class TableController implements TableControllerHost {
 		} else if (lastTableByDoc.get(this.wrap.doc)?.editor === this.outer && !this.outer.dom.contains(target)) {
 			clearLastTableForEditor(this.outer);
 		}
-	}
-
-	private handleFocusOut(related: HTMLElement | null): void {
-		if (this.isTransitioning || !this.openPos || this.view.shownMenu !== null) return;
-		if (!this.wrap.doc.hasFocus()) return;
-		if (related && (this.wrap.contains(related) || isObsidianModal(related))) return;
-		this.closeCell(false);
-		if (!related || !this.outer.dom.contains(related)) visitCloseByEditor.get(this.outer)?.(related);
 	}
 
 	private handleCellEdit(nextText: string): boolean {
@@ -549,7 +553,12 @@ class TableController implements TableControllerHost {
 		this.closeCell(false);
 		const target = this.view.card?.el ?? this.view.contentEl;
 		visitCloseByEditor.get(this.outer)?.(target);
-		target.focus?.();
+		this.isTransitioning = true;
+		try {
+			target.focus?.();
+		} finally {
+			this.isTransitioning = false;
+		}
 	}
 
 	private exitOuter(side: 'before' | 'after'): void {

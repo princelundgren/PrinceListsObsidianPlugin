@@ -353,4 +353,23 @@ describe('table plus buttons and handle menus', () => {
 		const closedCell = hostEl.querySelector<HTMLElement>(`.${NOTES_TABLE_CELL_CLASS}[data-row="1"][data-col="1"]`)!;
 		expect(showTextMenu(view, new MouseEvent('contextmenu', { clientX: 20, clientY: 30, cancelable: true }), closedCell)).toBe(false);
 	});
+
+	test('touch-hold followed by contextmenu does not reopen menu or wipe axis highlight', () => {
+		vi.useFakeTimers();
+		try {
+			const { hostEl } = makeEditor('| A | B |\n| --- | --- |\n| 1 | 2 |');
+			const row1Handle = hostEl.querySelector<HTMLButtonElement>(`.${TABLE_ROW_HANDLE_CLASS}[data-row="1"]`)!;
+			const row1 = hostEl.querySelector<HTMLElement>('tbody tr[data-row="1"]')!;
+			const down = new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, clientX: 5, clientY: 5 });
+			Object.defineProperty(down, 'pointerType', { value: 'touch' });
+			row1Handle.dispatchEvent(down);
+			vi.advanceTimersByTime(360);
+			lastMenuItems = [];
+			row1Handle.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+			expect(lastMenuItems).toEqual([]);
+			expect(row1.classList.contains(TABLE_HIGHLIGHT_CLASS)).toBe(true);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });

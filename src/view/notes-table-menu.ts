@@ -109,6 +109,7 @@ export function attachTableControls(host: TableControllerHost): { refresh: (tabl
 		const target = evt.targetNode;
 		const handle = target?.instanceOf(Element) ? target.closest<HTMLElement>(`.${TABLE_HANDLE_CLASS}`) : null;
 		if (!handle) return;
+		delete handle.dataset.dragged;
 		if (evt.button === 0 && !host.outer.state.readOnly) {
 			releasePressHighlight();
 			clearPressHighlight = highlightTableAxis(host.tableEl, handle);
@@ -294,11 +295,15 @@ export function addTableCellMenuItems(menu: Menu, host: TableControllerHost, row
 				: host.tableEl.querySelector<HTMLElement>(`.${TABLE_COL_HANDLE_CLASS}[data-col="${col}"]`);
 		if (kind === 'row') populateRowMenu(host, sub, current, row);
 		else populateColMenu(host, sub, current, col);
-		if (handle) {
-			const clearHighlight = highlightTableAxis(host.tableEl, handle);
-			onMenuHide(sub, clearHighlight);
-		}
-		showViewMenu(host.view, sub, () => sub.showAtPosition(pos, doc));
+		let clearHighlight: (() => void) | null = null;
+		onMenuHide(sub, () => {
+			clearHighlight?.();
+			clearHighlight = null;
+		});
+		showViewMenu(host.view, sub, () => {
+			sub.showAtPosition(pos, doc);
+			if (handle) clearHighlight = highlightTableAxis(host.tableEl, handle);
+		});
 	};
 
 	menu.addItem((item) =>
