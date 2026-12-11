@@ -16,7 +16,6 @@ export interface CellEditorCallbacks {
 	onBackspaceStart(): boolean;
 	onEscape(): void;
 	onUndo(isRedo: boolean): void;
-	onFocusOut(related: HTMLElement | null): void;
 }
 
 const readOnlySlot = new Compartment();
@@ -101,11 +100,8 @@ export class CellEditorController {
 							},
 							beforeinput: (evt, editor) => this.onBeforeInput(evt, editor),
 							paste: (evt, editor) => this.onPaste(evt, editor),
-							focusout: (evt) => {
+							focusout: () => {
 								this.shiftHeld = false;
-								const related = evt.relatedTarget as Node | null;
-								const el = related?.instanceOf(HTMLElement) ? related : null;
-								this.callbacks.onFocusOut(el);
 								return false;
 							},
 						}),
@@ -236,7 +232,7 @@ export class CellEditorController {
 			this.callbacks.onEscape();
 			return true;
 		}
-		if (evt.key === 'Tab') {
+		if (evt.key === 'Tab' && !evt.altKey && !evt.ctrlKey && !evt.metaKey) {
 			evt.preventDefault();
 			evt.stopPropagation();
 			this.callbacks.onTab(evt.shiftKey);
@@ -265,7 +261,7 @@ export class CellEditorController {
 			this.callbacks.onArrow('down');
 			return true;
 		}
-		if (evt.key === 'Backspace') {
+		if (evt.key === 'Backspace' && !evt.altKey && !evt.ctrlKey && !evt.metaKey) {
 			const sel = editor.state.selection.main;
 			if (sel.empty && sel.from === 0 && this.callbacks.onBackspaceStart()) {
 				evt.preventDefault();
