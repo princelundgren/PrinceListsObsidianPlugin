@@ -206,6 +206,7 @@ class TableController implements TableControllerHost {
 	private span: ActiveTableSpan;
 	private table: ParsedTable | null;
 	private openPos: { row: number; col: number } | null = null;
+	private pendingOpenAfterMutation: { row: number; col: number } | null = null;
 	private cellEditor: CellEditorController;
 	private cellComponents = new Map<HTMLElement, Component>();
 	private decoratorInstances: { refresh: (table: ParsedTable) => void; destroy?: () => void }[] = [];
@@ -239,7 +240,10 @@ class TableController implements TableControllerHost {
 			onArrow: (dir) => this.handleArrow(dir),
 			onBackspaceStart: () => this.handleBackspaceStart(),
 			onEscape: () => this.handleEscape(),
-			onUndo: (isRedo) => runOuterHistory(this.outer, isRedo),
+			onUndo: (isRedo) => {
+				runOuterHistory(this.outer, isRedo);
+				if (!this.wrap.isConnected && this.outer.dom.isConnected) this.outer.focus();
+			},
 			onFocusOut: (related) => this.handleFocusOut(related),
 		});
 
@@ -251,6 +255,14 @@ class TableController implements TableControllerHost {
 		}
 
 		this.component.registerDomEvent(this.wrap, 'mousedown', (evt) => this.onMouseDown(evt));
+		this.component.registerDomEvent(this.wrap, 'focusout', (evt) => {
+			if (this.isTransitioning || this.openPos || this.view.shownMenu !== null) return;
+			if (!this.wrap.doc.hasFocus()) return;
+			const related = evt.relatedTarget as Node | null;
+			const el = related?.instanceOf(HTMLElement) ? related : null;
+			if (el && (this.outer.dom.contains(el) || isObsidianModal(el))) return;
+			visitCloseByEditor.get(this.outer)?.(el);
+		});
 		onElementWindow(this.component, this.wrap, (win) => {
 			this.component.registerDomEvent(win.document, 'focusin', (evt) => {
 				if (this.wrap.win === win) this.onDocFocusIn(evt);
@@ -276,6 +288,9 @@ class TableController implements TableControllerHost {
 		if (!this.table) {
 			this.closeCell(true, true);
 			return;
+		}
+		if (this.pendingOpenAfterMutation && this.openPos) {
+			this.openPos = { ...this.pendingOpenAfterMutation };
 		}
 		if (this.openPos && (this.openPos.row >= this.table.rows.length || this.openPos.col >= this.table.colCount)) {
 			this.closeCell(true, true);
@@ -355,12 +370,17 @@ class TableController implements TableControllerHost {
 		const beforeDoc = this.outer.state.doc;
 		const from = this.span.from;
 		const to = this.span.to;
-		this.outer.dispatch({
-			changes: { from, to, insert: nextText },
-			userEvent: 'input',
-		});
+		this.pendingOpenAfterMutation = nextOpen ?? null;
+		try {
+			this.outer.dispatch({
+				changes: { from, to, insert: nextText },
+				userEvent: 'input',
+			});
+		} finally {
+			this.pendingOpenAfterMutation = null;
+		}
 		const changed = !this.outer.state.doc.eq(beforeDoc);
-		if (changed && nextOpen && this.wrap.isConnected) {
+		if (changed && nextOpen && this.wrap.isConnected && (this.openPos?.row !== nextOpen.row || this.openPos.col !== nextOpen.col)) {
 			this.openCell(nextOpen.row, nextOpen.col, true);
 		}
 		return changed;

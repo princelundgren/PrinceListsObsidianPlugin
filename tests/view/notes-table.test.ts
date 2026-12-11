@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import './obsidian-dom';
+import { history } from '@codemirror/commands';
 import { Compartment, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -51,6 +52,7 @@ const {
 	NOTES_TABLE_CELL_CLASS,
 	NOTES_TABLE_CELL_OPEN_CLASS,
 	NOTES_TABLE_CLASS,
+	registerNotesVisitClose,
 } = await import('../../src/view/notes-table');
 const { applyNotesFormat } = await import('../../src/view/notes-keys');
 
@@ -84,7 +86,7 @@ function makeEditor(
 		parent: hostEl,
 		state: EditorState.create({
 			doc,
-			extensions: [readOnlyCompartment.of(EditorState.readOnly.of(readOnly)), drawnBlocksField(view, 'List.md')],
+			extensions: [history(), readOnlyCompartment.of(EditorState.readOnly.of(readOnly)), drawnBlocksField(view, 'List.md')],
 		}),
 	});
 	openEditors.push(editor);
@@ -98,6 +100,7 @@ function makeEditor(
 }
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	platformState.isPhone = false;
 	for (const ed of openEditors.splice(0)) {
 		ed.destroy();
@@ -137,7 +140,7 @@ describe('TableWidget and inline cell editor', () => {
 		fireEnter();
 		expect(hostEl.querySelector(`.${NOTES_TABLE_CELL_CLASS}[data-row="1"][data-col="0"]`)?.classList.contains(NOTES_TABLE_CELL_OPEN_CLASS)).toBe(true);
 
-		// Wait >50ms dedup window via fake timer? Use Date.now spy instead.
+		// Advance past the 50ms Enter deduplication window.
 		const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 200);
 		fireEnter();
 		expect(editor.state.doc.toString()).toBe('| A | B |\n| --- | --- |\n| 1 | 2 |\n|  |  |');
@@ -183,10 +186,12 @@ describe('TableWidget and inline cell editor', () => {
 		expect(editActiveTableAsMarkdown(document)).toBe(true);
 	});
 
-	test('applyNotesFormat table inserts a 2x2 table', () => {
-		const { editor } = makeEditor('');
+	test('applyNotesFormat table inserts a 2x2 table and opens cell (0, 0)', async () => {
+		const { editor, hostEl } = makeEditor('');
 		applyNotesFormat(editor, 'table');
 		expect(editor.state.doc.toString()).toBe('|  |  |\n| --- | --- |\n|  |  |');
+		await Promise.resolve();
+		expect(hostEl.querySelector(`.${NOTES_TABLE_CELL_CLASS}[data-row="0"][data-col="0"]`)?.classList.contains(NOTES_TABLE_CELL_OPEN_CLASS)).toBe(true);
 	});
 
 	test('external shrink removing open cell row closes cell without throwing a re-entrant CM6 error', async () => {
@@ -310,5 +315,30 @@ describe('TableWidget and inline cell editor', () => {
 		expect(activeTableCellText(editor)!.isReadOnly).toBe(false);
 		activeTableCellText(editor)!.replaceSelection('x');
 		expect(editor.state.doc.toString()).toBe('| A | B |\n| --- | --- |\n| 1x | 2 |');
+	});
+
+	test('beforeinput historyUndo removes newly inserted table and clears activeTable', async () => {
+		const { editor, hostEl } = makeEditor('');
+		applyNotesFormat(editor, 'table');
+		await Promise.resolve();
+		const cmContent = hostEl.querySelector<HTMLElement>('.princelists-table-cell-editor .cm-content')!;
+		const undoEvent = new Event('beforeinput', { bubbles: true, cancelable: true });
+		Object.defineProperty(undoEvent, 'inputType', { value: 'historyUndo' });
+		cmContent.dispatchEvent(undoEvent);
+		expect(editor.state.doc.toString()).toBe('');
+		expect(hostEl.querySelector(`.${NOTES_TABLE_CLASS}`)).toBeNull();
+	});
+
+	test('focusout from table scroll wrapper without an open cell closes the notes visit', () => {
+		const { editor, hostEl } = makeEditor('| A | B |\n| --- | --- |\n| 1 | 2 |');
+		const onClose = vi.fn();
+		registerNotesVisitClose(editor, onClose);
+		vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+		const outside = document.createElement('input');
+		document.body.appendChild(outside);
+		const wrap = hostEl.querySelector<HTMLElement>(`.${NOTES_TABLE_CLASS}`)!;
+		wrap.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: outside }));
+		expect(onClose).toHaveBeenCalledWith(outside);
+		outside.remove();
 	});
 });
