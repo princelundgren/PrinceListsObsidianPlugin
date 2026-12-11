@@ -29,8 +29,8 @@ used.
   kind, edited in the same editor while it's open
   ([text between items](2026-12-02-text-in-lists-design.md), "Editing").
 - **It looks like a note:** Markdown shows only where the cursor is, as in Obsidian's Live Preview.
-  Tables, code blocks, callouts, math and embedded notes are drawn by Obsidian's renderer until the
-  cursor enters them **(owner)**.
+  Code blocks, callouts, math and embedded notes are drawn by Obsidian's renderer until the cursor
+  enters them **(owner)**, and tables edit inline in the [table editor](2026-12-10-table-editor-design.md).
 - **Keys, selection and undo** are CodeMirror's, across the whole notes, with no custom handling
   per platform.
 - **Saving changes only the lines a change touched,** through the same checks as before.

@@ -33,9 +33,9 @@ vi.mock('obsidian', () => ({
 		register(fn: () => void): void {
 			this.cleanups.push(fn);
 		}
-		registerDomEvent(el: EventTarget, type: string, cb: EventListener): void {
-			el.addEventListener(type, cb);
-			this.cleanups.push(() => el.removeEventListener(type, cb));
+		registerDomEvent(el: EventTarget, type: string, cb: EventListener, options?: boolean | AddEventListenerOptions): void {
+			el.addEventListener(type, cb, options);
+			this.cleanups.push(() => el.removeEventListener(type, cb, options));
 		}
 		unload(): void {
 			for (const fn of this.cleanups) fn();
@@ -54,7 +54,8 @@ vi.mock('obsidian', () => ({
 
 const { drawnBlocksField } = await import('../../src/view/notes-blocks');
 const { NOTES_TABLE_CELL_CLASS, NOTES_TABLE_CELL_OPEN_CLASS } = await import('../../src/view/notes-table');
-const { TABLE_COL_HANDLE_CLASS, TABLE_ROW_HANDLE_CLASS } = await import('../../src/view/notes-table-menu');
+const { TABLE_DRAGGING_CLASS, TABLE_DROP_LINE_CLASS } = await import('../../src/view/notes-table-drag');
+const { TABLE_COL_HANDLE_CLASS, TABLE_HANDLE_ACTIVE_CLASS, TABLE_ROW_HANDLE_CLASS } = await import('../../src/view/notes-table-menu');
 
 const openEditors: EditorView[] = [];
 
@@ -123,7 +124,13 @@ describe('table handle drag-and-drop', () => {
 		handle.dispatchEvent(pointerEvent('pointerdown', { clientX: 5, clientY: 100 }));
 		document.dispatchEvent(pointerEvent('pointermove', { clientX: 5, clientY: 50 }));
 		expect(cell.classList.contains(NOTES_TABLE_CELL_OPEN_CLASS)).toBe(false);
+		expect(row2.classList.contains(TABLE_DRAGGING_CLASS)).toBe(true);
+		expect(handle.classList.contains(TABLE_HANDLE_ACTIVE_CLASS)).toBe(true);
+		expect(hostEl.querySelector(`.${TABLE_DROP_LINE_CLASS}`)).not.toBeNull();
 		document.dispatchEvent(pointerEvent('pointerup', { clientX: 5, clientY: 50 }));
+		expect(hostEl.querySelector(`.${TABLE_DROP_LINE_CLASS}`)).toBeNull();
+		expect(hostEl.querySelector(`.${TABLE_DRAGGING_CLASS}`)).toBeNull();
+		expect(handle.classList.contains(TABLE_HANDLE_ACTIVE_CLASS)).toBe(false);
 
 		expect(editor.state.doc.toString()).toBe('| A | B |\n| --- | --- |\n| 3 | 4 |\n| 1 | 2 |');
 	});
@@ -180,5 +187,16 @@ describe('table handle drag-and-drop', () => {
 		document.dispatchEvent(pointerEvent('pointerup', { clientX: 50, clientY: 5 }));
 		await new Promise((r) => setTimeout(r, 10));
 		expect(col0Handle.dataset.dragged).toBeUndefined();
+	});
+
+	test('ignores movement within the 6px drag threshold', () => {
+		const { editor, hostEl } = makeEditor('| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |');
+		const handle = hostEl.querySelector<HTMLElement>(`.${TABLE_ROW_HANDLE_CLASS}[data-row="2"]`)!;
+		handle.dispatchEvent(pointerEvent('pointerdown', { clientX: 5, clientY: 100 }));
+		document.dispatchEvent(pointerEvent('pointermove', { clientX: 8, clientY: 103 }));
+		expect(handle.dataset.dragged).toBeUndefined();
+		expect(hostEl.querySelector(`.${TABLE_DROP_LINE_CLASS}`)).toBeNull();
+		document.dispatchEvent(pointerEvent('pointerup', { clientX: 8, clientY: 103 }));
+		expect(editor.state.doc.toString()).toBe('| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |');
 	});
 });

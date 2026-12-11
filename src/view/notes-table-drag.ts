@@ -38,15 +38,13 @@ export function attachTableDrag(host: TableControllerHost): { refresh: () => voi
 	let dropLine: HTMLElement | null = null;
 	let escapedHandle: HTMLElement | null = null;
 
-	const clearVisuals = () => {
+	const clearVisuals = (handle: HTMLElement) => {
 		dropLine?.remove();
 		dropLine = null;
 		for (const el of Array.from(host.tableEl.querySelectorAll(`.${TABLE_DRAGGING_CLASS}`))) {
 			el.removeClass(TABLE_DRAGGING_CLASS);
 		}
-		for (const el of Array.from(host.tableEl.querySelectorAll(`.${TABLE_HANDLE_ACTIVE_CLASS}`))) {
-			el.removeClass(TABLE_HANDLE_ACTIVE_CLASS);
-		}
+		handle.removeClass(TABLE_HANDLE_ACTIVE_CLASS);
 	};
 
 	const cancel = (deferClearDragged = true) => {
@@ -54,7 +52,7 @@ export function attachTableDrag(host: TableControllerHost): { refresh: () => voi
 		const { handle, pointerId, active } = session;
 		session = null;
 		if (active) {
-			clearVisuals();
+			clearVisuals(handle);
 			if (deferClearDragged) {
 				host.outer.dom.win.setTimeout(() => {
 					delete handle.dataset.dragged;
@@ -120,8 +118,7 @@ export function attachTableDrag(host: TableControllerHost): { refresh: () => voi
 			for (const tr of bodyRows) {
 				const idx = Number(tr.dataset.row);
 				const rect = tr.getBoundingClientRect();
-				const mid = rect.top + rect.height / 2;
-				const dist = Math.abs(clientY - mid);
+				const dist = clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0;
 				if (dist < bestDist) {
 					bestDist = dist;
 					best = idx;
@@ -136,8 +133,7 @@ export function attachTableDrag(host: TableControllerHost): { refresh: () => voi
 		for (const th of headers) {
 			const idx = Number(th.dataset.col);
 			const rect = th.getBoundingClientRect();
-			const mid = rect.left + rect.width / 2;
-			const dist = Math.abs(clientX - mid);
+			const dist = clientX < rect.left ? rect.left - clientX : clientX > rect.right ? clientX - rect.right : 0;
 			if (dist < bestDist) {
 				bestDist = dist;
 				best = idx;
@@ -147,7 +143,11 @@ export function attachTableDrag(host: TableControllerHost): { refresh: () => voi
 	};
 
 	host.component.registerDomEvent(host.tableEl, 'pointerdown', (evt) => {
-		if (evt.button !== 0 || host.outer.state.readOnly || host.view.shownMenu !== null) return;
+		if (session?.active || evt.button !== 0 || host.outer.state.readOnly || host.view.shownMenu !== null) return;
+		if (escapedHandle) {
+			delete escapedHandle.dataset.dragged;
+			escapedHandle = null;
+		}
 		const target = evt.targetNode;
 		const handle = target?.instanceOf(Element) ? target.closest<HTMLElement>(`.${TABLE_HANDLE_CLASS}`) : null;
 		if (!handle || handle.hasClass(TABLE_HEADER_HANDLE_CLASS)) return;
@@ -226,13 +226,18 @@ export function attachTableDrag(host: TableControllerHost): { refresh: () => voi
 			if (session && evt.pointerId === session.pointerId) cancel();
 		});
 
-		host.component.registerDomEvent(win.document, 'keydown', (evt) => {
-			if (host.wrap.win === win && evt.key === 'Escape' && session?.active) {
-				evt.preventDefault();
-				evt.stopPropagation();
-				cancel(false);
-			}
-		});
+		host.component.registerDomEvent(
+			win.document,
+			'keydown',
+			(evt) => {
+				if (host.wrap.win === win && evt.key === 'Escape' && session?.active) {
+					evt.preventDefault();
+					evt.stopPropagation();
+					cancel(false);
+				}
+			},
+			true,
+		);
 	});
 
 	return {
