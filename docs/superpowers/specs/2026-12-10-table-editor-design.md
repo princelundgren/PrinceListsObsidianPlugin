@@ -1,5 +1,7 @@
 ---
-status: draft
+status: live
+verified: 2026-12-11
+governs: [src/core/table.ts, src/core/format.ts, src/core/format-lines.ts, src/view/notes-table.ts, src/view/notes-table-cell.ts, src/view/notes-table-menu.ts, src/view/notes-table-drag.ts, src/view/notes-blocks.ts, src/view/notes-editor.ts, src/view/notes-keys.ts, src/view/format.ts, src/view/events.ts, src/view/block-card.ts, src/view/list-block.ts, src/view/field-events.ts, src/view/text-menu.ts, src/main.ts, styles.css]
 ---
 
 # PrinceLists for Obsidian: table editor in the notes
@@ -36,7 +38,8 @@ hotkey.
 - **Handles, menus, and drag-and-drop (owner).** Row handles on the left and column handles along
   the top drag rows or columns to reorder them, and clicking (desktop) or holding/tapping (touch) a
   handle opens an Obsidian `Menu` with add before/after, move, duplicate, delete, and (for columns)
-  alignment.
+  alignment and A-Z / Z-A sort. Pressing, holding, dragging, or opening the menu on a handle
+  highlights its row or column with Obsidian's accent selection tint.
 - **Header row rules (owner).** Row 0 (the header row) can be edited, duplicated (creating a new
   body row below it), and have a row added below it, but cannot be dragged or deleted because a GFM
   table always requires a header row.
@@ -63,8 +66,9 @@ hotkey.
     `setText` for plain text and `asInline` + `MarkdownRenderer.render` for Markdown so leading
     `1.` or `#` never render as block elements inside `<td>`), owned by the widget's child
     `Component`, with zero `<p>` margins inside cells **(call)**.
-  - Empty cells render a minimum-height block (`min-block-size: max(1.5em, 24px)` on fine pointers,
-    `44px` on coarse pointers via `@media (pointer: coarse)`) so empty rows never collapse.
+  - Empty cells render a minimum-height block (`min-block-size: calc(1em * var(--line-height-normal))`
+    on fine pointers, `44px` on coarse pointers via `@media (pointer: coarse)`) so empty rows never
+    collapse.
 - **Keeping the widget alive and outer visit intact while editing (call):**
   - While a cell in a table is open, the outer `drawnBlocksField` tracks the active table's span
     through `tr.changes.mapPos` and keeps that table's `TableWidget` mounted even when the outer
@@ -229,16 +233,19 @@ line `1`).
   - Block-only buttons (Task list, Bullet list, Numbered list, Code block, Table) are disabled or
     no-op while inside a table cell **(call)**.
   - Right-click in an open cell on desktop opens the notes' text menu scoped to inline actions
-    (`takesLists: false`), keeping Cut, Copy, Paste, and Paste as plain text working inside the cell.
+    (`takesLists: false`), keeping Cut, Copy, Paste, and Paste as plain text working inside the
+    cell, followed by `Row…`, `Column…`, `Sort by column A-Z`, and `Sort by column Z-A`. Right-click
+    on a closed cell opens just those table actions (`Row…` and `Column…` open a second `Menu` via
+    documented APIs and highlight that axis until hidden).
 - **Raw Markdown escape hatch (owner, 2026-10-30):**
   - Moving onto a table with ArrowUp / ArrowDown from the outer notes editor still enters its raw
     Markdown, as does a selection that enters or crosses the table.
   - A command **Edit table in Markdown** (no default hotkey) switches the open or most recently
     focused table to raw Markdown, usable from the command palette on desktop and mobile in both
-    `PrinceListView` and embedded `ListBlock`s. `notes-blocks.ts` tracks the last-focused table
-    editor/span per `Document` and clears it only when focus moves to another element inside the
-    view/block, when the card/text editor closes, or on editor destroy — not when focus moves to an
-    Obsidian modal such as the command palette.
+    `PrinceListView` and embedded `ListBlock`s. `notes-table.ts` tracks the last-focused table
+    controller per `Document` and clears it when focus moves to another element inside the
+    view/block, when the card/text editor closes, or on widget/editor destroy — not when focus moves
+    to an Obsidian modal such as the command palette.
 
 ## Plus buttons, handles, menus, and drag-and-drop
 
@@ -247,16 +254,21 @@ line `1`).
     column"`, `plus` Lucide icon). Appends a column to the right and opens its header cell.
   - **Add row (`+`):** horizontal strip/button along the bottom of the table (`aria-label="Add row"`,
     `plus` Lucide icon). Appends a body row at the bottom and opens its first cell.
-  - Visible on hover/focus on desktop (subtle border/icon, full opacity on hover) and always softly
-    visible on coarse pointers (`@media (pointer: coarse)`) so touch users discover them without
-    hover.
+  - Hidden at rest (`opacity: 0`) on desktop and revealed only when hovering directly over that
+    individual `+` button (or on `:focus-visible`); always softly visible (`opacity: 0.85`) on
+    coarse pointers (`@media (pointer: coarse)`) so touch users discover them without hover.
 - **Row and column handles (owner):**
   - Each column gets a top handle above its `<th>` (`grip-horizontal` icon, `aria-label="Column N
     options"`).
   - Each row gets a left handle beside its `<tr>` (`grip-vertical` icon, `aria-label="Row N
     options"`). Row 0 (header) uses a menu-only handle (no drag cursor, cannot be dragged).
-  - Touch targets: at least 24×24 CSS px on desktop and 44×44 CSS px on coarse pointers, placed in
-    a dedicated handle gutter/track so hit areas never swallow taps on adjacent `<th>`/`<td>` edges.
+  - On desktop, handles stay hidden (`opacity: 0`) until hovered individually (or focused, pressed,
+    dragged, or showing a menu). Pressing, holding, dragging, or opening a menu on a handle marks it
+    `.is-active` (`--interactive-accent` fill) and highlights its row or column with the accent
+    selection tint until release or menu hide.
+  - Compact `24×16` / `16×24` CSS px pills on desktop and `44×44` CSS px on coarse pointers, placed
+    in a dedicated handle gutter so hit areas never swallow taps on adjacent `<th>`/`<td>` edges.
+    Disabled controls (read-only notes) are hidden.
 - **Handle menu (owner):**
   - **Trigger:**
     - Desktop: primary click (without dragging past the 6 px threshold) or right-click on a handle
@@ -298,6 +310,9 @@ line `1`).
     - `Align left` (`align-left`, checked when `'left'`; clicking an active alignment resets to `'none'`)
     - `Align center` (`align-center`, checked when `'center'`; clicking an active alignment resets to `'none'`)
     - `Align right` (`align-right`, checked when `'right'`; clicking an active alignment resets to `'none'`)
+    - Separator
+    - `Sort by column A-Z` (`arrow-up-a-z`, natural case-insensitive sort, empty cells last, disabled with fewer than 2 body rows)
+    - `Sort by column Z-A` (`arrow-down-z-a`, natural case-insensitive sort, empty cells last, disabled with fewer than 2 body rows)
     - Separator
     - `Delete column` (`trash-2`, disabled when only 1 column remains)
 - **Drag-and-drop handles (owner):**

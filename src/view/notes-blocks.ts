@@ -10,6 +10,7 @@ import {
 	type ActiveTableSpan,
 	type OpenCellRequest,
 } from './notes-table';
+import { registerTableDrag } from './notes-table-drag';
 import { registerTableMenus } from './notes-table-menu';
 import { renderIntoWidget, unloadWidget } from './notes-widgets';
 import { LIST_BLOCK_CLASS, pathUnder } from './own-rows';
@@ -60,6 +61,7 @@ const focusChanged = StateEffect.define<boolean>();
  */
 export function drawnBlocksField(view: CardHost, sourcePath: string): StateField<DrawnBlocks> {
 	registerTableMenus();
+	registerTableDrag();
 	const draw = (
 		blocks: readonly PlacedBlock[],
 		hasFocus: boolean,

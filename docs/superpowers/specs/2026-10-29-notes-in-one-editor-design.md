@@ -80,11 +80,13 @@ Compared with Obsidian's own editor side by side on desktop:
   whose file is deleted shows as typed.
 - **By line:** headings, quotes and horizontal rules show their Markdown while the cursor is on
   their line.
-- **Big blocks:** a table, a code block, a callout, a `$$` math block at the notes' own left margin
+- **Big blocks:** a code block, a callout, a `$$` math block at the notes' own left margin
   (where the save reads one), an embed alone on its line that isn't a picture, such as a note or a
   PDF, and an HTML block other than a comment are drawn by `MarkdownRenderer.render`, each into a
   block widget with its own `Component`, until the cursor or selection enters it; then the whole
-  block shows its Markdown.
+  block shows its Markdown. A table renders through the inline
+  [table editor](2026-12-10-table-editor-design.md) instead, staying drawn while you edit its
+  cells.
   - The widgets come from a `StateField`: CodeMirror takes block decorations only from state, not
     from a view plugin.
   - A click on a drawn block puts the caret at the start of its first line **(call)**; with Shift or
@@ -301,7 +303,9 @@ Compared with Obsidian's own editor side by side on desktop:
 - **A CodeMirror update in Obsidian** could stop matching the bundled Markdown package. Risk 1
   checks it at the build, and again whenever `minAppVersion` moves.
 - **A higher minimum Obsidian version** (risk 1), where step two ran on 1.5.7.
-- **A drawn block shows its whole Markdown** once the cursor enters it: a table shows its pipes.
+- **A drawn block other than a table shows its whole Markdown** once the cursor enters it; tables
+  edit inline ([table editor](2026-12-10-table-editor-design.md)) and still show raw Markdown via
+  arrow navigation from outside or the **Edit table in Markdown** command.
 - **A numbered checklist item,** `1. [ ]`, continues as a numbered item without a box: the command
   carries a box only for bullets.
 
@@ -325,8 +329,9 @@ Compared with Obsidian's own editor side by side on desktop:
    by hand on an iPhone for 1.1.0, but for the Japanese Enter and the refused change mid-word: the
    maintainer set this design live with those two open.
 6. **Android:** the on-screen keyboard's Backspace and Enter, and the format bar above it.
-7. **A drawn block:** a click inside a drawn table or callout enters it without jumping the card's
-   scroll, and a widget with an embedded note unloads when it's taken away.
+7. **A drawn block:** a click inside a drawn callout enters it without jumping the card's
+   scroll (tables edit inline in place), and a widget with an embedded note unloads when it's taken
+   away.
 8. **Right-click elsewhere in the notes** on desktop shows the text menu, and never the item menu.
 
 ## Order (call)
