@@ -8,8 +8,9 @@ import { showViewMenu } from './menu-press';
 import { insertNoteLink } from './note-link-modal';
 import { NOTES_BLOCK_CLASS } from './notes-blocks';
 import { NOTES_CODEMIRROR_CLASS } from './notes-editor';
-import { activeTableCellText, NOTES_TABLE_CLASS } from './notes-table';
+import { activeTableCellText, NOTES_TABLE_CLASS, tableCellContextAt } from './notes-table';
 import { NOTES_TABLE_CELL_EDITOR_CLASS } from './notes-table-cell';
+import { addTableCellMenuItems, TABLE_HANDLE_CLASS } from './notes-table-menu';
 
 interface FormatItem {
 	format: Format;
@@ -38,18 +39,27 @@ const PARAGRAPHS: readonly FormatItem[] = [
  */
 export function showTextMenu(view: CardHost, evt: MouseEvent, target: HTMLElement): boolean {
 	const text = editableAt(view, target);
-	if (!text) return false;
+	const cellCtx = target.closest(`.${TABLE_HANDLE_CLASS}`) ? null : tableCellContextAt(target);
+	if (!text && (!cellCtx || cellCtx.host.outer.state.readOnly)) return false;
 	evt.preventDefault();
 	const menu = new Menu();
-	addLinkItems(view, menu, text);
-	menu.addSeparator();
-	addFormatItems(menu, text, FORMATS);
-	menu.addSeparator();
-	if (text.takesLists) {
-		addFormatItems(menu, text, PARAGRAPHS);
+	if (text) {
+		addLinkItems(view, menu, text);
 		menu.addSeparator();
+		addFormatItems(menu, text, FORMATS);
+		menu.addSeparator();
+		if (text.takesLists) {
+			addFormatItems(menu, text, PARAGRAPHS);
+			menu.addSeparator();
+		}
+		addClipboardItems(menu, text);
+		if (cellCtx && !cellCtx.host.outer.state.readOnly) {
+			menu.addSeparator();
+			addTableCellMenuItems(menu, cellCtx.host, cellCtx.row, cellCtx.col, evt);
+		}
+	} else if (cellCtx) {
+		addTableCellMenuItems(menu, cellCtx.host, cellCtx.row, cellCtx.col, evt);
 	}
-	addClipboardItems(menu, text);
 	showViewMenu(view, menu, () => menu.showAtMouseEvent(evt));
 	return true;
 }

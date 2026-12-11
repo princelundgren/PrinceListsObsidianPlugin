@@ -10,6 +10,7 @@ import {
 	type ActiveTableSpan,
 	type OpenCellRequest,
 } from './notes-table';
+import { registerTableMenus } from './notes-table-menu';
 import { renderIntoWidget, unloadWidget } from './notes-widgets';
 import { LIST_BLOCK_CLASS, pathUnder } from './own-rows';
 import { ITEM_CLASS } from './render-list';
@@ -58,6 +59,7 @@ const focusChanged = StateEffect.define<boolean>();
  * the editor has focus, which show their Markdown. Links in them resolve as in `sourcePath`.
  */
 export function drawnBlocksField(view: CardHost, sourcePath: string): StateField<DrawnBlocks> {
+	registerTableMenus();
 	const draw = (
 		blocks: readonly PlacedBlock[],
 		hasFocus: boolean,
