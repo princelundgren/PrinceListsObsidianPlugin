@@ -4,23 +4,22 @@
 
 ![Obsidian with the Groceries list open, the items' tags above the list, two items ticked and fresh basil's notes open with a link and a checklist, beside the Schedule, which shows a month calendar above overdue and today's dated items from several lists](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/overview.webp)
 
-Turn any Obsidian note into a fast, visual todo list — for daily tasks, groceries, project checklists or visual recipe and packing boards — with zero lock-in.
+Turn any Obsidian note into a fast, visual todo list — for daily tasks, groceries, project checklists or recipe and packing boards — with zero lock-in.
 
 - **Dedicated task-app feel inside Obsidian:** drag-and-drop cards, sections, gallery view and smooth touch controls on desktop, tablet and phone.
 - **Real device alerts even while Obsidian is closed:** optional Google Calendar, Apple iCloud, Fastmail, Nextcloud or CalDAV sync puts dated items in your calendar app.
 - **Surgical plain-Markdown edits:** only the lines you change are touched — frontmatter, formatting and untouched lines stay byte-for-byte as you wrote them.
-- **Works alongside the Tasks plugin:** uses Tasks' `⏳` scheduled dates and `✔` done marks with no migration needed.
+- **Works alongside the Tasks plugin:** uses Tasks' `⏳` scheduled dates and leaves other Tasks fields intact with no migration needed.
 
 ## Quick start
 
 1. **Install** PrinceLists from Settings → Community plugins → Browse, and enable it. It's [listed in Obsidian's community directory](https://community.obsidian.md/plugins/princelists).
-2. **Make a list** from the ribbon, a folder or a note you already have:
+2. **Make a list** from the ribbon, a folder or a note you already have.
+3. **Add items** with the **+**. Click one to add notes, a star or a date.
 
 | Click the list icon in the ribbon | Right-click a folder in the sidebar | Right-click a note to turn it into a list |
 | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/new-list-ribbon.webp" alt="The pointer on the list icon in Obsidian's ribbon, with its tooltip Create new list" width="220"> | <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/new-list-folder.webp" alt="A folder's right-click menu in the file explorer, with New list highlighted" width="220"> | <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/turn-into-list.webp" alt="A note's right-click menu in the file explorer, with Turn into list highlighted" width="220"> |
-
-3. **Add items** with the **+**. Click one to add notes, a star or a date.
 
 Already have a note with checkboxes? Right-click it and choose **Turn into list**. Items already ticked hide at once, and **Show archived items** shows them.
 
@@ -131,7 +130,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 - **Drag** to reorder within a list, or across open list panes on desktop.
 - **Move and clipboard:** use **Move to…** to move an item to another section, **Move to list…** to send it to another list, or **Cut**, **Copy** and **Paste** across lists.
 - **Star** an item and give it a date. Once the date has passed, an item you haven't ticked shows it's late.
-- **A time on its date:** choose **Add time** from the date on an item's card, then set the time; rows and the Schedule show the time after the date, and the Schedule lists a day's items by time. With Calendar sync on, timed items alert at that time and date-only items alert at your default morning reminder time. **Remove time** in the right-click menus takes it off.
+- **A time on its date:** choose **Add time** from the date on an item's card, then set the time; rows and the Schedule show the time after the date, and the Schedule lists a day's items by time. With Calendar sync on, timed items alert at that time and date-only items alert at your default reminder time. **Remove time** in the right-click menus takes it off.
 - **Repeat** every few days, weeks, months or years; a ticked item comes back open once its date has come and you next open its list or the Schedule.
 - **Tags** on an item, from its card or right-click menu; a tag in a heading (`## Office #work`) counts for its section, and one in the list's `tags` property for every item.
 - **Select several** by holding an item, or with Cmd+click and Shift+click, to move, date, tick, tag, star, duplicate or delete them at once.
@@ -152,7 +151,7 @@ Pick colors for overdue, today's and upcoming dates, for the star and for tags, 
 **Across lists**
 
 - **The Schedule** pairs a month calendar with dated items from all your lists (grouped under Overdue, Today and Upcoming, by list or with **Sort by date**). Open it in the sidebar from the ribbon, or as a vault note with `princelists: schedule` in frontmatter (**Create schedule note** or Settings).
-- **Calendar sync (optional):** connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account under Settings → PrinceLists → Calendar sync to keep dated items in a dedicated PrinceLists calendar so your calendar app alerts you on every device, even while Obsidian is closed (or run **Sync all reminders now** from the command palette). Off until you connect an account.
+- **Calendar sync (optional):** connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account under Settings → PrinceLists → Calendar sync to keep dated items in a dedicated PrinceLists calendar so your calendar app alerts you on every device, even while Obsidian is closed. You can also run **Sync all reminders now** from the command palette. Off until you connect an account.
 - **A list inside another note** can be inserted with the **Insert embedded list** command, ticked, reordered, selected in groups, and edited in place with full item cards (notes, tags, stars, dates, reminders and repeats).
 - **Works with Tasks:** dates use the Tasks plugin's format.
 
