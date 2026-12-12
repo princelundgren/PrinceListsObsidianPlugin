@@ -223,8 +223,7 @@ class TableController implements TableControllerHost {
 		this.span = span;
 		this.table = parseTable(rawMarkdown.split('\n'));
 		this.component = view.addChild(new Component());
-		this.wrap = outer.dom.doc.createElement('div');
-		this.wrap.addClass(NOTES_TABLE_CLASS);
+		this.wrap = createDiv({ cls: NOTES_TABLE_CLASS });
 		this.scroll = this.wrap.createDiv({
 			cls: NOTES_TABLE_SCROLL_CLASS,
 			attr: { role: 'region', 'aria-label': 'Table', tabindex: '0' },
