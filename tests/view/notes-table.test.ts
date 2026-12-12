@@ -52,7 +52,9 @@ const {
 	NOTES_TABLE_CELL_CLASS,
 	NOTES_TABLE_CELL_OPEN_CLASS,
 	NOTES_TABLE_CLASS,
+	NOTES_TABLE_SCROLL_CLASS,
 	registerNotesVisitClose,
+	TableWidget,
 } = await import('../../src/view/notes-table');
 const { applyNotesFormat } = await import('../../src/view/notes-keys');
 
@@ -341,5 +343,42 @@ describe('TableWidget and inline cell editor', () => {
 		wrap.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: outside }));
 		expect(onClose).toHaveBeenCalledWith(outside);
 		outside.remove();
+	});
+
+	test('adopts table wrapper into outer editor document for popout windows', () => {
+		const popoutDoc = document.implementation.createHTMLDocument('popout');
+		const popoutWin = { document: popoutDoc } as unknown as Window;
+		Object.defineProperty(popoutDoc, 'defaultView', { value: popoutWin });
+		const popoutAddListener = vi.spyOn(popoutDoc, 'addEventListener');
+		const outerDom = popoutDoc.createElement('div');
+		popoutDoc.body.appendChild(outerDom);
+		const children = new Set<{ unload?: () => void }>();
+		const view = {
+			app: {},
+			sourcePath: 'List.md',
+			contentEl: outerDom,
+			card: null,
+			textEditor: null,
+			shownMenu: null,
+			addChild<T extends { unload?: () => void }>(c: T): T {
+				children.add(c);
+				return c;
+			},
+			removeChild(c: { unload?: () => void }): void {
+				c.unload?.();
+				children.delete(c);
+			},
+		} as unknown as CardHost;
+		const md = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+		const outer = { dom: outerDom, state: EditorState.create({ doc: md }) } as unknown as EditorView;
+		const widget = new TableWidget(md, 0, md.length, view, 'List.md');
+		const wrap = widget.toDOM(outer);
+
+		expect(wrap.doc).toBe(popoutDoc);
+		expect(wrap.querySelector<HTMLElement>(`.${NOTES_TABLE_SCROLL_CLASS}`)?.doc).toBe(popoutDoc);
+		expect(wrap.querySelector<HTMLElement>('table')?.doc).toBe(popoutDoc);
+		expect(popoutAddListener).toHaveBeenCalledWith('focusin', expect.any(Function));
+
+		widget.destroy(wrap);
 	});
 });

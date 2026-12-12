@@ -97,16 +97,15 @@ export function createCrossPaneSession(
 	sourceRowsEl: HTMLElement,
 	host: CrossPaneHost,
 ): CrossPaneSession {
-	const ghost = sourceRowsEl.doc.createElement('div');
-	ghost.addClass(GHOST_CLASS);
-	if (sourceRow.hasClass(GALLERY_TILE_CLASS)) ghost.addClass('princelists-gallery');
-	ghost.setAttribute('aria-hidden', 'true');
+	const ghost = sourceRowsEl.doc.body.createDiv({
+		cls: sourceRow.hasClass(GALLERY_TILE_CLASS) ? [GHOST_CLASS, 'princelists-gallery'] : GHOST_CLASS,
+		attr: { 'aria-hidden': 'true' },
+	});
 	const clone = sourceRow.cloneNode(true) as HTMLElement;
 	clone.removeAttribute(LINE_ATTR);
 	clone.removeClass(GHOST_SOURCE_CLASS, 'princelists-settling');
 	clone.setCssProps({ [LIFT_X]: '', [LIFT_Y]: '' });
 	ghost.appendChild(clone);
-	sourceRowsEl.doc.body.appendChild(ghost);
 	sourceRow.addClass(GHOST_SOURCE_CLASS);
 
 	let active: ActiveTarget | null = null;
