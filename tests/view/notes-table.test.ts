@@ -52,6 +52,7 @@ const {
 	NOTES_TABLE_CELL_CLASS,
 	NOTES_TABLE_CELL_OPEN_CLASS,
 	NOTES_TABLE_CLASS,
+	NOTES_TABLE_SCROLL_CLASS,
 	registerNotesVisitClose,
 	TableWidget,
 } = await import('../../src/view/notes-table');
@@ -374,7 +375,7 @@ describe('TableWidget and inline cell editor', () => {
 		const wrap = widget.toDOM(outer);
 
 		expect(wrap.doc).toBe(popoutDoc);
-		expect(wrap.querySelector<HTMLElement>('.princelists-table-scroll')?.doc).toBe(popoutDoc);
+		expect(wrap.querySelector<HTMLElement>(`.${NOTES_TABLE_SCROLL_CLASS}`)?.doc).toBe(popoutDoc);
 		expect(wrap.querySelector<HTMLElement>('table')?.doc).toBe(popoutDoc);
 		expect(popoutAddListener).toHaveBeenCalledWith('focusin', expect.any(Function));
 
