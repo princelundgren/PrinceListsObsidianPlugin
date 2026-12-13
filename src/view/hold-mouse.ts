@@ -20,10 +20,10 @@ interface MousePress extends PointerMark {
 
 /**
  * Selecting with a mouse by holding a row or a heading (spec, "Starting to select"): a press of the
- * main button, with no modifier, shows the row as pressed and, if held in place as long as a touch
- * hold, selects the row as a touch hold does, with the open card's item. The card closes at the
- * release, or as a drag starts. Moving past the tolerance first, or starting a drag, forgets the
- * press. The click that follows the release is swallowed.
+ * main button, with no modifier, shows the row as pressed while no card is open and, if held in
+ * place as long as a touch hold, selects the row as a touch hold does, with the open card's item.
+ * The card closes at the release, or as a drag starts. Moving past the tolerance first, or starting
+ * a drag, forgets the press. The click that follows the release is swallowed.
  */
 export function enableMouseHold(view: SelectionHost): void {
 	const rowsEl = view.selectionRowsEl;
@@ -53,7 +53,7 @@ export function enableMouseHold(view: SelectionHost): void {
 		if (!target || target.closest(NOT_A_HOLD_ZONE)) return;
 		const row = ownClosest(rowsEl, target, `.${ITEM_CLASS}, .${HEADING_CLASS}`);
 		if (!row || row.hasClass(CARD_CLASS) || view.card?.el.contains(target)) return;
-		row.addClass(PRESSED_CLASS);
+		if (!view.card) row.addClass(PRESSED_CLASS);
 		const holdTimer = window.setTimeout(() => {
 			row.removeClass(PRESSED_CLASS);
 			press = null;

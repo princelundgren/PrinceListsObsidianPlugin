@@ -91,6 +91,20 @@ test('a held item is selected and waits for the finger to move before it lifts',
 	expect(item.classList.contains('princelists-lifted')).toBe(false);
 });
 
+test('does not mark another row as pressed while a card is open, while still allowing a hold to select', () => {
+	const { host, item, heading } = setUp();
+	(host as unknown as { hasOpenCard: boolean }).hasOpenCard = true;
+
+	touch(item, 'pointerdown', 0);
+	expect(item.classList.contains('princelists-pressed')).toBe(false);
+	touch(item, 'pointerup', 0);
+
+	pointer(heading, 'pointerdown', 'pen', 0);
+	expect(heading.classList.contains('princelists-pressed')).toBe(false);
+	vi.advanceTimersByTime(HOLD_MS);
+	expect(host.selectHold).toHaveBeenCalledWith(1);
+});
+
 test('a text dragged and released drops as a text, from its first line', () => {
 	const { host, text } = setUp();
 	touch(text, 'pointerdown', 0);

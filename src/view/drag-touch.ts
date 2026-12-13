@@ -255,7 +255,7 @@ export function enableTouchDrag(host: RowDragHost): void {
 		if (host.sorted && (!host.selectsOnHold || row.hasClass(TEXT_CLASS))) return;
 		const started: Press = { pointerId: evt.pointerId, isPen, row, startX: evt.clientX, startY: evt.clientY, x: evt.clientX, y: evt.clientY, timer: null, lift: null, swallowed: false };
 		started.timer = rowsEl.win.setTimeout(() => lift(started), HOLD_MS);
-		row.addClass(PRESSED_CLASS);
+		if (!host.hasOpenCard) row.addClass(PRESSED_CLASS);
 		press = started;
 	});
 	onElementWindow(component, rowsEl, (win) => {
