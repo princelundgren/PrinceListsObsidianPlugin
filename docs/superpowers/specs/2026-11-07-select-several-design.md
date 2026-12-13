@@ -105,7 +105,9 @@ like touch, while a mouse or trackpad on a tablet drags and holds to select as o
   - **A pressed row shows at once (owner, 2026-11-18; with a mouse, owner, 2026-12-10),** with the
     lighter background a right-clicked row has while its menu shows, until the hold selects it, the
     pointer moves past the tolerance to scroll or drag, or the press ends, so the long hold has
-    feedback from its start.
+    feedback from its start. While a card is open, pressing another row does not show the pressed
+    highlight **(owner, 2026-12-13)**, since a plain click or tap only closes the open card instead
+    of opening that row.
   - **By touch,** the row lifts for the drag once the finger moves it. The release writes nothing
     and is no tap.
   - **With a mouse,** the press stays within the touch's 5 px tolerance until the hold time

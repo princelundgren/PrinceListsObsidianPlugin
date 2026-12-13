@@ -29,6 +29,8 @@ export interface RowDragHost {
 	readonly dragsHeadings: boolean;
 	/** True while a view-only sort is active, so dragging cannot reorder the underlying Markdown. */
 	readonly sorted?: boolean;
+	/** True while an item card is open, so pressing another row shows no pressed highlight. */
+	readonly hasOpenCard?: boolean;
 	/** Set when a row lifts, so the click that ends the press isn't a tap. */
 	swallowNextClick: boolean;
 	beforeLift(forHold?: boolean): void;
@@ -70,6 +72,9 @@ export function listDragHost(view: PrinceListView): RowDragHost {
 		dragsHeadings: true,
 		get sorted() {
 			return view.sortBy !== 'none';
+		},
+		get hasOpenCard() {
+			return view.card !== null;
 		},
 		get swallowNextClick() {
 			return view.swallowNextClick;

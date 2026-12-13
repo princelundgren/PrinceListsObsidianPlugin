@@ -43,6 +43,9 @@ export function blockDragHost(block: ListBlock): RowDragHost {
 		edgeScroll: null,
 		liftScrollEl: null,
 		dragsHeadings: !block.compact,
+		get hasOpenCard() {
+			return block.card !== null;
+		},
 		get swallowNextClick() {
 			return block.swallowNextClick;
 		},

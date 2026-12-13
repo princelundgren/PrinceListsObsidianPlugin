@@ -300,6 +300,22 @@ describe('enableMouseHold pressed feedback (#524)', () => {
 		itemRow.dispatchEvent(makeMouseDown(window));
 		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
 	});
+
+	test('does not mark another row as pressed while a card is open, while still allowing a hold to select', () => {
+		const { host, rowsEl, itemRow, headingRow } = makeHost();
+		const openCardEl = rowsEl.appendChild(document.createElement('div'));
+		openCardEl.className = `${ITEM_CLASS} princelists-card`;
+		host.card = { el: openCardEl } as unknown as SelectionHost['card'];
+
+		itemRow.dispatchEvent(makeMouseDown(window));
+		expect(itemRow.classList.contains(PRESSED_CLASS)).toBe(false);
+		window.dispatchEvent(new MouseEvent('pointerup'));
+
+		headingRow.dispatchEvent(makeMouseDown(window));
+		expect(headingRow.classList.contains(PRESSED_CLASS)).toBe(false);
+		vi.advanceTimersByTime(HOLD_MS);
+		expect(selectOnHoldSpy).toHaveBeenCalledTimes(1);
+	});
 });
 
 describe('enableMouseHold pointer types (#126)', () => {
