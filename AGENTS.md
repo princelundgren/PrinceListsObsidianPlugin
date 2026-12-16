@@ -317,7 +317,7 @@ One sentence on what this release gives you.
 
 **Install by hand instead:** put `main.js`, `manifest.json` and `styles.css` in `<vault>/.obsidian/plugins/princelists/`, replacing any old files, then reload Obsidian or turn PrinceLists off and on.
 
-The files carry a build attestation: `gh attestation verify main.js --repo princelundgren/PrinceListsObsidianPlugin`
+The files carry a build attestation: `gh attestation verify main.js --repo princelundgren/prince-lists-obsidian-plugin`
 ```
 
 ## References
