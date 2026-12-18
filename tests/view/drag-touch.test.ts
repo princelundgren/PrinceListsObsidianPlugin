@@ -3,6 +3,7 @@ import './obsidian-dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { HOLD_MS } from '../../src/core/touch-drag';
 import type { RowDragHost } from '../../src/view/drag-host';
+import { stubReducedMotion } from './reduced-motion';
 
 const DROP = { line: 1, place: 'after' };
 const { aimCarried } = vi.hoisted(() => ({ aimCarried: vi.fn() }));
@@ -25,15 +26,22 @@ vi.mock('../../src/view/move', () => ({ aimCarried, markDrop: () => null, shownR
 const { enableTouchDrag } = await import('../../src/view/drag-touch');
 
 const cleanups: Array<() => void> = [];
+let restoreMotion: (() => void) | null = null;
 
 beforeEach(() => {
 	vi.useFakeTimers();
 	aimCarried.mockReset().mockReturnValue(DROP);
+	restoreMotion = stubReducedMotion(true);
 });
 afterEach(() => {
-	for (const cb of cleanups.splice(0)) cb();
-	vi.useRealTimers();
-	document.body.replaceChildren();
+	try {
+		for (const cb of cleanups.splice(0)) cb();
+	} finally {
+		vi.useRealTimers();
+		document.body.replaceChildren();
+		restoreMotion?.();
+		restoreMotion = null;
+	}
 });
 
 // An item on line 0 and a text on line 2, in a list where a hold selects the row it lands on, as in the view.

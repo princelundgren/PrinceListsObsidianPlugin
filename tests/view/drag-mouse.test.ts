@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import './obsidian-dom';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { RowDragHost } from '../../src/view/drag-host';
+import { stubReducedMotion } from './reduced-motion';
 
 const { aimCarried, platform } = vi.hoisted(() => ({
 	aimCarried: vi.fn<(...args: unknown[]) => unknown>(),
@@ -43,12 +44,24 @@ vi.mock('../../src/view/move', () => ({
 const { enableMouseDrag } = await import('../../src/view/drag-mouse');
 
 const cleanups: Array<() => void> = [];
+let restoreMotion: (() => void) | null = null;
+
+beforeEach(() => {
+	// Default to reduced motion so synchronous drop tests do not depend on whether jsdom implements matchMedia;
+	// the glide tests below opt back into motion explicitly.
+	restoreMotion = stubReducedMotion(true);
+});
 
 afterEach(() => {
-	for (const cb of cleanups.splice(0)) cb();
-	aimCarried.mockReset();
-	platform.isMobile = false;
-	document.body.replaceChildren();
+	try {
+		for (const cb of cleanups.splice(0)) cb();
+	} finally {
+		aimCarried.mockReset();
+		platform.isMobile = false;
+		document.body.replaceChildren();
+		restoreMotion?.();
+		restoreMotion = null;
+	}
 });
 
 function makePointer(type: string, pointerType: string, clientX: number, clientY: number): Event {
@@ -257,13 +270,7 @@ test('hovering over the dragged row\'s own slot shows the grey box; dragging pas
 
 test('releasing a valid drop glides the lifted row into its landing slot before committing the drop', () => {
 	vi.useFakeTimers();
-	const hadMatchMedia = 'matchMedia' in window;
-	const descriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
-	Object.defineProperty(window, 'matchMedia', {
-		configurable: true,
-		writable: true,
-		value: vi.fn(() => ({ matches: false }) as MediaQueryList),
-	});
+	const restoreGlideMotion = stubReducedMotion(false);
 	try {
 		const drop = { item: { place: { after: 1 }, line: 1, above: false } };
 		aimCarried.mockReturnValue(drop);
@@ -288,21 +295,14 @@ test('releasing a valid drop glides the lifted row into its landing slot before 
 		expect(item0.classList.contains('princelists-lifted')).toBe(false);
 		expect(rowsEl.classList.contains('princelists-dragging')).toBe(false);
 	} finally {
-		if (descriptor) Object.defineProperty(window, 'matchMedia', descriptor);
-		else if (!hadMatchMedia) Reflect.deleteProperty(window, 'matchMedia');
+		restoreGlideMotion();
 		vi.useRealTimers();
 	}
 });
 
 test('aborts the delayed drop if the dragged row detaches during the settle glide', () => {
 	vi.useFakeTimers();
-	const hadMatchMedia = 'matchMedia' in window;
-	const descriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
-	Object.defineProperty(window, 'matchMedia', {
-		configurable: true,
-		writable: true,
-		value: vi.fn(() => ({ matches: false }) as MediaQueryList),
-	});
+	const restoreGlideMotion = stubReducedMotion(false);
 	try {
 		const drop = { item: { place: { after: 1 }, line: 1, above: false } };
 		aimCarried.mockReturnValue(drop);
@@ -318,8 +318,7 @@ test('aborts the delayed drop if the dragged row detaches during the settle glid
 
 		expect(host.drop).not.toHaveBeenCalled();
 	} finally {
-		if (descriptor) Object.defineProperty(window, 'matchMedia', descriptor);
-		else if (!hadMatchMedia) Reflect.deleteProperty(window, 'matchMedia');
+		restoreGlideMotion();
 		vi.useRealTimers();
 	}
 });

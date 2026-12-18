@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import './obsidian-dom';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ItemPlace } from '../../src/core/list-actions';
 import { CROSS_TARGET_CLASS, GHOST_CLASS, GHOST_SOURCE_CLASS, type CrossPaneTarget } from '../../src/view/cross-pane-drag';
 import type { RowDragHost } from '../../src/view/drag-host';
 import { DROP_SLOT_CLASS } from '../../src/view/drag-shuffle-dom';
+import { stubReducedMotion } from './reduced-motion';
 
 vi.mock('obsidian', () => ({
 	Modal: class {},
@@ -29,10 +30,20 @@ vi.mock('../../src/view/drag-host', () => ({
 const { enableMouseDrag } = await import('../../src/view/drag-mouse');
 
 const cleanups: Array<() => void> = [];
+let restoreMotion: (() => void) | null = null;
+
+beforeEach(() => {
+	restoreMotion = stubReducedMotion(true);
+});
 
 afterEach(() => {
-	for (const cb of cleanups.splice(0)) cb();
-	document.body.replaceChildren();
+	try {
+		for (const cb of cleanups.splice(0)) cb();
+	} finally {
+		document.body.replaceChildren();
+		restoreMotion?.();
+		restoreMotion = null;
+	}
 });
 
 function makePointer(type: string, clientX: number, clientY: number): Event {
