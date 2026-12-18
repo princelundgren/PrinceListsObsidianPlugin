@@ -53,12 +53,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-	for (const cb of cleanups.splice(0)) cb();
-	aimCarried.mockReset();
-	platform.isMobile = false;
-	document.body.replaceChildren();
-	restoreMotion?.();
-	restoreMotion = null;
+	try {
+		for (const cb of cleanups.splice(0)) cb();
+	} finally {
+		aimCarried.mockReset();
+		platform.isMobile = false;
+		document.body.replaceChildren();
+		restoreMotion?.();
+		restoreMotion = null;
+	}
 });
 
 function makePointer(type: string, pointerType: string, clientX: number, clientY: number): Event {

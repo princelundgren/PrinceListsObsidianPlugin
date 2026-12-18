@@ -6,7 +6,10 @@ export function stubReducedMotion(reduce: boolean): () => void {
 		writable: true,
 		value: (query: string) => ({ matches: reduce && query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList,
 	});
+	let restored = false;
 	return () => {
+		if (restored) return;
+		restored = true;
 		if (prev) Object.defineProperty(window, 'matchMedia', prev);
 		else Reflect.deleteProperty(window, 'matchMedia');
 	};

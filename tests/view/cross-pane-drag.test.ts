@@ -37,10 +37,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-	for (const cb of cleanups.splice(0)) cb();
-	document.body.replaceChildren();
-	restoreMotion?.();
-	restoreMotion = null;
+	try {
+		for (const cb of cleanups.splice(0)) cb();
+	} finally {
+		document.body.replaceChildren();
+		restoreMotion?.();
+		restoreMotion = null;
+	}
 });
 
 function makePointer(type: string, clientX: number, clientY: number): Event {

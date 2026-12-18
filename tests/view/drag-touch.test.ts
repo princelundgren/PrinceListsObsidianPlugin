@@ -34,11 +34,14 @@ beforeEach(() => {
 	restoreMotion = stubReducedMotion(true);
 });
 afterEach(() => {
-	for (const cb of cleanups.splice(0)) cb();
-	vi.useRealTimers();
-	document.body.replaceChildren();
-	restoreMotion?.();
-	restoreMotion = null;
+	try {
+		for (const cb of cleanups.splice(0)) cb();
+	} finally {
+		vi.useRealTimers();
+		document.body.replaceChildren();
+		restoreMotion?.();
+		restoreMotion = null;
+	}
 });
 
 // An item on line 0 and a text on line 2, in a list where a hold selects the row it lands on, as in the view.

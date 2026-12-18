@@ -92,10 +92,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-	activeBlock?.unload();
-	activeBlock = null;
-	restoreMotion?.();
-	restoreMotion = null;
+	try {
+		activeBlock?.unload();
+	} finally {
+		activeBlock = null;
+		restoreMotion?.();
+		restoreMotion = null;
+	}
 });
 
 async function flushAsync(): Promise<void> {
