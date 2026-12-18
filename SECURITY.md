@@ -14,7 +14,7 @@ Use one of these private channels instead:
 1. **GitHub private vulnerability reporting** (preferred). On this repository, open the
    **Security and quality** tab (or the "···" menu if you don't see it directly) and click
    **Report a vulnerability**, or go straight to
-   <https://github.com/princelundgren/PrinceListsObsidianPlugin/security/advisories/new>. Only you
+   <https://github.com/princelundgren/prince-lists-obsidian-plugin/security/advisories/new>. Only you
    and the maintainer can see the report, and the same thread can be used to coordinate a fix and publish
    an advisory.
 2. **Email.** Send it to [contact@princelundgren.com](mailto:contact@princelundgren.com), with

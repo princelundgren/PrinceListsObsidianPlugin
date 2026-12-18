@@ -2,7 +2,7 @@
 
 <p align="center"><b>Clean, touch-friendly todo lists for Obsidian — with drag-and-drop, rich notes, a Schedule calendar and calendar sync.</b></p>
 
-![Obsidian with the Groceries list open, the items' tags above the list, two items ticked and fresh basil's notes open with a link and a checklist, beside the Schedule, which shows a month calendar above overdue and today's dated items from several lists](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/overview.webp)
+![Obsidian with the Groceries list open, the items' tags above the list, two items ticked and fresh basil's notes open with a link and a checklist, beside the Schedule, which shows a month calendar above overdue and today's dated items from several lists](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/overview.webp)
 
 Turn any Obsidian note into a fast, visual todo list — for daily tasks, groceries, project checklists or recipe and packing boards — with zero lock-in.
 
@@ -19,14 +19,14 @@ Turn any Obsidian note into a fast, visual todo list — for daily tasks, grocer
 
 | Click the list icon in the ribbon | Right-click a folder in the sidebar | Right-click a note to turn it into a list |
 | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/new-list-ribbon.webp" alt="The pointer on the list icon in Obsidian's ribbon, with its tooltip Create new list" width="220"> | <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/new-list-folder.webp" alt="A folder's right-click menu in the file explorer, with New list highlighted" width="220"> | <img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/turn-into-list.webp" alt="A note's right-click menu in the file explorer, with Turn into list highlighted" width="220"> |
+| <img src="https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/new-list-ribbon.webp" alt="The pointer on the list icon in Obsidian's ribbon, with its tooltip Create new list" width="220"> | <img src="https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/new-list-folder.webp" alt="A folder's right-click menu in the file explorer, with New list highlighted" width="220"> | <img src="https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/turn-into-list.webp" alt="A note's right-click menu in the file explorer, with Turn into list highlighted" width="220"> |
 
 Already have a note with checkboxes? Right-click it and choose **Turn into list**. Items already ticked hide at once, and **Show archived items** shows them.
 
 <details>
 <summary>Install by hand instead</summary>
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/princelundgren/PrinceListsObsidianPlugin/releases/latest).
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/princelundgren/prince-lists-obsidian-plugin/releases/latest).
 2. Put them in `<vault>/.obsidian/plugins/princelists/`, where `<vault>` is your vault's folder.
 3. In Settings → Community plugins, turn on community plugins if Restricted mode is on, and enable PrinceLists under Installed plugins.
 
@@ -38,61 +38,61 @@ Already have a note with checkboxes? Right-click it and choose **Turn into list*
 
 Tick, drag and add items right where they go.
 
-![In a todo list in Obsidian, two items are ticked and one is dragged up, then the floating + is dragged into the list, and the item it adds there gets a title, a day, a star and notes with a short list](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/list-desktop.gif)
+![In a todo list in Obsidian, two items are ticked and one is dragged up, then the floating + is dragged into the list, and the item it adds there gets a title, a day, a star and notes with a short list](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/list-desktop.gif)
 
 ### Sections and text
 
 Hold or right-click **+** to add headings and text anywhere in a list, then drag them into place.
 
-![In a todo list, holding the floating + opens the add menu to create a Weekend heading, which is dragged up below Work, then New text is dragged under Weekend for a short note, and + is dragged twice to add two items under it](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/sections-and-text.gif)
+![In a todo list, holding the floating + opens the add menu to create a Weekend heading, which is dragged up below Work, then New text is dragged under Weekend for a short note, and + is dragged twice to add two items under it](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/sections-and-text.gif)
 
 ### Gallery view
 
 Switch any list to a picture gallery, with each tile showing the first photo or video from its notes.
 
-![The Weeknight dinners list in gallery view beside the file explorer, showing recipe photo tiles under This week and Ideas headings with dates, stars, tags and a placeholder card](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/gallery.webp)
+![The Weeknight dinners list in gallery view beside the file explorer, showing recipe photo tiles under This week and Ideas headings with dates, stars, tags and a placeholder card](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/gallery.webp)
 
 ### Find and sort
 
 Filter a list by text, with the words it finds colored, bring back ticked items, or sort the view without changing the file.
 
-![In a todo list, an item is ticked and grays out, then the filter icon in the pane's header opens a field, its toggle brings back three items ticked days ago with blue checkboxes, and typing book leaves the three items that mention it, with the word colored in each, until the filter icon closes the field again](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/filter.gif)
+![In a todo list, an item is ticked and grays out, then the filter icon in the pane's header opens a field, its toggle brings back three items ticked days ago with blue checkboxes, and typing book leaves the three items that mention it, with the word colored in each, until the filter icon closes the field again](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/filter.gif)
 
 ### Tags
 
 Tag items, then click a tag to see only those.
 
-![In a grocery list, lemons is opened and gets the curry tag from the tag button, picked from the suggestions, then #curry in the strip of tags above the list leaves the five items for the curry, under their headings](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/tags.gif)
+![In a grocery list, lemons is opened and gets the curry tag from the tag button, picked from the suggestions, then #curry in the strip of tags above the list leaves the five items for the curry, under their headings](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/tags.gif)
 
 ### Select several
 
 Hold an item, add others, and act on them all at once.
 
-![In a todo list, a row is held until it is selected and two more are Cmd-clicked to join it, then dragging one takes all three under the Admin heading, and Add star in the More menu of the bar at the bottom stars them](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/select-several.gif)
+![In a todo list, a row is held until it is selected and two more are Cmd-clicked to join it, then dragging one takes all three under the Admin heading, and Add star in the More menu of the bar at the bottom stars them](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/select-several.gif)
 
 ### Notes
 
 Every item has rich Markdown notes — with checklists, inline-editable tables, resizable pictures and a format toolbar.
 
-<img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/notes.webp" alt="An open item whose notes hold bold text, a link, a checklist, a table and a picture, with the format bar under the notes" width="520">
+<img src="https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/notes.webp" alt="An open item whose notes hold bold text, a link, a checklist, a table and a picture, with the format bar under the notes" width="520">
 
 ### Schedule
 
 Dated items from all your lists — in the sidebar or as a note you can bookmark.
 
-![The Schedule in the right sidebar shows a month calendar above dated items from several lists and scrolls through them, grouped by list, under Overdue, Today and Upcoming](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/schedule.gif)
+![The Schedule in the right sidebar shows a month calendar above dated items from several lists and scrolls through them, grouped by list, under Overdue, Today and Upcoming](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/schedule.gif)
 
 ### Calendar sync
 
 Connect Google Calendar, Apple iCloud, Fastmail, Nextcloud or a custom CalDAV account so your calendar app alerts you on every device — even while Obsidian is closed.
 
-![Obsidian's settings open on PrinceLists' Calendar sync section, showing the default reminder time, the calendar service selector and the guided setup fields for connecting an account](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/calendar-sync.webp)
+![Obsidian's settings open on PrinceLists' Calendar sync section, showing the default reminder time, the calendar service selector and the guided setup fields for connecting an account](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/calendar-sync.webp)
 
 ### On your phone
 
 Made for touch, with the same lists.
 
-<img src="https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/tick-and-drag.gif" alt="On a phone, in a grocery list with sections, an item is ticked, then the floating add button adds an item with a short note, which is held and dragged into the Bakery section" width="300">
+<img src="https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/tick-and-drag.gif" alt="On a phone, in a grocery list with sections, an item is ticked, then the floating add button adds an item with a short note, which is held and dragged into the Bakery section" width="300">
 
 ### Lists inside notes
 
@@ -104,13 +104,13 @@ Embed a list in any note — tick, reorder and edit full item cards right in pla
 ```
 ````
 
-![In an ordinary note, a princelists block naming Hardware store is typed between two paragraphs, with the link picked from Obsidian's suggestions, and once the cursor leaves the block the list shows in its place, with its checkboxes, a star and a + button](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/embedded-list.gif)
+![In an ordinary note, a princelists block naming Hardware store is typed between two paragraphs, with the link picked from Obsidian's suggestions, and once the cursor leaves the block the list shows in its place, with its checkboxes, a star and a + button](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/embedded-list.gif)
 
 ### Make it yours
 
 Pick colors for overdue, today's and upcoming dates, for the star and for tags, and see them in the settings' preview as you go.
 
-![Over a todo list, the gear opens Obsidian's settings, and in PrinceLists' Appearance section the overdue color is set to Red, today's to Blue, upcoming to Purple and the star's to Orange, the preview above taking each at once, then closing the settings shows the list's dates and stars in those colors](https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin/main/docs/images/settings.gif)
+![Over a todo list, the gear opens Obsidian's settings, and in PrinceLists' Appearance section the overdue color is set to Red, today's to Blue, upcoming to Purple and the star's to Orange, the preview above taking each at once, then closing the settings shows the list's dates and stars in those colors](https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin/main/docs/images/settings.gif)
 
 ## Full feature list
 
@@ -204,7 +204,7 @@ The full format is in the [design](docs/superpowers/specs/2026-10-20-prince-list
 - **Renamed a list?** Update the blocks that show it in other notes.
 - **On iOS,** a picture dropped from Photos may not reach Obsidian; paste it instead.
 - **On iOS and iPadOS before 17.2,** Find colors the words it finds only in a card's notes text, not in titles or in the notes' tables, callouts, code blocks and embeds. It finds them all the same.
-- **Made for** Obsidian on desktops, tablets and phones: macOS, Windows, Linux, iOS, iPadOS and Android. Each change is designed for all of them. So far it has been tried by hand on macOS and Windows, and on iOS and Android phones. If something looks wrong on yours, [open an issue](https://github.com/princelundgren/PrinceListsObsidianPlugin/issues).
+- **Made for** Obsidian on desktops, tablets and phones: macOS, Windows, Linux, iOS, iPadOS and Android. Each change is designed for all of them. So far it has been tried by hand on macOS and Windows, and on iOS and Android phones. If something looks wrong on yours, [open an issue](https://github.com/princelundgren/prince-lists-obsidian-plugin/issues).
 
 ## Contributing
 

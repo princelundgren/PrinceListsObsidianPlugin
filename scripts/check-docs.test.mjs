@@ -197,7 +197,7 @@ test('reports missing files and headings, and passes good links', () => {
 });
 
 test('reports a raw link to this repo\'s main whose file is missing, in Markdown or HTML', () => {
-	const raw = 'https://raw.githubusercontent.com/princelundgren/PrinceListsObsidianPlugin';
+	const raw = 'https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin';
 	const upperRaw = raw.replace('princelundgren', 'PrinceLundgren');
 	const docs = new Map([
 		['README.md', [
