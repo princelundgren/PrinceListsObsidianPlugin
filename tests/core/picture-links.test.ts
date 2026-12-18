@@ -162,6 +162,7 @@ describe('pictureLinks', () => {
 			'![[Garden]](b.png)',
 			'![[clip.mp4]](b.png)',
 			'![a ![[Garden]] c](outer.png)',
+			'[link](![[Garden]]) ![[Other]](b.png)',
 		])).toEqual([]);
 	});
 
@@ -183,6 +184,7 @@ describe('pictureLinks', () => {
 			'![[a.png]](![pic](b.png))',
 			'![a ![[b.png]] c](outer.png)',
 			'![a](pic.png "![[b.png]]")',
+			'![a](pic.png "![[Garden]]") ![[Other]](b.png)',
 		])).toEqual([
 			{ line: 0, from: 24, to: 36, linkpath: 'ok.png' },
 			{ line: 1, from: 24, to: 36, linkpath: 'ok.png' },
@@ -202,6 +204,7 @@ describe('pictureLinks', () => {
 			{ line: 13, from: 11, to: 24, linkpath: 'b.png' },
 			{ line: 14, from: 4, to: 14, linkpath: 'b.png' },
 			{ line: 15, from: 14, to: 24, linkpath: 'b.png' },
+			{ line: 16, from: 0, to: 27, linkpath: 'pic.png' },
 		]);
 	});
 
