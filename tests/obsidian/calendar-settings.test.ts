@@ -987,6 +987,49 @@ describe('calendar settings presets and storage routing', () => {
 		expect(ui3.clearBtnEl.disabled).toBe(false);
 	});
 
+	test.each([
+		['succeeds', () => mockDiscover.mockResolvedValue(undefined)],
+		['fails', () => mockDiscover.mockRejectedValue(new Error('Network down'))],
+	])('a typed app password survives a Test that %s and a failed Save, and is stored by the Save that connects', async (_outcome, arrangeServer) => {
+		const app = makeApp();
+		const state: CalendarSettingsState = {
+			editingAccount: true,
+			selectedProvider: 'icloud',
+			draftServerUrl: 'https://caldav.icloud.com/',
+			draftUsername: 'first@example.com',
+		};
+		// Obsidian's update() clears each row and renders it again, so every refresh makes a new input.
+		const render = () => renderCalDavSetup(app, makeEngine(), () => { ui = render(); }, state);
+		let ui = render();
+		const click = async (text: string) => {
+			ui.footerButtons.find((b) => b.text === text)?.onClick?.();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		};
+		arrangeServer();
+		const typedInto = ui.inputEl;
+		typedInto.value = 'typed-app-password';
+
+		await click('Test');
+		expect(ui.inputEl).not.toBe(typedInto);
+		expect(ui.inputEl.value).toBe('typed-app-password');
+
+		await click('Test');
+		expect(mockCalDavCtor).toHaveBeenCalledTimes(2);
+		expect(mockCalDavCtor).toHaveBeenLastCalledWith(expect.objectContaining({ password: 'typed-app-password' }));
+		expect(getCalendarPassword(app, 'icloud')).toBe('');
+
+		mockDiscover.mockRejectedValueOnce(new Error('Network down'));
+		await click('Save');
+		expect(ui.inputEl.value).toBe('typed-app-password');
+		expect(getCalendarPassword(app, 'icloud')).toBe('');
+
+		mockDiscover.mockResolvedValue(undefined);
+		mockListCalendars.mockResolvedValue([{ url: 'https://cal/princelists-1/', id: 'princelists-1', displayName: 'PL' }]);
+		await click('Save');
+		expect(getCalendarPassword(app, 'icloud')).toBe('typed-app-password');
+		expect(ui.inputEl.value).toBe('');
+	});
+
 	test('getCalendarPassword falls back to legacy secret when providerOverride matches active provider, and setCalendarPassword updates passwordSecretKey', () => {
 		const app = makeApp();
 		setCalendarProvider(app, 'icloud');
