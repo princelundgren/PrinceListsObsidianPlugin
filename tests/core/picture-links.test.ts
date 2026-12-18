@@ -121,6 +121,7 @@ describe('pictureLinks', () => {
 			'![a [[note]] b](pic.png)',
 			'![[a [b.png]]](c.png)',
 			'![[a.png|[b]]](c.png)',
+			'![a \\![[b.png]] c](outer.png)',
 		])).toEqual([
 			{ line: 0, from: 0, to: 17, linkpath: 'pic.png' },
 			{ line: 1, from: 0, to: 21, linkpath: 'pic.png' },
@@ -138,6 +139,7 @@ describe('pictureLinks', () => {
 			{ line: 13, from: 0, to: 24, linkpath: 'pic.png' },
 			{ line: 14, from: 0, to: 21, linkpath: 'c.png' },
 			{ line: 15, from: 0, to: 21, linkpath: 'c.png' },
+			{ line: 16, from: 0, to: 29, linkpath: 'outer.png' },
 		]);
 	});
 
@@ -163,6 +165,14 @@ describe('pictureLinks', () => {
 			'![[clip.mp4]](b.png)',
 			'![a ![[Garden]] c](outer.png)',
 			'[link](![[Garden]]) ![[Other]](b.png)',
+			'[link](https://example.com "![[b.png]]")',
+			"[link](https://example.com '![[b.png]]')",
+			'[link](https://example.com (![[b.png]]))',
+			'[link](![[b.png]])',
+			'![a](![[b.png]])',
+			'\\![[b.png]]',
+			'![[#heading.png]]',
+			'![[|b.png]]',
 		])).toEqual([]);
 	});
 
@@ -185,6 +195,15 @@ describe('pictureLinks', () => {
 			'![a ![[b.png]] c](outer.png)',
 			'![a](pic.png "![[b.png]]")',
 			'![a](pic.png "![[Garden]]") ![[Other]](b.png)',
+			"![a](pic.png '![[b.png]]')",
+			'![a](pic.png (![[b.png]]))',
+			'![a](pic.png "![[b.png]]") ![[c.png]]',
+			'![a [b](url "![[c.png]]")](outer.png)',
+			'\\\\![[b.png]]',
+			'![[a.png#heading|100]]',
+			'[a ![[b.png]] c](https://example.com)',
+			'![a](pic.png "unclosed ![[b.png]]',
+			'![a \\\\![[b.png]] c](outer.png)',
 		])).toEqual([
 			{ line: 0, from: 24, to: 36, linkpath: 'ok.png' },
 			{ line: 1, from: 24, to: 36, linkpath: 'ok.png' },
@@ -203,8 +222,18 @@ describe('pictureLinks', () => {
 			{ line: 13, from: 0, to: 10, linkpath: 'a.png' },
 			{ line: 13, from: 11, to: 24, linkpath: 'b.png' },
 			{ line: 14, from: 4, to: 14, linkpath: 'b.png' },
-			{ line: 15, from: 14, to: 24, linkpath: 'b.png' },
+			{ line: 15, from: 0, to: 26, linkpath: 'pic.png' },
 			{ line: 16, from: 0, to: 27, linkpath: 'pic.png' },
+			{ line: 17, from: 0, to: 26, linkpath: 'pic.png' },
+			{ line: 18, from: 0, to: 26, linkpath: 'pic.png' },
+			{ line: 19, from: 0, to: 26, linkpath: 'pic.png' },
+			{ line: 19, from: 27, to: 37, linkpath: 'c.png' },
+			{ line: 20, from: 0, to: 37, linkpath: 'outer.png' },
+			{ line: 21, from: 2, to: 12, linkpath: 'b.png' },
+			{ line: 22, from: 0, to: 22, linkpath: 'a.png' },
+			{ line: 23, from: 3, to: 13, linkpath: 'b.png' },
+			{ line: 24, from: 23, to: 33, linkpath: 'b.png' },
+			{ line: 25, from: 6, to: 16, linkpath: 'b.png' },
 		]);
 	});
 

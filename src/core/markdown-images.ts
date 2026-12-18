@@ -1,4 +1,4 @@
-import { wikiLinks } from './wiki-links';
+import { wikiLinks, type WikiLink } from './wiki-links';
 
 const ASCII_PUNCTUATION = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]$/;
 const COMMONMARK_ESCAPE = /\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g;
@@ -10,6 +10,12 @@ export interface MarkdownImageMatch {
 	to: number;
 	altEnd: number;
 	destination: string;
+}
+
+/** CommonMark inline image links and Obsidian `![[...]]` embeds found outside inline targets. */
+export interface MarkdownLineScan {
+	images: MarkdownImageMatch[];
+	wikiEmbeds: WikiLink[];
 }
 
 /** A single Markdown image link split into its raw alt text and `(dest ...)` tail. */
@@ -25,14 +31,16 @@ interface BracketOpener {
 }
 
 /**
- * Scans `text` for CommonMark inline image links `![alt](dest title)`, matching nested and
- * backslash-escaped brackets in alt text, `<...>` or balanced-paren destinations, and double-quoted,
- * single-quoted or parenthesized titles, while skipping Obsidian `![[...]]` wikilink embeds.
+ * Scans `text` for CommonMark inline image links `![alt](dest title)` and Obsidian `![[...]]`
+ * wikilink embeds in one pass, matching nested and backslash-escaped brackets in alt text, `<...>`
+ * or balanced-paren destinations, and double-quoted, single-quoted or parenthesized titles, while
+ * ignoring wikilink embeds inside inline `(dest ...)` targets or escaped with a backslash.
  */
-export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
-	const wikiEmbeds = wikiLinks(text).filter((wiki) => wiki.embed);
+export function scanMarkdownLine(text: string): MarkdownLineScan {
+	const allWikiEmbeds = wikiLinks(text).filter((wiki) => wiki.embed);
 	let wikiIndex = 0;
-	const matches: MarkdownImageMatch[] = [];
+	const images: MarkdownImageMatch[] = [];
+	const matchedWikiEmbeds: WikiLink[] = [];
 	const openers: BracketOpener[] = [];
 	let activeLinks = 0;
 	let activeImages = 0;
@@ -43,8 +51,8 @@ export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 			i += 2;
 			continue;
 		}
-		while (wikiIndex < wikiEmbeds.length && (wikiEmbeds[wikiIndex]?.from ?? text.length) < i) wikiIndex++;
-		const wiki = wikiEmbeds[wikiIndex];
+		while (wikiIndex < allWikiEmbeds.length && (allWikiEmbeds[wikiIndex]?.from ?? text.length) < i) wikiIndex++;
+		const wiki = allWikiEmbeds[wikiIndex];
 		if (wiki && wiki.from === i) {
 			if (activeImages > 0) {
 				for (let j = openers.length - 1; j >= 0 && activeImages > 0; j--) {
@@ -55,6 +63,7 @@ export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 					}
 				}
 			}
+			matchedWikiEmbeds.push(wiki);
 			i = wiki.to;
 			wikiIndex++;
 			continue;
@@ -81,8 +90,8 @@ export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 				const target = parseInlineTarget(text, i + 1);
 				if (target !== null) {
 					if (opener.isImage) {
-						while (matches.length > 0 && (matches[matches.length - 1]?.from ?? -1) >= opener.from) matches.pop();
-						matches.push({ from: opener.from, to: target.end, altEnd: i, destination: target.destination });
+						while (images.length > 0 && (images[images.length - 1]?.from ?? -1) >= opener.from) images.pop();
+						images.push({ from: opener.from, to: target.end, altEnd: i, destination: target.destination });
 					} else if (activeLinks > 0) {
 						for (let j = openers.length - 1; j >= 0 && activeLinks > 0; j--) {
 							const prev = openers[j];
@@ -99,12 +108,12 @@ export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 		}
 		i++;
 	}
-	return matches;
+	return { images, wikiEmbeds: matchedWikiEmbeds };
 }
 
 /** Splits a single Markdown image link into its raw alt text and `(dest ...)` tail, or null. */
 export function markdownImageParts(markdown: string): MarkdownImageParts | null {
-	const [match] = scanMarkdownImages(markdown);
+	const [match] = scanMarkdownLine(markdown).images;
 	if (!match || match.from !== 0 || match.to !== markdown.length) return null;
 	return { alt: markdown.slice(2, match.altEnd), rest: markdown.slice(match.altEnd + 1) };
 }

@@ -3,7 +3,7 @@ import { notesStartLine } from './edit-items';
 import type { RunEdit } from './follow';
 import { joinLines, splitLines, type Line } from './lines';
 import type { PlannedLineEdit } from './list-actions';
-import { scanMarkdownImages } from './markdown-images';
+import { scanMarkdownLine } from './markdown-images';
 import { isBlank, itemAt, parseList, type ListModel } from './parse';
 import { PICTURE_EXTENSIONS } from './picture';
 
@@ -23,7 +23,6 @@ export interface PictureLinkAt {
 	to: number;
 }
 
-const WIKI_EMBED = /!\[\[([^[\]|#]+)[^[\]]*\]\]/g;
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 /**
@@ -43,14 +42,14 @@ export function pictureLinks(texts: readonly string[]): PictureLink[] {
 export function embeddedFileLinks(texts: readonly string[], extensions: readonly string[]): PictureLink[] {
 	const links: PictureLink[] = [];
 	texts.forEach((text, line) => {
-		const wikiMatches: PictureLink[] = [];
-		for (const match of text.matchAll(WIKI_EMBED)) {
-			const linkpath = linkpathOf(false, match[1] ?? '', extensions);
-			if (linkpath !== null) wikiMatches.push({ line, from: match.index, to: match.index + match[0].length, linkpath });
+		const { images, wikiEmbeds } = scanMarkdownLine(text);
+		for (const wiki of wikiEmbeds) {
+			const hash = wiki.linkpath.indexOf('#');
+			const raw = hash < 0 ? wiki.linkpath : wiki.linkpath.slice(0, hash);
+			const linkpath = linkpathOf(false, raw, extensions);
+			if (linkpath !== null) links.push({ line, from: wiki.from, to: wiki.to, linkpath });
 		}
-		links.push(...wikiMatches);
-		for (const match of scanMarkdownImages(text)) {
-			if (wikiMatches.some((wiki) => match.from < wiki.to && match.to > wiki.from)) continue;
+		for (const match of images) {
 			const linkpath = linkpathOf(true, match.destination, extensions);
 			if (linkpath !== null) links.push({ line, from: match.from, to: match.to, linkpath });
 		}
