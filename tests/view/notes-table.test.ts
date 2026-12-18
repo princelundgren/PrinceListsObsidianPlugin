@@ -215,6 +215,15 @@ describe('TableWidget and inline cell editor', () => {
 		await Promise.resolve();
 		expect(between.hostEl.querySelector(`.${NOTES_TABLE_CELL_CLASS}[data-row="0"][data-col="0"]`)?.classList.contains(NOTES_TABLE_CELL_OPEN_CLASS)).toBe(true);
 		expect(activeTableCellText(between.editor)).not.toBeNull();
+
+		const indentedBlank = makeEditor('before\n  ');
+		indentedBlank.editor.focus();
+		indentedBlank.editor.dispatch({ selection: { anchor: 'before\n  '.length } });
+		applyNotesFormat(indentedBlank.editor, 'table');
+		expect(indentedBlank.editor.state.doc.toString()).toBe('before\n\n|  |  |\n| --- | --- |\n|  |  |');
+		await Promise.resolve();
+		expect(indentedBlank.hostEl.querySelector(`.${NOTES_TABLE_CELL_CLASS}[data-row="0"][data-col="0"]`)?.classList.contains(NOTES_TABLE_CELL_OPEN_CLASS)).toBe(true);
+		expect(activeTableCellText(indentedBlank.editor)).not.toBeNull();
 	});
 
 	test('applyNotesFormat table on a non-blank line opens cell (0, 0)', async () => {
