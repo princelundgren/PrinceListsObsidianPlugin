@@ -197,6 +197,47 @@ describe('TableWidget and inline cell editor', () => {
 		expect(hostEl.querySelector(`.${NOTES_TABLE_CELL_CLASS}[data-row="0"][data-col="0"]`)?.classList.contains(NOTES_TABLE_CELL_OPEN_CLASS)).toBe(true);
 	});
 
+	test('applyNotesFormat table on a blank line directly after prose opens cell (0, 0)', async () => {
+		const { editor, hostEl } = makeEditor('before\n');
+		editor.dispatch({ selection: { anchor: 'before\n'.length } });
+		applyNotesFormat(editor, 'table');
+		expect(editor.state.doc.toString()).toBe('before\n\n|  |  |\n| --- | --- |\n|  |  |');
+		await Promise.resolve();
+		expect(hostEl.querySelector(`.${NOTES_TABLE_CELL_CLASS}[data-row="0"][data-col="0"]`)?.classList.contains(NOTES_TABLE_CELL_OPEN_CLASS)).toBe(true);
+		expect(activeTableCellText(editor)).not.toBeNull();
+		activeTableCellText(editor)!.replaceSelection('Header');
+		expect(editor.state.doc.toString()).toBe('before\n\n| Header |  |\n| --- | --- |\n|  |  |');
+
+		const between = makeEditor('before\n\nafter');
+		between.editor.dispatch({ selection: { anchor: 'before\n'.length } });
+		applyNotesFormat(between.editor, 'table');
+		expect(between.editor.state.doc.toString()).toBe('before\n\n|  |  |\n| --- | --- |\n|  |  |\n\nafter');
+		await Promise.resolve();
+		expect(between.hostEl.querySelector(`.${NOTES_TABLE_CELL_CLASS}[data-row="0"][data-col="0"]`)?.classList.contains(NOTES_TABLE_CELL_OPEN_CLASS)).toBe(true);
+		expect(activeTableCellText(between.editor)).not.toBeNull();
+
+		const indentedBlank = makeEditor('before\n  ');
+		indentedBlank.editor.focus();
+		indentedBlank.editor.dispatch({ selection: { anchor: 'before\n  '.length } });
+		applyNotesFormat(indentedBlank.editor, 'table');
+		expect(indentedBlank.editor.state.doc.toString()).toBe('before\n\n|  |  |\n| --- | --- |\n|  |  |');
+		await Promise.resolve();
+		expect(indentedBlank.hostEl.querySelector(`.${NOTES_TABLE_CELL_CLASS}[data-row="0"][data-col="0"]`)?.classList.contains(NOTES_TABLE_CELL_OPEN_CLASS)).toBe(true);
+		expect(activeTableCellText(indentedBlank.editor)).not.toBeNull();
+	});
+
+	test('applyNotesFormat table on a non-blank line opens cell (0, 0)', async () => {
+		const { editor, hostEl } = makeEditor('before');
+		editor.dispatch({ selection: { anchor: 'before'.length } });
+		applyNotesFormat(editor, 'table');
+		expect(editor.state.doc.toString()).toBe('before\n\n|  |  |\n| --- | --- |\n|  |  |');
+		await Promise.resolve();
+		expect(hostEl.querySelector(`.${NOTES_TABLE_CELL_CLASS}[data-row="0"][data-col="0"]`)?.classList.contains(NOTES_TABLE_CELL_OPEN_CLASS)).toBe(true);
+		expect(activeTableCellText(editor)).not.toBeNull();
+		activeTableCellText(editor)!.replaceSelection('Header');
+		expect(editor.state.doc.toString()).toBe('before\n\n| Header |  |\n| --- | --- |\n|  |  |');
+	});
+
 	test('external shrink removing open cell row closes cell without throwing a re-entrant CM6 error', async () => {
 		const { editor, hostEl } = makeEditor('| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |');
 		const cell = hostEl.querySelector<HTMLElement>(`.${NOTES_TABLE_CELL_CLASS}[data-row="2"][data-col="0"]`)!;
