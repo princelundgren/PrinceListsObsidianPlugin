@@ -1,3 +1,5 @@
+import { markdownImageParts } from './markdown-images';
+
 /** Where a Markdown link's address leads, as Obsidian draws it in a note. */
 export type LinkTarget =
 	| { kind: 'web'; href: string }
@@ -16,7 +18,6 @@ const UNSAFE_SCHEME = /^(javascript|vbscript|data):/i;
 const SIZE = /^\d+(x\d+)?$/;
 const WEB_ADDRESS = /^https?:/i;
 const WIKI_EMBED = /^!\[\[([^|\]]*)(?:\|([^\]]*))?\]\]$/;
-const MARKDOWN_IMAGE = /^!\[([^\]]*)\](\(.*\))$/;
 
 /** The target of `address`, a Markdown link's address as typed, `<…>` included. */
 export function linkTarget(address: string): LinkTarget {
@@ -42,7 +43,7 @@ export function isWebAddress(href: string): boolean {
  */
 export function pictureLook(markdown: string): PictureLook {
 	const wiki = WIKI_EMBED.exec(markdown);
-	const text = wiki ? (wiki[2] ?? '') : (MARKDOWN_IMAGE.exec(markdown)?.[1] ?? '');
+	const text = wiki ? (wiki[2] ?? '') : (markdownImageParts(markdown)?.alt ?? '');
 	const bar = text.lastIndexOf('|');
 	const last = text.slice(bar + 1);
 	const size = SIZE.test(last) ? last : null;
@@ -67,12 +68,11 @@ export function setPictureSize(markdown: string, width: number | null): string {
 		if (rounded) parts.push(rounded);
 		return `![[${parts.join('|')}]]`;
 	}
-	const md = MARKDOWN_IMAGE.exec(markdown);
+	const md = markdownImageParts(markdown);
 	if (md) {
-		const caption = stripTrailingSize(md[1] ?? '');
-		const rest = md[2] ?? '';
+		const caption = stripTrailingSize(md.alt);
 		const nextAlt = rounded ? (caption ? `${caption}|${rounded}` : rounded) : caption;
-		return `![${nextAlt}]${rest}`;
+		return `![${nextAlt}]${md.rest}`;
 	}
 	return markdown;
 }

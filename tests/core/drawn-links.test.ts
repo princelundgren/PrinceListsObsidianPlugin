@@ -52,6 +52,15 @@ describe('pictureLook', () => {
 		expect(pictureLook('![](p.png)')).toEqual({ alt: null, size: null });
 		expect(pictureLook('![|60x30](p.png)')).toEqual({ alt: null, size: '60x30' });
 	});
+
+	test('reads alt text and size when alt contains brackets or escapes, or title uses quotes or parentheses', () => {
+		expect(pictureLook('![a [b]](p.png)')).toEqual({ alt: 'a [b]', size: null });
+		expect(pictureLook('![a [b]|100](p.png)')).toEqual({ alt: 'a [b]', size: '100' });
+		expect(pictureLook('![a \\] b|100](p.png)')).toEqual({ alt: 'a \\] b', size: '100' });
+		expect(pictureLook("![a|100](p.png 'cap')")).toEqual({ alt: 'a', size: '100' });
+		expect(pictureLook('![a|100](p.png (cap))')).toEqual({ alt: 'a', size: '100' });
+		expect(pictureLook('prefix ![a|100](p.png)')).toEqual({ alt: null, size: null });
+	});
 });
 
 describe('setPictureSize', () => {
@@ -79,11 +88,19 @@ describe('setPictureSize', () => {
 		expect(setPictureSize('![240](p.png)', null)).toBe('![](p.png)');
 		expect(setPictureSize('![|60x30](p.png)', null)).toBe('![](p.png)');
 		expect(setPictureSize('![my alt|240](<a b.png> "t")', null)).toBe('![my alt](<a b.png> "t")');
+		expect(setPictureSize('![a [b]](p.png)', 240)).toBe('![a [b]|240](p.png)');
+		expect(setPictureSize('![a [b]|240](p.png)', null)).toBe('![a [b]](p.png)');
+		expect(setPictureSize('![a \\] b](p.png)', 240)).toBe('![a \\] b|240](p.png)');
+		expect(setPictureSize('![a \\] b|240](p.png)', null)).toBe('![a \\] b](p.png)');
+		expect(setPictureSize("![a](p.png 'cap')", 240)).toBe("![a|240](p.png 'cap')");
+		expect(setPictureSize('![a|240](p.png (cap))', null)).toBe('![a](p.png (cap))');
 	});
 
 	test('leaves non-picture strings and non-finite widths unchanged', () => {
 		expect(setPictureSize('![foo]', 300)).toBe('![foo]');
 		expect(setPictureSize('plain text', 300)).toBe('plain text');
+		expect(setPictureSize('prefix ![a](p.png)', 240)).toBe('prefix ![a](p.png)');
+		expect(setPictureSize('![a](p.png) ![b](q.png)', 240)).toBe('![a](p.png) ![b](q.png)');
 		expect(setPictureSize('![[p.png]]', Number.NaN)).toBe('![[p.png]]');
 		expect(setPictureSize('![[p.png]]', Number.POSITIVE_INFINITY)).toBe('![[p.png]]');
 	});

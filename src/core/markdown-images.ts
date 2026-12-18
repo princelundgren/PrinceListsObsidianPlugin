@@ -2,11 +2,18 @@ const ASCII_PUNCTUATION = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]$/;
 const COMMONMARK_ESCAPE = /\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g;
 const MAX_PAREN_DEPTH = 32;
 
-/** A CommonMark inline image link found in a line: its columns [from, to) and destination. */
+/** A CommonMark inline image link found in a line: its columns [from, to), closing `]` and destination. */
 export interface MarkdownImageMatch {
 	from: number;
 	to: number;
+	altEnd: number;
 	destination: string;
+}
+
+/** A single Markdown image link split into its raw alt text and `(dest ...)` tail. */
+export interface MarkdownImageParts {
+	alt: string;
+	rest: string;
 }
 
 interface BracketOpener {
@@ -50,7 +57,7 @@ export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 				if (target !== null) {
 					if (opener.isImage) {
 						while (matches.length > 0 && (matches[matches.length - 1]?.from ?? -1) >= opener.from) matches.pop();
-						matches.push({ from: opener.from, to: target.end, destination: target.destination });
+						matches.push({ from: opener.from, to: target.end, altEnd: i, destination: target.destination });
 					} else if (activeLinks > 0) {
 						for (let j = openers.length - 1; j >= 0 && activeLinks > 0; j--) {
 							const prev = openers[j];
@@ -68,6 +75,13 @@ export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 		i++;
 	}
 	return matches;
+}
+
+/** Splits a single Markdown image link into its raw alt text and `(dest ...)` tail, or null. */
+export function markdownImageParts(markdown: string): MarkdownImageParts | null {
+	const [match] = scanMarkdownImages(markdown);
+	if (!match || match.from !== 0 || match.to !== markdown.length) return null;
+	return { alt: markdown.slice(2, match.altEnd), rest: markdown.slice(match.altEnd + 1) };
 }
 
 function parseInlineTarget(text: string, openParen: number): { end: number; destination: string } | null {
