@@ -7,10 +7,11 @@ function stripHtmlTags(text) {
 	for (let i = 0; i < text.length; i++) {
 		if (text[i] === '<') {
 			const close = text.indexOf('>', i + 1);
-			if (close !== -1) {
-				i = close;
-				continue;
+			if (close === -1) {
+				return out + text.slice(i);
 			}
+			i = close;
+			continue;
 		}
 		out += text[i];
 	}

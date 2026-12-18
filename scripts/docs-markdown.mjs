@@ -180,7 +180,7 @@ export function stripInlineLinks(text) {
 }
 
 const ATX_HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
-const BLOCK_START = /^(?: {0,3}#{1,6}(?:[ \t]|$)|[ \t]*(?:[-*+][ \t]|\d{1,9}[.)][ \t]))/;
+const LIST_ITEM = /^[ \t]*(?:[-*+][ \t]|\d{1,9}[.)][ \t])/;
 
 // Yields { index, line, cleaned, refDest, links } for each prose line, carrying a paragraph
 // bracket stack across adjacent prose lines so multi-line link labels resolve.
@@ -202,12 +202,13 @@ export function* scanProseLinks(markdown) {
 			yield { index, line, cleaned: line, refDest: null, links: [] };
 			continue;
 		}
-		if (BLOCK_START.test(line)) {
+		const isHeading = ATX_HEADING.test(line);
+		if (isHeading || LIST_ITEM.test(line)) {
 			stack.length = 0;
 		}
 		const cleaned = withoutCodeSpans(line);
 		const links = [...findInlineLinks(cleaned, stack)];
-		if (ATX_HEADING.test(line)) {
+		if (isHeading) {
 			stack.length = 0;
 		}
 		yield { index, line, cleaned, refDest: null, links };

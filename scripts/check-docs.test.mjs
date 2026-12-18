@@ -202,6 +202,7 @@ test('strips parenthesized, nested and escaped inline links when making heading 
 	assert.equal(headingSlug('Write \\[label](missing.md)'), 'write-labelmissingmd');
 	assert.equal(headingSlug('Write \\[label\\](missing.md)'), 'write-labelmissingmd');
 	assert.equal(headingSlug('Hello <em>World</em>'), 'hello-world');
+	assert.equal(headingSlug('Use a < b < c'), 'use-a--b--c');
 
 	const docs = new Map([
 		['a.md', '[ok](b.md#see-start-here) [ok](b.md#read-start-here) [ok](b.md#logo) [bad](b.md#see-start-heremd)\n'],
@@ -369,6 +370,18 @@ test('skips escaped brackets and unmatched ]( while keeping multi-line inline li
 			'Unclosed [start',
 			'',
 			'end](not-a-link-across-blank.md)',
+			'[outer [inner](dir/b_(c).md)](not-outer-link.md)',
+			'Unclosed [before heading',
+			'## heading](not-a-link-in-heading.md)',
+			'## Heading with [unclosed',
+			'end](not-a-link-after-heading.md)',
+			'Unclosed [before list',
+			'- item](not-a-link-in-list.md)',
+			'Unclosed [before fence',
+			'```',
+			'code',
+			'```',
+			'end](not-a-link-after-fence.md)',
 		].join('\n')],
 		['dir/b_(c).md', '# B\n'],
 	]);
