@@ -98,7 +98,9 @@ function readInlineLink(text, openParen) {
 	const after = text.slice(dest.next);
 	const title = LINK_TITLE.exec(after)?.[0].length ?? 0;
 	const close = /^[ \t]*\)/.exec(after.slice(title));
-	return close ? { target: dest.target, next: dest.next + title + close[0].length } : null;
+	return close
+		? { target: dest.target, destStart: start, destNext: dest.next, next: dest.next + title + close[0].length }
+		: null;
 }
 
 function readRefDestination(line, start) {
@@ -106,9 +108,7 @@ function readRefDestination(line, start) {
 	return dest && /^[ \t]*$/.test(line.slice(dest.next).replace(LINK_TITLE, '')) ? dest : null;
 }
 
-// Yields { index, line, refDest } for each prose line, where refDest is { start, target, next }
-// for a single-line or wrapped CommonMark §4.7 reference definition destination, or null.
-export function* scanRefDefs(markdown) {
+function* scanRefDefs(markdown) {
 	let pendingRefLine = null;
 	for (const [index, line] of proseLines(markdown)) {
 		const isWrappedDest = pendingRefLine !== null && pendingRefLine === index - 1;
@@ -117,7 +117,7 @@ export function* scanRefDefs(markdown) {
 			const start = line.search(/[^ \t]/);
 			const dest = start === -1 ? null : readRefDestination(line, start);
 			if (dest) {
-				yield { index, line, refDest: { start, ...dest } };
+				yield { index, line, refDest: { start, ...dest }, isPendingRef: false };
 				continue;
 			}
 		}
@@ -125,91 +125,112 @@ export function* scanRefDefs(markdown) {
 		if (ref) {
 			if (ref[0].length === line.length) {
 				pendingRefLine = index;
-				yield { index, line, refDest: null };
+				yield { index, line, refDest: null, isPendingRef: true };
 				continue;
 			}
 			const dest = readRefDestination(line, ref[0].length);
 			if (dest) {
-				yield { index, line, refDest: { start: ref[0].length, ...dest } };
+				yield { index, line, refDest: { start: ref[0].length, ...dest }, isPendingRef: false };
 				continue;
 			}
 		}
-		yield { index, line, refDest: null };
+		yield { index, line, refDest: null, isPendingRef: false };
 	}
 }
 
-function findLinkClose(text, open) {
-	for (let j = open + 1; j < text.length; j++) {
-		if (text[j] === '\\' && IS_ESCAPABLE.test(text[j + 1] ?? '')) {
-			j++;
-		} else if (text[j] === '[') {
-			return -1;
-		} else if (text[j] === ']') {
-			return j;
+// Yields each unescaped inline link or image on a line, inner before outer. Pass a shared stack
+// across adjacent lines of a paragraph so multi-line link labels still resolve.
+function* findInlineLinks(text, stack = []) {
+	for (let i = 0; i < text.length; i++) {
+		if (text[i] === '\\' && IS_ESCAPABLE.test(text[i + 1] ?? '')) {
+			i++;
+		} else if (text[i] === '[') {
+			const isImage = i > 0 && text[i - 1] === '!' && !isEscaped(text, i - 1);
+			stack.push({ open: i, isImage, hasInnerLink: false });
+		} else if (text[i] === ']' && stack.length > 0) {
+			const top = stack.pop();
+			const link = !top.isImage && top.hasInnerLink ? null : readInlineLink(text, i + 1);
+			if (link) {
+				yield { bangOpen: top.isImage ? top.open - 1 : top.open, open: top.open, close: i, ...link };
+				if (!top.isImage) {
+					for (const entry of stack) {
+						entry.hasInnerLink = true;
+					}
+				}
+				i = link.next - 1;
+			}
 		}
 	}
-	return -1;
 }
 
 // Replaces inline Markdown links and images with their label text.
 export function stripInlineLinks(text) {
+	const drops = [];
+	for (const { bangOpen, open, close, next } of findInlineLinks(text)) {
+		drops.push([bangOpen, open + 1], [close, next]);
+	}
+	drops.sort((a, b) => a[0] - b[0]);
 	let out = '';
 	let i = 0;
-	while (i < text.length) {
-		const open = text.indexOf('[', i);
-		if (open === -1) {
-			return out + text.slice(i);
-		}
-		if (!isEscaped(text, open)) {
-			const close = findLinkClose(text, open);
-			if (close !== -1) {
-				const link = readInlineLink(text, close + 1);
-				if (link) {
-					const bang = open > i && text[open - 1] === '!' && !isEscaped(text, open - 1) ? 1 : 0;
-					out += text.slice(i, open - bang) + text.slice(open + 1, close);
-					i = link.next;
-					continue;
-				}
-			}
-		}
-		out += text.slice(i, open + 1);
-		i = open + 1;
+	for (const [start, end] of drops) {
+		out += text.slice(i, start);
+		i = end;
 	}
-	return out;
+	return out + text.slice(i);
 }
 
-// Yields { at, target, next } for each unescaped inline link destination on a line.
-export function* findInlineLinks(line) {
-	for (let at = line.indexOf(']('); at !== -1;) {
-		if (!isEscaped(line, at)) {
-			const link = readInlineLink(line, at + 1);
-			if (link) {
-				yield { at, ...link };
-				at = line.indexOf('](', link.next);
-				continue;
-			}
+const ATX_HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
+const BLOCK_START = /^(?: {0,3}#{1,6}(?:[ \t]|$)|[ \t]*(?:[-*+][ \t]|\d{1,9}[.)][ \t]))/;
+
+// Yields { index, line, cleaned, refDest, links } for each prose line, carrying a paragraph
+// bracket stack across adjacent prose lines so multi-line link labels resolve.
+export function* scanProseLinks(markdown) {
+	const stack = [];
+	let prevIndex = null;
+	for (const { index, line, refDest, isPendingRef } of scanRefDefs(markdown)) {
+		if (prevIndex !== null && index !== prevIndex + 1) {
+			stack.length = 0;
 		}
-		at = line.indexOf('](', at + 2);
+		prevIndex = index;
+		if (refDest || isPendingRef) {
+			stack.length = 0;
+			yield { index, line, cleaned: withoutCodeSpans(line), refDest, links: [] };
+			continue;
+		}
+		if (/^[ \t]*$/.test(line)) {
+			stack.length = 0;
+			yield { index, line, cleaned: line, refDest: null, links: [] };
+			continue;
+		}
+		if (BLOCK_START.test(line)) {
+			stack.length = 0;
+		}
+		const cleaned = withoutCodeSpans(line);
+		const links = [...findInlineLinks(cleaned, stack)];
+		if (ATX_HEADING.test(line)) {
+			stack.length = 0;
+		}
+		yield { index, line, cleaned, refDest: null, links };
 	}
 }
 
-function stripInlineLinkTargets(line) {
+function stripInlineLinkTargets(line, links) {
 	let out = '';
 	let i = 0;
-	for (const { at, next } of findInlineLinks(line)) {
-		out += `${line.slice(i, at)}] `;
-		i = next;
+	for (const { destStart, destNext } of links) {
+		out += `${line.slice(i, destStart)} `;
+		i = destNext;
 	}
 	return out + line.slice(i);
 }
 
-// Yields [lineIndex, line] for each prose line, with code spans and link targets stripped.
+// Yields [lineIndex, line] for each prose line, with code spans and link destinations stripped.
 export function* proseWithoutLinks(markdown) {
-	for (const { index, line, refDest } of scanRefDefs(markdown)) {
+	for (const { index, line, cleaned, refDest, links } of scanProseLinks(markdown)) {
 		if (refDest) {
 			yield [index, withoutCodeSpans(`${line.slice(0, refDest.start)} ${line.slice(refDest.next)}`)];
 		} else {
-			yield [index, stripInlineLinkTargets(withoutCodeSpans(line))];
+			yield [index, stripInlineLinkTargets(cleaned, links)];
 		}
 	}
 }

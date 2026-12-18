@@ -1,12 +1,26 @@
 // Heading anchor and link validation rules for the docs check.
 import { dirname, join, normalize } from 'node:path/posix';
-import { findInlineLinks, proseLines, scanRefDefs, stripInlineLinks, withoutCodeSpans } from './docs-markdown.mjs';
+import { proseLines, scanProseLinks, stripInlineLinks, withoutCodeSpans } from './docs-markdown.mjs';
+
+function stripHtmlTags(text) {
+	let out = '';
+	for (let i = 0; i < text.length; i++) {
+		if (text[i] === '<') {
+			const close = text.indexOf('>', i + 1);
+			if (close !== -1) {
+				i = close;
+				continue;
+			}
+		}
+		out += text[i];
+	}
+	return out;
+}
 
 // GitHub's rule, as github-slugger implements it: strip the markup, lowercase, drop everything but
 // letters, marks, digits, underscores, hyphens and spaces, then turn each space into a hyphen.
 export function headingSlug(heading) {
-	return stripInlineLinks(heading)
-		.replace(/<[^>]*>/g, '')
+	return stripHtmlTags(stripInlineLinks(heading))
 		.replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '')
 		.trim()
 		.toLowerCase()
@@ -60,10 +74,8 @@ export function checkLinks(docs, files) {
 	const exists = (path) => path === '.' || files.has(path) || [...files].some((p) => p.startsWith(`${path}/`));
 
 	for (const [path, text] of docs) {
-		for (const { index, line, refDest } of scanRefDefs(text)) {
-			const targets = refDest
-				? [refDest.target]
-				: [...findInlineLinks(withoutCodeSpans(line))].map((link) => link.target);
+		for (const { index, refDest, links } of scanProseLinks(text)) {
+			const targets = refDest ? [refDest.target] : links.map((link) => link.target);
 			for (const rawTarget of targets) {
 				if (/^[a-z][a-z\d+.-]*:|^\/\//i.test(rawTarget)) {
 					continue;

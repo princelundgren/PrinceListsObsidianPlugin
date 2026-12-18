@@ -61,26 +61,41 @@ test('skips code and URLs for spelling, but not for letters and paths', () => {
 test('skips parenthesized inline targets and reference destinations for spelling, while checking labels and titles', () => {
 	const text = [
 		'[notes](dir_(tests)/colour.md) [notes](<vaults/tests/Start (Tests)/colour.md>)',
+		'[notes](dir_(tests)/colour.md "A grey title")',
+		'[![colour](dir_(tests)/flavour.md "A grey title")](dir_(tests)/behaviour.md "A humour title")',
+		'[colour',
+		'notes](dir_(tests)/flavour.md "A grey title")',
 		'[notes]: colour-notes.md',
 		'[`colour`]: colour-notes.md',
+		'[`colour`]:',
+		'  colour-notes.md',
 		'[colour]: dir_(tests)/colour.md "A grey title"',
 		'[wrapped]:',
 		'  dir_(tests)/colour.md "A grey title"',
 		'[foo \\[bar\\]]: colour-notes.md',
 		'[foo\\]: colour-notes.md',
-		'Write \\[colour\\](grey.md) and [colour\\](flavour)](dir_(tests)/behaviour.md)',
+		'',
+		'Write \\[colour](grey.md) and \\[colour\\](grey.md) and [colour\\](flavour)](dir_(tests)/behaviour.md)',
 		'[path-ref]: /Users/someone/colour.md',
 	].join('\n');
 	assert.deepEqual(lines(checkText(text, 'a.md')), [
+		'a.md:2: British spelling "grey": use "gray"',
+		'a.md:3: British spelling "colour": use "color"',
+		'a.md:3: British spelling "grey": use "gray"',
+		'a.md:3: British spelling "humour": use "humor"',
 		'a.md:4: British spelling "colour": use "color"',
-		'a.md:4: British spelling "grey": use "gray"',
-		'a.md:6: British spelling "grey": use "gray"',
-		'a.md:8: British spelling "colour": use "color"',
-		'a.md:9: British spelling "colour": use "color"',
-		'a.md:9: British spelling "grey": use "gray"',
-		'a.md:9: British spelling "colour": use "color"',
-		'a.md:9: British spelling "flavour": use "flavor"',
-		'a.md:10: local path "/Users/someone"',
+		'a.md:5: British spelling "grey": use "gray"',
+		'a.md:10: British spelling "colour": use "color"',
+		'a.md:10: British spelling "grey": use "gray"',
+		'a.md:12: British spelling "grey": use "gray"',
+		'a.md:14: British spelling "colour": use "color"',
+		'a.md:16: British spelling "colour": use "color"',
+		'a.md:16: British spelling "grey": use "gray"',
+		'a.md:16: British spelling "colour": use "color"',
+		'a.md:16: British spelling "grey": use "gray"',
+		'a.md:16: British spelling "colour": use "color"',
+		'a.md:16: British spelling "flavour": use "flavor"',
+		'a.md:17: local path "/Users/someone"',
 	]);
 });
 
@@ -176,24 +191,30 @@ test('makes heading anchors the way GitHub does', () => {
 	]);
 });
 
-test('strips parenthesized and escaped inline links when making heading anchors', () => {
+test('strips parenthesized, nested and escaped inline links when making heading anchors', () => {
 	assert.equal(headingSlug('See [Start here](dir/b_(c).md)'), 'see-start-here');
 	assert.equal(headingSlug('Read [Start here](<vaults/tests/Start here (Tests).md> "Title")'), 'read-start-here');
 	assert.equal(headingSlug('See ![Logo](dir/b_(c).md)'), 'see-logo');
+	assert.equal(headingSlug('[![Logo](dir/b_(c).md)](dir/a_(b_(c)).md)'), 'logo');
+	assert.equal(headingSlug('See [foo [bar]](dir/b_(c).md)'), 'see-foo-bar');
 	assert.equal(headingSlug('See [foo \\[bar\\]](dir/b_(c).md)'), 'see-foo-bar');
 	assert.equal(headingSlug('See [foo\\](not-a-link)](dir/b_(c).md)'), 'see-foonot-a-link');
+	assert.equal(headingSlug('Write \\[label](missing.md)'), 'write-labelmissingmd');
 	assert.equal(headingSlug('Write \\[label\\](missing.md)'), 'write-labelmissingmd');
+	assert.equal(headingSlug('Hello <em>World</em>'), 'hello-world');
 
 	const docs = new Map([
-		['a.md', '[ok](b.md#see-start-here) [ok](b.md#read-start-here) [bad](b.md#see-start-heremd)\n'],
+		['a.md', '[ok](b.md#see-start-here) [ok](b.md#read-start-here) [ok](b.md#logo) [bad](b.md#see-start-heremd)\n'],
 		['b.md', [
 			'## See [Start here](dir/b_(c).md)',
 			'## Read [Start here](<vaults/tests/Start here (Tests).md>)',
+			'## [![Logo](dir/b_(c).md)](dir/a_(b_(c)).md)',
 		].join('\n')],
 		['dir/b_(c).md', '# B\n'],
+		['dir/a_(b_(c)).md', '# A\n'],
 		['vaults/tests/Start here (Tests).md', '# Tests\n'],
 	]);
-	const files = new Set(['a.md', 'b.md', 'dir/b_(c).md', 'vaults/tests/Start here (Tests).md']);
+	const files = new Set(['a.md', 'b.md', 'dir/b_(c).md', 'dir/a_(b_(c)).md', 'vaults/tests/Start here (Tests).md']);
 	assert.deepEqual(lines(checkLinks(docs, files)), [
 		'a.md:1: broken link "b.md#see-start-heremd": no heading #see-start-heremd in b.md',
 	]);
@@ -332,22 +353,32 @@ test('checks reference-style link definitions and skips fenced code, footnotes a
 	]);
 });
 
-test('skips backslash-escaped ]( in inline link scanning', () => {
+test('skips escaped brackets and unmatched ]( while keeping multi-line inline links', () => {
 	const docs = new Map([
 		['a.md', [
-			'Write \\[label\\](missing.md)',
+			'Write \\[label](missing.md) and \\[label\\](missing.md) and interval (0, 1](inclusive)',
+			'Write \\\\[label](missing-escaped-open.md)',
 			'[foo\\](not-a-link)](dir/b_(c).md)',
 			'[foo\\](not-a-link)](missing-after-escaped.md)',
 			'[foo\\\\](missing-double-slash.md)',
 			'[foo\\\\\\](not-a-link)](missing-triple-slash.md)',
+			'See [step',
+			'one](dir/b_(c).md) and [step',
+			'two](missing-multiline.md).',
+			'',
+			'Unclosed [start',
+			'',
+			'end](not-a-link-across-blank.md)',
 		].join('\n')],
 		['dir/b_(c).md', '# B\n'],
 	]);
 	const files = new Set(['a.md', 'dir/b_(c).md']);
 	assert.deepEqual(lines(checkLinks(docs, files)), [
-		'a.md:3: broken link "missing-after-escaped.md": no file missing-after-escaped.md',
-		'a.md:4: broken link "missing-double-slash.md": no file missing-double-slash.md',
-		'a.md:5: broken link "missing-triple-slash.md": no file missing-triple-slash.md',
+		'a.md:2: broken link "missing-escaped-open.md": no file missing-escaped-open.md',
+		'a.md:4: broken link "missing-after-escaped.md": no file missing-after-escaped.md',
+		'a.md:5: broken link "missing-double-slash.md": no file missing-double-slash.md',
+		'a.md:6: broken link "missing-triple-slash.md": no file missing-triple-slash.md',
+		'a.md:9: broken link "missing-multiline.md": no file missing-multiline.md',
 	]);
 });
 
@@ -379,6 +410,7 @@ test('handles escaped brackets in reference labels and wrapped reference destina
 			'```',
 			'in-fence.md',
 			'```',
+			'after-fence.md',
 		].join('\n')],
 		['dir/b_(c).md', '# B\n'],
 	]);
