@@ -45,7 +45,8 @@ export function applyNotesFormat(editor: EditorView, format: Format): void {
 	const { from, to } = state.selection.main;
 	const edit = formatSelection(state.doc.toString(), from, to, format);
 	if (format === 'table') {
-		const tableFrom = edit.from + (edit.insert.startsWith('\n\n') ? 2 : 0);
+		const leadingNewlines = /^\n*/.exec(edit.insert)?.[0].length ?? 0;
+		const tableFrom = edit.from + leadingNewlines;
 		editor.dispatch({
 			changes: { from: edit.from, to: edit.to, insert: edit.insert },
 			selection: { anchor: tableFrom },
