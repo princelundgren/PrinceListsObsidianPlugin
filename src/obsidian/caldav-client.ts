@@ -298,8 +298,8 @@ function statusError(status: number, statusText?: string, headers?: Headers): Ca
 function signInError(err: unknown, lastStatus: number | null): CalendarRequestError {
 	if (err instanceof CalendarRequestError) return err;
 	const mapped = mapUnknownError(err);
-	// iCloud answers a wrong sign-in with 401 or 403, and tsdav names only the 401.
-	if (mapped.kind === 'unauthorized' || lastStatus === 403) {
+	// iCloud answers a wrong sign-in with 401 or 403, and tsdav names only a 401 from its first step.
+	if (mapped.kind === 'unauthorized' || lastStatus === 401 || lastStatus === 403) {
 		return new CalendarRequestError('unauthorized', 'Calendar sign-in was rejected. Check your user name and app password.');
 	}
 	if (/^cannot find (principal|home)Url$/.test(mapped.message)) {

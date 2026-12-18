@@ -165,6 +165,37 @@ describe('CalDavProvider', () => {
 		});
 	});
 
+	test('discover reports a connection lost after a 403 as that, not as a rejected sign-in (#778)', async () => {
+		mockRequestUrl.mockResolvedValueOnce({ status: 403, headers: {}, text: '' });
+		mockRequestUrl.mockRejectedValue(new Error('net::ERR_INTERNET_DISCONNECTED'));
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+		});
+		await expect(provider.discover()).rejects.toMatchObject({
+			kind: 'transient',
+			message: 'net::ERR_INTERNET_DISCONNECTED',
+		});
+	});
+
+	test.each([
+		{ status: 401, kind: 'unauthorized', message: 'Calendar sign-in was rejected. Check your user name and app password.' },
+		{ status: 403, kind: 'unauthorized', message: 'Calendar sign-in was rejected. Check your user name and app password.' },
+		{ status: 404, kind: 'transient', message: "Couldn't find your calendars on this server (404). Check your sign-in details, or try again later." },
+	])('discover explains a $status from the account page it was sent to (#778)', async ({ status, kind, message }) => {
+		mockRequestUrl.mockImplementation((req) => {
+			if (new URL(req.url).pathname === '/123/principal/') return { status, headers: {}, text: '' };
+			return { status: 207, headers: XML_HEADERS, text: PRINCIPAL_XML };
+		});
+		const provider = new CalDavProvider({
+			serverUrl: 'https://caldav.example.com/',
+			username: 'u',
+			password: 'p',
+		});
+		await expect(provider.discover()).rejects.toMatchObject({ kind, message });
+	});
+
 	test('MKCALENDAR creates a VEVENT-only calendar whose id matches extractCalendarId', async () => {
 		let mkBody = '';
 		mockRequestUrl.mockImplementation((req) => {
