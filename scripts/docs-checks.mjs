@@ -49,7 +49,6 @@ const LINE_BREAK = /\r\n|\r|\n/;
 const withoutCodeSpans = (line) => line.replace(/(`+).*?\1/g, ' ');
 // A URL can't be respelled.
 const withoutUrls = (line) => line
-	.replace(/\]\([^)]*\)/g, '] ')
 	.replace(/<[a-z][a-z\d+.-]*:[^\s>]*>/gi, ' ')
 	.replace(/https?:\/\/\S+/g, ' ');
 
@@ -76,10 +75,10 @@ const finding = (path, line, message) => ({ path, line, message });
 
 export function checkText(text, path) {
 	const findings = [];
-	const prose = new Map(proseLines(text));
+	const prose = new Map(proseWithoutLinks(text));
 	text.split(LINE_BREAK).forEach((line, index) => {
 		for (const { proseOnly, pattern, message } of TEXT_RULES) {
-			const scanned = proseOnly ? withoutUrls(withoutCodeSpans(prose.get(index) ?? '')) : line;
+			const scanned = proseOnly ? withoutUrls(prose.get(index) ?? '') : line;
 			// NFC, so a letter typed as a base letter plus a combining mark is caught too.
 			for (const [match] of scanned.normalize('NFC').matchAll(pattern)) {
 				findings.push(finding(path, index + 1, message(match)));
@@ -141,8 +140,7 @@ function* proseLines(markdown) {
 // GitHub's rule, as github-slugger implements it: strip the markup, lowercase, drop everything but
 // letters, marks, digits, underscores, hyphens and spaces, then turn each space into a hyphen.
 export function headingSlug(heading) {
-	return heading
-		.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+	return stripInlineLinks(heading)
 		.replace(/<[^>]*>/g, '')
 		.replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '')
 		.trim()
@@ -186,9 +184,17 @@ function resolveLink(from, rawTarget) {
 
 const LINK_TITLE = /^[ \t]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))/;
 // Leading [^...] is skipped so GFM/Obsidian footnote definitions aren't read as link targets.
-const REF_DEF_START = /^ {0,3}\[(?!\^)[ \t]*[^[\]\s][^[\]]*\]:[ \t]*/;
+const REF_DEF_START = /^ {0,3}\[(?!\^)[ \t]*(?:\\.|[^[\]\\\s])(?:\\.|[^[\]\\])*\]:[ \t]*/;
 const ESCAPED_PUNCT = /\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g;
 const IS_ESCAPABLE = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]$/;
+
+function isEscaped(text, index) {
+	let slashes = 0;
+	while (index - 1 - slashes >= 0 && text[index - 1 - slashes] === '\\') {
+		slashes++;
+	}
+	return slashes % 2 === 1;
+}
 
 function readLinkDestination(text, start) {
 	if (text[start] === '<') {
@@ -227,35 +233,130 @@ function readLinkDestination(text, start) {
 		: null;
 }
 
-function linkTargets(line) {
-	const ref = REF_DEF_START.exec(line);
-	if (ref) {
-		const dest = readLinkDestination(line, ref[0].length);
-		if (dest && /^[ \t]*$/.test(line.slice(dest.next).replace(LINK_TITLE, ''))) {
-			return [dest.target];
-		}
+function readInlineLink(text, openParen) {
+	if (text[openParen] !== '(') {
+		return null;
 	}
-	const targets = [];
-	const cleaned = withoutCodeSpans(line);
-	for (let at = cleaned.indexOf(']('); at !== -1;) {
-		let start = at + 2;
-		while (cleaned[start] === ' ' || cleaned[start] === '\t') {
-			start++;
-		}
-		const dest = readLinkDestination(cleaned, start);
-		if (dest) {
-			const after = cleaned.slice(dest.next);
-			const title = LINK_TITLE.exec(after)?.[0].length ?? 0;
-			const close = /^[ \t]*\)/.exec(after.slice(title));
-			if (close) {
-				targets.push(dest.target);
-				at = cleaned.indexOf('](', dest.next + title + close[0].length);
+	let start = openParen + 1;
+	while (text[start] === ' ' || text[start] === '\t') {
+		start++;
+	}
+	const dest = readLinkDestination(text, start);
+	if (!dest) {
+		return null;
+	}
+	const after = text.slice(dest.next);
+	const title = LINK_TITLE.exec(after)?.[0].length ?? 0;
+	const close = /^[ \t]*\)/.exec(after.slice(title));
+	return close ? { target: dest.target, next: dest.next + title + close[0].length } : null;
+}
+
+function readRefDestination(line, start) {
+	const dest = readLinkDestination(line, start);
+	return dest && /^[ \t]*$/.test(line.slice(dest.next).replace(LINK_TITLE, '')) ? dest : null;
+}
+
+function* scanRefDefs(markdown) {
+	let pendingRefLine = null;
+	for (const [index, line] of proseLines(markdown)) {
+		const isWrappedDest = pendingRefLine !== null && pendingRefLine === index - 1;
+		pendingRefLine = null;
+		if (isWrappedDest) {
+			const start = line.search(/[^ \t]/);
+			const dest = start === -1 ? null : readRefDestination(line, start);
+			if (dest) {
+				yield { index, line, refDest: { start, ...dest } };
 				continue;
 			}
 		}
-		at = cleaned.indexOf('](', at + 2);
+		const ref = REF_DEF_START.exec(line);
+		if (ref) {
+			if (ref[0].length === line.length) {
+				pendingRefLine = index;
+				yield { index, line, refDest: null };
+				continue;
+			}
+			const dest = readRefDestination(line, ref[0].length);
+			if (dest) {
+				yield { index, line, refDest: { start: ref[0].length, ...dest } };
+				continue;
+			}
+		}
+		yield { index, line, refDest: null };
 	}
-	return targets;
+}
+
+function findLinkClose(text, open) {
+	for (let j = open + 1; j < text.length; j++) {
+		if (text[j] === '\\' && IS_ESCAPABLE.test(text[j + 1] ?? '')) {
+			j++;
+		} else if (text[j] === '[') {
+			return -1;
+		} else if (text[j] === ']') {
+			return j;
+		}
+	}
+	return -1;
+}
+
+function stripInlineLinks(text) {
+	let out = '';
+	let i = 0;
+	while (i < text.length) {
+		const open = text.indexOf('[', i);
+		if (open === -1) {
+			return out + text.slice(i);
+		}
+		if (!isEscaped(text, open)) {
+			const close = findLinkClose(text, open);
+			if (close !== -1) {
+				const link = readInlineLink(text, close + 1);
+				if (link) {
+					const bang = open > i && text[open - 1] === '!' && !isEscaped(text, open - 1) ? 1 : 0;
+					out += text.slice(i, open - bang) + text.slice(open + 1, close);
+					i = link.next;
+					continue;
+				}
+			}
+		}
+		out += text.slice(i, open + 1);
+		i = open + 1;
+	}
+	return out;
+}
+
+function* findInlineLinks(line) {
+	for (let at = line.indexOf(']('); at !== -1;) {
+		if (!isEscaped(line, at)) {
+			const link = readInlineLink(line, at + 1);
+			if (link) {
+				yield { at, ...link };
+				at = line.indexOf('](', link.next);
+				continue;
+			}
+		}
+		at = line.indexOf('](', at + 2);
+	}
+}
+
+function stripInlineLinkTargets(line) {
+	let out = '';
+	let i = 0;
+	for (const { at, next } of findInlineLinks(line)) {
+		out += `${line.slice(i, at)}] `;
+		i = next;
+	}
+	return out + line.slice(i);
+}
+
+function* proseWithoutLinks(markdown) {
+	for (const { index, line, refDest } of scanRefDefs(markdown)) {
+		if (refDest) {
+			yield [index, withoutCodeSpans(`${line.slice(0, refDest.start)} ${line.slice(refDest.next)}`)];
+		} else {
+			yield [index, stripInlineLinkTargets(withoutCodeSpans(line))];
+		}
+	}
 }
 
 // docs maps each checked Markdown path to its text; files holds every path in the repo.
@@ -271,8 +372,11 @@ export function checkLinks(docs, files) {
 	const exists = (path) => path === '.' || files.has(path) || [...files].some((p) => p.startsWith(`${path}/`));
 
 	for (const [path, text] of docs) {
-		for (const [index, line] of proseLines(text)) {
-			for (const rawTarget of linkTargets(line)) {
+		for (const { index, line, refDest } of scanRefDefs(text)) {
+			const targets = refDest
+				? [refDest.target]
+				: [...findInlineLinks(withoutCodeSpans(line))].map((link) => link.target);
+			for (const rawTarget of targets) {
 				if (/^[a-z][a-z\d+.-]*:|^\/\//i.test(rawTarget)) {
 					continue;
 				}

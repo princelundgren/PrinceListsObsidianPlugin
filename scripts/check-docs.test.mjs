@@ -14,6 +14,7 @@ import {
 	checkReadmeParagraphs,
 	checkText,
 	headingAnchors,
+	headingSlug,
 	PR_PARTS,
 } from './docs-checks.mjs';
 
@@ -54,6 +55,32 @@ test('skips code and URLs for spelling, but not for letters and paths', () => {
 	assert.deepEqual(lines(checkText(text, 'a.md')), [
 		'a.md:4: non-English letter "ä"',
 		'a.md:4: local path "/Users/someone"',
+	]);
+});
+
+test('skips parenthesized inline targets and reference destinations for spelling, while checking labels and titles', () => {
+	const text = [
+		'[notes](dir_(tests)/colour.md) [notes](<vaults/tests/Start (Tests)/colour.md>)',
+		'[notes]: colour-notes.md',
+		'[`colour`]: colour-notes.md',
+		'[colour]: dir_(tests)/colour.md "A grey title"',
+		'[wrapped]:',
+		'  dir_(tests)/colour.md "A grey title"',
+		'[foo \\[bar\\]]: colour-notes.md',
+		'[foo\\]: colour-notes.md',
+		'Write \\[colour\\](grey.md) and [colour\\](flavour)](dir_(tests)/behaviour.md)',
+		'[path-ref]: /Users/someone/colour.md',
+	].join('\n');
+	assert.deepEqual(lines(checkText(text, 'a.md')), [
+		'a.md:4: British spelling "colour": use "color"',
+		'a.md:4: British spelling "grey": use "gray"',
+		'a.md:6: British spelling "grey": use "gray"',
+		'a.md:8: British spelling "colour": use "color"',
+		'a.md:9: British spelling "colour": use "color"',
+		'a.md:9: British spelling "grey": use "gray"',
+		'a.md:9: British spelling "colour": use "color"',
+		'a.md:9: British spelling "flavour": use "flavor"',
+		'a.md:10: local path "/Users/someone"',
 	]);
 });
 
@@ -146,6 +173,29 @@ test('makes heading anchors the way GitHub does', () => {
 		'commands',
 		'commands-1',
 		'commands-2',
+	]);
+});
+
+test('strips parenthesized and escaped inline links when making heading anchors', () => {
+	assert.equal(headingSlug('See [Start here](dir/b_(c).md)'), 'see-start-here');
+	assert.equal(headingSlug('Read [Start here](<vaults/tests/Start here (Tests).md> "Title")'), 'read-start-here');
+	assert.equal(headingSlug('See ![Logo](dir/b_(c).md)'), 'see-logo');
+	assert.equal(headingSlug('See [foo \\[bar\\]](dir/b_(c).md)'), 'see-foo-bar');
+	assert.equal(headingSlug('See [foo\\](not-a-link)](dir/b_(c).md)'), 'see-foonot-a-link');
+	assert.equal(headingSlug('Write \\[label\\](missing.md)'), 'write-labelmissingmd');
+
+	const docs = new Map([
+		['a.md', '[ok](b.md#see-start-here) [ok](b.md#read-start-here) [bad](b.md#see-start-heremd)\n'],
+		['b.md', [
+			'## See [Start here](dir/b_(c).md)',
+			'## Read [Start here](<vaults/tests/Start here (Tests).md>)',
+		].join('\n')],
+		['dir/b_(c).md', '# B\n'],
+		['vaults/tests/Start here (Tests).md', '# Tests\n'],
+	]);
+	const files = new Set(['a.md', 'b.md', 'dir/b_(c).md', 'vaults/tests/Start here (Tests).md']);
+	assert.deepEqual(lines(checkLinks(docs, files)), [
+		'a.md:1: broken link "b.md#see-start-heremd": no heading #see-start-heremd in b.md',
 	]);
 });
 
@@ -279,6 +329,69 @@ test('checks reference-style link definitions and skips fenced code, footnotes a
 		'a.md:26: broken link "x%E0%A4%A.md": bad percent-encoding',
 		'a.md:27: broken link "nope3.md": no file nope3.md',
 		'a.md:28: broken link "dir/missing).md": no file dir/missing).md',
+	]);
+});
+
+test('skips backslash-escaped ]( in inline link scanning', () => {
+	const docs = new Map([
+		['a.md', [
+			'Write \\[label\\](missing.md)',
+			'[foo\\](not-a-link)](dir/b_(c).md)',
+			'[foo\\](not-a-link)](missing-after-escaped.md)',
+			'[foo\\\\](missing-double-slash.md)',
+			'[foo\\\\\\](not-a-link)](missing-triple-slash.md)',
+		].join('\n')],
+		['dir/b_(c).md', '# B\n'],
+	]);
+	const files = new Set(['a.md', 'dir/b_(c).md']);
+	assert.deepEqual(lines(checkLinks(docs, files)), [
+		'a.md:3: broken link "missing-after-escaped.md": no file missing-after-escaped.md',
+		'a.md:4: broken link "missing-double-slash.md": no file missing-double-slash.md',
+		'a.md:5: broken link "missing-triple-slash.md": no file missing-triple-slash.md',
+	]);
+});
+
+test('handles escaped brackets in reference labels and wrapped reference destinations', () => {
+	const docs = new Map([
+		['a.md', [
+			'[foo \\[bar\\]]: dir/b_(c).md',
+			'[foo \\[bar\\]]: nope-escaped-label.md',
+			'[foo\\\\]: nope-escaped-slash.md',
+			'[foo\\]: not-a-link',
+			'[foo\\\\\\]: not-a-link',
+			'[foo\\]: prose with [bad](inline-after-escaped.md)',
+			'[wrapped-ok]:',
+			'  dir/b_(c).md',
+			'[wrapped-missing]:',
+			'  missing-wrapped.md',
+			'[wrapped-angle]:',
+			'  <dir/missing (wrapped).md> "Title"',
+			'[wrapped-4spaces]:',
+			'    missing-indented.md',
+			'[wrapped-trailing-space]:   ',
+			'  missing-after-spaces.md',
+			'[not-wrapped-blank]:',
+			'',
+			'  not-a-dest.md',
+			'[not-wrapped-prose]:',
+			'  Some prose with [bad](prose-after-bare.md).',
+			'[not-wrapped-fence]:',
+			'```',
+			'in-fence.md',
+			'```',
+		].join('\n')],
+		['dir/b_(c).md', '# B\n'],
+	]);
+	const files = new Set(['a.md', 'dir/b_(c).md']);
+	assert.deepEqual(lines(checkLinks(docs, files)), [
+		'a.md:2: broken link "nope-escaped-label.md": no file nope-escaped-label.md',
+		'a.md:3: broken link "nope-escaped-slash.md": no file nope-escaped-slash.md',
+		'a.md:6: broken link "inline-after-escaped.md": no file inline-after-escaped.md',
+		'a.md:10: broken link "missing-wrapped.md": no file missing-wrapped.md',
+		'a.md:12: broken link "dir/missing (wrapped).md": no file dir/missing (wrapped).md',
+		'a.md:14: broken link "missing-indented.md": no file missing-indented.md',
+		'a.md:16: broken link "missing-after-spaces.md": no file missing-after-spaces.md',
+		'a.md:21: broken link "prose-after-bare.md": no file prose-after-bare.md',
 	]);
 });
 
