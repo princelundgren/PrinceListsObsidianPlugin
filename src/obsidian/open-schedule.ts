@@ -14,7 +14,7 @@ export async function openSchedule(workspace: Workspace): Promise<void> {
 	if (!open) {
 		const leaf = workspace.getRightLeaf(false);
 		if (!leaf) return;
-		await leaf.setViewState({ type: VIEW_TYPE_SCHEDULE, active: true });
+		await leaf.setViewState({ type: VIEW_TYPE_SCHEDULE, state: {}, active: true });
 		await workspace.revealLeaf(leaf);
 		workspace.setActiveLeaf(leaf, { focus: true });
 		return;
@@ -28,7 +28,7 @@ export async function addScheduleTab(workspace: Workspace): Promise<void> {
 	if (workspace.getLeavesOfType(VIEW_TYPE_SCHEDULE).some(isSidebarSchedule)) return;
 	const leaf = workspace.getRightLeaf(false);
 	if (!leaf) return;
-	await leaf.setViewState({ type: VIEW_TYPE_SCHEDULE, active: false });
+	await leaf.setViewState({ type: VIEW_TYPE_SCHEDULE, state: {}, active: false });
 }
 
 export async function createScheduleNote(app: App, folder: TFolder): Promise<TFile> {
