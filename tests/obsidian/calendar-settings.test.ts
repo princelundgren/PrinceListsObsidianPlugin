@@ -128,6 +128,56 @@ function makeEngine(turnOffResult = true): CalendarSyncEngine {
 	} as unknown as CalendarSyncEngine;
 }
 
+function renderCalDavSetup(app: App, engine: CalendarSyncEngine, refresh: () => void, state: CalendarSettingsState) {
+	const items = calendarSettingItems(app, engine, refresh, state);
+	const passwordItem = items.find((i) => 'name' in i && i.name === 'App password');
+	const footerItem = items.find((i) => 'name' in i && i.name === '' && (!('visible' in i) || (typeof i.visible === 'function' ? i.visible() : i.visible !== false)));
+	const settingEl = document.createElement('div');
+	settingEl.addClass = (...cls: string[]) => settingEl.classList.add(...cls);
+	let inputEl!: HTMLInputElement;
+	let clearBtnEl!: HTMLButtonElement;
+	let onClear: (() => void) | undefined;
+	if (passwordItem && 'render' in passwordItem && passwordItem.render) {
+		passwordItem.render({
+			settingEl,
+			setDesc: () => {},
+			addText: (cb: (t: { inputEl: HTMLInputElement }) => void) => {
+				inputEl = document.createElement('input');
+				inputEl.addClass = (...cls: string[]) => inputEl.classList.add(...cls);
+				cb({ inputEl });
+			},
+			addButton: (cb: (b: unknown) => void) => {
+				clearBtnEl = document.createElement('button');
+				clearBtnEl.addClass = (...cls: string[]) => clearBtnEl.classList.add(...cls);
+				const btn = {
+					buttonEl: clearBtnEl,
+					setButtonText: () => btn,
+					onClick: (fn: () => void) => { onClear = fn; return btn; },
+				};
+				cb(btn);
+			},
+		} as never, {} as never);
+	}
+	const footerButtons: { text: string; onClick?: () => void }[] = [];
+	if (footerItem && 'render' in footerItem && footerItem.render) {
+		footerItem.render({
+			setDesc: () => {},
+			addButton: (cb: (b: unknown) => void) => {
+				const entry: { text: string; onClick?: () => void } = { text: '' };
+				const btn = {
+					setButtonText: (t: string) => { entry.text = t; return btn; },
+					setDisabled: () => btn,
+					setCta: () => btn,
+					onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
+				};
+				cb(btn);
+				footerButtons.push(entry);
+			},
+		} as never, {} as never);
+	}
+	return { inputEl, clearBtnEl, onClear, footerButtons };
+}
+
 beforeEach(() => {
 	mockTurnOffChoice.mockReset();
 	mockChooseCalendar.mockReset().mockImplementation(async (_app, calendars) => calendars[0] ?? null);
@@ -851,55 +901,7 @@ describe('calendar settings presets and storage routing', () => {
 			draftUsername: 'first@example.com',
 		};
 
-		const renderPasswordAndFooter = () => {
-			const items = calendarSettingItems(app, engine, refresh, state);
-			const passwordItem = items.find((i) => 'name' in i && i.name === 'App password');
-			const footerItem = items.find((i) => 'name' in i && i.name === '' && (!('visible' in i) || (typeof i.visible === 'function' ? i.visible() : i.visible !== false)));
-			const settingEl = document.createElement('div');
-			settingEl.addClass = (...cls: string[]) => settingEl.classList.add(...cls);
-			let inputEl!: HTMLInputElement;
-			let clearBtnEl!: HTMLButtonElement;
-			let onClear: (() => void) | undefined;
-			if (passwordItem && 'render' in passwordItem && passwordItem.render) {
-				passwordItem.render({
-					settingEl,
-					setDesc: () => {},
-					addText: (cb: (t: { inputEl: HTMLInputElement }) => void) => {
-						inputEl = document.createElement('input');
-						inputEl.addClass = (...cls: string[]) => inputEl.classList.add(...cls);
-						cb({ inputEl });
-					},
-					addButton: (cb: (b: unknown) => void) => {
-						clearBtnEl = document.createElement('button');
-						clearBtnEl.addClass = (...cls: string[]) => clearBtnEl.classList.add(...cls);
-						const btn = {
-							buttonEl: clearBtnEl,
-							setButtonText: () => btn,
-							onClick: (fn: () => void) => { onClear = fn; return btn; },
-						};
-						cb(btn);
-					},
-				} as never, {} as never);
-			}
-			const footerButtons: { text: string; onClick?: () => void }[] = [];
-			if (footerItem && 'render' in footerItem && footerItem.render) {
-				footerItem.render({
-					setDesc: () => {},
-					addButton: (cb: (b: unknown) => void) => {
-						const entry: { text: string; onClick?: () => void } = { text: '' };
-						const btn = {
-							setButtonText: (t: string) => { entry.text = t; return btn; },
-							setDisabled: () => btn,
-							setCta: () => btn,
-							onClick: (fn: () => void) => { entry.onClick = fn; return btn; },
-						};
-						cb(btn);
-						footerButtons.push(entry);
-					},
-				} as never, {} as never);
-			}
-			return { inputEl, clearBtnEl, onClear, footerButtons };
-		};
+		const renderPasswordAndFooter = () => renderCalDavSetup(app, engine, refresh, state);
 
 		// 1. Type a new password, blur, then Cancel: secret store stays untouched and field stays write-only.
 		const ui1 = renderPasswordAndFooter();
