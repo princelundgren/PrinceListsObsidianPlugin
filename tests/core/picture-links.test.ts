@@ -103,7 +103,41 @@ describe('pictureLinks', () => {
 		]);
 	});
 
-	test('rejects invalid titles and recovers after unclosed titles on the same line', () => {
+	test('reads Markdown picture links with nested or backslash-escaped brackets in alt text', () => {
+		expect(pictureLinks([
+			'![a [b]](pic.png)',
+			'![a [b [c]]](pic.png)',
+			'![[a] b](pic.png)',
+			'![a \\] b](pic.png)',
+			'![a \\[ b](pic.png)',
+			'![a \\\\](pic.png)',
+			'![a \\\\\\] b](pic.png)',
+			'\\\\![a](pic.png)',
+			'![a [b](https://example.com) c](pic.png)',
+			'![a [b](url "a ] b")](pic.png)',
+			"![a [b]](pic.png 'cap')",
+			"[![a [b]](pic.png 'cap')](https://example.com)",
+			'![[a [b]]](b.png)',
+			'![a [[note]] b](pic.png)',
+		])).toEqual([
+			{ line: 0, from: 0, to: 17, linkpath: 'pic.png' },
+			{ line: 1, from: 0, to: 21, linkpath: 'pic.png' },
+			{ line: 2, from: 0, to: 17, linkpath: 'pic.png' },
+			{ line: 3, from: 0, to: 18, linkpath: 'pic.png' },
+			{ line: 4, from: 0, to: 18, linkpath: 'pic.png' },
+			{ line: 5, from: 0, to: 16, linkpath: 'pic.png' },
+			{ line: 6, from: 0, to: 20, linkpath: 'pic.png' },
+			{ line: 7, from: 2, to: 15, linkpath: 'pic.png' },
+			{ line: 8, from: 0, to: 40, linkpath: 'pic.png' },
+			{ line: 9, from: 0, to: 30, linkpath: 'pic.png' },
+			{ line: 10, from: 0, to: 23, linkpath: 'pic.png' },
+			{ line: 11, from: 1, to: 24, linkpath: 'pic.png' },
+			{ line: 12, from: 0, to: 17, linkpath: 'b.png' },
+			{ line: 13, from: 0, to: 24, linkpath: 'pic.png' },
+		]);
+	});
+
+	test('rejects invalid titles, unbalanced brackets and escaped image openers', () => {
 		expect(pictureLinks([
 			'![a](pic.png (a (b) c))',
 			'![a](pic.png (a ) b))',
@@ -116,16 +150,51 @@ describe('pictureLinks', () => {
 			'![a](<pic.png>(t))',
 			'![a](pic.png (t) extra)',
 			'![a](pic.png "a" "b")',
+			'![a \\\\] b](pic.png)',
+			'\\![a](pic.png)',
+			'!\\[a](pic.png)',
+			'![a [b](pic.png)',
+			'[link](https://example.com "![b](pic.png)")',
+			'![[Garden]](b.png)',
+			'![[clip.mp4]](b.png)',
 		])).toEqual([]);
+	});
+
+	test('recovers after unclosed brackets or titles and avoids overlapping image spans', () => {
 		expect(pictureLinks([
 			'![a](pic.png "unclosed) ![b](ok.png)',
 			"![a](pic.png 'unclosed) ![b](ok.png)",
 			'![a](pic.png (a (b) c)) ![b](ok.png)',
+			'![unclosed ![real](pic.png)',
+			'![a [unclosed ![real](pic.png)',
+			'![a [b](x.png) ![real](pic.png)',
+			'![a ![b](inner.png)](outer.png)',
+			'![first](first.png) ![a ![b](inner.png)](outer.png)',
+			'![[a.png]](b.png)',
+			'[outer [inner](https://example.com)](https://outer.com "![pic](pic.png)")',
+			'[outer [inner]()](https://outer.com "![pic](pic.png)")',
 		])).toEqual([
 			{ line: 0, from: 24, to: 36, linkpath: 'ok.png' },
 			{ line: 1, from: 24, to: 36, linkpath: 'ok.png' },
 			{ line: 2, from: 24, to: 36, linkpath: 'ok.png' },
+			{ line: 3, from: 11, to: 27, linkpath: 'pic.png' },
+			{ line: 4, from: 14, to: 30, linkpath: 'pic.png' },
+			{ line: 5, from: 15, to: 31, linkpath: 'pic.png' },
+			{ line: 6, from: 0, to: 31, linkpath: 'outer.png' },
+			{ line: 7, from: 0, to: 19, linkpath: 'first.png' },
+			{ line: 7, from: 20, to: 51, linkpath: 'outer.png' },
+			{ line: 8, from: 0, to: 10, linkpath: 'a.png' },
+			{ line: 9, from: 56, to: 71, linkpath: 'pic.png' },
+			{ line: 10, from: 37, to: 52, linkpath: 'pic.png' },
 		]);
+	});
+
+	test('removes and replaces Markdown picture links with bracketed alt or non-double-quote titles', () => {
+		const quoted = `${FM}- [ ] a\n\n\tsee ![a [b]](pic.png 'cap') here\n`;
+		expect(remove(quoted, 3, 5)?.next).toBe(`${FM}- [ ] a\n\n\tsee here\n`);
+		const paren = `${FM}- [ ] a\n\n\tsee ![a \\] b](pic.png (cap)) here\n`;
+		const plan = planPictureReplace(paren, contentStartOf(splitLines(paren)), 3, linkAt(paren, 5), '![[other.png]]');
+		expect(plan?.next).toBe(`${FM}- [ ] a\n\n\tsee ![[other.png]] here\n`);
 	});
 });
 

@@ -2,36 +2,70 @@ const ASCII_PUNCTUATION = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]$/;
 const COMMONMARK_ESCAPE = /\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g;
 const MAX_PAREN_DEPTH = 32;
 
-/** A Markdown inline image link found in a line: its columns [from, to) and destination. */
+/** A CommonMark inline image link found in a line: its columns [from, to) and destination. */
 export interface MarkdownImageMatch {
 	from: number;
 	to: number;
 	destination: string;
 }
 
+interface BracketOpener {
+	from: number;
+	isImage: boolean;
+	active: boolean;
+}
+
 /**
- * Scans `text` for Markdown image links `![alt](dest title)`, allowing `<...>` or balanced-paren
- * destinations and double-quoted, single-quoted or parenthesized titles.
+ * Scans `text` for CommonMark inline image links `![alt](dest title)`, matching nested and
+ * backslash-escaped brackets in alt text, `<...>` or balanced-paren destinations, and double-quoted,
+ * single-quoted or parenthesized titles.
  */
 export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 	const matches: MarkdownImageMatch[] = [];
-	let pos = 0;
-	while (pos < text.length) {
-		const from = text.indexOf('![', pos);
-		if (from === -1) break;
-		const closeBracket = text.indexOf(']', from + 2);
-		if (closeBracket === -1) break;
-		if (text[closeBracket + 1] !== '(') {
-			pos = closeBracket + 1;
+	const openers: BracketOpener[] = [];
+	let activeLinks = 0;
+	let i = 0;
+	while (i < text.length) {
+		const ch = text[i];
+		if (ch === '\\' && isAsciiPunctuation(text[i + 1])) {
+			i += 2;
 			continue;
 		}
-		const target = parseInlineTarget(text, closeBracket + 1);
-		if (target === null) {
-			pos = closeBracket + 2;
+		if (ch === '!' && text[i + 1] === '[') {
+			openers.push({ from: i, isImage: true, active: true });
+			i += 2;
 			continue;
 		}
-		matches.push({ from, to: target.end, destination: target.destination });
-		pos = target.end;
+		if (ch === '[') {
+			openers.push({ from: i, isImage: false, active: true });
+			activeLinks++;
+			i++;
+			continue;
+		}
+		if (ch === ']') {
+			const opener = openers.pop();
+			if (opener && !opener.isImage && opener.active) activeLinks--;
+			if (opener?.active && text[i + 1] === '(') {
+				const target = parseInlineTarget(text, i + 1);
+				if (target !== null) {
+					if (opener.isImage) {
+						while (matches.length > 0 && (matches[matches.length - 1]?.from ?? -1) >= opener.from) matches.pop();
+						matches.push({ from: opener.from, to: target.end, destination: target.destination });
+					} else if (activeLinks > 0) {
+						for (let j = openers.length - 1; j >= 0 && activeLinks > 0; j--) {
+							const prev = openers[j];
+							if (prev && !prev.isImage && prev.active) {
+								prev.active = false;
+								activeLinks--;
+							}
+						}
+					}
+					i = target.end;
+					continue;
+				}
+			}
+		}
+		i++;
 	}
 	return matches;
 }
