@@ -61,6 +61,9 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	/** True when a file loaded into this view no longer carries `princelists: schedule`. */
 	notASchedule = false;
 	private closed = false;
+	private awaitingState = false;
+	private settingStates = 0;
+	private loadingFiles = 0;
 	lists = new Map<string, ReadList>();
 	readonly rows = new WeakMap<Element, ScheduledItem>();
 	readonly headings = new WeakMap<Element, ScheduleGroup>();
@@ -137,7 +140,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		// Only while the Schedule has focus, as in a list: elsewhere Cmd+F stays Obsidian's search.
 		this.scope = new Scope(this.app.scope);
 		this.scope.register(['Mod'], 'f', () => {
-			if (this.notASchedule) return;
+			if (this.isScheduleSuspended()) return;
 			openFilter(this);
 			return false;
 		});
@@ -157,20 +160,51 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	}
 
 	override async setState(state: unknown, result: ViewStateResult): Promise<void> {
-		await super.setState(state, result);
+		this.settingStates++;
+		try {
+			await super.setState(state, result);
+		} finally {
+			this.settingStates--;
+			this.awaitingState = false;
+		}
 		if (this.file) result.history = false;
+		// Refresh here rather than in onOpen, which runs before setState loads a file and can mark notASchedule.
+		if (!this.isScheduleSuspended()) {
+			await this.refresh();
+			if (!this.isScheduleSuspended()) this.render();
+		}
 	}
 
 	override async onLoadFile(file: TFile): Promise<void> {
-		await super.onLoadFile(file);
-		this.navigation = true;
-		this.headingEl.textContent = file.basename;
-		const text = await this.app.vault.cachedRead(file);
-		if (this.file !== file) return;
-		this.notASchedule = !isScheduleText(text);
-		this.drawn = null;
-		this.drawnCalendar = null;
-		this.render();
+		this.loadingFiles++;
+		try {
+			await super.onLoadFile(file);
+			this.navigation = true;
+			this.headingEl.textContent = file.basename;
+			let text: string;
+			try {
+				text = await this.app.vault.cachedRead(file);
+			} catch (error) {
+				if (!this.closed && this.file === file) {
+					this.notASchedule = true;
+					this.awaitingState = false;
+					this.clearLists();
+					this.render();
+				}
+				throw error;
+			}
+			if (!this.closed && this.file === file) {
+				this.notASchedule = !isScheduleText(text);
+				this.awaitingState = false;
+				if (this.notASchedule) this.clearLists();
+				this.drawn = null;
+				this.drawnCalendar = null;
+				if (this.notASchedule || this.settingStates === 0) this.render();
+			}
+		} finally {
+			this.loadingFiles--;
+		}
+		if (!this.isScheduleSuspended()) await this.refresh();
 	}
 
 	override async onUnloadFile(file: TFile): Promise<void> {
@@ -179,10 +213,12 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		this.navigation = false;
 		this.notASchedule = false;
 		this.headingEl.textContent = 'Schedule';
-		if (wasNotASchedule && !this.closed) {
+		if (wasNotASchedule) this.groupsEl.empty();
+		if (wasNotASchedule && !this.isScheduleSuspended()) {
 			this.drawn = null;
 			this.drawnCalendar = null;
 			this.render();
+			void this.refresh();
 		}
 	}
 
@@ -194,6 +230,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	async onOpen(): Promise<void> {
 		await super.onOpen();
 		this.closed = false;
+		this.awaitingState = true;
 		this.contentEl.addClass('princelists-content', 'princelists-schedule');
 		this.containerEl.toggleClass('princelists-clears-status-bar', !Platform.isMobile);
 		this.contentEl.toggleClass('princelists-is-mobile', Platform.isMobile);
@@ -203,13 +240,14 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 			if (leaf === this.leaf) void this.refresh();
 		}));
 		onWindowReturn(this, this.containerEl, () => {
+			if (this.isScheduleSuspended()) return;
 			// No timer moves the rows' days, so on a new day the window's focus draws them again.
 			if (this.drawnDay !== null && dayOf(new Date()) !== this.drawnDay) this.draw();
 			bringBackInSchedule(this);
 		});
 		this.registerEvent(
 			metadataCache.on('changed', (file, data, cache) => {
-				if (this.file && file === this.file) {
+				if (this.file && file === this.file && !this.isUnavailable()) {
 					if (!isScheduleText(data)) {
 						if (!this.notASchedule) void this.leaf.setViewState({ type: VIEW_TYPE_MARKDOWN, state: { file: file.path } });
 					} else if (this.notASchedule) {
@@ -217,6 +255,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 						this.drawn = null;
 						this.drawnCalendar = null;
 						this.render();
+						void this.refresh();
 					}
 				}
 				listChanged(this, file, data, cache);
@@ -224,13 +263,15 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		);
 		this.registerEvent(vault.on('rename', (file, oldPath) => void listRenamed(this, file, oldPath)));
 		this.registerEvent(vault.on('delete', (file) => listDeleted(this, file.path)));
-		this.registerEvent(this.archiveDelay.onChange(() => this.draw()));
+		this.registerEvent(this.archiveDelay.onChange(() => {
+			if (!this.isScheduleSuspended()) this.draw();
+		}));
 		showStarColor(this.contentEl, this.overdueLook.style.starColor);
 		showTagColor(this.contentEl, this.overdueLook.style.tagColor);
 		this.registerEvent(this.overdueLook.onChange(() => {
 			showStarColor(this.contentEl, this.overdueLook.style.starColor);
 			showTagColor(this.contentEl, this.overdueLook.style.tagColor);
-			this.draw();
+			if (!this.isScheduleSuspended()) this.draw();
 		}));
 		this.registerDomEvent(this.contentEl, 'click', (evt) => onScheduleClick(this, evt));
 		this.registerDomEvent(this.contentEl, 'keydown', (evt) => handleScheduleCalendarKeyDown(this, evt));
@@ -238,15 +279,15 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 			if (targetOf(evt)?.closest(FILTER_TOGGLE_SELECTOR)) evt.preventDefault();
 		});
 		registerFilterEvents(this, this.contentEl);
-		await this.refresh();
 	}
 
 	async onClose(): Promise<void> {
 		this.closed = true;
-		// A refresh still reading draws nothing once it finishes.
-		this.refreshes++;
+		this.awaitingState = false;
+		this.clearLists();
 		this.drawn = null;
 		this.drawnCalendar = null;
+		this.drawnDay = null;
 		this.redrawFiltered.cancel();
 		this.filter = null;
 		this.starredOnly = false;
@@ -256,8 +297,6 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		this.calendarGrid = null;
 		this.calendarSlotEl.empty();
 		removeFilterField(this);
-		this.lists.clear();
-		this.comeBackFailedOn.clear();
 		this.collapsed.clear();
 		this.removeBlocks();
 		this.findPaint.clear();
@@ -265,6 +304,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	}
 
 	async refresh(): Promise<void> {
+		if (this.isScheduleSuspended()) return;
 		const refresh = ++this.refreshes;
 		const updatedPaths = new Set<string>();
 		this.updatedPaths = updatedPaths;
@@ -274,7 +314,10 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		const read = await Promise.all(
 			files.map(async (file) => [file.path, this.lists.get(file.path) ?? readList(file, await vault.cachedRead(file))] as const),
 		);
-		if (refresh !== this.refreshes) return;
+		if (refresh !== this.refreshes || this.isScheduleSuspended()) {
+			if (this.updatedPaths === updatedPaths) this.updatedPaths = null;
+			return;
+		}
 		this.updatedPaths = null;
 		const lists = new Map(read.filter(([path]) => !updatedPaths.has(path)));
 		for (const path of updatedPaths) {
@@ -293,7 +336,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 
 	onPaneMenu(menu: Menu, source: string): void {
 		super.onPaneMenu(menu, source);
-		if (!this.notASchedule) {
+		if (!this.isScheduleSuspended()) {
 			addStarredOnlyItem(menu, this.starredOnly, () => toggleStarredOnly(this));
 			menu.addItem((item) =>
 				item
@@ -341,6 +384,10 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		this.redrawFiltered.cancel();
 		if (this.notASchedule) {
 			this.filter = null;
+			this.starredOnly = false;
+			this.litTags = NO_LIT_TAGS;
+			this.tagStripExpanded = false;
+			this.selectedDay = null;
 			removeFilterField(this);
 			this.groupButton.hidden = true;
 			this.findButton.hidden = true;
@@ -366,6 +413,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		if (this.notASchedule) {
 			this.drawn = null;
 			this.drawnCalendar = null;
+			this.drawnDay = null;
 			this.calendarGrid = null;
 			this.calendarSlotEl.empty();
 			this.removeBlocks();
@@ -492,6 +540,23 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		const ungrouped = !this.layout.byList();
 		this.groupButton.toggleClass('princelists-ungrouped', ungrouped);
 		this.groupButton.setAttribute('aria-pressed', String(ungrouped));
+	}
+
+	private isUnavailable(): boolean {
+		return this.closed || this.awaitingState || this.settingStates > 0 || this.loadingFiles > 0;
+	}
+
+	/** True while the view must not hold lists, redraw Schedule UI, or bring back repeating items. */
+	isScheduleSuspended(): boolean {
+		return this.notASchedule || this.isUnavailable();
+	}
+
+	private clearLists(): void {
+		// A refresh still reading draws nothing and triggers no comebacks once it finishes.
+		this.refreshes++;
+		this.updatedPaths = null;
+		this.lists.clear();
+		this.comeBackFailedOn.clear();
 	}
 
 	private removeBlocks(): void {

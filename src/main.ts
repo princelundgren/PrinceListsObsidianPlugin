@@ -275,7 +275,7 @@ export default class PrinceListsPlugin extends Plugin {
 				const { workspace } = this.app;
 				const schedule = workspace.getActiveViewOfType(ScheduleView);
 				const list = workspace.getActiveViewOfType(PrinceListView);
-				const view = (schedule && !schedule.notASchedule ? schedule : null) ?? (list?.file && isListText(list.text) ? list : null);
+				const view = (schedule && !schedule.isScheduleSuspended() ? schedule : null) ?? (list?.file && isListText(list.text) ? list : null);
 				if (!view) return false;
 				if (!checking) openFilter(view);
 				return true;
@@ -380,11 +380,15 @@ export default class PrinceListsPlugin extends Plugin {
 
 	private followTagStripModeInViews(): void {
 		for (const view of this.listViews()) followTagStripMode(view);
-		for (const view of this.scheduleViews()) followTagStripMode(view);
+		for (const view of this.scheduleViews()) {
+			if (!view.isScheduleSuspended()) followTagStripMode(view);
+		}
 	}
 
 	private renderSchedules(): void {
-		for (const view of this.scheduleViews()) view.render();
+		for (const view of this.scheduleViews()) {
+			if (!view.isScheduleSuspended()) view.render();
+		}
 	}
 
 	private async groupScheduleByList(on: boolean): Promise<void> {

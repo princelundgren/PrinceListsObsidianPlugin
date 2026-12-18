@@ -40,15 +40,17 @@ function comeBacks(view: PrinceListView, text: string, now: Date): { next: strin
 // when a list changes, and never while it is out of sight. A list that changed since it was read
 // refuses it with no notice.
 export function bringBackInSchedule(view: ScheduleView): void {
-	if (!view.containerEl.isShown()) return;
+	if (view.isScheduleSuspended() || !view.containerEl.isShown()) return;
 	void view.enqueue(async () => {
 		for (const path of [...view.lists.keys()]) {
+			if (view.isScheduleSuspended() || !view.containerEl.isShown()) return;
 			const list = view.lists.get(path);
 			const file = view.app.vault.getFileByPath(path);
 			if (!list || !file || view.comeBackFailedOn.get(path) === list.text) continue;
 			const planned = planComeBacks(list.text, contentStartLine(list.text), new Date());
 			if (!planned) continue;
 			const result = await editListFile(view.app, file, list.text, planned.next, null);
+			if (view.isScheduleSuspended()) return;
 			if (result === 'failed') view.comeBackFailedOn.set(path, list.text);
 			if (result === 'written') listRead(view, file, planned.next);
 		}
