@@ -1,6 +1,6 @@
 ---
 status: live
-verified: 2026-12-10
+verified: 2026-12-18
 governs: [src/**]
 ---
 
@@ -74,9 +74,12 @@ Obsidian's internals, and never re-serializing frontmatter.
 - **If the marker is removed (call).** Mirrors `PrinceListView`:
   - **While open** (`metadataCache` `changed` event for `this.file`): switch the pane to Markdown
     via `leaf.setViewState` (not `openAsMarkdown`, so restoring the marker switches back).
-  - **On load** (`onLoadFile`, e.g. via Back, Forward, or restore): stay in the pane, hide the
-    Schedule controls and calendar, and show the note's name, `"This note isn't a Schedule"`, and an
-    **Open as Markdown** button. If the marker returns later, redraw as the Schedule.
+  - **On load** (`onLoadFile`, e.g. via Back, Forward, or restore): defer the initial refresh from
+    `onOpen` to `setState` so a fallback note never reads vault lists before its marker is checked.
+    Stay in the pane, hide the Schedule controls and calendar, clear held lists so the pane does not
+    refresh or bring back repeating items, and show the note's name, `"This note isn't a Schedule"`,
+    and an **Open as Markdown** button. If the marker returns later, redraw and refresh as the
+    Schedule.
 
 ## Devices: desktop, tablet, and phone
 
