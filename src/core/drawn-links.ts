@@ -69,7 +69,11 @@ export function setPictureSize(markdown: string, width: number | null): string {
 	if (md) {
 		const { caption, sep } = splitTrailingSize(md.alt, true);
 		const nextAlt = rounded ? (caption ? `${caption}${sep}${rounded}` : rounded) : caption;
-		return `![${nextAlt}]${md.rest}`;
+		const next = `![${nextAlt}]${md.rest}`;
+		if (!rounded && !markdownImageParts(next) && caption.startsWith('[') && caption.endsWith(']')) {
+			return `![\\[${caption.slice(1, -1)}\\]]${md.rest}`;
+		}
+		return next;
 	}
 	return markdown;
 }

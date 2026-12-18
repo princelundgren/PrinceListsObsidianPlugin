@@ -63,6 +63,8 @@ describe('pictureLook', () => {
 		expect(pictureLook('![\\|100](p.png)')).toEqual({ alt: null, size: '100' });
 		expect(pictureLook('![a\\\\|100](p.png)')).toEqual({ alt: 'a\\\\', size: '100' });
 		expect(pictureLook('![[Garden]](b.png)')).toEqual({ alt: null, size: null });
+		expect(pictureLook('![[a [b].png|100]]')).toEqual({ alt: null, size: null });
+		expect(pictureLook('![[p.png|a [b]|100]]')).toEqual({ alt: null, size: null });
 		expect(pictureLook('prefix ![a|100](p.png)')).toEqual({ alt: null, size: null });
 	});
 });
@@ -104,6 +106,10 @@ describe('setPictureSize', () => {
 		expect(setPictureSize('![\\|100](p.png)', null)).toBe('![](p.png)');
 		expect(setPictureSize('![a\\\\|100](p.png)', 240)).toBe('![a\\\\|240](p.png)');
 		expect(setPictureSize('![a\\\\|100](p.png)', null)).toBe('![a\\\\](p.png)');
+		expect(setPictureSize('![[SomeNote]|180](pic.png)', null)).toBe('![\\[SomeNote\\]](pic.png)');
+		expect(setPictureSize('![[a.png]|180](b.png)', null)).toBe('![\\[a.png\\]](b.png)');
+		expect(setPictureSize('![[SomeNote]\\|180](pic.png)', null)).toBe('![\\[SomeNote\\]](pic.png)');
+		expect(setPictureSize('![[a [b]]|180](p.png)', null)).toBe('![[a [b]]](p.png)');
 	});
 
 	test('leaves non-picture strings and non-finite widths unchanged', () => {
@@ -112,6 +118,8 @@ describe('setPictureSize', () => {
 		expect(setPictureSize('prefix ![a](p.png)', 240)).toBe('prefix ![a](p.png)');
 		expect(setPictureSize('![a](p.png) ![b](q.png)', 240)).toBe('![a](p.png) ![b](q.png)');
 		expect(setPictureSize('![[a.png]](b.png)', 240)).toBe('![[a.png]](b.png)');
+		expect(setPictureSize('![[a [b].png]]', 240)).toBe('![[a [b].png]]');
+		expect(setPictureSize('![[p.png|a [b]]]', 240)).toBe('![[p.png|a [b]]]');
 		expect(setPictureSize('![[p.png]]', Number.NaN)).toBe('![[p.png]]');
 		expect(setPictureSize('![[p.png]]', Number.POSITIVE_INFINITY)).toBe('![[p.png]]');
 	});
