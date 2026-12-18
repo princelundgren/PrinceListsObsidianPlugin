@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App, TFile } from 'obsidian';
 import type { ArchiveDelay } from '../../src/obsidian/archive-delay';
 import type { OverdueLook } from '../../src/obsidian/overdue-look';
+import { stubReducedMotion } from './reduced-motion';
 
 vi.mock('obsidian', () => ({
 	Platform: { isDesktop: true, isMobile: false, isPhone: false },
@@ -82,15 +83,22 @@ const { ListBlock } = await import('../../src/view/list-block');
 const LIST_TEXT = '---\nprincelists: true\n---\n- [ ] A\n- [ ] B\n- [ ] C\n- [ ] D\n';
 
 let activeBlock: InstanceType<typeof ListBlock> | null = null;
+let restoreMotion: (() => void) | null = null;
 
 beforeEach(() => {
 	vi.clearAllMocks();
 	document.body.replaceChildren();
+	restoreMotion = stubReducedMotion(true);
 });
 
 afterEach(() => {
-	activeBlock?.unload();
-	activeBlock = null;
+	try {
+		activeBlock?.unload();
+	} finally {
+		activeBlock = null;
+		restoreMotion?.();
+		restoreMotion = null;
+	}
 });
 
 async function flushAsync(): Promise<void> {
