@@ -33,6 +33,7 @@ export function onScheduleClick(view: ScheduleView, evt: MouseEvent): void {
 		void openAsMarkdown(view.leaf, view.file);
 		return;
 	}
+	if (view.isScheduleSuspended()) return;
 	if (target && (stripClick(view, target) || handleScheduleCalendarClick(view, target))) return;
 	if (target?.closest(`.${GROUP_BUTTON_CLASS}`)) {
 		view.layout.setByList(!view.layout.byList());
@@ -80,6 +81,7 @@ function toggleGroup(view: ScheduleView, group: ScheduleGroup): void {
 }
 
 async function tick(view: ScheduleView, item: ScheduledItem): Promise<void> {
+	if (view.isScheduleSuspended()) return;
 	const list = view.lists.get(item.listPath);
 	const file = view.app.vault.getFileByPath(item.listPath);
 	if (!list || !file) {
