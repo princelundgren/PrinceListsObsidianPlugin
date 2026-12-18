@@ -6,7 +6,6 @@ import type { PlannedLineEdit } from './list-actions';
 import { scanMarkdownImages } from './markdown-images';
 import { isBlank, itemAt, parseList, type ListModel } from './parse';
 import { PICTURE_EXTENSIONS } from './picture';
-import { wikiLinks } from './wiki-links';
 
 /** A link that shows a picture from the vault: its line, its columns [from, to) and the path it links. */
 export interface PictureLink {
@@ -24,7 +23,7 @@ export interface PictureLinkAt {
 	to: number;
 }
 
-const WIKI_EMBED = /!\[\[([^\]|#]+)[^\]]*\]\]/g;
+const WIKI_EMBED = /!\[\[([^[\]|#]+)[^[\]]*\]\]/g;
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 /**
@@ -44,21 +43,14 @@ export function pictureLinks(texts: readonly string[]): PictureLink[] {
 export function embeddedFileLinks(texts: readonly string[], extensions: readonly string[]): PictureLink[] {
 	const links: PictureLink[] = [];
 	texts.forEach((text, line) => {
-		const wikiSpans: { from: number; to: number }[] = [];
-		for (const wiki of wikiLinks(text)) {
-			if (wiki.embed) wikiSpans.push({ from: wiki.from, to: wiki.to });
-		}
+		const wikiMatches: PictureLink[] = [];
 		for (const match of text.matchAll(WIKI_EMBED)) {
 			const linkpath = linkpathOf(false, match[1] ?? '', extensions);
-			if (linkpath !== null) {
-				const from = match.index;
-				const to = from + match[0].length;
-				links.push({ line, from, to, linkpath });
-				wikiSpans.push({ from, to });
-			}
+			if (linkpath !== null) wikiMatches.push({ line, from: match.index, to: match.index + match[0].length, linkpath });
 		}
+		links.push(...wikiMatches);
 		for (const match of scanMarkdownImages(text)) {
-			if (wikiSpans.some((wiki) => match.from < wiki.to && match.to > wiki.from)) continue;
+			if (wikiMatches.some((wiki) => match.from < wiki.to && match.to > wiki.from)) continue;
 			const linkpath = linkpathOf(true, match.destination, extensions);
 			if (linkpath !== null) links.push({ line, from: match.from, to: match.to, linkpath });
 		}

@@ -119,6 +119,8 @@ describe('pictureLinks', () => {
 			"[![a [b]](pic.png 'cap')](https://example.com)",
 			'![[a [b]]](b.png)',
 			'![a [[note]] b](pic.png)',
+			'![[a [b.png]]](c.png)',
+			'![[a.png|[b]]](c.png)',
 		])).toEqual([
 			{ line: 0, from: 0, to: 17, linkpath: 'pic.png' },
 			{ line: 1, from: 0, to: 21, linkpath: 'pic.png' },
@@ -134,6 +136,8 @@ describe('pictureLinks', () => {
 			{ line: 11, from: 1, to: 24, linkpath: 'pic.png' },
 			{ line: 12, from: 0, to: 17, linkpath: 'b.png' },
 			{ line: 13, from: 0, to: 24, linkpath: 'pic.png' },
+			{ line: 14, from: 0, to: 21, linkpath: 'c.png' },
+			{ line: 15, from: 0, to: 21, linkpath: 'c.png' },
 		]);
 	});
 
@@ -157,6 +161,7 @@ describe('pictureLinks', () => {
 			'[link](https://example.com "![b](pic.png)")',
 			'![[Garden]](b.png)',
 			'![[clip.mp4]](b.png)',
+			'![a ![[Garden]] c](outer.png)',
 		])).toEqual([]);
 	});
 
@@ -173,6 +178,11 @@ describe('pictureLinks', () => {
 			'![[a.png]](b.png)',
 			'[outer [inner](https://example.com)](https://outer.com "![pic](pic.png)")',
 			'[outer [inner]()](https://outer.com "![pic](pic.png)")',
+			'![[Garden]](![pic](a.png))',
+			'![[Garden]](note "![pic](a.png)")',
+			'![[a.png]](![pic](b.png))',
+			'![a ![[b.png]] c](outer.png)',
+			'![a](pic.png "![[b.png]]")',
 		])).toEqual([
 			{ line: 0, from: 24, to: 36, linkpath: 'ok.png' },
 			{ line: 1, from: 24, to: 36, linkpath: 'ok.png' },
@@ -186,6 +196,12 @@ describe('pictureLinks', () => {
 			{ line: 8, from: 0, to: 10, linkpath: 'a.png' },
 			{ line: 9, from: 56, to: 71, linkpath: 'pic.png' },
 			{ line: 10, from: 37, to: 52, linkpath: 'pic.png' },
+			{ line: 11, from: 12, to: 25, linkpath: 'a.png' },
+			{ line: 12, from: 18, to: 31, linkpath: 'a.png' },
+			{ line: 13, from: 0, to: 10, linkpath: 'a.png' },
+			{ line: 13, from: 11, to: 24, linkpath: 'b.png' },
+			{ line: 14, from: 4, to: 14, linkpath: 'b.png' },
+			{ line: 15, from: 14, to: 24, linkpath: 'b.png' },
 		]);
 	});
 

@@ -59,6 +59,10 @@ describe('pictureLook', () => {
 		expect(pictureLook('![a \\] b|100](p.png)')).toEqual({ alt: 'a \\] b', size: '100' });
 		expect(pictureLook("![a|100](p.png 'cap')")).toEqual({ alt: 'a', size: '100' });
 		expect(pictureLook('![a|100](p.png (cap))')).toEqual({ alt: 'a', size: '100' });
+		expect(pictureLook('![a\\|100](p.png)')).toEqual({ alt: 'a', size: '100' });
+		expect(pictureLook('![\\|100](p.png)')).toEqual({ alt: null, size: '100' });
+		expect(pictureLook('![a\\\\|100](p.png)')).toEqual({ alt: 'a\\\\', size: '100' });
+		expect(pictureLook('![[Garden]](b.png)')).toEqual({ alt: null, size: null });
 		expect(pictureLook('prefix ![a|100](p.png)')).toEqual({ alt: null, size: null });
 	});
 });
@@ -94,6 +98,12 @@ describe('setPictureSize', () => {
 		expect(setPictureSize('![a \\] b|240](p.png)', null)).toBe('![a \\] b](p.png)');
 		expect(setPictureSize("![a](p.png 'cap')", 240)).toBe("![a|240](p.png 'cap')");
 		expect(setPictureSize('![a|240](p.png (cap))', null)).toBe('![a](p.png (cap))');
+		expect(setPictureSize('![a\\|100](p.png)', 240)).toBe('![a\\|240](p.png)');
+		expect(setPictureSize('![a\\|100](p.png)', null)).toBe('![a](p.png)');
+		expect(setPictureSize('![\\|100](p.png)', 240)).toBe('![240](p.png)');
+		expect(setPictureSize('![\\|100](p.png)', null)).toBe('![](p.png)');
+		expect(setPictureSize('![a\\\\|100](p.png)', 240)).toBe('![a\\\\|240](p.png)');
+		expect(setPictureSize('![a\\\\|100](p.png)', null)).toBe('![a\\\\](p.png)');
 	});
 
 	test('leaves non-picture strings and non-finite widths unchanged', () => {
@@ -101,6 +111,7 @@ describe('setPictureSize', () => {
 		expect(setPictureSize('plain text', 300)).toBe('plain text');
 		expect(setPictureSize('prefix ![a](p.png)', 240)).toBe('prefix ![a](p.png)');
 		expect(setPictureSize('![a](p.png) ![b](q.png)', 240)).toBe('![a](p.png) ![b](q.png)');
+		expect(setPictureSize('![[a.png]](b.png)', 240)).toBe('![[a.png]](b.png)');
 		expect(setPictureSize('![[p.png]]', Number.NaN)).toBe('![[p.png]]');
 		expect(setPictureSize('![[p.png]]', Number.POSITIVE_INFINITY)).toBe('![[p.png]]');
 	});

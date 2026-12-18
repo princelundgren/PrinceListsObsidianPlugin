@@ -1,3 +1,5 @@
+import { wikiLinks } from './wiki-links';
+
 const ASCII_PUNCTUATION = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]$/;
 const COMMONMARK_ESCAPE = /\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g;
 const MAX_PAREN_DEPTH = 32;
@@ -25,12 +27,15 @@ interface BracketOpener {
 /**
  * Scans `text` for CommonMark inline image links `![alt](dest title)`, matching nested and
  * backslash-escaped brackets in alt text, `<...>` or balanced-paren destinations, and double-quoted,
- * single-quoted or parenthesized titles.
+ * single-quoted or parenthesized titles, while skipping Obsidian `![[...]]` wikilink embeds.
  */
 export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
+	const wikiEmbeds = wikiLinks(text).filter((wiki) => wiki.embed);
+	let wikiIndex = 0;
 	const matches: MarkdownImageMatch[] = [];
 	const openers: BracketOpener[] = [];
 	let activeLinks = 0;
+	let activeImages = 0;
 	let i = 0;
 	while (i < text.length) {
 		const ch = text[i];
@@ -38,8 +43,25 @@ export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 			i += 2;
 			continue;
 		}
+		while (wikiIndex < wikiEmbeds.length && (wikiEmbeds[wikiIndex]?.from ?? text.length) < i) wikiIndex++;
+		const wiki = wikiEmbeds[wikiIndex];
+		if (wiki && wiki.from === i) {
+			if (activeImages > 0) {
+				for (let j = openers.length - 1; j >= 0 && activeImages > 0; j--) {
+					const prev = openers[j];
+					if (prev && prev.isImage && prev.active) {
+						prev.active = false;
+						activeImages--;
+					}
+				}
+			}
+			i = wiki.to;
+			wikiIndex++;
+			continue;
+		}
 		if (ch === '!' && text[i + 1] === '[') {
 			openers.push({ from: i, isImage: true, active: true });
+			activeImages++;
 			i += 2;
 			continue;
 		}
@@ -51,7 +73,10 @@ export function scanMarkdownImages(text: string): MarkdownImageMatch[] {
 		}
 		if (ch === ']') {
 			const opener = openers.pop();
-			if (opener && !opener.isImage && opener.active) activeLinks--;
+			if (opener?.active) {
+				if (opener.isImage) activeImages--;
+				else activeLinks--;
+			}
 			if (opener?.active && text[i + 1] === '(') {
 				const target = parseInlineTarget(text, i + 1);
 				if (target !== null) {
