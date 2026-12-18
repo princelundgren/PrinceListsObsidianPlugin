@@ -72,6 +72,61 @@ describe('pictureLinks', () => {
 		const plan = planPictureReplace(text, contentStartOf(splitLines(text)), 3, linkAt(text, 5), '![[other.png]]');
 		expect(plan?.next).toBe(`${FM}- [ ] a\n\n\tsee ![[other.png]] here\n`);
 	});
+
+	test('reads Markdown picture links with single-quote and parenthesis titles', () => {
+		expect(pictureLinks([
+			"![a](pic.png 'cap')",
+			'![a](pic.png (cap))',
+			"![a](<my pic.png> 'cap')",
+			'![a](<my pic.png> (cap))',
+			"![a](pic.png 'it\\'s ok')",
+			'![a](pic.png (a \\(b\\) c))',
+			"![a](pic.png '')",
+			'![a](pic.png ())',
+			"![a](pic.png 'a \\\\')",
+			'![a](pic.png (a \\\\))',
+			'![a](pic.png (cap) )',
+			'![a](pic.png "he said \\"hi\\"")',
+		])).toEqual([
+			{ line: 0, from: 0, to: 19, linkpath: 'pic.png' },
+			{ line: 1, from: 0, to: 19, linkpath: 'pic.png' },
+			{ line: 2, from: 0, to: 24, linkpath: 'my pic.png' },
+			{ line: 3, from: 0, to: 24, linkpath: 'my pic.png' },
+			{ line: 4, from: 0, to: 24, linkpath: 'pic.png' },
+			{ line: 5, from: 0, to: 25, linkpath: 'pic.png' },
+			{ line: 6, from: 0, to: 16, linkpath: 'pic.png' },
+			{ line: 7, from: 0, to: 16, linkpath: 'pic.png' },
+			{ line: 8, from: 0, to: 20, linkpath: 'pic.png' },
+			{ line: 9, from: 0, to: 20, linkpath: 'pic.png' },
+			{ line: 10, from: 0, to: 20, linkpath: 'pic.png' },
+			{ line: 11, from: 0, to: 30, linkpath: 'pic.png' },
+		]);
+	});
+
+	test('rejects invalid titles and recovers after unclosed titles on the same line', () => {
+		expect(pictureLinks([
+			'![a](pic.png (a (b) c))',
+			'![a](pic.png (a ) b))',
+			'![a](pic.png "unclosed)',
+			"![a](pic.png 'unclosed)",
+			'![a](pic.png (unclosed)',
+			'![a](pic.png (a \\))',
+			'![a](<pic.png>"t")',
+			"![a](<pic.png>'t')",
+			'![a](<pic.png>(t))',
+			'![a](pic.png (t) extra)',
+			'![a](pic.png "a" "b")',
+		])).toEqual([]);
+		expect(pictureLinks([
+			'![a](pic.png "unclosed) ![b](ok.png)',
+			"![a](pic.png 'unclosed) ![b](ok.png)",
+			'![a](pic.png (a (b) c)) ![b](ok.png)',
+		])).toEqual([
+			{ line: 0, from: 24, to: 36, linkpath: 'ok.png' },
+			{ line: 1, from: 24, to: 36, linkpath: 'ok.png' },
+			{ line: 2, from: 24, to: 36, linkpath: 'ok.png' },
+		]);
+	});
 });
 
 describe('planPictureRemove', () => {
