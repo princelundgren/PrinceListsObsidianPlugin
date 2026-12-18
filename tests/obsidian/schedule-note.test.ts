@@ -90,7 +90,7 @@ describe('openSchedule and addScheduleTab', () => {
 
 		await openSchedule(workspace);
 		expect(getRightLeaf).toHaveBeenCalledWith(false);
-		expect(setViewState).toHaveBeenCalledWith({ type: VIEW_TYPE_SCHEDULE, active: true });
+		expect(setViewState).toHaveBeenCalledWith({ type: VIEW_TYPE_SCHEDULE, state: {}, active: true });
 		expect(revealLeaf).toHaveBeenCalledWith(rightLeaf);
 		expect(setActiveLeaf).toHaveBeenCalledWith(rightLeaf, { focus: true });
 	});
@@ -126,7 +126,7 @@ describe('openSchedule and addScheduleTab', () => {
 
 		await addScheduleTab(workspace);
 		expect(getRightLeaf).toHaveBeenCalledWith(false);
-		expect(setViewState).toHaveBeenCalledWith({ type: VIEW_TYPE_SCHEDULE, active: false });
+		expect(setViewState).toHaveBeenCalledWith({ type: VIEW_TYPE_SCHEDULE, state: {}, active: false });
 	});
 });
 
