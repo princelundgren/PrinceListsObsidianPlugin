@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import './obsidian-dom';
-import { deferred, makeScheduleHarness, paneMenuTitles, triggerFindShortcut } from './schedule-comeback-helpers';
+import { DUE_LIST, PLAIN_NOTE, REOPENED, SCHEDULE_NOTE, deferred, makeScheduleHarness, paneMenuTitles, triggerFindShortcut } from './schedule-comeback-helpers';
 
 vi.mock('obsidian', async () => (await import('./schedule-comeback-helpers')).createObsidianMock());
 
@@ -10,10 +10,6 @@ const { bringBackInSchedule } = await import('../../src/view/come-back');
 const { OPEN_AS_MARKDOWN_CLASS } = await import('../../src/view/render-list');
 const { ScheduleView } = await import('../../src/view/schedule-view');
 
-const DUE_LIST = '---\nprincelists: true\n---\n- [x] Water ✔ 2026-12-10 08:00 🔁 every day ⏳ 2026-12-10\n';
-const REOPENED = '---\nprincelists: true\n---\n- [ ] Water 🔁 every day ⏳ 2026-12-15\n';
-const SCHEDULE_NOTE = '---\nprincelists: schedule\n---\n';
-const PLAIN_NOTE = '---\ntags: []\n---\nPlain note\n';
 const openViews: Array<InstanceType<typeof ScheduleView>> = [];
 
 const makeHarness = (files: Record<string, string>) => makeScheduleHarness(ScheduleView, MockTFile, openViews, files);
@@ -166,7 +162,7 @@ test('a real Schedule pane (sidebar and file-backed) brings back due repeating i
 });
 
 test('recovering from notASchedule, failed reads, and overlapping loads behave safely', async () => {
-	const { view, files, contents, cachedRead, process, listeners, flush, openState } = makeHarness({
+	const { view, files, contents, cachedRead, process, listeners, flush, openState, pauseNextRead } = makeHarness({
 		'Tasks.md': DUE_LIST, 'Plain.md': PLAIN_NOTE, 'Plain2.md': PLAIN_NOTE, 'Schedule.md': SCHEDULE_NOTE,
 	});
 	await view.onOpen();
@@ -213,13 +209,10 @@ test('recovering from notASchedule, failed reads, and overlapping loads behave s
 	await openState('Plain.md');
 	contents.set('Tasks.md', DUE_LIST);
 	process.mockClear();
-	const slowPlain = deferred<string>();
-	const fastSchedule = deferred<string>();
-	cachedRead.mockImplementationOnce(() => slowPlain.promise).mockImplementationOnce(() => fastSchedule.promise);
+	const { started, gate: slowPlain } = pauseNextRead('Plain.md');
 	const first = view.onLoadFile(files.get('Plain.md')!);
-	const second = view.onLoadFile(files.get('Schedule.md')!);
-	fastSchedule.resolve(SCHEDULE_NOTE);
-	await second;
+	await started.promise;
+	await view.onLoadFile(files.get('Schedule.md')!);
 	slowPlain.resolve(PLAIN_NOTE);
 	await first;
 	await flush();
@@ -231,7 +224,7 @@ test('recovering from notASchedule, failed reads, and overlapping loads behave s
 test('transient suspension evicts stale lists and superseded read failures still resume the winning Schedule', async () => {
 	const openList = '---\nprincelists: true\n---\n- [ ] Stretch ⏳ 2026-12-15\n';
 	const updatedOpen = '---\nprincelists: true\n---\n- [ ] Updated stretch ⏳ 2026-12-15\n';
-	const { view, files, contents, cachedRead, process, listeners, flush, openState } = makeHarness({
+	const { view, files, contents, cachedRead, process, listeners, flush, openState, pauseNextRead } = makeHarness({
 		'Open.md': openList, 'Tasks.md': DUE_LIST, 'Schedule1.md': SCHEDULE_NOTE, 'Schedule2.md': SCHEDULE_NOTE, 'Plain.md': PLAIN_NOTE, 'Plain2.md': PLAIN_NOTE,
 	});
 	await view.onOpen();
@@ -246,9 +239,7 @@ test('transient suspension evicts stale lists and superseded read failures still
 	process.mockImplementationOnce(async (file, fn) => {
 		writeStarted.resolve();
 		await writeGate.promise;
-		const after = fn(contents.get(file.path) ?? '');
-		contents.set(file.path, after);
-		return after;
+		const after = fn(contents.get(file.path) ?? ''); contents.set(file.path, after); return after;
 	});
 	bringBackInSchedule(view);
 	await writeStarted.promise;
@@ -273,21 +264,16 @@ test('transient suspension evicts stale lists and superseded read failures still
 	expect(view.contentEl.textContent).toContain('Updated stretch');
 	expect(view.lists.get('Tasks.md')?.text).toBe(REOPENED);
 
-	// A superseded slow read rejecting after a newer valid Schedule settles must not strand the Schedule blank (both setState and direct onLoadFile).
-	for (const mode of ['setState', 'onLoadFile'] as const) {
+	// Superseded rejections (cross-file setState/onLoadFile and same-file ABA) must not clobber or strand the winning Schedule.
+	for (const [mode, firstPath] of [['setState', 'Plain2.md'], ['onLoadFile', 'Plain2.md'], ['onLoadFile', 'Schedule2.md']] as const) {
 		await openState('Plain.md');
 		contents.set('Tasks.md', DUE_LIST);
 		process.mockClear();
-		const readStarted = deferred();
-		const slowRead = deferred<string>();
-		cachedRead.mockImplementation(async (file) => {
-			if (file.path === 'Plain2.md') { readStarted.resolve(); return slowRead.promise; }
-			return contents.get(file.path) ?? '';
-		});
-		const first = mode === 'setState' ? view.setState({ file: 'Plain2.md' }, { history: true }) : view.onLoadFile(files.get('Plain2.md')!);
-		await readStarted.promise;
+		const { started, gate } = pauseNextRead(firstPath);
+		const first = mode === 'setState' ? view.setState({ file: firstPath }, { history: true }) : view.onLoadFile(files.get(firstPath)!);
+		await started.promise;
 		await (mode === 'setState' ? view.setState({ file: 'Schedule2.md' }, { history: true }) : view.onLoadFile(files.get('Schedule2.md')!));
-		slowRead.reject(new Error('superseded read failed'));
+		gate.reject(new Error('superseded read failed'));
 		await expect(first).rejects.toThrow('superseded read failed');
 		await flush();
 		expect(view.notASchedule).toBe(false);
@@ -296,4 +282,19 @@ test('transient suspension evicts stale lists and superseded read failures still
 		expect(process).toHaveBeenCalledTimes(1);
 		expect(contents.get('Tasks.md')).toBe(REOPENED);
 	}
+
+	// Same-file ABA: a stale Schedule resolution cannot re-enable a non-Schedule fallback or trigger comebacks.
+	contents.set('Tasks.md', DUE_LIST);
+	process.mockClear();
+	const { started, gate } = pauseNextRead('Plain2.md');
+	const stale = view.onLoadFile(files.get('Plain2.md')!);
+	await started.promise;
+	await view.onLoadFile(files.get('Plain2.md')!);
+	gate.resolve(SCHEDULE_NOTE);
+	await stale;
+	await flush();
+	expect(view.notASchedule).toBe(true);
+	expect(view.lists.size).toBe(0);
+	expect(process).not.toHaveBeenCalled();
+	expect(contents.get('Tasks.md')).toBe(DUE_LIST);
 });

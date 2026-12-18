@@ -4,6 +4,11 @@ import type { ArchiveDelay } from '../../src/obsidian/archive-delay';
 import type { OverdueLook } from '../../src/obsidian/overdue-look';
 import type { ScheduleView } from '../../src/view/schedule-view';
 
+export const DUE_LIST = '---\nprincelists: true\n---\n- [x] Water ✔ 2026-12-10 08:00 🔁 every day ⏳ 2026-12-10\n';
+export const REOPENED = '---\nprincelists: true\n---\n- [ ] Water 🔁 every day ⏳ 2026-12-15\n';
+export const SCHEDULE_NOTE = '---\nprincelists: schedule\n---\n';
+export const PLAIN_NOTE = '---\ntags: []\n---\nPlain note\n';
+
 export function createObsidianMock() {
 	class MockTFile { constructor(public path: string, public basename: string) {} }
 	class MockScope {
@@ -133,5 +138,15 @@ export function makeScheduleHarness(
 	} as unknown as typeof view.app;
 	const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); await view.enqueue(async () => undefined); };
 	const openState = async (file?: string) => { await view.setState(file ? { file } : {}, { history: true }); await flush(); };
-	return { view, leaf, files, contents, cachedRead, process, setByList, setViewState, listeners, flush, openState };
+	const pauseNextRead = (path: string) => {
+		const started = deferred();
+		const gate = deferred<string>();
+		let armed = true;
+		cachedRead.mockImplementation(async (file: TFile) => {
+			if (armed && file.path === path) { armed = false; started.resolve(); return gate.promise; }
+			return contents.get(file.path) ?? '';
+		});
+		return { started, gate };
+	};
+	return { view, leaf, files, contents, cachedRead, process, setByList, setViewState, listeners, flush, openState, pauseNextRead };
 }

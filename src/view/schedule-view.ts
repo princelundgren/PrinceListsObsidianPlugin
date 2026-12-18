@@ -64,6 +64,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	private awaitingState = false;
 	private settingStates = 0;
 	private loadingFiles = 0;
+	private fileLoads = 0;
 	lists = new Map<string, ReadList>();
 	readonly rows = new WeakMap<Element, ScheduledItem>();
 	readonly headings = new WeakMap<Element, ScheduleGroup>();
@@ -186,31 +187,34 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	}
 
 	override async onLoadFile(file: TFile): Promise<void> {
+		const load = ++this.fileLoads;
 		let failed = false;
 		this.loadingFiles++;
 		try {
 			await super.onLoadFile(file);
-			this.navigation = true;
-			this.headingEl.textContent = file.basename;
-			let text: string;
-			try {
-				text = await this.app.vault.cachedRead(file);
-			} catch (error) {
-				if (!this.closed && this.file === file) {
-					this.notASchedule = true;
-					this.awaitingState = false;
-					this.clearLists();
-					this.render();
+			if (load === this.fileLoads && !this.closed && this.file === file) {
+				this.navigation = true;
+				this.headingEl.textContent = file.basename;
+				let text: string;
+				try {
+					text = await this.app.vault.cachedRead(file);
+				} catch (error) {
+					if (load === this.fileLoads && !this.closed && this.file === file) {
+						this.notASchedule = true;
+						this.awaitingState = false;
+						this.clearLists();
+						this.render();
+					}
+					throw error;
 				}
-				throw error;
-			}
-			if (!this.closed && this.file === file) {
-				this.notASchedule = !isScheduleText(text);
-				this.awaitingState = false;
-				if (this.notASchedule) this.clearLists();
-				this.drawn = null;
-				this.drawnCalendar = null;
-				if (this.notASchedule) this.render();
+				if (load === this.fileLoads && !this.closed && this.file === file) {
+					this.notASchedule = !isScheduleText(text);
+					this.awaitingState = false;
+					if (this.notASchedule) this.clearLists();
+					this.drawn = null;
+					this.drawnCalendar = null;
+					if (this.notASchedule) this.render();
+				}
 			}
 		} catch (error) {
 			failed = true;
@@ -223,7 +227,9 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	}
 
 	override async onUnloadFile(file: TFile): Promise<void> {
+		const unload = ++this.fileLoads;
 		await super.onUnloadFile(file);
+		if (unload !== this.fileLoads || this.closed) return;
 		const wasNotASchedule = this.notASchedule;
 		this.navigation = false;
 		this.notASchedule = false;
@@ -298,6 +304,7 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 
 	async onClose(): Promise<void> {
 		this.closed = true;
+		this.fileLoads++;
 		this.awaitingState = false;
 		this.clearLists();
 		this.drawn = null;
