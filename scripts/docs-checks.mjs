@@ -184,6 +184,80 @@ function resolveLink(from, rawTarget) {
 	return { target: normalize(joined).replace(/(.)\/$/, '$1'), fragment };
 }
 
+const LINK_TITLE = /^[ \t]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))/;
+// Leading [^...] is skipped so GFM/Obsidian footnote definitions aren't read as link targets.
+const REF_DEF_START = /^ {0,3}\[(?!\^)[ \t]*[^[\]\s][^[\]]*\]:[ \t]*/;
+const ESCAPED_PUNCT = /\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g;
+const IS_ESCAPABLE = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]$/;
+
+function readLinkDestination(text, start) {
+	if (text[start] === '<') {
+		for (let i = start + 1; i < text.length; i++) {
+			if (text[i] === '\\' && IS_ESCAPABLE.test(text[i + 1] ?? '')) {
+				i++;
+			} else if (text[i] === '<') {
+				return null;
+			} else if (text[i] === '>') {
+				return { target: text.slice(start + 1, i).replace(ESCAPED_PUNCT, '$1'), next: i + 1 };
+			}
+		}
+		return null;
+	}
+	let i = start;
+	let depth = 0;
+	for (; i < text.length; i++) {
+		const ch = text[i];
+		if (ch === '\\' && IS_ESCAPABLE.test(text[i + 1] ?? '')) {
+			i++;
+		} else if (ch === '(') {
+			if (++depth > 32) {
+				return null;
+			}
+		} else if (ch === ')') {
+			if (depth === 0) {
+				break;
+			}
+			depth--;
+		} else if (/\s/.test(ch) || ch === '<' || ch === '>') {
+			break;
+		}
+	}
+	return depth === 0 && i > start
+		? { target: text.slice(start, i).replace(ESCAPED_PUNCT, '$1'), next: i }
+		: null;
+}
+
+function linkTargets(line) {
+	const ref = REF_DEF_START.exec(line);
+	if (ref) {
+		const dest = readLinkDestination(line, ref[0].length);
+		if (dest && /^[ \t]*$/.test(line.slice(dest.next).replace(LINK_TITLE, ''))) {
+			return [dest.target];
+		}
+	}
+	const targets = [];
+	const cleaned = withoutCodeSpans(line);
+	for (let at = cleaned.indexOf(']('); at !== -1;) {
+		let start = at + 2;
+		while (cleaned[start] === ' ' || cleaned[start] === '\t') {
+			start++;
+		}
+		const dest = readLinkDestination(cleaned, start);
+		if (dest) {
+			const after = cleaned.slice(dest.next);
+			const title = LINK_TITLE.exec(after)?.[0].length ?? 0;
+			const close = /^[ \t]*\)/.exec(after.slice(title));
+			if (close) {
+				targets.push(dest.target);
+				at = cleaned.indexOf('](', dest.next + title + close[0].length);
+				continue;
+			}
+		}
+		at = cleaned.indexOf('](', at + 2);
+	}
+	return targets;
+}
+
 // docs maps each checked Markdown path to its text; files holds every path in the repo.
 export function checkLinks(docs, files) {
 	const findings = [];
@@ -198,8 +272,7 @@ export function checkLinks(docs, files) {
 
 	for (const [path, text] of docs) {
 		for (const [index, line] of proseLines(text)) {
-			const links = withoutCodeSpans(line).matchAll(/\]\(\s*<?([^\s<>)]*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g);
-			for (const [, rawTarget] of links) {
+			for (const rawTarget of linkTargets(line)) {
 				if (/^[a-z][a-z\d+.-]*:|^\/\//i.test(rawTarget)) {
 					continue;
 				}

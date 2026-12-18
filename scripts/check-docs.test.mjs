@@ -196,6 +196,92 @@ test('reports missing files and headings, and passes good links', () => {
 	]);
 });
 
+test('reads inline link targets with parentheses and angle-bracketed spaces', () => {
+	const docs = new Map([
+		['a.md', [
+			'[ok](dir/b_(c).md) [ok](dir/b_(c).md#details) [ok](dir/a_(b_(c)).md)',
+			'[ok](dir/b_(c).md "Title") [ok](dir/b_(c).md \'Title\') [ok](dir/b_(c).md (Title))',
+			'[![img](dir/b_(c).md)](dir/a_(b_(c)).md) [ok](dir/b_(c).md "see [x](nope.md)")',
+			'[ok](vaults/tests/Start%20here%20(Tests).md#setup) [ok](<vaults/tests/Start here (Tests).md>)',
+			'[ok](<vaults/tests/Start here (Tests).md#setup> "Guide") [web](https://example.com/a_(b))',
+			'[ok](vaults/tests/Start%20here%20\\(Tests\\).md) [ok](dir/a\\).md)',
+			'`[in code](dir/missing_(c).md)` [missing](dir/missing_(c).md)',
+			'[missing](<dir/missing (c).md> "Title") [bad](vaults/tests/Start%20here%20(Tests).md#nope)',
+			'[missing](dir/missing_(b_(c)).md) [missing](dir/missing_(c).md (Title))',
+			'[![img](dir/b_(c).md)](dir/missing_outer_(c).md) [missing](dir/missing\\(c.md)',
+			'[missing](<dir/missing\\>c.md>)',
+			`[deep32](${'('.repeat(32)}nope32.md${')'.repeat(32)}) [deep33](${'('.repeat(33)}nope33.md${')'.repeat(33)})`,
+		].join('\n')],
+		['dir/b_(c).md', '## Details\n'],
+		['dir/a_(b_(c)).md', '# Nested\n'],
+		['dir/a).md', '# Unbalanced\n'],
+		['vaults/tests/Start here (Tests).md', '## Setup\n'],
+	]);
+	const files = new Set(['a.md', 'dir/b_(c).md', 'dir/a_(b_(c)).md', 'dir/a).md', 'vaults/tests/Start here (Tests).md']);
+	const deep32 = `${'('.repeat(32)}nope32.md${')'.repeat(32)}`;
+	assert.deepEqual(lines(checkLinks(docs, files)), [
+		'a.md:7: broken link "dir/missing_(c).md": no file dir/missing_(c).md',
+		'a.md:8: broken link "dir/missing (c).md": no file dir/missing (c).md',
+		'a.md:8: broken link "vaults/tests/Start%20here%20(Tests).md#nope": no heading #nope in vaults/tests/Start here (Tests).md',
+		'a.md:9: broken link "dir/missing_(b_(c)).md": no file dir/missing_(b_(c)).md',
+		'a.md:9: broken link "dir/missing_(c).md": no file dir/missing_(c).md',
+		'a.md:10: broken link "dir/missing_outer_(c).md": no file dir/missing_outer_(c).md',
+		'a.md:10: broken link "dir/missing(c.md": no file dir/missing(c.md',
+		'a.md:11: broken link "dir/missing>c.md": no file dir/missing>c.md',
+		`a.md:12: broken link "${deep32}": no file ${deep32}`,
+	]);
+});
+
+test('checks reference-style link definitions and skips fenced code, footnotes and URLs', () => {
+	const docs = new Map([
+		['a.md', [
+			'## Intro',
+			'[ok-bare]: dir/b_(c).md',
+			'[ok-double]: dir/b_(c).md "Title"',
+			"[ok-single]: dir/b_(c).md 'Title'",
+			'[ok-paren]: dir/b_(c).md (Title)',
+			'[ok-angle]: <vaults/tests/Start here (Tests).md> "Start here"',
+			'   [ok-indented]: dir/b_(c).md#details',
+			'[ok-anchor]: #intro',
+			'[ok-web]: https://example.com/missing.md',
+			'[ok-proto]: //example.com/missing.md',
+			'[ok-angle-web]: <https://example.com/a (b)>',
+			'`[code-ref]: nope.md`',
+			'    [indented-code]: nope.md',
+			'[^1]: Done.',
+			'[^2]: See [ok](dir/b_(c).md) and [bad](footnote-missing.md).',
+			'[Note]: Prose with [bad](prose-missing.md).',
+			'```markdown',
+			'[in-fence]: nope.md',
+			'[in-fence](dir/missing_(c).md)',
+			'```',
+			'[bad-bare]: nope.md',
+			'[bad-angle]: <dir/missing (c).md> (Title)',
+			'[bad-heading]: dir/b_(c).md#missing "Title"',
+			'[bad-local]: #outro',
+			'[`code-label`]: nope2.md',
+			'[bad-encoding]: x%E0%A4%A.md',
+			'   [bad-indented]: nope3.md',
+			'[bad-escaped]: dir/missing\\).md',
+		].join('\n')],
+		['dir/b_(c).md', '## Details\n'],
+		['vaults/tests/Start here (Tests).md', '## Setup\n'],
+	]);
+	const files = new Set(['a.md', 'dir/b_(c).md', 'vaults/tests/Start here (Tests).md']);
+	assert.deepEqual(lines(checkLinks(docs, files)), [
+		'a.md:15: broken link "footnote-missing.md": no file footnote-missing.md',
+		'a.md:16: broken link "prose-missing.md": no file prose-missing.md',
+		'a.md:21: broken link "nope.md": no file nope.md',
+		'a.md:22: broken link "dir/missing (c).md": no file dir/missing (c).md',
+		'a.md:23: broken link "dir/b_(c).md#missing": no heading #missing in dir/b_(c).md',
+		'a.md:24: broken link "#outro": no heading #outro in a.md',
+		'a.md:25: broken link "nope2.md": no file nope2.md',
+		'a.md:26: broken link "x%E0%A4%A.md": bad percent-encoding',
+		'a.md:27: broken link "nope3.md": no file nope3.md',
+		'a.md:28: broken link "dir/missing).md": no file dir/missing).md',
+	]);
+});
+
 test('reports a raw link to this repo\'s main whose file is missing, in Markdown or HTML', () => {
 	const raw = 'https://raw.githubusercontent.com/princelundgren/prince-lists-obsidian-plugin';
 	const upperRaw = raw.replace('princelundgren', 'PrinceLundgren');
