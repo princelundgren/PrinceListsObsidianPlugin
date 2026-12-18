@@ -67,8 +67,9 @@ export function createObsidianMock() {
 
 export function deferred<T = void>() {
 	let resolve!: (value: T) => void;
-	const promise = new Promise<T>((r) => { resolve = r; });
-	return { promise, resolve };
+	let reject!: (reason?: unknown) => void;
+	const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
+	return { promise, resolve, reject };
 }
 
 export function paneMenuTitles(view: ScheduleView): string[] {

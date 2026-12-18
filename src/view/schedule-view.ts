@@ -98,7 +98,9 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 	/** The calendar day currently filtering the list, or null for Overdue, Today and Upcoming. */
 	selectedDay: string | null = null;
 	calendarGrid: MonthGrid | null = null;
-	readonly redrawFiltered = debounce(() => this.render(), FILTER_PAUSE_MS, true);
+	readonly redrawFiltered = debounce(() => {
+		if (!this.isScheduleSuspended()) this.render();
+	}, FILTER_PAUSE_MS, true);
 	// Its own scrolling element, as a list's, so the page takes the list's margins.
 	private readonly scrollEl = this.contentEl.createDiv({ cls: 'princelists-scroll' });
 	// Not `titleEl`: ItemView uses `titleEl` internally for the pane header title.
@@ -159,23 +161,32 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 		return SCHEDULE_ICON;
 	}
 
+	private async resumeSchedule(): Promise<void> {
+		if (this.isScheduleSuspended()) return;
+		await this.refresh();
+		if (!this.isScheduleSuspended()) this.render();
+	}
+
 	override async setState(state: unknown, result: ViewStateResult): Promise<void> {
+		let failed = false;
 		this.settingStates++;
 		try {
 			await super.setState(state, result);
+		} catch (error) {
+			failed = true;
+			throw error;
 		} finally {
 			this.settingStates--;
 			this.awaitingState = false;
+			if (failed && !this.isScheduleSuspended()) void this.resumeSchedule();
 		}
 		if (this.file) result.history = false;
 		// Refresh here rather than in onOpen, which runs before setState loads a file and can mark notASchedule.
-		if (!this.isScheduleSuspended()) {
-			await this.refresh();
-			if (!this.isScheduleSuspended()) this.render();
-		}
+		await this.resumeSchedule();
 	}
 
 	override async onLoadFile(file: TFile): Promise<void> {
+		let failed = false;
 		this.loadingFiles++;
 		try {
 			await super.onLoadFile(file);
@@ -199,12 +210,16 @@ export class ScheduleView extends FileView implements MarkdownHost, FilterHost {
 				if (this.notASchedule) this.clearLists();
 				this.drawn = null;
 				this.drawnCalendar = null;
-				if (this.notASchedule || this.settingStates === 0) this.render();
+				if (this.notASchedule) this.render();
 			}
+		} catch (error) {
+			failed = true;
+			throw error;
 		} finally {
 			this.loadingFiles--;
+			if (failed && !this.isScheduleSuspended()) void this.resumeSchedule();
 		}
-		if (!this.isScheduleSuspended()) await this.refresh();
+		await this.resumeSchedule();
 	}
 
 	override async onUnloadFile(file: TFile): Promise<void> {

@@ -50,7 +50,10 @@ export function bringBackInSchedule(view: ScheduleView): void {
 			const planned = planComeBacks(list.text, contentStartLine(list.text), new Date());
 			if (!planned) continue;
 			const result = await editListFile(view.app, file, list.text, planned.next, null);
-			if (view.isScheduleSuspended()) return;
+			if (view.isScheduleSuspended()) {
+				if (result === 'written') view.lists.delete(path);
+				return;
+			}
 			if (result === 'failed') view.comeBackFailedOn.set(path, list.text);
 			if (result === 'written') listRead(view, file, planned.next);
 		}
