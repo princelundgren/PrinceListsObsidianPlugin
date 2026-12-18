@@ -33,7 +33,7 @@ jobs:
 
             - name: Run OAuth proxy tests
               working-directory: infra/proxy
-              run: node --test "src/*.test.ts"
+              run: node --test "src/**/*.test.ts"
 
             - name: Build container image
               run: docker build --platform linux/amd64 -t princelists-oauth-proxy:verify infra/proxy
